@@ -156,7 +156,7 @@
       "update": "Redigere brugere",
       "delete": "Slette brugere",
       "manage": "Administrere brugeres login",
-      "pii": "Se brugeres telefonnumre og eksterne ID'er"
+      "pii": "Se brugeres telefonnumre"
     },
     "picker": {
       "placeholder": "Søg efter personer",

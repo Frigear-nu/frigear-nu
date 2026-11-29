@@ -7,6 +7,7 @@ export * from './api'
 export * from './status'
 export * from './slug'
 export * from './venue'
+export * from './wristbands'
 
 export type {
   AdminOperationDto,
@@ -22,8 +23,17 @@ export type {
   OperationVenuePlacementDto,
   OperationPublicVenueLayoutDto,
   OperationVenueUnderlay,
+  MyOperationWristbandDto,
+  OperationWristbandDto,
+  OperationWristbandImportAction,
+  OperationWristbandImportResult,
+  OperationWristbandImportRow,
+  OperationWristbandPerson,
+  OperationWristbandSource,
+  OperationWristbandStatus,
   Schedule,
   Translated,
+  UserOperationWristbandDto,
 } from '../../types'
 
 /** Random, prefixed id (`<prefix>_<32 hex>`): the one of `@frigear-nu/module-kit/id`. */

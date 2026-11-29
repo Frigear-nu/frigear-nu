@@ -156,7 +156,7 @@
       "update": "Edit users",
       "delete": "Delete users",
       "manage": "Manage sign-in of users",
-      "pii": "See users' phone and people numbers"
+      "pii": "See users' phone numbers"
     },
     "picker": {
       "placeholder": "Search people",

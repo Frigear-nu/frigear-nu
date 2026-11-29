@@ -2,3 +2,5 @@ export { useOperationsLocale, useOperationsFallbackLocale, useOperationsTranslat
 export { useOperationLinks } from './useOperationLinks'
 export { useOperationActions } from './useOperationActions'
 export type { OperationMenuOptions } from './useOperationActions'
+export { useOperationWristbandActions } from './useOperationWristbandActions'
+export type { OperationWristbandMenuOptions } from './useOperationWristbandActions'

@@ -29,11 +29,11 @@ export default defineEventHandler(async (event) => {
   if (emailChanged) await assertEmailAvailable(input.email!, { exceptUserId: target.id })
   // The phone number is personal data: reading or changing it is `users:pii`. Checked whenever the body names it,
   // before it is compared with the stored number, so the answer (200 or 403) never tells whether a guess matched.
-  // The same goes for the people number.
-  if (input.phone !== undefined || input.peopleNumber !== undefined) await authorize(event, usersAccess.permissions.pii, target)
+  // The people number (an id in an external system) is not: `users:update` changes it, like the nickname.
+  if (input.phone !== undefined) await authorize(event, usersAccess.permissions.pii, target)
   const phoneChanged = input.phone !== undefined && input.phone !== (target.phone ?? null)
   const peopleNumberChanged = input.peopleNumber !== undefined && input.peopleNumber !== (target.peopleNumber ?? null)
-  const pii = input.phone !== undefined || input.peopleNumber !== undefined || await allows(event, usersAccess.permissions.pii, target)
+  const pii = input.phone !== undefined || await allows(event, usersAccess.permissions.pii, target)
   const nicknameChanged = input.nickname !== undefined && input.nickname !== (target.nickname ?? null)
 
   const changes = {

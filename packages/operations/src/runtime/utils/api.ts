@@ -20,6 +20,8 @@ export const operationsApi = {
   me: {
     /** `GET` the operations the caller takes part in (`operations:participation:resolve`). */
     operations: `${PUBLIC_BASE}/me`,
+    /** `GET` the caller's active wristbands, with their operation (`operation-wristbands:me`, implicit). */
+    wristbands: `${PUBLIC_BASE}/me/wristbands`,
   },
   admin: {
     /** `GET` (paginated) / `POST` operations. */
@@ -34,5 +36,21 @@ export const operationsApi = {
     venueUnderlay: (id: string) => `${ADMIN_BASE}/${enc(id)}/venue-layout/underlay`,
     /** `PUT` `{ placement, revision? }` where the venue layout lies on the map and what is under it. */
     venuePlacement: (id: string) => `${ADMIN_BASE}/${enc(id)}/venue-layout/placement`,
+    /**
+     * `GET` (paginated; `q` searches the person's name and email, the number and the NFC UID; `wristbandStatus`
+     * filters) / `POST { userId, number, nfcUid?, note?, replace? }` the wristbands of an operation.
+     * `operation-wristbands:pii`, like every wristband route.
+     */
+    wristbands: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands`,
+    /** `PATCH { number?, nfcUid?, note? }` / `DELETE` (204) one wristband. */
+    wristband: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}`,
+    /** `POST { status: 'lost' | 'revoked' }`: takes an active band out of use. */
+    wristbandRevoke: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}/revoke`,
+    /** `POST { csv, dryRun }`: imports wristbands from a CSV (columns `email` | `peopleNumber` | `userId`, `number`, `nfcUid`). */
+    wristbandImport: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/import`,
+    /** `GET ?q=`: people to give a wristband (the person picker), at most 20, with their emails. */
+    wristbandPeople: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/people`,
+    /** `GET` every wristband of one user, across operations (mounted below `/api/admin/users/:id`). */
+    userWristbands: (userId: number | string) => `/api/admin/users/${enc(String(userId))}/wristbands`,
   },
 } as const

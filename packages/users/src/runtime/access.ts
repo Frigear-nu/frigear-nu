@@ -18,12 +18,12 @@ export const usersAccess = defineAccess('users', {
     // Granted to `admin` by name; give it to other staff roles in the host's `authorization.roles`. It covers an optional
     // phone number on the new user (changing it later is `users:pii`).
     'create': { label: 'Add users', description: 'Create users and email them an invite link.', grantTo: ['admin'] },
-    'update': { label: 'Edit users', description: 'Change a user\'s name and nickname.' },
+    'update': { label: 'Edit users', description: 'Change a user\'s name, nickname and people number.' },
     'delete': { label: 'Delete users', description: 'Delete users and their sign-in methods.', sessionOnly: true },
     'manage': { label: 'Manage sign-in of users', description: 'Change or verify a user\'s email address and email them a sign-in link.', sessionOnly: true },
     // Sensitive (`:pii`): never covered by `users:*` or `*`, only granted by name. Other modules show the phone number
-    // under their own `:pii` permission (`crew:pii`, `shifts:pii`). The people number (an id in an external system) too.
-    'pii': { label: 'See users\' phone and people numbers', description: 'See and change the phone number and people number of other users.', grantTo: ['admin'] },
+    // under their own `:pii` permission (`crew:pii`, `shifts:pii`).
+    'pii': { label: 'See users\' phone numbers', description: 'See and change the phone number of other users.', grantTo: ['admin'] },
   },
 })
 

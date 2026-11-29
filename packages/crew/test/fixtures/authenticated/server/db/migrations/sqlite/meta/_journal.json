@@ -57,6 +57,13 @@
       "when": 1795960244123,
       "tag": "0007_users_profile_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795961613080,
+      "tag": "0008_operation_wristbands",
+      "breakpoints": true
     }
   ]
 }

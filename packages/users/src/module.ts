@@ -13,9 +13,16 @@ import { resolveAuthMode } from '@frigear-nu/auth/mode'
 import { setNotifyRecipientStore } from '@frigear-nu/notify/utils'
 import { USERS_SELF_SERVICE, usersAccess } from './runtime/access'
 import type { ModuleRoute } from '@frigear-nu/module-kit/utils'
-import type { ModuleOptions, PublicModuleOptions } from './types'
+import type { ModuleOptions, PublicModuleOptions, UserDeletedContext } from './types'
 
-export type { AdminUserDto, ModuleOptions, ProfileDto, PublicModuleOptions } from './types'
+export type { AdminUserDto, ModuleOptions, ProfileDto, PublicModuleOptions, UserDeletedContext } from './types'
+
+declare module 'nitropack' {
+  interface NitroRuntimeHooks {
+    /** A user was deleted (after their row is gone): remove what you keep about them. */
+    'users:deleted': (ctx: UserDeletedContext) => void | Promise<void>
+  }
+}
 
 declare module 'nuxt/schema' {
   interface NuxtConfig {

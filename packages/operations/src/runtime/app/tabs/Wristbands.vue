@@ -1,0 +1,193 @@
+<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import { userDisplayName } from '@frigear-nu/users/api'
+import { operationsApi } from '../../utils/api'
+import { OPERATION_WRISTBAND_STATUSES, OPERATION_WRISTBAND_STATUS_LABELS } from '../../utils/wristbands'
+import type { OperationWristbandDto, OperationWristbandStatus } from '../../../types'
+import { computed, emptyCell, errorMessage, h, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOperationWristbandActions, useTableQuery, useTableSort } from '#imports'
+
+defineOptions({ name: 'OperationsWristbandsTab' })
+
+// The "Wristbands" tab of the staff operation page (`operation-wristbands:pii`): who wears which band, with a search
+// over people, numbers and NFC UIDs, a status filter, "Add wristband", "Import wristbands" and a menu per band.
+const props = defineProps<{ operation: { id: string } }>()
+
+const t = useModuleT('operations')
+const format = useFormat()
+const actions = useOperationWristbandActions()
+
+const operationId = computed(() => props.operation.id)
+const { page, pageSize, search, sort: sortState, query, filters, filtered, reset } = useTableQuery({
+  sort: { id: 'createdAt', desc: true },
+  filters: { wristbandStatus: 'all' },
+})
+const { sorting, header } = useTableSort(null, sortState)
+type WristbandPage = { items: OperationWristbandDto[], total: number, page: number, pageSize: number }
+const { data, status, error, refresh } = await useFetch<WristbandPage>(() => operationsApi.admin.wristbands(operationId.value), {
+  query,
+  key: computed(() => `operations:wristbands:${operationId.value}`),
+})
+const rows = computed(() => data.value?.items ?? [])
+const pending = computed(() => status.value === 'pending')
+const loading = computed(() => pending.value && !data.value)
+const refreshing = computed(() => pending.value && !!data.value)
+
+const statusLabel = (value: OperationWristbandStatus) => t(`wristbands.statuses.${value}`, OPERATION_WRISTBAND_STATUS_LABELS[value])
+const statusOptions = computed(() => [
+  { label: t('wristbands.allStatuses', 'All statuses'), value: 'all' },
+  ...OPERATION_WRISTBAND_STATUSES.map(value => ({ label: statusLabel(value), value })),
+])
+const STATUS_COLORS = { active: 'success', lost: 'warning', revoked: 'neutral' } as const
+
+const personName = (band: OperationWristbandDto) => band.user ? (userDisplayName(band.user) || band.user.email || `#${band.userId}`) : `#${band.userId}`
+const menuOptions = { onChanged: () => refresh() }
+
+const RowMenu = resolveComponent('RowMenu')
+const TableIdentity = resolveComponent('TableIdentity')
+const StatusBadge = resolveComponent('StatusBadge')
+const columns = computed<TableColumn<OperationWristbandDto>[]>(() => [
+  {
+    id: 'person',
+    header: t('wristbands.person', 'Person'),
+    cell: ({ row }) => h(TableIdentity, {
+      title: personName(row.original),
+      description: row.original.user?.email ?? (row.original.user ? null : t('wristbands.userGone', 'Deleted user')),
+      avatar: row.original.user?.avatar ? { src: row.original.user.avatar } : undefined,
+    }),
+  },
+  {
+    id: 'number',
+    header: header('number', t('wristbands.number', 'Wristband number')),
+    cell: ({ row }) => h('span', { class: 'text-highlighted font-mono tabular-nums' }, row.original.number),
+  },
+  {
+    id: 'nfcUid',
+    header: t('wristbands.nfcUid', 'NFC UID'),
+    cell: ({ row }) => row.original.nfcUid ? h('span', { class: 'text-muted font-mono text-xs' }, row.original.nfcUid) : emptyCell(),
+  },
+  {
+    id: 'status',
+    header: header('status', t('wristbands.status', 'Status')),
+    cell: ({ row }) => h(StatusBadge, { status: row.original.status, label: statusLabel(row.original.status), colors: STATUS_COLORS }),
+  },
+  {
+    id: 'createdAt',
+    header: header('createdAt', t('wristbands.added', 'Added')),
+    cell: ({ row }) => h('span', { class: 'text-muted whitespace-nowrap' }, format.dateTime(row.original.createdAt)),
+  },
+  {
+    id: 'actions',
+    meta: { class: { th: 'w-0', td: 'w-0' } },
+    cell: ({ row }) => h(RowMenu, {
+      items: actions.menu(row.original, menuOptions),
+      subject: t('wristbands.subject', 'wristband {number}', { number: row.original.number }),
+    }),
+  },
+])
+
+async function add() {
+  if (await actions.create(operationId.value)) await refresh()
+}
+async function importCsv() {
+  if (await actions.importCsv(operationId.value)) await refresh()
+}
+async function open(band: OperationWristbandDto) {
+  if (await actions.edit(band)) await refresh()
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-3">
+    <PageToolbar>
+      <UInput
+        v-model="search"
+        icon="i-lucide-search"
+        :loading="pending"
+        :placeholder="t('wristbands.search', 'Search people, numbers and NFC UIDs')"
+        :aria-label="t('wristbands.search', 'Search people, numbers and NFC UIDs')"
+        class="w-full sm:max-w-xs"
+      />
+      <USelect
+        v-model="filters.wristbandStatus"
+        :items="statusOptions"
+        :aria-label="t('wristbands.status', 'Status')"
+        class="w-40"
+      />
+      <UButton
+        v-if="filtered"
+        variant="ghost"
+        color="neutral"
+        icon="i-lucide-x"
+        :label="t('admin.clearFilters', 'Clear filters')"
+        @click="reset"
+      />
+    </PageToolbar>
+
+    <UEmpty
+      v-if="error && !data"
+      icon="i-lucide-circle-alert"
+      :title="t('wristbands.loadFailed', 'The wristbands could not be loaded')"
+      :description="errorMessage(error, '')"
+      :actions="[{ label: t('tryAgain', 'Try again'), icon: 'i-lucide-rotate-ccw', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
+    />
+
+    <TableCard
+      v-else
+      :title="t('wristbands.title', 'Wristbands')"
+      :loading="loading"
+      :refreshing="refreshing"
+    >
+      <template #actions>
+        <UButton
+          icon="i-lucide-upload"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          :label="t('wristbands.importTitle', 'Import wristbands')"
+          data-wristband-import
+          @click="importCsv"
+        />
+        <UButton
+          icon="i-lucide-plus"
+          size="sm"
+          :label="t('wristbands.addTitle', 'Add wristband')"
+          data-wristband-add
+          @click="add"
+        />
+      </template>
+      <UTable
+        v-model:sorting="sorting"
+        :data="rows"
+        :columns="columns"
+        :sorting-options="{ manualSorting: true }"
+        :ui="tableUi()"
+        @select="(_: Event, row: { original: OperationWristbandDto }) => open(row.original)"
+      >
+        <template #empty>
+          <UEmpty
+            v-if="filtered"
+            variant="naked"
+            icon="i-lucide-search"
+            :title="t('wristbands.noMatches', 'No wristband matches your search')"
+            :actions="[{ label: t('admin.clearFilters', 'Clear filters'), color: 'neutral', variant: 'outline', onClick: reset }]"
+          />
+          <UEmpty
+            v-else
+            variant="naked"
+            icon="i-lucide-ticket"
+            :title="t('wristbands.empty', 'No wristbands yet')"
+            :description="t('wristbands.emptyDescription', 'Link the bands people wear to them, one by one or from a CSV file.')"
+            :actions="[{ label: t('wristbands.addTitle', 'Add wristband'), icon: 'i-lucide-plus', onClick: add }]"
+          />
+        </template>
+      </UTable>
+      <template #footer>
+        <TablePagination
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :total="data?.total ?? 0"
+        />
+      </template>
+    </TableCard>
+  </div>
+</template>

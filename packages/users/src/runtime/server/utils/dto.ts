@@ -21,7 +21,7 @@ type UserRowLike = {
 
 /**
  * A stored user as the users admin returns it: an allowlist (never the password hash or other modules' columns). `pii`
- * (the caller holds `users:pii`) adds the phone number and the people number.
+ * (the caller holds `users:pii`) adds the phone number.
  */
 export function toAdminUserDto(user: UserRowLike, options: { pii?: boolean } = {}): AdminUserDto {
   return {
@@ -30,7 +30,8 @@ export function toAdminUserDto(user: UserRowLike, options: { pii?: boolean } = {
     nickname: user.nickname ?? null,
     email: user.email,
     avatar: user.avatar ?? null,
-    ...(options.pii ? { phone: user.phone ?? null, peopleNumber: user.peopleNumber ?? null } : {}),
+    peopleNumber: user.peopleNumber ?? null,
+    ...(options.pii ? { phone: user.phone ?? null } : {}),
     photoOptOut: !!user.photoOptOut,
     tagOptOut: !!user.tagOptOut,
     emailVerifiedAt: isoDate(user.emailVerifiedAt),

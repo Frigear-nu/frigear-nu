@@ -1,3 +1,14 @@
+import type { H3Event } from 'h3'
+
+/**
+ * Context of `users:deleted`: a staff member deleted the user (`DELETE /api/admin/users/:id`). Modules that keep rows
+ * about a user without a foreign key (wristbands, ...) remove them here. `event` is the request.
+ */
+export type UserDeletedContext = {
+  event: H3Event
+  userId: number
+}
+
 // The subset of settings composables/pages need to read on the client, exposed through
 // `runtimeConfig.public.users`.
 export type PublicModuleOptions = {
@@ -41,8 +52,8 @@ export type AdminUserDto = {
   avatar: string | null
   /** Only in the detail and edit responses, and only for a caller with `users:pii`. */
   phone?: string | null
-  /** The person's id in an external system. Only in the detail and edit responses, and only with `users:pii`. */
-  peopleNumber?: string | null
+  /** The person's id in an external system (not personal data: every staff member who sees the user sees it). */
+  peopleNumber: string | null
   /** The user asked not to be photographed as the main subject (crowd shots can still include them). */
   photoOptOut: boolean
   /** The user asked not to be tagged in posts and photos online. */
