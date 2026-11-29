@@ -45,6 +45,9 @@ Full guide: `apps/docs/content/6.contribute/3.writing-a-module/5.access-control.
   (login, logout, OAuth consent).
 - **Two-step route.** `authorize(event, permission)` before anything is loaded, then
   `authorize(event, permission, record)` once it is, so policies see the record and nothing answers 404 before 401/403.
+  A route with no single record (list, search, count, create) makes only the first call, which runs no record policy:
+  its query must return only rows the caller may see (filter in SQL, or `allows(event, permission, row)` per row), or
+  the permission has no record policy. A policy added to a permission is mirrored in its list queries.
 - Sign-in belongs to `@frigear-nu/auth` (settings under `authentication.settings`); `@frigear-nu/users` owns the user
   entity, the admin and self-service changes. Auth reaches users only through the `AuthUserStore` that users registers.
 - **Declare what code checks** in `src/runtime/access.ts` with `defineAccess(resource, { permissions, scopes?, roles? })`
@@ -64,7 +67,9 @@ Full guide: `apps/docs/content/6.contribute/3.writing-a-module/5.access-control.
     mints credentials is a `sessionOnly` permission of its own. The permission carries the rule, not the call.
 - **Record rules** are policies: `definePolicy(permission, fn, { withoutRecord? })` in `server/policies.ts`, or
   `defineSharedPolicy` from `@frigear-nu/auth/policies` (synchronous, framework free) to run in the client's `can()`
-  too. A policy only narrows (`false` denies, `undefined` keeps).
+  too. A policy only narrows (`false` denies, `undefined` keeps). Keep database calls out of policies (they run per
+  check, uncached, once per row in a list): load what the rule needs with the record, or once per request, and let
+  the policy compare.
 - **Grant lists** (who may see a record) are auth's: a `grants` JSON column where any one grant admits, `[]` admits
   nobody and an unknown kind fails closed. Read with `grantsCanRead(event, permission, record)` (the only anonymous
   path, through `public`), evaluate `grantsMatch` in the read permission's policy, check input with `grantListShape`
