@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // There are deliberately no foreign keys to `users`: that table is registered from another file.
 
@@ -42,10 +42,25 @@ export const oauthApplications = sqliteTable('oauth_applications', {
   refreshIdleTtl: integer(),
   /** A sign-in lives this long in total (from `authTime`), in seconds. `null` = the configured client's or the global policy. */
   refreshMaxAge: integer(),
+  /**
+   * Where it comes from: `admin` (the admin UI), `config` (`oauthServer.clients`), `dcr` (RFC 7591 registration) or `cimd`
+   * (a Client ID Metadata Document, the id is its URL). `dcr` and `cimd` are dynamic clients: public, unlisted, read-only.
+   */
+  source: text({ enum: ['admin', 'config', 'dcr', 'cimd'] }).notNull().default('admin'),
+  /** DCR: SHA-256 of the normalised metadata (redirect URIs, name, auth method), so an identical registration returns this client. */
+  metadataHash: text(),
+  /** CIMD: the metadata document's URL (also the id). */
+  metadataUrl: text(),
+  /** CIMD: when the document was last read (at consent). */
+  metadataFetchedAt: integer({ mode: 'timestamp' }),
+  /** When a code was last exchanged or a token refreshed (written at most once an hour); the cleanup of idle dynamic clients reads it. */
+  lastUsedAt: integer({ mode: 'timestamp' }),
   createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [
   index('oauth_application_active_idx').on(t.isActive, t.priority),
+  // Unique, so two identical registrations at once cannot both insert. Many rows have none (NULLs never collide).
+  uniqueIndex('oauth_application_metadata_hash_idx').on(t.metadataHash),
 ])
 
 /** Short-lived, single-use authorization codes. Only the hash of the code is stored. */
@@ -59,6 +74,8 @@ export const oauthAuthorizationCodes = sqliteTable('oauth_authorization_codes', 
   scopeVersions: text({ mode: 'json' }).$type<Record<string, number>>(),
   codeChallenge: text().notNull(),
   nonce: text(),
+  /** RFC 8707: the resource the tokens are for (their `aud`), when one was requested or forced (dynamic clients). */
+  resource: text(),
   /** When the user signed in / approved; becomes `auth_time` in the ID token. */
   authTime: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   expiresAt: integer({ mode: 'timestamp' }).notNull(),
@@ -79,6 +96,8 @@ export const oauthRefreshTokens = sqliteTable('oauth_refresh_tokens', {
   familyId: text().notNull(),
   /** Id of the token that replaced this one when it was rotated. */
   replacedBy: text(),
+  /** RFC 8707: the resource of the grant, carried through every rotation; a token request may only name this one. */
+  resource: text(),
   authTime: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   expiresAt: integer({ mode: 'timestamp' }).notNull(),
   revokedAt: integer({ mode: 'timestamp' }),
