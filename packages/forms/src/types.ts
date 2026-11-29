@@ -1,4 +1,6 @@
 import type { H3Event } from 'h3'
+import type { SQL } from 'drizzle-orm'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 import type { Schedule as FormSchedule } from '@frigear-nu/module-kit/schedule'
 
 /** A text that is either one string or a map of locale -> string. */
@@ -229,6 +231,19 @@ export type SubmittedFile = {
   size: number
   /** Blob pathname; `null` when the form does not store (`storage: 'none'` never has files). */
   pathname: string | null
+}
+
+/**
+ * Context of the `forms:list:filter` hook, called by every staff list of forms (the admin list and the `list-all-forms`
+ * MCP tool). Those lists check `forms:manage` without a record, so record policies never run for them: a host that
+ * narrows `forms:manage` with a policy pushes the same rule here.
+ */
+export type FormsListFilterContext = {
+  event: H3Event
+  /** The caller, as `authorize(event, 'forms:manage')` returned it. */
+  principal: AuthPrincipal
+  /** Conditions on `schema.forms`, ANDed into the list query. Push to narrow; never remove another listener's. */
+  where: SQL[]
 }
 
 export type SubmittedContext = {

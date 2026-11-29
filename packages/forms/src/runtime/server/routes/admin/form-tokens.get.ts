@@ -7,7 +7,7 @@ import type { FormAccessTokenDto } from '../../../../types'
 export default defineEventHandler(async (event): Promise<FormAccessTokenDto[]> => {
   await authorize(event, 'forms:manage')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
-  const form = await findFormById(id)
+  const form = await authorizeFormRecord(event, id)
   const rows = await db.select().from(schema.formAccessTokens).where(eq(schema.formAccessTokens.formId, form.id)).orderBy(desc(schema.formAccessTokens.createdAt))
   return rows.map(toFormTokenDto)
 })

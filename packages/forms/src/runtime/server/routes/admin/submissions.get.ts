@@ -19,7 +19,7 @@ export default defineEventHandler(async (event): Promise<FormsPage<SubmissionSum
   await authorize(event, 'forms:manage')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
   const query = await getValidatedQuery(event, querySchema.parse)
-  const form = await findFormById(id)
+  const form = await authorizeFormRecord(event, id)
 
   const conditions: SQL[] = [eq(schema.formSubmissions.formId, form.id)]
   if (query.deliveryStatus) conditions.push(eq(schema.formSubmissions.deliveryStatus, query.deliveryStatus))

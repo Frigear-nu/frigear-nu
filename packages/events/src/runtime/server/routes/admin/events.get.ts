@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { escapeLike, likeContains, orderByQuery, pageQuery, pageRange, paginate } from '@frigear-nu/module-kit/server'
 import type { Page } from '@frigear-nu/module-kit/server'
 import type { AdminEventDto } from '../../../../types'
+import { eventsListFilter } from '../../utils/admin'
 
 /**
  * A translated text (a plain string, or a locale -> text map) contains `value` in any language. Matches the texts
@@ -30,13 +31,14 @@ const querySchema = pageQuery({
 
 // Every event, whatever its status, newest start first. `q` searches the name (every language) and the slug.
 export default defineEventHandler(async (event): Promise<Page<AdminEventDto>> => {
-  await authorize(event, 'events:manage')
+  // A list checks without a record, so no record policy runs: the host narrows it through `events:list:filter`.
+  const principal = await authorize(event, 'events:manage')
   const query = await getValidatedQuery(event, querySchema.parse)
 
-  const conditions: (SQL | undefined)[] = []
+  const conditions: (SQL | undefined)[] = [await eventsListFilter(event, principal)]
   if (query.q) conditions.push(or(translatedContains(schema.events.name, query.q), likeContains(schema.events.slug, query.q)))
   if (query.status) conditions.push(eq(schema.events.status, query.status))
-  const where = conditions.length ? and(...conditions) : undefined
+  const where = and(...conditions)
 
   const orderBy = orderByQuery({
     startsAt: schema.events.startsAt,

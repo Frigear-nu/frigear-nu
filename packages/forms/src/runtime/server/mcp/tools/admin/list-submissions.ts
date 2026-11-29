@@ -10,7 +10,7 @@ export default defineScopedMcpTool({
   annotations: { readOnlyHint: true },
   inputSchema: { formId: z.string(), limit: z.number().int().min(1).max(200).optional() },
   handler: async ({ formId, limit }, ctx) => {
-    const form = await findFormById(formId)
+    const form = await authorizeFormRecord(ctx.event, formId)
     const rows = await db.select().from(schema.formSubmissions)
       .where(eq(schema.formSubmissions.formId, form.id))
       .orderBy(desc(schema.formSubmissions.createdAt))

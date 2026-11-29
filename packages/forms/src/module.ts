@@ -26,6 +26,7 @@ import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import type {
   CaptchaVerifyContext,
   DeliveredContext,
+  FormsListFilterContext,
   FormsRuntimeConfig,
   ModuleOptions,
   PublicModuleOptions,
@@ -60,6 +61,11 @@ declare module 'nitropack' {
      * siteverify endpoint is called with the configured secret key. Lets hosts and tests replace the network call.
      */
     'forms:captcha:verify': (ctx: CaptchaVerifyContext) => void | Promise<void>
+    /**
+     * Narrow the staff lists of forms: push conditions on `schema.forms` to `ctx.where`. Mirror here any policy a host
+     * adds on `forms:manage`, since lists check without a record and so run no record policy.
+     */
+    'forms:list:filter': (ctx: FormsListFilterContext) => void | Promise<void>
     /** Delivery of a submission finished (successfully or not). */
     'forms:delivered': (ctx: DeliveredContext) => void | Promise<void>
   }

@@ -643,6 +643,32 @@ describe('events (authenticated, database-backed)', async () => {
       expect(updated.result?.isError, JSON.stringify(updated)).toBeFalsy()
       expect((await ok(await json(staff.cookie, 'GET', eventsApi.admin.event(other.id)))).image).toBeNull()
     })
+
+    // `server/plugins/list-filter.ts` mirrors the policy on the lists, which check without a record.
+    it('narrows every staff list of events through events:list:filter', async () => {
+      const scoped = await registerUser('ScopedLists', 'scoped-lists@scoped.test')
+      const tag = `Lists${++counter}`
+      const own = await createEvent({ slug: `scoped-${++counter}`, name: { en: `${tag} own` }, startsAt: future(1) })
+      const other = await createEvent({ name: { en: `${tag} other` }, startsAt: future(1) })
+
+      const page = await ok(await json(scoped.cookie, 'GET', `${eventsApi.admin.events}?q=${tag}`))
+      const ids = page.items.map((row: Json) => row.id)
+      expect(ids).toContain(own.id)
+      expect(ids).not.toContain(other.id)
+      expect(page.total).toBe(1)
+
+      const upcoming = await ok(await json(scoped.cookie, 'GET', eventsApi.admin.upcoming))
+      expect(upcoming.items.map((row: Json) => row.id)).not.toContain(other.id)
+
+      const token = await mcpToken(scoped.cookie, ['events:manage'])
+      const listed = JSON.stringify(await mcpCall(token, 'list-all-events'))
+      expect(listed).toContain(own.slug)
+      expect(listed).not.toContain(other.slug)
+
+      // Staff without the listener's rule still see every event.
+      const all = (await ok(await json(staff.cookie, 'GET', `${eventsApi.admin.events}?q=${tag}`))).items.map((row: Json) => row.id)
+      expect(all).toEqual(expect.arrayContaining([own.id, other.id]))
+    })
   })
 
   describe('my tickets', () => {

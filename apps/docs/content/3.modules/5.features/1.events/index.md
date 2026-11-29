@@ -160,8 +160,8 @@ Events registers these permissions with [Authorization](/modules/identity/author
 - **Roles:** `eventmanager`, shipped only with `settings.roles: true`.
 - **Requirements and policies:** none. The module registers no requirement and no policy of its own. Add one with
   [`definePolicy`](/modules/identity/authorization/policies) when, say, an organiser may only edit their own events.
-  It runs on the routes that act on one event; the admin lists make no check with a record, so they still show every
-  event.
+  It runs on the routes that act on one event. The staff lists check without a record, so give them the same rule in
+  the [`events:list:filter`](/modules/features/events/server#let-staff-manage-events) hook.
 - **Why `events:refund` is separate:** money moves, so it is session only, and a token can never refund. A role that
   grants `events:manage` by name must grant `events:refund` too (`events:*` covers both).
 
