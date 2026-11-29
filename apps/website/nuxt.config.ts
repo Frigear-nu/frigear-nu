@@ -458,6 +458,9 @@ export default defineNuxtConfig({
     },
   },
   // Signing keys come from NUXT_OAUTH_SERVER_PRIVATE_KEY (see .env.example); `oauth:manage` is held by admins.
+  // With this module installed, @frigear-nu/mcp registers `/mcp` as its resource: Claude, ChatGPT, VS Code and Cursor
+  // sign users in (dynamic clients), and `/mcp` answers 401 with a challenge to callers without a credential. The issuer
+  // is the request origin unless NUXT_OAUTH_SERVER_ISSUER is set, so PR previews announce their own host.
   oauthServer: {
     cors: {
       // The Capacitor webview on iOS (`capacitor://localhost`) and Android (`https://localhost`) calls the token
