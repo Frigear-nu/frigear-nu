@@ -607,6 +607,26 @@ describe('inbox (authenticated, database-backed)', async () => {
       expect(messages.map(message => message.direction)).toEqual(['in', 'out', 'note'])
       await expectApiError(as(crew).json('POST', inboxApi.admin.notes(threadId), { body: 'x' }), 404)
     })
+
+    it('sends links as short links on request, one per URL, and stores the reply as sent', async () => {
+      const shortLink = /https:\/\/frg\.test\/l\/([0-9A-Za-z]{7})/g
+      const first = await as(coord).json<Json>('POST', inboxApi.admin.messages(threadId), { body: 'Apply at https://example.org/apply. Map: (https://example.org/map)', shortenLinks: true })
+      const sent = (await getSent()).at(-1)!
+      const codes = [...sent.body.matchAll(shortLink)].map(match => match[1])
+      expect(codes).toHaveLength(2)
+      expect(sent.body).toBe(`Apply at https://frg.test/l/${codes[0]}. Map: (https://frg.test/l/${codes[1]})`)
+      expect(first.message.body).toBe(sent.body)
+
+      // The same URL again reuses its link; our own short links and replies without the flag stay as written.
+      await as(coord).json('POST', inboxApi.admin.messages(threadId), { body: `Again: https://example.org/apply and https://frg.test/l/${codes[1]}`, shortenLinks: true })
+      expect((await getSent()).at(-1)!.body).toBe(`Again: https://frg.test/l/${codes[0]} and https://frg.test/l/${codes[1]}`)
+      await as(coord).json('POST', inboxApi.admin.messages(threadId), { body: 'Plain https://example.org/apply' })
+      expect((await getSent()).at(-1)!.body).toBe('Plain https://example.org/apply')
+
+      const redirect = await fetch(`/l/${codes[0]}`, { redirect: 'manual', headers: { 'user-agent': 'Mozilla/5.0 (Macintosh)' } })
+      expect(redirect.status).toBe(302)
+      expect(redirect.headers.get('location')).toBe('https://example.org/apply')
+    })
   })
 
   describe('assignment and hiding', () => {

@@ -64,6 +64,8 @@
       "send": "Send reply",
       "sendAndClose": "Send and close",
       "sent": "Reply sent by {channel}",
+      "shortenLinks": "Shorten links",
+      "shortenLinksHint": "Send {count} link(s) as short links, so clicks are counted and the target can be changed later.",
       "title": "Answer"
     },
     "contact": {

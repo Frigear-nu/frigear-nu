@@ -64,6 +64,8 @@
       "send": "Send svar",
       "sendAndClose": "Send og luk",
       "sent": "Svar sendt via {channel}",
+      "shortenLinks": "Forkort links",
+      "shortenLinksHint": "Send {count} link(s) som korte links, så klik tælles og målet kan ændres senere.",
       "title": "Svar"
     },
     "contact": {

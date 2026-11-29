@@ -37,7 +37,12 @@ export function buildInboxRegistry(extensions: InboxExtension[]): { registry: Bu
   }
   const registry: BuiltInboxRegistry = { channels: {}, adapters: {} }
   for (const [id, channel] of merged) {
-    registry.channels[id] = { id, label: channel.label, ...(channel.icon ? { icon: channel.icon } : {}) }
+    registry.channels[id] = {
+      id,
+      label: channel.label,
+      ...(channel.icon ? { icon: channel.icon } : {}),
+      ...(channel.shortenLinks ? { shortenLinks: true } : {}),
+    }
     registry.adapters[id] = channel.adapter
   }
   return { registry, issues }

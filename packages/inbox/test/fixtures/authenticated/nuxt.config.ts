@@ -16,6 +16,8 @@ export default defineNuxtConfig({
     '@frigear-nu/admin',
     '@frigear-nu/notify',
     '@frigear-nu/forms',
+    // Replies with `shortenLinks` get short links on `https://frg.test`.
+    '@frigear-nu/short-links',
     InboxModule,
     // Roles without `@frigear-nu/authorization`: a provider reading the test user's email (see `server/roles/provider.ts`),
     // and a slice of the website's chain: `admin` inherits `coordinator`, which inherits `crew`. `admin` holds
@@ -86,4 +88,5 @@ export default defineNuxtConfig({
   notify: {
     email: { driver: here('./server/notify-email-driver') },
   },
+  shortLinks: { baseUrl: 'https://frg.test', retention: { cron: false } },
 })
