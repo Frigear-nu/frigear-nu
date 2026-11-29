@@ -53,11 +53,15 @@ export const appDependencies = async (appDir: string) => {
   return { ...pkg?.devDependencies, ...pkg?.dependencies } as Record<string, string>
 }
 
-/** Asks which modules to add, from `module list`, leaving out the ones the app already depends on. */
-export const pickModules = async (installed: Record<string, string>) => {
+/**
+ * Asks which modules to add, from `module list`, leaving out the ones the app already depends on. Only `@frigear-nu`
+ * modules unless `all`: anyone can tag a package `frigear-module`, so third-party ones are opt-in and marked.
+ */
+export const pickModules = async (installed: Record<string, string>, { all = false } = {}) => {
   if (!process.stdin.isTTY) throw new Error('Pass the modules to add, e.g. `add forms users`, or run it in a terminal to pick them.')
-  const available = (await searchModules()).filter(mod => !installed[mod.name])
-  if (!available.length) throw new Error('Every published Frigear module is already in this app.')
+  const available = (await searchModules())
+    .filter(mod => !installed[mod.name] && (all || mod.firstParty))
+  if (!available.length) throw new Error(`Every published ${all ? '' : 'Frigear '}module is already in this app.`)
   const picked = await consola.prompt('Modules to add (space to select, enter to install)', {
     type: 'multiselect',
     required: true,
@@ -65,7 +69,7 @@ export const pickModules = async (installed: Record<string, string>) => {
     options: available.map(mod => ({
       value: mod.name,
       label: mod.firstParty ? shortModuleName(mod.name) : mod.name,
-      hint: mod.description,
+      hint: mod.firstParty ? mod.description : `third-party, not reviewed by Frigear${mod.description ? ` · ${mod.description}` : ''}`,
     })),
   })
   // clack resolves with the values; consola's types say the option objects
@@ -103,6 +107,11 @@ export default defineCommand({
       description: 'Install the packages (--no-install to only edit nuxt.config)',
       default: true,
     },
+    all: {
+      type: 'boolean',
+      description: 'Also offer third-party modules (packages with the frigear-module keyword) in the list',
+      default: false,
+    },
   }),
   async run({ args }) {
     const logger = consola.withTag('add')
@@ -117,7 +126,11 @@ export default defineCommand({
     const named = args._.map(String)
     const modules = [...new Set(named.length
       ? named.map(resolveModuleName)
-      : await pickModules(await appDependencies(appDir)).catch(fail))]
+      : await pickModules(await appDependencies(appDir), { all: args.all }).catch(fail))]
+
+    const thirdParty = modules.filter(name => !isFirstParty(name))
+    if (thirdParty.length)
+      logger.warn(`Third-party, not reviewed by Frigear: ${thirdParty.join(', ')}. Installing runs its code in your app.`)
 
     if (args.install) {
       logger.start(`Installing ${modules.join(', ')} in ${appDir}`)

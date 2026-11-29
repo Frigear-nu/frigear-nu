@@ -1,7 +1,7 @@
 import { defineCommand } from 'citty'
 import consola from 'consola'
 import { resolve } from 'node:path'
-import { findModule, isModuleName, shortModuleName } from '../../modules/registry.ts'
+import { findModule, isFirstParty, isModuleName, shortModuleName } from '../../modules/registry.ts'
 import { defineCommandArgs } from '../../utils/args.ts'
 import { appDependencies, resolveTargetApp } from '../add.ts'
 
@@ -45,6 +45,7 @@ export default defineCommand({
     if (args.json) {
       process.stdout.write(`${JSON.stringify({
         name: info.name,
+        firstParty: isFirstParty(info.name),
         version: info.version,
         description: info.description,
         entry: info.entry,
@@ -61,6 +62,7 @@ export default defineCommand({
 
     const short = shortModuleName(info.name)
     const rows: [string, string | undefined][] = [
+      ['Publisher', isFirstParty(info.name) ? 'Frigear' : 'third-party, not reviewed by Frigear'],
       ['Version', info.version],
       ['Deprecated', info.deprecated],
       ['Installed', appDir ? installed ?? 'no' : undefined],

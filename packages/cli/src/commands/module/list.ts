@@ -1,7 +1,7 @@
 import { defineCommand } from 'citty'
 import consola from 'consola'
 import { resolve } from 'node:path'
-import { searchModules, shortModuleName } from '../../modules/registry.ts'
+import { FIRST_PARTY_SCOPE, searchModules, shortModuleName, type ModuleSummary } from '../../modules/registry.ts'
 import { defineCommandArgs } from '../../utils/args.ts'
 import { appDependencies, resolveTargetApp } from '../add.ts'
 
@@ -47,12 +47,18 @@ export default defineCommand({
     const width = Math.max(...modules.map(mod => label(mod.name).length))
     const versionWidth = Math.max(...modules.map(mod => mod.version.length))
     const columns = process.stdout.columns || 120
-    const lines = modules.map((mod) => {
-      const line = [installed[mod.name] ? '✔' : ' ', label(mod.name).padEnd(width), mod.version.padEnd(versionWidth), mod.description ?? '']
+    const line = (mod: ModuleSummary) => {
+      const text = [installed[mod.name] ? '✔' : ' ', label(mod.name).padEnd(width), mod.version.padEnd(versionWidth), mod.description ?? '']
         .join('  ').trimEnd()
-      return line.length > columns ? `${line.slice(0, columns - 1)}…` : line
-    })
-    process.stdout.write(`${lines.join('\n')}\n\n`)
-    logger.info(`${modules.length} modules${appDir ? ', ✔ = in this app' : ''}. Details: \`module info <name>\`, install: \`module add [names...]\`.`)
+      return text.length > columns ? `${text.slice(0, columns - 1)}…` : text
+    }
+    const firstParty = modules.filter(mod => mod.firstParty)
+    const thirdParty = modules.filter(mod => !mod.firstParty)
+    const sections = [
+      ...firstParty.length ? [`Frigear (${FIRST_PARTY_SCOPE})`, ...firstParty.map(line), ''] : [],
+      ...thirdParty.length ? ['Third-party (frigear-module keyword, not reviewed by Frigear)', ...thirdParty.map(line), ''] : [],
+    ]
+    process.stdout.write(`${sections.join('\n')}\n`)
+    logger.info(`${modules.length} module${modules.length === 1 ? '' : 's'}${appDir ? ', ✔ = in this app' : ''}. Details: \`module info <name>\`, install: \`module add [names...]\` (\`--all\` offers third-party ones too).`)
   },
 })

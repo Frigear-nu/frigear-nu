@@ -137,6 +137,15 @@ describe('module list', () => {
     expect(modules.find(mod => mod.name === '@frigear-nu/auth')?.installed).toBe('^0.6.8')
     expect(modules.find(mod => mod.name === '@frigear-nu/users')?.installed).toBeUndefined()
   })
+
+  it('puts third-party modules in their own section', async () => {
+    const out = captureStdout()
+    vi.spyOn(consola, 'info').mockImplementation(() => {})
+    await run(['list', '--cwd', cwd])
+    const text = out()
+    expect(text.indexOf('Third-party')).toBeGreaterThan(text.indexOf('users'))
+    expect(text.indexOf('@acme/tickets')).toBeGreaterThan(text.indexOf('Third-party'))
+  })
 })
 
 describe('module info', () => {
@@ -151,6 +160,13 @@ describe('module info', () => {
     expect(short).not.toContain('module-kit')
     expect(short).toContain('Works with:  admin (optional)')
     expect(short).toContain('module add users')
+    expect(short).toContain('Publisher:   Frigear')
+  })
+
+  it('marks a third-party module', async () => {
+    const out = captureStdout()
+    await run(['info', 'nuxt-thing', '--cwd', cwd])
+    expect(out()).toContain('third-party, not reviewed by Frigear')
   })
 
   it('exits with an error for an unknown module', async () => {
@@ -160,23 +176,39 @@ describe('module info', () => {
 })
 
 describe('module add', () => {
-  it('opens a picker without names and installs what was picked', async () => {
-    const app = await makeApp()
+  const pick = async (rawArgs: string[], picked: string[]) => {
     const isTTY = process.stdin.isTTY
     process.stdin.isTTY = true
-    const prompt = vi.spyOn(consola, 'prompt').mockResolvedValue(['@frigear-nu/users', '@acme/tickets'] as never)
+    const prompt = vi.spyOn(consola, 'prompt').mockResolvedValue(picked as never)
     try {
-      await run(['add', '--cwd', cwd])
+      await run(['add', ...rawArgs, '--cwd', cwd])
     }
     finally {
       process.stdin.isTTY = isTTY
     }
-    const options = (prompt.mock.calls[0]![1] as { options: { value: string }[] }).options.map(option => option.value)
-    expect(options).not.toContain('@frigear-nu/auth')
+    return (prompt.mock.calls[0]![1] as { options: { value: string, hint?: string }[] }).options
+  }
+
+  it('opens a picker of Frigear modules without names and installs what was picked', async () => {
+    const app = await makeApp()
+    const options = await pick([], ['@frigear-nu/users'])
+    expect(options.map(option => option.value)).toEqual(['@frigear-nu/users'])
+    expect(addDeps).toHaveBeenCalledWith(['@frigear-nu/users'], app)
+    expect(await readFile(join(app, 'nuxt.config.ts'), 'utf-8')).toContain('@frigear-nu/users')
+  })
+
+  it('offers third-party modules with --all, marked, and warns when installing one', async () => {
+    const app = await makeApp()
+    let stderr = ''
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      stderr += String(chunk)
+      return true
+    })
+    const options = await pick(['--all'], ['@frigear-nu/users', '@acme/tickets'])
+    expect(options.find(option => option.value === '@acme/tickets')?.hint).toContain('third-party')
     expect(addDeps).toHaveBeenCalledWith(['@frigear-nu/users', '@acme/tickets'], app)
-    const config = await readFile(join(app, 'nuxt.config.ts'), 'utf-8')
-    expect(config).toContain('@frigear-nu/users')
-    expect(config).toContain('@acme/tickets')
+    expect(stderr).toMatch(/Third-party, not reviewed by Frigear: @acme\/tickets/)
+    expect(await readFile(join(app, 'nuxt.config.ts'), 'utf-8')).toContain('@acme/tickets')
   })
 
   it('asks for names when there is no terminal', async () => {
