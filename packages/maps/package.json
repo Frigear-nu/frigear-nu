@@ -112,7 +112,7 @@
     "@nuxt/test-utils": "catalog:",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:",
-    "@types/leaflet": "^1.9.22",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "nuxt": "catalog:",

@@ -69,8 +69,8 @@
     "@frigear-nu/module-kit": "workspace:^",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@nuxt/kit": "catalog:",
-    "@nuxtjs/mcp-toolkit": "^0.24.3",
-    "agents": "^0.33.0",
+    "@nuxtjs/mcp-toolkit": "^0.24.4",
+    "agents": "^0.34.1",
     "h3": "catalog:",
     "zod": "^4.6.7"
   },
