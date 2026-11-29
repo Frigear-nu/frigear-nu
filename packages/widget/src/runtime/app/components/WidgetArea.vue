@@ -25,7 +25,7 @@ const { data: widgets } = await useWidgets(props.name, () => props.context)
         :component="getWidgetComponent(name, widget.id)"
         :context="context"
       >
-        <div :style="{ '--widget-span': widget.span ?? 1 }">
+        <div :style="{ '--widget-span': widget.size?.cols ?? widget.span ?? 1 }">
           <component
             :is="getWidgetComponent(name, widget.id)"
             v-bind="{ ...widget.props, ...context }"

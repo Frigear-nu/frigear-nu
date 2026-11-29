@@ -234,7 +234,7 @@ export default defineNuxtModule<ModuleOptions>({
           id: 'users-new-users',
           component: resolver.resolve('./runtime/app/widgets/NewUsers.vue'),
           order: 20,
-          span: 2,
+          size: { cols: 2, minCols: 1, maxCols: 4 },
         })
         extendWidgets(nuxt, 'admin.dashboard.top', {
           id: 'users-new-users-stat',

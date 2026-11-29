@@ -143,7 +143,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'payments-last',
         component: resolver.resolve('./runtime/app/widgets/AdminLastPayment.vue'),
         order: 20,
-        span: 2,
+        size: { cols: 2, minCols: 1 },
         permission: 'payments:manage',
       },
     })

@@ -219,7 +219,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'subscriptions-current',
         component: resolver.resolve('./runtime/app/widgets/AdminCurrentSubscription.vue'),
         order: 10,
-        span: 2,
+        size: { cols: 2, minCols: 1 },
       },
     })
 

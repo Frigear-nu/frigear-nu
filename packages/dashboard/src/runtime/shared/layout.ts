@@ -1,6 +1,6 @@
 // Framework-free layout logic: applying a user's layout to the registered items, and the edits on it. Every function
 // returns a new layout and never mutates its input.
-import type { DashboardItemCondition, DashboardLayout, DashboardPlatform } from '../../types'
+import type { DashboardItemCondition, DashboardItemSizeOverride, DashboardLayout, DashboardPlatform } from '../../types'
 
 type Identified = { id: string }
 
@@ -11,6 +11,7 @@ export function normalizeLayout(layout?: Partial<DashboardLayout> | null): Dashb
     hidden: [...(layout?.hidden ?? [])],
     collapsed: [...(layout?.collapsed ?? [])],
     ...(layout?.settings ? { settings: { ...layout.settings } } : {}),
+    ...(layout?.sizes ? { sizes: { ...layout.sizes } } : {}),
   }
 }
 
@@ -137,11 +138,13 @@ export function pruneLayout(layout: Partial<DashboardLayout> | null | undefined,
   const normalized = normalizeLayout(layout)
   const keep = (list: string[]) => [...new Set(list)].filter(id => known.has(id))
   const settings = Object.fromEntries(Object.entries(normalized.settings ?? {}).filter(([id]) => known.has(id)))
+  const sizes = Object.fromEntries(Object.entries(normalized.sizes ?? {}).filter(([id]) => known.has(id)))
   return {
     order: keep(normalized.order),
     hidden: keep(normalized.hidden),
     collapsed: keep(normalized.collapsed),
     ...(Object.keys(settings).length ? { settings } : {}),
+    ...(Object.keys(sizes).length ? { sizes } : {}),
   }
 }
 
@@ -172,7 +175,26 @@ export function setItemSettings(layout: Partial<DashboardLayout> | null | undefi
   return Object.keys(settings).length ? { ...rest, settings } : rest
 }
 
-/** Back to the registered default: order, hidden, collapsed and settings cleared. */
+/**
+ * Sets one item's size (`cols` in columns of the four-column grid, `rows` in rows, each a whole number 1-4). A value
+ * left out, or `null` for the whole size, returns that part to the item's size hint.
+ */
+export function setItemSize(layout: Partial<DashboardLayout> | null | undefined, id: string, size: DashboardItemSizeOverride | null): DashboardLayout {
+  const normalized = normalizeLayout(layout)
+  const sizes = Object.fromEntries(Object.entries(normalized.sizes ?? {}).filter(([key]) => key !== id))
+  const unit = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(4, Math.max(1, Math.trunc(value)))
+    : undefined
+  const cols = unit(size?.cols)
+  const rows = unit(size?.rows)
+  if (cols !== undefined || rows !== undefined) {
+    sizes[id] = { ...(cols !== undefined ? { cols } : {}), ...(rows !== undefined ? { rows } : {}) }
+  }
+  const { sizes: _old, ...rest } = normalized
+  return Object.keys(sizes).length ? { ...rest, sizes } : rest
+}
+
+/** Back to the registered default: order, hidden, collapsed, settings and sizes cleared. */
 export const resetLayout = (): DashboardLayout => emptyLayout()
 
 /** Whether an item shows on `platform`: its `platforms` (default both) and its `when.platform`. */
