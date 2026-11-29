@@ -124,18 +124,27 @@ describe('app:create', () => {
   })
 })
 
-describe('module:create', () => {
+describe('module create', () => {
   it('uses the root package scope of the workspace', async () => {
     await writeFile(join(cwd, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n')
     await writeFile(join(cwd, 'package.json'), '{"name":"@acme/root"}')
-    await run('module:create', ['myModule', '--cwd', cwd])
+    await run('module', ['create', 'myModule', '--cwd', cwd])
     expect((await readJson(join(cwd, 'packages/my-module/package.json'))).name).toBe('@acme/my-module')
   })
 
   it('leaves the name unscoped with --scope ""', async () => {
     await writeFile(join(cwd, 'package.json'), '{"name":"@acme/root"}')
-    await run('module:create', ['thing', '--scope', '', '--cwd', cwd])
+    await run('module', ['create', 'thing', '--scope', '', '--cwd', cwd])
     expect((await readJson(join(cwd, 'packages/thing/package.json'))).name).toBe('thing')
+  })
+
+  it('still runs as module:create, with a deprecation warning', async () => {
+    const { default: consola } = await import('consola')
+    const warn = vi.spyOn(consola, 'warn').mockImplementation(() => {})
+    await writeFile(join(cwd, 'package.json'), '{"name":"@acme/root"}')
+    await run('module:create', ['old', '--cwd', cwd])
+    expect((await readJson(join(cwd, 'packages/old/package.json'))).name).toBe('@acme/old')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('module create'))
   })
 })
 

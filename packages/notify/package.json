@@ -3,6 +3,10 @@
   "version": "0.3.1",
   "type": "module",
   "description": "Email, SMS, push and generic notification dispatch (pluggable drivers), and notifyUser: per-user channel choices over a topic registry. Shared across Frigear modules.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "license": "MIT",
   "homepage": "https://docs.frigear.dev/modules/communication/notify",
   "repository": {

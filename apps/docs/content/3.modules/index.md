@@ -208,4 +208,4 @@ used only when the app installs them.
 - [Extension points](/guide/concepts/extension-points) – see how modules add menus, widgets, scopes and tools to each
   other.
 - [Writing a module](/contribute/writing-a-module/scaffold) – build your own module, starting from
-  `pnpm cli module:create`.
+  `pnpm cli module create`.

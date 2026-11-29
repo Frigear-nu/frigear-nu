@@ -74,8 +74,8 @@ This installs `@frigear-nu/<module>` in `apps/web` and adds it to `modules` in `
 commit the migration. Each module's docs page lists its options, required hooks and environment variables.
 
 Your own modules go in `apps/web/modules/` (`modules/foo.ts`, loaded automatically). When one needs runtime files
-(plugins, components, server routes), `pnpx @frigear-nu/cli module:folder foo --runtime` turns it into
-`modules/foo/index.ts` with a `runtime/` folder; `module:move` moves it to another app or package and
+(plugins, components, server routes), `pnpx @frigear-nu/cli module folder foo --runtime` turns it into
+`modules/foo/index.ts` with a `runtime/` folder; `module move` moves it to another app or package and
 `package:rename` renames a workspace package, both fixing the imports that point to it (`--dry-run` shows the changes).
 
 ## Upgrading
