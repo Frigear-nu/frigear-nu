@@ -13,10 +13,11 @@ export default defineNuxtConfig({
     '@frigear-nu/admin',
     OperationsModule,
     // Roles without `@frigear-nu/authorization`: a provider reading the test user's email (see `server/roles/provider.ts`).
-    // `coordinator` is a role of this host: it names `operations:manage` itself (the module grants only to `admin`).
+    // `coordinator` is a role of this host: it names `operations:manage` itself (the module grants only to `admin`), and
+    // the wristband permission (sensitive, so only by name).
     (_options, nuxt) => {
-      addRole(nuxt, { name: 'coordinator', label: 'Coordinator', grant: ['operations:manage'] })
-      addRole(nuxt, { name: 'wild', label: 'Wildcard staff', grant: ['operations:*'] })
+      addRole(nuxt, { name: 'coordinator', label: 'Coordinator', grant: ['operations:manage', 'operation-wristbands:pii'] })
+      addRole(nuxt, { name: 'wild', label: 'Wildcard staff', grant: ['operations:*', 'operation-wristbands:*'] })
       setRoleProvider(nuxt, { path: fileURLToPath(new URL('./server/roles/provider', import.meta.url)) })
     },
     // Another module adding a tab to the operation page without operations knowing about it.

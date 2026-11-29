@@ -1,5 +1,14 @@
 // The subset of settings composables/pages need to read on the client, exposed through
 // `runtimeConfig.public.users`.
+/**
+ * Context of `users:deleted`: a staff member deleted the user (`DELETE /api/admin/users/:id`). Modules that keep rows
+ * about a user without a foreign key (wristbands, ...) remove them here. `event` is the request.
+ */
+export type UserDeletedContext = {
+  event: import('h3').H3Event
+  userId: number
+}
+
 export type PublicModuleOptions = {
   /** Where the page of the signed-in user's profile lives; the email change confirmation link lands there. */
   profilePath?: string

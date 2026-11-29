@@ -1,11 +1,14 @@
 import {
   addComponentsDir,
   addImports,
+  addNitroPlugin,
   addServerImportsDir,
   createResolver,
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
+import type { Resolver } from '@nuxt/kit'
+import type { Nuxt } from '@nuxt/schema'
 import {
   registerDatabaseTable,
   registerSearchIndex,
@@ -21,8 +24,8 @@ import {
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
-import { operationsAccess } from './runtime/access'
-import { OPERATIONS_DASHBOARD, operationsDashboardItems } from './runtime/dashboard'
+import { operationWristbandsAccess, operationsAccess } from './runtime/access'
+import { OPERATIONS_DASHBOARD, operationsDashboardItems, operationsWristbandDashboardItems } from './runtime/dashboard'
 import { defineMapFeatureKind, extendMaps } from '@frigear-nu/maps/utils'
 import { OPERATIONS_CONTAINER_KIND, OPERATIONS_STATION_KIND } from './runtime/utils/venue'
 import type {
@@ -84,6 +87,8 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/events': { version: '>=0.0.1', optional: true },
     // The location picker and the venue layout editor, their schemas and the underlay images (NuxtHub Blob).
     '@frigear-nu/maps': { version: '>=0.0.0' },
+    // Wristbands link people (users) to the bands they wear at an operation: on only when users is installed.
+    '@frigear-nu/users': { version: '>=0.0.1', optional: true },
   }),
   async setup(options, nuxt) {
     registerModule(MODULE_NAME, nuxt)
@@ -214,6 +219,81 @@ export default defineNuxtModule<ModuleOptions>({
       extendDashboard(nuxt, OPERATIONS_DASHBOARD, operationsDashboardItems(path => resolver.resolve(path)))
     }
 
+    // --- Wristbands (with `@frigear-nu/users`) -----------------------------------------------------------------------
+    if (hasNuxtModule('@frigear-nu/users')) await setupWristbands(nuxt, resolver, { adminOperationPath })
+
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })
   },
 })
+
+/**
+ * The wristbands of an operation: the `operation_wristbands` table, the staff routes and tab, the user page tab, the
+ * caller's own bands and the "My wristband" dashboard item. People are users, so all of it needs `@frigear-nu/users`.
+ */
+async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminOperationPath?: string }) {
+  const wristbandsPii = operationWristbandsAccess.permissions.pii
+  // `operation-wristbands:pii` (staff) and the implicit `operation-wristbands:me` (`runtime/access.ts`).
+  registerAccess(nuxt, operationWristbandsAccess, { from: MODULE_NAME })
+  registerDatabaseTable(nuxt, {
+    resolver,
+    schema: dialect => `./runtime/server/db/wristbands.${dialect}`,
+  })
+
+  addModuleRoutes(resolver, [
+    { method: 'get', path: 'me/wristbands', file: 'me/wristbands.get' },
+  ], { base: '/api/operations' })
+  addModuleRoutes(resolver, [
+    { method: 'get', path: ':id/wristbands', file: 'admin/wristbands/list.get' },
+    { method: 'post', path: ':id/wristbands', file: 'admin/wristbands/create.post' },
+    { method: 'post', path: ':id/wristbands/import', file: 'admin/wristbands/import.post' },
+    { method: 'get', path: ':id/wristbands/people', file: 'admin/wristbands/people.get' },
+    { method: 'patch', path: ':id/wristbands/:wristbandId', file: 'admin/wristbands/update.patch' },
+    { method: 'delete', path: ':id/wristbands/:wristbandId', file: 'admin/wristbands/delete.delete' },
+    { method: 'post', path: ':id/wristbands/:wristbandId/revoke', file: 'admin/wristbands/revoke.post' },
+  ], { base: '/api/admin/operations' })
+
+  if (!isClientOnlyApp(nuxt)) {
+    addServerImportsDir(resolver.resolve('./runtime/server/wristbands'))
+    // A deleted user's bands go with them (`users:deleted`).
+    addNitroPlugin(resolver.resolve('./runtime/server/plugins/wristbands-users'))
+  }
+
+  addImports([
+    { name: 'useOperationWristbandActions', from: resolver.resolve('./runtime/app/composables/useOperationWristbandActions') },
+  ])
+
+  // The "Wristbands" tab of the operation page, next to the ones other modules add.
+  if (options.adminOperationPath && hasNuxtModule('@frigear-nu/widget')) {
+    const { extendTabs } = await import('@frigear-nu/widget/utils')
+    extendTabs(nuxt, 'admin.operations', {
+      id: 'wristbands',
+      component: resolver.resolve('./runtime/app/tabs/Wristbands.vue'),
+      order: 40,
+      label: 'Wristbands',
+      labelKey: 'operations.wristbands.tab',
+      icon: 'i-lucide-ticket',
+      permission: wristbandsPii,
+    })
+  }
+
+  // Every band of a person across operations: a route and a tab on the admin user page of `@frigear-nu/users`.
+  const { extendUsersAdmin } = await import('@frigear-nu/users/utils')
+  await extendUsersAdmin(nuxt, {
+    routes: [{ method: 'get', path: 'wristbands', handler: resolver.resolve('./runtime/server/routes/admin/wristbands/user.get') }],
+    tab: {
+      id: 'operations-wristbands',
+      component: resolver.resolve('./runtime/app/tabs/UserWristbands.vue'),
+      order: 40,
+      label: 'Wristbands',
+      labelKey: 'operations.wristbands.tab',
+      icon: 'i-lucide-ticket',
+      permission: wristbandsPii,
+    },
+  })
+
+  // "My wristband" on `crew.home`, shown only to people who wear one.
+  if (hasNuxtModule('@frigear-nu/dashboard')) {
+    const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
+    extendDashboard(nuxt, OPERATIONS_DASHBOARD, operationsWristbandDashboardItems(path => resolver.resolve(path)))
+  }
+}
