@@ -1,8 +1,10 @@
 import { db, schema } from '@nuxthub/db'
-import { and, asc, count, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { likeContains, orderByQuery, pageQuery, pageRange, paginate, searchContains } from '@frigear-nu/module-kit/server'
+import { usersAccess } from '../../../access'
+import { USER_MEDIA_OPT_OUTS, normalizeUserPeopleNumber } from '../../../utils/profile'
 
 const querySchema = pageQuery({
   sort: ['id', 'name', 'email', 'role', 'createdAt', 'lastLoginAt'],
@@ -10,6 +12,8 @@ const querySchema = pageQuery({
   filters: {
     role: z.string().trim().min(1).max(60).optional(),
     verified: z.enum(['true', 'false']).optional(),
+    // Users who opted out of photos (`photo`) or of tagging (`tag`).
+    mediaOptOut: z.enum(USER_MEDIA_OPT_OUTS).optional(),
   },
 })
 
@@ -23,8 +27,15 @@ export default defineEventHandler(async (event) => {
   const userRoles = usersRoleAssignments()
 
   const conditions: (SQL | undefined)[] = []
-  // The name through its folded search column (`Ø`, `Æ` and `Å` match in any case on sqlite too); emails are stored lowercase.
-  if (query.q) conditions.push(or(searchContains(schema.users.searchText, query.q), likeContains(schema.users.email, query.q)))
+  // The name and nickname through their folded search column (`Ø`, `Æ` and `Å` match in any case on sqlite too); emails
+  // are stored lowercase. The people number is personal data: it is matched exactly, and only for staff with `users:pii`,
+  // so the search cannot probe numbers.
+  if (query.q) {
+    const peopleNumber = normalizeUserPeopleNumber(query.q)
+    const byPeopleNumber = peopleNumber && await allows(event, usersAccess.permissions.pii) ? eq(schema.users.peopleNumber, peopleNumber) : undefined
+    conditions.push(or(searchContains(schema.users.searchText, query.q), likeContains(schema.users.email, query.q), byPeopleNumber))
+  }
+  if (query.mediaOptOut) conditions.push(eq(query.mediaOptOut === 'photo' ? schema.users.photoOptOut : schema.users.tagOptOut, true))
   if (query.role && userRoles) {
     conditions.push(sql`exists (select 1 from ${userRoles} where ${userRoles.userId} = ${schema.users.id} and ${userRoles.role} = ${query.role})`)
   }

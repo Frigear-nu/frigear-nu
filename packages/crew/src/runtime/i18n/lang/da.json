@@ -150,7 +150,19 @@
       "withdrawDescription": "{name} er trådt ud: ansøgningen trækkes tilbage, og de får besked på e-mail.",
       "withdrawAction": "Markér som trukket tilbage",
       "withdrawnToast": "{name} er markeret som trukket tilbage",
-      "withdrawFailed": "Status kunne ikke ændres"
+      "withdrawFailed": "Status kunne ikke ændres",
+      "nickname": "Kaldenavn",
+      "exportMediaOptOuts": "Eksportér fravalg af fotos",
+      "exportMediaOptOutsHelp": "Et regneark med alle deltagere, der ikke vil fotograferes eller tagges.",
+      "media": {
+        "noPhotos": "Ingen fotos",
+        "noTagging": "Ingen tagging",
+        "photos": "Fotos",
+        "photosOptOut": "Må ikke fotograferes som hovedmotiv",
+        "tagging": "Tagging online",
+        "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
+        "allowed": "Ingen indvendinger"
+      }
     },
     "apply": {
       "alreadyApplied": "Du har allerede ansøgt",

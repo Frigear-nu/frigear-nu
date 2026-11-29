@@ -64,6 +64,13 @@
       "when": 1795381537767,
       "tag": "0008_users_search_text",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795960241152,
+      "tag": "0009_users_profile_fields",
+      "breakpoints": true
     }
   ]
 }

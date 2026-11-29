@@ -14,9 +14,22 @@ const userRefColumns = () => ({
   avatar: schema.users.avatar,
   phone: schema.users.phone,
   locale: schema.users.locale,
+  nickname: schema.users.nickname,
+  photoOptOut: schema.users.photoOptOut,
+  tagOptOut: schema.users.tagOptOut,
 })
 
-type UserRefRow = { id: number, name: string | null, email: string | null, avatar: string | null, phone: string | null, locale: string | null }
+type UserRefRow = {
+  id: number
+  name: string | null
+  email: string | null
+  avatar: string | null
+  phone: string | null
+  locale: string | null
+  nickname: string | null
+  photoOptOut: boolean | number | null
+  tagOptOut: boolean | number | null
+}
 
 const toUserRef = (row: UserRefRow): UserRef => ({
   id: Number(row.id),
@@ -25,6 +38,9 @@ const toUserRef = (row: UserRefRow): UserRef => ({
   avatar: row.avatar ?? null,
   phone: row.phone || null,
   locale: row.locale || null,
+  nickname: row.nickname || null,
+  photoOptOut: !!row.photoOptOut,
+  tagOptOut: !!row.tagOptOut,
 })
 
 /** The user ids among `ids`: whole numbers (numeric strings count), once each. */
@@ -38,7 +54,8 @@ function userIdsOf(ids: Iterable<number | string | null | undefined>): number[] 
 }
 
 /**
- * Users by id: `id`, `name`, `email`, `avatar`, `phone` and `locale` (the language to write to them in). Ids that are not whole numbers are skipped, and an unknown id
+ * Users by id: `id`, `name`, `email`, `avatar`, `phone`, `locale` (the language to write to them in), `nickname` and the
+ * media opt-outs (`photoOptOut`, `tagOptOut`). Ids that are not whole numbers are skipped, and an unknown id
  * is missing from the map. Any number of ids works: they are looked up in D1-sized chunks.
  */
 export async function loadUserRefs(ids: Iterable<number | string | null | undefined>): Promise<Map<number, UserRef>> {

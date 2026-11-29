@@ -101,8 +101,9 @@ describe('users admin', () => {
     expect(created.status, await created.clone().text()).toBe(201)
     const user = await created.json() as Row
     expect(user).toMatchObject({ name: 'New Person', email: 'new@example.com', emailVerifiedAt: null, avatar: null })
-    // The admin holds `users:pii`, so the (unset) phone number is in the answer.
-    expect(Object.keys(user).sort()).toEqual(['avatar', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'name', 'phone'])
+    // The admin holds `users:pii`, so the (unset) phone and people numbers are in the answer.
+    expect(Object.keys(user).sort()).toEqual(['avatar', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'name', 'nickname', 'peopleNumber', 'phone', 'photoOptOut', 'tagOptOut'])
+    expect(user).toMatchObject({ nickname: null, peopleNumber: null, photoOptOut: false, tagOptOut: false })
 
     // A sign-in link was emailed to the new user.
     expect((await sentMails()).some(mail => mail.to === 'new@example.com')).toBe(true)
@@ -292,6 +293,12 @@ describe('users admin', () => {
       // `users:*` never covers the sensitive `users:pii`: no phone number, and changing it is refused.
       expect(detail.can).toEqual({ update: true, delete: true, manage: true, pii: false })
       expect(detail).not.toHaveProperty('phone')
+      // The people number is personal data like the phone: hidden, and changing it is refused, whatever the value.
+      expect(detail).not.toHaveProperty('peopleNumber')
+      await expectApiError(coordinator.json('PATCH', usersApi.admin.user(plain.id), { peopleNumber: 'V-1' }), 403)
+      await expectApiError(coordinator.json('PATCH', usersApi.admin.user(plain.id), { peopleNumber: null }), 403)
+      // The nickname is not: `users:update` changes it.
+      expect(await coordinator.json<Row>('PATCH', usersApi.admin.user(plain.id), { nickname: ' Plainy ' })).toMatchObject({ nickname: 'Plainy' })
       await expectApiError(coordinator.json('PATCH', usersApi.admin.user(plain.id), { phone: '+1 555 0100' }), 403)
       // Resending the stored value (here: no number) is refused too, so the status never confirms a guess.
       await expectApiError(coordinator.json('PATCH', usersApi.admin.user(plain.id), { phone: null }), 403)
@@ -331,6 +338,61 @@ describe('users admin', () => {
       expect(await staff.json('GET', usersApi.admin.user(id))).toMatchObject({ phone: '+45 12 34 56 78' })
       await expectApiError(staff.json('PATCH', usersApi.admin.user(id), { phone: 'call me' }), 400)
       expect(await staff.json('PATCH', usersApi.admin.user(id), { phone: '' })).toMatchObject({ phone: null })
+    })
+  })
+
+  describe('nickname, people number and media opt-outs', () => {
+    it('lets staff with users:pii set and see the people number, and keeps it out of the list', async () => {
+      const cookie = await register('Media Person', 'media-person@example.com')
+      const person = apiClient({ cookie })
+      const me = await person.json<{ id: number }>('PATCH', usersApi.me.profile, { nickname: 'Pixie', photoOptOut: true })
+      const id = me.id
+
+      // Staff with `users:pii` (the admin) set it; it is trimmed, validated and cleared with an empty string.
+      expect(await staff.json('PATCH', usersApi.admin.user(id), { peopleNumber: ' V-2026-17 ' })).toMatchObject({ peopleNumber: 'V-2026-17', nickname: 'Pixie', photoOptOut: true, tagOptOut: false })
+      expect(await staff.json('GET', usersApi.admin.user(id))).toMatchObject({ peopleNumber: 'V-2026-17' })
+      await expectApiError(staff.json('PATCH', usersApi.admin.user(id), { peopleNumber: 'x'.repeat(65) }), 400)
+      // The opt-outs are the user's own choice: staff cannot change them (unknown keys are ignored).
+      expect(await staff.json('PATCH', usersApi.admin.user(id), { photoOptOut: false, nickname: 'Pixie' })).toMatchObject({ photoOptOut: true })
+
+      // The list never carries the people number; it shows the nickname and the opt-outs.
+      const { items } = await staff.json<Page>('GET', `${usersApi.admin.users}?q=media-person`)
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({ id, nickname: 'Pixie', photoOptOut: true, tagOptOut: false })
+      expect(items[0]).not.toHaveProperty('peopleNumber')
+      expect(items[0]).not.toHaveProperty('phone')
+
+      // The search finds the nickname (folded like the name), and the people number for staff with `users:pii` only.
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=PIXIE&pageSize=100`)).items.map(u => u.id)).toContain(id)
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=V-2026-17`)).items.map(u => u.id)).toEqual([id])
+      const login = await apiClient().fetch('POST', authApi.login, { email: 'coordinator@example.com', password: 'supersecret123' })
+      expect(login.status, await login.clone().text()).toBe(200)
+      const coordinator = apiClient({ cookie: login.headers.get('set-cookie')!.split(';')[0]! })
+      expect((await coordinator.json<Page>('GET', `${usersApi.admin.users}?q=V-2026-17`)).total).toBe(0)
+      expect(await coordinator.json('GET', usersApi.admin.user(id))).not.toHaveProperty('peopleNumber')
+
+      // A rename keeps the nickname searchable.
+      await person.json('PATCH', usersApi.me.profile, { name: 'Zed Person' })
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=pixie&pageSize=100`)).items.map(u => u.id)).toContain(id)
+      await staff.json('PATCH', usersApi.admin.user(id), { name: 'Ygg Person' })
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=pixie&pageSize=100`)).items.map(u => u.id)).toContain(id)
+    })
+
+    it('filters the list by media opt-out', async () => {
+      const tagger = apiClient({ cookie: await register('No Tags', 'no-tags@example.com') })
+      const { id: taggerId } = await tagger.json<{ id: number }>('PATCH', usersApi.me.profile, { tagOptOut: true })
+      const fetchAll = (query: string) => staff.json<Page>('GET', `${usersApi.admin.users}?pageSize=100&${query}`)
+
+      const photos = await fetchAll('mediaOptOut=photo')
+      expect(photos.items.length).toBeGreaterThan(0)
+      expect(photos.items.every(u => u.photoOptOut)).toBe(true)
+      expect(photos.items.map(u => u.id)).not.toContain(taggerId)
+
+      const tags = await fetchAll('mediaOptOut=tag')
+      expect(tags.items.every(u => u.tagOptOut)).toBe(true)
+      expect(tags.items.map(u => u.id)).toContain(taggerId)
+
+      await expectApiError(fetchAll('mediaOptOut=video'), 400)
     })
   })
 
@@ -487,7 +549,21 @@ describe('users self-service routes (authenticated)', () => {
 
     const result = await ada.json<Record<string, unknown>>('PATCH', usersApi.me.profile, { name: 'Ada Updated', avatar: 'https://example.com/ada.png' })
     expect(result).toMatchObject({ name: 'Ada Updated', email: 'lovelace@example.com', avatar: 'https://example.com/ada.png' })
-    expect(Object.keys(result).sort()).toEqual(['avatar', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'phone'])
+    expect(Object.keys(result).sort()).toEqual(['avatar', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'nickname', 'peopleNumber', 'phone', 'photoOptOut', 'tagOptOut'])
+    expect(result).toMatchObject({ nickname: null, peopleNumber: null, photoOptOut: false, tagOptOut: false })
+
+    // The nickname and the people number: trimmed, kept when left out, cleared with `null` or `''`.
+    expect(await ada.json('PATCH', usersApi.me.profile, { nickname: ' Addie ', peopleNumber: ' 12345 ' })).toMatchObject({ nickname: 'Addie', peopleNumber: '12345' })
+    expect(await ada.json('PATCH', usersApi.me.profile, { name: 'Ada Updated' })).toMatchObject({ nickname: 'Addie', peopleNumber: '12345' })
+    expect(await ada.json('PATCH', usersApi.me.profile, { nickname: '', peopleNumber: null })).toMatchObject({ nickname: null, peopleNumber: null })
+
+    // The media opt-outs: the user's own choice, each on its own.
+    expect(await ada.json('PATCH', usersApi.me.profile, { photoOptOut: true })).toMatchObject({ photoOptOut: true, tagOptOut: false })
+    expect(await ada.json('PATCH', usersApi.me.profile, { tagOptOut: true })).toMatchObject({ photoOptOut: true, tagOptOut: true })
+    expect(await ada.json('PATCH', usersApi.me.profile, { photoOptOut: false })).toMatchObject({ photoOptOut: false, tagOptOut: true })
+    // The session carries them, so the profile page reads them back.
+    const session = await ada.json<{ user: Record<string, unknown> }>('GET', '/api/_auth/session')
+    expect(session.user).toMatchObject({ photoOptOut: false, tagOptOut: true })
 
     // The caller's own phone number: set, kept when left out, cleared with `null`.
     expect(await ada.json('PATCH', usersApi.me.profile, { phone: '+1 (555) 010-0101' })).toMatchObject({ phone: '+1 (555) 010-0101' })
@@ -519,6 +595,12 @@ describe('users self-service routes (authenticated)', () => {
     await expectApiError(grace.json('PATCH', usersApi.me.profile, { avatar: 'javascript:alert(1)' }), 400)
     await expectApiError(grace.json('PATCH', usersApi.me.profile, { avatar: 'ftp://example.com/a.png' }), 400)
     await expectApiError(grace.json('PATCH', usersApi.me.profile, { avatar: 'not a url' }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { nickname: 'x'.repeat(51) }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { nickname: 'two\nlines' }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { peopleNumber: 'x'.repeat(65) }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { peopleNumber: 42 }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { photoOptOut: 'yes' }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { tagOptOut: null }), 400)
   })
 
   it('changes the email address for the logged-in user, lowercased', async () => {
@@ -639,14 +721,14 @@ describe('the user\'s language (users.locale)', () => {
 })
 
 describe('user lookups for other modules (loadUserRefs, searchUserRefs)', () => {
-  type Ref = { id: number, name: string | null, email: string | null, avatar: string | null, phone: string | null, locale: string | null }
+  type Ref = { id: number, name: string | null, email: string | null, avatar: string | null, phone: string | null, locale: string | null, nickname: string | null, photoOptOut: boolean, tagOptOut: boolean }
   const lookup = (body: Record<string, unknown>) => $fetch<{ refs: Ref[], found: Ref[] }>('/api/test/user-refs', { method: 'POST', body })
 
   it('loads users by id in chunks, skipping ids that are not whole numbers or unknown', async () => {
     const cookie = await registerAndGetCookie({ name: 'Lookup Lovelace', email: 'lookup@example.com', password: 'supersecret123' })
     await apiClient({ cookie }).json('PATCH', usersApi.me.profile, { phone: '+1 555 0100' })
     const { found: [me] } = await lookup({ q: 'Lookup Lovelace', pii: true })
-    expect(me).toEqual({ id: expect.any(Number), name: 'Lookup Lovelace', email: 'lookup@example.com', avatar: null, phone: '+1 555 0100', locale: null })
+    expect(me).toEqual({ id: expect.any(Number), name: 'Lookup Lovelace', email: 'lookup@example.com', avatar: null, phone: '+1 555 0100', locale: null, nickname: null, photoOptOut: false, tagOptOut: false })
 
     // More ids than one D1 statement binds, as numbers and numeric strings, with junk among them.
     const ids = [...Array.from({ length: 250 }, (_, index) => 100_000 + index), String(me!.id), me!.id, 'abc', null, '1.5']
