@@ -43,11 +43,11 @@ Full guide: `apps/docs/content/6.contribute/3.writing-a-module/5.access-control.
   (`@frigear-nu/auth`) and `requireUser` (`@frigear-nu/users`) only authenticate, for routes every signed-in user may
   call. Never use nuxt-auth-utils' `requireUserSession`; `getUserSession` is only for flows that are session by nature
   (login, logout, OAuth consent).
-- **Two-step route.** `authorize(event, permission)` before anything is loaded, then
-  `authorize(event, permission, record)` once it is, so policies see the record and nothing answers 404 before 401/403.
-  A route with no single record (list, search, count, create) makes only the first call, which runs no record policy:
-  its query must return only rows the caller may see (filter in SQL, or `allows(event, permission, row)` per row), or
-  the permission has no record policy. A policy added to a permission is mirrored in its list queries.
+- **Two-step route.** A route that acts on one record calls `authorize(event, permission)` before anything is loaded,
+  then `authorize(event, permission, record)` once it is, so policies see the record and nothing answers 404 before
+  401/403. A route with no single record (list, search, count, create) makes only the first call, which runs no record
+  policy: its query returns only rows the caller may see (filter in SQL, or `allows(event, permission, row)` per row),
+  unless the permission has no record policy. A policy added to a permission is mirrored in its list queries.
 - Sign-in belongs to `@frigear-nu/auth` (settings under `authentication.settings`); `@frigear-nu/users` owns the user
   entity, the admin and self-service changes. Auth reaches users only through the `AuthUserStore` that users registers.
 - **Declare what code checks** in `src/runtime/access.ts` with `defineAccess(resource, { permissions, scopes?, roles? })`
@@ -60,9 +60,9 @@ Full guide: `apps/docs/content/6.contribute/3.writing-a-module/5.access-control.
   meta. Auth generates the `Permission` type from the registry, so permission parameters are typed in apps; in a
   package's own build it is `string`, and a name built at runtime needs `as Permission`. Hosts type their roles with
   `defineRoles` (`@frigear-nu/auth/access`).
-  - Staff permissions get `grantTo: ['admin']`; self-service on the user's own data is `implicit` (with a policy so
-    users reach only their own); anything exposing other people's data ends in `:pii` (`sensitive`, never covered by a
-    wildcard).
+  - Staff permissions get `grantTo: ['admin']`; self-service on the user's own data is `implicit` (with a policy, and
+    an owner filter in list queries, so users reach only their own); anything exposing other people's data ends in
+    `:pii` (`sensitive`, never covered by a wildcard).
   - Anything that changes who the user is or how they sign in (password, email, passkeys, API tokens), moves money or
     mints credentials is a `sessionOnly` permission of its own. The permission carries the rule, not the call.
 - **Record rules** are policies: `definePolicy(permission, fn, { withoutRecord? })` in `server/policies.ts`, or

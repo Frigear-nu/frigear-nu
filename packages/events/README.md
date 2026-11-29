@@ -31,7 +31,8 @@ export default defineNuxtConfig({
 Policies on `events:manage` and `events:refund` (`definePolicy`) receive the event row (`typeof schema.events.$inferSelect`)
 as their `record`, on every route and MCP tool: also when the action is on a ticket type, add-on group, add-on or ticket,
 the policy gets the event it belongs to (never the child row). Checks without a record (listing, creating an event) run
-the policy only with `withoutRecord`.
+the policy only with `withoutRecord`, so a record policy does not filter the admin event lists: every holder of
+`events:manage` still sees every event there.
 
 ```ts
 // server/policies.ts: youth coordinators manage the `youth-*` events only
