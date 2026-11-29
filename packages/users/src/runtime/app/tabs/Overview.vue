@@ -207,7 +207,20 @@ async function save(event: FormSubmitEvent<Schema>) {
           :title="t('admin.media.title', 'Photos and tagging')"
           :description="t('admin.media.description', 'The user\'s own choice, changed on their profile.')"
         >
-          <DescriptionList :items="mediaFacts" />
+          <!-- Label above value: this column is narrow, and the values are sentences. -->
+          <dl class="flex flex-col gap-3 text-sm">
+            <div
+              v-for="fact in mediaFacts"
+              :key="fact.key"
+            >
+              <dt class="text-muted">
+                {{ fact.label }}
+              </dt>
+              <dd class="text-highlighted">
+                {{ fact.value }}
+              </dd>
+            </div>
+          </dl>
         </SectionCard>
       </div>
     </div>
