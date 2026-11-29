@@ -157,8 +157,9 @@ const columns = computed<TableColumn<OperationWristbandImportRow>[]>(() => [
           color="neutral"
           variant="outline"
           size="sm"
-          :label="t('wristbands.importUpload', 'Upload CSV file')"
         >
+          <!-- The default slot replaces `label`, so the text goes here next to the hidden input. -->
+          {{ t('wristbands.importUpload', 'Upload CSV file') }}
           <input
             type="file"
             accept=".csv,text/csv,text/plain"
