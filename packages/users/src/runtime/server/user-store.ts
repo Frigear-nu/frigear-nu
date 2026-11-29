@@ -70,7 +70,11 @@ const store: AuthUserStore = {
     return user!
   },
   async update(id, values) {
-    const [user] = await db.update(schema.users).set(withUserSearchText(withNormalizedEmail(values))).where(eq(schema.users.id, id)).returning()
+    // The search column folds the name and the nickname together: a new name keeps the stored nickname searchable.
+    const current = typeof values.name === 'string'
+      ? (await db.select({ nickname: schema.users.nickname }).from(schema.users).where(eq(schema.users.id, id)))[0]
+      : undefined
+    const [user] = await db.update(schema.users).set(withUserSearchText(withNormalizedEmail(values), current)).where(eq(schema.users.id, id)).returning()
     return user ?? null
   },
   async remove(id) {

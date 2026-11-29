@@ -24,8 +24,20 @@ export const useAccount = () => {
     }
   }
 
-  /** `avatar: null` (or `phone: null`, `locale: null`) clears it; leaving it out keeps it. */
-  function updateProfileDetails(payload: { name?: string, avatar?: string | null, phone?: string | null, locale?: string | null }) {
+  /**
+   * `avatar: null` (or `nickname`, `phone`, `peopleNumber`, `locale: null`) clears it; leaving it out keeps it. The
+   * media opt-outs (`photoOptOut`, `tagOptOut`) are the user's own choices.
+   */
+  function updateProfileDetails(payload: {
+    name?: string
+    nickname?: string | null
+    avatar?: string | null
+    phone?: string | null
+    peopleNumber?: string | null
+    photoOptOut?: boolean
+    tagOptOut?: boolean
+    locale?: string | null
+  }) {
     return withRequest(
       () => $fetch<ProfileDto>(usersApi.me.profile, { method: 'PATCH', body: payload }),
       'Failed to update your profile.',

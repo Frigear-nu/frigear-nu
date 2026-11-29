@@ -25,7 +25,7 @@
         "description": "Tilmeldt inden for de seneste 30 dage.",
         "empty": "Ingen nye endnu."
       },
-      "search": "Søg i navn eller e-mail...",
+      "search": "Søg i navn, kaldenavn eller e-mail...",
       "empty": "Ingen brugere matcher",
       "total": "{count} brugere",
       "lastLogin": "Seneste login",
@@ -53,7 +53,9 @@
         "never": "Aldrig",
         "saveProfile": "Gem profil",
         "notFoundHint": "Den er måske slettet.",
-        "phoneHelp": "Bruges til sms'er. Lad feltet stå tomt for at fjerne det."
+        "phoneHelp": "Bruges til sms'er. Lad feltet stå tomt for at fjerne det.",
+        "nicknameHelp": "Det, personen gerne vil kaldes. Lad feltet stå tomt for at fjerne det.",
+        "peopleNumberHelp": "Personens id i et eksternt system, fx et frivilligsystem. Lad feltet stå tomt for at fjerne det."
       },
       "tabs": {
         "overview": "Oversigt"
@@ -85,7 +87,24 @@
       "selectExisting": "Vælg eksisterende bruger",
       "createPhoneHelp": "Valgfrit. Bruges til sms.",
       "sendInvite": "Send invitation på e-mail",
-      "sendInviteHelp": "Et engangslink til at logge ind og bekræfte adressen, gyldigt i flere dage."
+      "sendInviteHelp": "Et engangslink til at logge ind og bekræfte adressen, gyldigt i flere dage.",
+      "nickname": "Kaldenavn",
+      "peopleNumber": "Eksternt ID",
+      "nicknameTooLong": "Brug højst {max} tegn.",
+      "peopleNumberTooLong": "Brug højst {max} tegn.",
+      "media": {
+        "title": "Fotos og tagging",
+        "description": "Brugerens eget valg, som ændres på deres profil.",
+        "filter": "Fotovalg",
+        "all": "Alle fotovalg",
+        "noPhotos": "Ingen fotos",
+        "noTagging": "Ingen tagging",
+        "photos": "Fotos",
+        "photosOptOut": "Må ikke fotograferes som hovedmotiv",
+        "tagging": "Tagging online",
+        "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
+        "allowed": "Ingen indvendinger"
+      }
     },
     "emailChange": {
       "verify": {
@@ -137,7 +156,7 @@
       "update": "Redigere brugere",
       "delete": "Slette brugere",
       "manage": "Administrere brugeres login",
-      "pii": "Se brugeres telefonnumre"
+      "pii": "Se brugeres telefonnumre og eksterne ID'er"
     },
     "picker": {
       "placeholder": "Søg efter personer",

@@ -158,6 +158,7 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'operations/:operationId/members', file: 'admin/members.post' },
       { method: 'post', path: 'operations/:operationId/members/approve', file: 'admin/members-approve.post' },
       { method: 'get', path: 'operations/:operationId/invites', file: 'admin/invites.get' },
+      { method: 'get', path: 'operations/:operationId/media-opt-outs', file: 'admin/media-opt-outs.get' },
       { method: 'post', path: 'operations/:operationId/invites', file: 'admin/invites.post' },
       { method: 'get', path: 'forms', file: 'admin/forms.get' },
       { method: 'get', path: 'users', file: 'admin/users.get' },

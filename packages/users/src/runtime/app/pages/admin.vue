@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usersApi } from '../../utils/api'
+import { userDisplayName } from '../../utils/profile'
 import type { TableColumn } from '@nuxt/ui'
 import type { UserRow, UsersPage } from '../utils/admin-user'
 import { ADMIN_USERS_KEY } from '../utils/admin-user'
@@ -15,7 +16,7 @@ const actions = useUserActions()
 // `all` stands for no filter (a select cannot hold an empty value).
 const { page, pageSize, search, sort: sortState, filters, query, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
-  filters: { verified: 'all', role: 'all' },
+  filters: { verified: 'all', role: 'all', mediaOptOut: 'all' },
 })
 const sort = useTableSort(null, sortState)
 const { sorting } = sort
@@ -49,15 +50,21 @@ const dateCell = (value?: string | null) => value
   ? h('time', { datetime: value, title: format.dateTime(value), class: 'tabular-nums' }, format.date(value))
   : emptyCell()
 
+// The user's own media choices, for whoever takes photos or posts about people.
+const mediaBadges = (user: UserRow) => [
+  user.photoOptOut ? h(StatusBadge, { status: 'noPhotos', colors: { nophotos: 'warning' }, icon: 'i-lucide-camera-off', size: 'sm', label: t('admin.media.noPhotos', 'No photos') }) : null,
+  user.tagOptOut ? h(StatusBadge, { status: 'noTagging', colors: { notagging: 'warning' }, icon: 'i-lucide-tag', size: 'sm', label: t('admin.media.noTagging', 'No tagging') }) : null,
+].filter(Boolean)
+
 const columns = computed<TableColumn<UserRow>[]>(() => [
   {
     accessorKey: 'name',
     header: sort.header('name', t('admin.user', 'User')),
     cell: ({ row }: Cell) => h(TableIdentity, {
-      title: row.original.name,
+      title: userDisplayName(row.original),
       description: row.original.email,
       avatar: { alt: row.original.name },
-    }),
+    }, { badges: () => mediaBadges(row.original) }),
   },
   ...(hasRoles.value
     ? [{
@@ -101,6 +108,12 @@ const columns = computed<TableColumn<UserRow>[]>(() => [
   },
 ])
 
+const mediaOptOutOptions = computed(() => [
+  { label: t('admin.media.all', 'Any photo choice'), value: 'all' },
+  { label: t('admin.media.noPhotos', 'No photos'), value: 'photo' },
+  { label: t('admin.media.noTagging', 'No tagging'), value: 'tag' },
+])
+
 const verifiedOptions = computed(() => [
   { label: t('admin.filters.all', 'All'), value: 'all' },
   { label: t('admin.filters.verified', 'Verified'), value: 'true' },
@@ -142,12 +155,19 @@ const addUser = () => actions.create()
           class="w-full max-w-sm"
           icon="i-lucide-search"
           :loading="pending"
-          :placeholder="t('admin.search', 'Search name or email...')"
+          :placeholder="t('admin.search', 'Search name, nickname or email...')"
         />
         <USelect
           v-model="filters.verified"
           :items="verifiedOptions"
           class="w-40"
+        />
+        <USelect
+          v-model="filters.mediaOptOut"
+          :items="mediaOptOutOptions"
+          :aria-label="t('admin.media.filter', 'Photo choices')"
+          class="w-44"
+          icon="i-lucide-camera-off"
         />
         <USelect
           v-if="hasRoles"
