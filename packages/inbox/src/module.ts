@@ -81,15 +81,15 @@ const MODULE_NAME = '@frigear-nu/inbox'
 
 type InboxInNuxt = ModuleOptions & { _extensions?: InboxExtension[] }
 
-/** The built-in channels: the contact form, email and the three Meta channels. */
+/** The built-in channels: the contact form, email and the three Meta channels (chats, so they shorten links). */
 function builtInExtension(resolve: (path: string) => string): InboxExtension {
   return {
     channels: [
       { id: 'form', label: { da: 'Kontaktformular', en: 'Contact form' }, icon: 'i-lucide-file-text', adapter: resolve('./runtime/channels/form') },
       { id: 'email', label: { da: 'E-mail', en: 'Email' }, icon: 'i-lucide-mail', adapter: resolve('./runtime/channels/email') },
-      { id: 'whatsapp', label: 'WhatsApp', icon: 'i-lucide-message-circle', adapter: resolve('./runtime/channels/whatsapp') },
-      { id: 'messenger', label: 'Messenger', icon: 'i-lucide-messages-square', adapter: resolve('./runtime/channels/messenger') },
-      { id: 'instagram', label: 'Instagram', icon: 'i-lucide-instagram', adapter: resolve('./runtime/channels/instagram') },
+      { id: 'whatsapp', label: 'WhatsApp', icon: 'i-lucide-message-circle', adapter: resolve('./runtime/channels/whatsapp'), shortenLinks: true },
+      { id: 'messenger', label: 'Messenger', icon: 'i-lucide-messages-square', adapter: resolve('./runtime/channels/messenger'), shortenLinks: true },
+      { id: 'instagram', label: 'Instagram', icon: 'i-lucide-instagram', adapter: resolve('./runtime/channels/instagram'), shortenLinks: true },
     ],
   }
 }
@@ -194,8 +194,11 @@ export default defineNuxtModule<ModuleOptions>({
       adminThreadPath = resolvePagePath(settings.pages?.adminThread, adminRoute(nuxt, 'inbox', 'threads', ':id'))
       adminSettingsPath = resolvePagePath(settings.pages?.adminSettings, adminRoute(nuxt, 'inbox', 'settings'))
     }
+    // Short links in replies: with `@frigear-nu/short-links`, unless `shortLinks: false`.
+    const shortLinks = options.shortLinks !== false && hasNuxtModule('@frigear-nu/short-links')
     nuxt.options.runtimeConfig.public.inbox = {
       pages: { admin: adminPath, adminThread: adminThreadPath, adminSettings: adminSettingsPath },
+      shortLinks,
     }
 
     // Server only. The empty strings are there so `NUXT_INBOX_EMAIL_WEBHOOK_SECRET`, `NUXT_INBOX_EMAIL_OUTBOUND`,
@@ -395,6 +398,8 @@ declare module '#inbox/blob' {
     if (hasNuxtModule('@frigear-nu/forms')) addNitroPlugin(resolver.resolve('./runtime/server/plugins/forms'))
     // Team mailboxes: a team's leads read its mailbox (`isTeamLead` of teams).
     if (hasNuxtModule('@frigear-nu/teams')) addNitroPlugin(resolver.resolve('./runtime/server/plugins/teams'))
+    // Short links: a reply sent with `shortenLinks` swaps each link for the inbox's short link of that URL.
+    if (shortLinks) addNitroPlugin(resolver.resolve('./runtime/server/plugins/short-links'))
     // The assignee hears about new messages on the channels they chose for `inbox.message` (notify's `notifyUser`).
     extendNotificationTopics(nuxt, [{
       id: 'inbox.message',

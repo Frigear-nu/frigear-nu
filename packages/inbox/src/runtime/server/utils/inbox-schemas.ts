@@ -59,6 +59,8 @@ export const inboxThreadPatchInput = z.object({
 export const inboxMessageInput = z.object({
   body: z.string().trim().min(1).max(20_000),
   status: inboxStatusSchema.optional(),
+  /** Send the links as short links (`@frigear-nu/short-links`); ignored without it. */
+  shortenLinks: z.boolean().optional(),
 })
 
 export const inboxNoteInput = z.object({

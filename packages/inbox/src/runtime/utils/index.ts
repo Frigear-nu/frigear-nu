@@ -7,6 +7,7 @@ export * from './api'
 export * from './signature'
 export * from './payloads'
 export * from './email-routing'
+export * from './links'
 export { buildInboxEmailDrivers, buildInboxRegistry, INBOX_CHANNEL_ID } from './registry'
 export type { BuiltInboxRegistry } from './registry'
 

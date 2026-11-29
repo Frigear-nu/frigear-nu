@@ -131,10 +131,15 @@ export type InboxChannelDefinition = {
   icon?: string
   /** Absolute path of a server file default-exporting `defineInboxChannel({ ... })`. */
   adapter: string
+  /**
+   * Whether the reply box starts with "Shorten links" on for this channel (with `@frigear-nu/short-links`). Staff can
+   * switch it for each reply. On for chat channels, where links are read on a phone; off by default.
+   */
+  shortenLinks?: boolean
 }
 
 /** What a channel looks like to the app (`#inbox/registry`). */
-export type InboxChannelInfo = { id: string, label: Translated, icon?: string }
+export type InboxChannelInfo = { id: string, label: Translated, icon?: string, shortenLinks?: boolean }
 
 export type InboxExtension = { channels?: InboxChannelDefinition[], emailDrivers?: InboxEmailDriverDefinition[] }
 
@@ -500,6 +505,11 @@ export type ModuleOptions = {
    * `NUXT_INBOX_SECRETS_<REF>` environment variable, or set them all at once as JSON in `NUXT_INBOX_SECRETS`.
    */
   secrets?: Record<string, string>
+  /**
+   * Offer to turn the links of a reply into short links of `@frigear-nu/short-links` (one counted link per URL, reused
+   * by every reply that sends it). On when that module is installed; `false` turns it off.
+   */
+  shortLinks?: boolean
   settings?: {
     pages?: {
       /** Staff thread list. `true` = `/admin/inbox`. Needs `@frigear-nu/admin`. */
@@ -516,6 +526,8 @@ export type ModuleOptions = {
 
 export type PublicModuleOptions = {
   pages: { admin?: string, adminThread?: string, adminSettings?: string }
+  /** Whether replies can shorten their links (`shortLinks` on and `@frigear-nu/short-links` installed). */
+  shortLinks: boolean
 }
 
 /** The server-only runtime config (`runtimeConfig.inbox`). */

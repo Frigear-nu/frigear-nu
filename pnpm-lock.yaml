@@ -1982,6 +1982,9 @@ importers:
       '@frigear-nu/menu':
         specifier: workspace:^
         version: link:../menu
+      '@frigear-nu/short-links':
+        specifier: workspace:^
+        version: link:../short-links
       '@frigear-nu/teams':
         specifier: workspace:^
         version: link:../teams
