@@ -63,6 +63,10 @@ describe('scoped MCP tools', async () => {
   it('lists nothing to anonymous callers and never exposes unscoped definitions', async () => {
     ada = await login(1)
     staff = await login(3)
+    // Without an authorization server (no `@frigear-nu/oauth-server`, no `oauth.authorizationServer`) OAuth is off:
+    // anonymous calls are answered, with nothing listed, and the toolkit keeps answering the metadata with 404.
+    expect((await rpc({}, 'tools/list')).status).toBe(200)
+    expect((await fetch('/.well-known/oauth-protected-resource/mcp')).status).toBe(404)
     expect(await toolNames({})).toEqual([])
     expect(await toolNames({ cookie: ada })).not.toContain('unscoped')
   })

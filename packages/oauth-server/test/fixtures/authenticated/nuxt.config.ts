@@ -87,8 +87,7 @@ export default defineNuxtConfig({
       redirectUris: ['com.example.conflict:/auth/callback'],
     }],
     // The global refresh-token policy is left at its default (30 days idle, no cap).
-    // The MCP endpoint is the resource dynamic clients get tokens for (`@frigear-nu/mcp` will register it itself).
-    resources: ['/mcp'],
+    // No `resources`: `@frigear-nu/mcp` registers its route, the resource dynamic clients get tokens for.
     dynamicClients: {
       // `cimd.example.test` serves the test's Client ID Metadata Documents (`server/plugins/cimd.ts` answers its fetches).
       allowedHosts: [...DEFAULT_DYNAMIC_CLIENT_HOSTS, 'cimd.example.test'],
