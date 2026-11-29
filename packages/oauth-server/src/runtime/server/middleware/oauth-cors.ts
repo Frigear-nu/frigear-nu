@@ -9,6 +9,8 @@ const METHODS: Record<string, string> = {
   [oidc.revoke]: 'POST, OPTIONS',
   [oidc.userinfo]: 'GET, OPTIONS',
   [oidc.configuration]: 'GET, OPTIONS',
+  [oidc.authorizationServer]: 'GET, OPTIONS',
+  [oidc.register]: 'POST, OPTIONS',
   [oidc.jwks]: 'GET, OPTIONS',
 }
 

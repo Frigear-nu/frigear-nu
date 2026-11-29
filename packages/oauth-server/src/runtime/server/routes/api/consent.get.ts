@@ -2,16 +2,17 @@ import { getQuery } from 'h3'
 import { apiError } from '@frigear-nu/module-kit/server'
 import type { ConsentDto } from '../../../../types'
 import { parseAuthorizeRequest } from '../../utils/oauth-authorize'
-import { groupScopesByService } from '../../../utils'
+import { groupScopesByService, isLoopbackRedirectUri } from '../../../utils'
 
 // Data for the consent page: which application asks for which scopes. Re-validates the whole request.
 export default defineEventHandler(async (event): Promise<ConsentDto> => {
   const userId = await requireSessionUserId(event)
   // Not `getValidatedQuery`: it would replace the message naming the bad parameters with h3's generic one.
   const query = parseAuthorizeRequest(getQuery(event))
-  const { application, scope: requested, unknown } = await validateAuthorizeRequest(event, query)
-  // `/oauth/authorize` already sent the application `invalid_scope`; a page reached anyway has nothing to show.
+  const { application, scope: requested, unknown, invalidTarget } = await validateAuthorizeRequest(event, query)
+  // `/oauth/authorize` already sent the application `invalid_scope` / `invalid_target`; a page reached anyway has nothing to show.
   if (unknown.length) throw apiError(400, 'invalid_scope', `Unknown scope: ${unknown.join(' ')}`)
+  if (invalidTarget) throw apiError(400, 'invalid_target', invalidTarget)
   const user = await requireOAuthUser(userId)
   await assertApplicationAccess(event, user, application)
   const authUser = await loadAuthUser(userId)
@@ -35,5 +36,16 @@ export default defineEventHandler(async (event): Promise<ConsentDto> => {
     groups: groupScopesByService(scopes),
     unavailable: getOAuthScopeDetails(unavailable, catalog),
     user: { name: user.name, email: user.email, avatar: user.avatar },
+    // Nobody vetted a client that registered itself: the page says so and shows where the sign-in goes.
+    ...(isOAuthDynamicSource(application.source)
+      ? {
+          dynamic: {
+            source: application.source,
+            redirectHost: new URL(query.redirect_uri).hostname || new URL(query.redirect_uri).protocol.replace(/:$/, ''),
+            loopbackOnly: application.redirectUris.length > 0 && application.redirectUris.every(isLoopbackRedirectUri),
+            metadataUrl: application.metadataUrl,
+          },
+        }
+      : {}),
   }
 })
