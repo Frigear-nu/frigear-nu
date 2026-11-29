@@ -65,16 +65,16 @@ const dirty = computed(() => (
   || form.email !== props.user.email
   || form.emailVerified !== !!props.user.emailVerifiedAt
   || (props.user.can.pii && form.phone.trim() !== (props.user.phone ?? ''))
-  || (props.user.can.pii && form.peopleNumber.trim() !== (props.user.peopleNumber ?? ''))
+  || (form.peopleNumber.trim() !== (props.user.peopleNumber ?? ''))
 ))
 
 async function save(event: FormSubmitEvent<Schema>) {
   const { name, nickname, email, emailVerified, phone, peopleNumber } = event.data
   const emailChanged = email !== props.user.email
   const nicknameChanged = nickname !== (props.user.nickname ?? '')
-  // Both need `users:pii`, so they are only sent when they change.
+  // The phone needs `users:pii`, so it is only sent when it changes; the people number likewise, to keep the body small.
   const phoneChanged = props.user.can.pii && phone !== (props.user.phone ?? '')
-  const peopleNumberChanged = props.user.can.pii && peopleNumber !== (props.user.peopleNumber ?? '')
+  const peopleNumberChanged = peopleNumber !== (props.user.peopleNumber ?? '')
   const saved = await run(
     () => $fetch(usersApi.admin.user(props.user.id), {
       method: 'PATCH',
@@ -173,7 +173,6 @@ async function save(event: FormSubmitEvent<Schema>) {
             />
           </FormRow>
           <FormRow
-            v-if="user.peopleNumber !== undefined"
             name="peopleNumber"
             :label="t('admin.peopleNumber', 'People number')"
             :description="t('admin.detail.peopleNumberHelp', 'Their id in an external system, such as a volunteer system. Leave it empty to remove it.')"
@@ -182,7 +181,7 @@ async function save(event: FormSubmitEvent<Schema>) {
               v-model="form.peopleNumber"
               autocomplete="off"
               class="w-full sm:max-w-sm"
-              :disabled="!user.can.pii"
+              :disabled="!user.can.update"
             />
           </FormRow>
         </UForm>

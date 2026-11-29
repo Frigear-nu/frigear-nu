@@ -52,8 +52,8 @@ export type AdminUserDto = {
   avatar: string | null
   /** Only in the detail and edit responses, and only for a caller with `users:pii`. */
   phone?: string | null
-  /** The person's id in an external system. Only in the detail and edit responses, and only with `users:pii`. */
-  peopleNumber?: string | null
+  /** The person's id in an external system (not personal data: every staff member who sees the user sees it). */
+  peopleNumber: string | null
   /** The user asked not to be photographed as the main subject (crowd shots can still include them). */
   photoOptOut: boolean
   /** The user asked not to be tagged in posts and photos online. */
