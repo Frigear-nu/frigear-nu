@@ -3,7 +3,8 @@ import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
 import { authApi } from '@frigear-nu/auth/api'
 import type { ApiToken, ApiTokenScope } from '../utils/api-tokens'
 import AccountApiTokenSlideover from '../components/Account/AccountApiTokenSlideover.vue'
-import { $fetch, computed, ref, tableUi, useCachedFetch, useConfirmDialog, useCopyToClipboard, useErrorToast, useFormat, useModuleT, useOverlay, useRequestURL, useRuntimeConfig, useToast } from '#imports'
+import { mcpConnectTabs } from '../utils/mcp-connect'
+import { $fetch, computed, ref, tableUi, useCachedFetch, useConfirmDialog, useCopyToClipboard, useErrorToast, useFormat, useLocaleLink, useModuleT, useOverlay, useRequestURL, useRuntimeConfig, useToast } from '#imports'
 
 defineOptions({ name: 'AccountApiTokensPage' })
 
@@ -69,29 +70,22 @@ const columns = computed<TableColumn<ApiToken>[]>(() => [
 const tokenStatusColors = { ok: 'success', expired: 'warning' } as const
 
 // The token is only ever inlined into a snippet while it is revealed; afterwards the snippets show a placeholder.
-const mcpEnabled = useRuntimeConfig().public.users?.mcp === true
-const activeConnect = ref('claude')
-const mcpUrl = `${useRequestURL().origin}/mcp`
+// `public.mcpModules` (the route, and whether MCP clients sign in with OAuth) comes from `@frigear-nu/mcp`, which Users
+// installs with `settings.mcp`; this module does not depend on it, so it is read loosely.
+const publicConfig = useRuntimeConfig().public
+const mcpConfig = (publicConfig as { mcpModules?: { route?: string, oauth?: boolean } }).mcpModules
+const mcpEnabled = publicConfig.users?.mcp === true
+const mcpOAuth = mcpConfig?.oauth === true
+const mcpUrl = `${useRequestURL().origin}${mcpConfig?.route || '/mcp'}`
+// Clients that signed in get refresh tokens of `@frigear-nu/oauth-server`, listed (and signed out) under the Security
+// page's Signed-in apps.
+const { localize } = useLocaleLink()
+const securityPath = publicConfig.account?.pages?.security
+const signedInAppsLink = mcpOAuth && publicConfig.account?.signedInApps && securityPath ? `${localize(securityPath)}#signed-in-apps` : undefined
 const tokenPlaceholder = '<your-api-token>'
 const shownToken = computed(() => revealed.value?.token ?? tokenPlaceholder)
-const connectTabs = computed(() => [
-  {
-    label: 'Claude',
-    value: 'claude',
-    steps: t('connect.claude.steps', 'Claude.ai and Claude Desktop: open Settings → Connectors → Add custom connector, paste the URL below and sign in when asked. No token needed.'),
-    code: mcpUrl,
-    extraSteps: t('connect.claude.cli', 'Claude Code (uses an API token):'),
-    extraCode: `claude mcp add --transport http frigear ${mcpUrl} --header "Authorization: Bearer ${shownToken.value}"`,
-  },
-  {
-    label: 'ChatGPT',
-    value: 'chatgpt',
-    steps: t('connect.chatgpt.steps', 'ChatGPT: open Settings → Connectors → Advanced, turn on Developer mode, then create a connector with the URL below. Choose OAuth and sign in when asked. No token needed.'),
-    code: mcpUrl,
-    extraSteps: undefined,
-    extraCode: undefined,
-  },
-])
+const connectTabs = computed(() => mcpConnectTabs({ url: mcpUrl, oauth: mcpOAuth, token: shownToken.value, t }))
+const activeConnect = ref(connectTabs.value[0]?.value ?? '')
 const activeTab = computed(() => connectTabs.value.find(tab => tab.value === activeConnect.value) ?? connectTabs.value[0])
 </script>
 
@@ -210,7 +204,9 @@ const activeTab = computed(() => connectTabs.value.find(tab => tab.value === act
     <SectionCard
       v-if="mcpEnabled"
       :title="t('connect.title', 'Connect to MCP')"
-      :description="t('connect.description', 'Use your account from an AI assistant. Your API token is only filled into the commands right after you create it.')"
+      :description="mcpOAuth
+        ? t('connect.descriptionOAuth', 'Use your account from an AI assistant: add the URL in the app, then sign in. An API token is only needed for clients that cannot sign in, and is filled into the commands right after you create it.')
+        : t('connect.description', 'Use your account from an AI assistant. Your API token is only filled into the commands right after you create it.')"
     >
       <div class="flex min-w-0 flex-col gap-3">
         <PageTabs
@@ -251,6 +247,18 @@ const activeTab = computed(() => connectTabs.value.find(tab => tab.value === act
             </div>
           </template>
         </template>
+        <p
+          v-if="signedInAppsLink"
+          class="text-sm text-muted"
+        >
+          {{ t('connect.signedInApps', 'Apps you connect by signing in are listed under Signed-in apps on the Security page, where you can sign them out.') }}
+          <ULink
+            :to="signedInAppsLink"
+            class="text-primary"
+          >
+            {{ t('connect.signedInAppsLink', 'Open signed-in apps') }}
+          </ULink>
+        </p>
       </div>
     </SectionCard>
   </div>

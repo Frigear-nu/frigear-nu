@@ -237,13 +237,33 @@
       "connect": {
         "title": "Connect to MCP",
         "description": "Use your account from an AI assistant. Your API token is only filled into the commands right after you create it.",
+        "descriptionOAuth": "Use your account from an AI assistant: add the URL in the app, then sign in. An API token is only needed for clients that cannot sign in, and is filled into the commands right after you create it.",
         "claude": {
-          "steps": "Claude.ai and Claude Desktop: open Settings → Connectors → Add custom connector, paste the URL below and sign in when asked. No token needed.",
-          "cli": "Claude Code (uses an API token):"
+          "steps": "Claude.ai and Claude Desktop: open Settings → Connectors → Add custom connector, paste the URL below, then choose Connect and sign in. No token needed."
         },
         "chatgpt": {
-          "steps": "ChatGPT: open Settings → Connectors → Advanced, turn on Developer mode, then create a connector with the URL below. Choose OAuth and sign in when asked. No token needed."
-        }
+          "steps": "ChatGPT: turn on Developer mode under Settings → Apps & Connectors → Advanced settings, then create a connector with the URL below and OAuth authentication, and sign in. No token needed."
+        },
+        "claudeCode": {
+          "steps": "Claude Code: run this command, then run /mcp in Claude Code, pick {name} and choose Authenticate to sign in.",
+          "token": "Or use an API token from this page instead of signing in:"
+        },
+        "vscode": {
+          "steps": "VS Code: run MCP: Add Server, choose HTTP and paste the URL below, then sign in when VS Code asks.",
+          "file": "Or add it to .vscode/mcp.json:"
+        },
+        "cursor": {
+          "steps": "Cursor: add this to .cursor/mcp.json (or ~/.cursor/mcp.json), then choose Login next to {name} under Settings → MCP."
+        },
+        "token": {
+          "claudeCode": "Claude Code: run this command with an API token from this page.",
+          "vscode": "VS Code: add this to .vscode/mcp.json, with an API token from this page.",
+          "cursor": "Cursor: add this to .cursor/mcp.json (or ~/.cursor/mcp.json), with an API token from this page.",
+          "otherLabel": "Other clients",
+          "other": "Other clients: connect to the URL below and send an API token from this page as the header \"Authorization: Bearer <token>\"."
+        },
+        "signedInApps": "Apps you connect by signing in are listed under Signed-in apps on the Security page, where you can sign them out.",
+        "signedInAppsLink": "Open signed-in apps"
       },
       "list": {
         "title": "Your tokens",
