@@ -11,8 +11,9 @@ defineOptions({ name: 'OAuthAdminPage' })
 
 const t = useModuleT('oauthServer')
 const route = useRoute()
-const { page, pageSize, search, sort: sortState, query, filtered, reset } = useTableQuery({
+const { page, pageSize, search, sort: sortState, filters, query, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
+  filters: { source: 'all' },
 })
 const sort = useTableSort(null, sortState)
 const { sorting } = sort
@@ -21,6 +22,17 @@ const actions = useOAuthApplicationActions()
 
 const forbidden = computed(() => error.value?.statusCode === 401 || error.value?.statusCode === 403)
 const failed = computed(() => !!error.value && !forbidden.value && !data.value)
+
+// Where the applications come from: created here, nuxt.config, or registered by the clients themselves (MCP clients).
+const sourceOptions = computed(() => [
+  { label: t('admin.sources.all', 'All sources'), value: 'all' },
+  { label: t('admin.sources.admin', 'Added here'), value: 'admin' },
+  { label: t('admin.sources.config', 'nuxt.config'), value: 'config' },
+  { label: t('admin.sources.dynamic', 'Registered themselves'), value: 'dynamic' },
+  { label: t('admin.sources.cimd', 'Client metadata document'), value: 'cimd' },
+  { label: t('admin.sources.dcr', 'Self-registered (DCR)'), value: 'dcr' },
+])
+const sourceLabel = (source: Application['source']) => sourceOptions.value.find(option => option.value === source)?.label ?? source
 
 const columns = computed<TableColumn<Application>[]>(() => [
   { accessorKey: 'name', header: sort.header('name', t('admin.application', 'Application')) },
@@ -79,6 +91,20 @@ watch(() => route.query.application, openFromQuery)
           :loading="status === 'pending'"
           :placeholder="t('admin.search', 'Search name or client ID...')"
         />
+        <USelect
+          v-model="filters.source"
+          :items="sourceOptions"
+          :aria-label="t('admin.source', 'Source')"
+          class="w-56"
+        />
+        <UButton
+          v-if="filtered"
+          variant="ghost"
+          color="neutral"
+          icon="i-lucide-x"
+          :label="t('admin.clearFilters', 'Clear filters')"
+          @click="reset"
+        />
       </PageToolbar>
 
       <TableCard
@@ -96,12 +122,20 @@ watch(() => route.query.application, openFromQuery)
           <template #name-cell="{ row }">
             <TableIdentity
               :title="row.original.name"
-              :description="row.original.websiteUrl ?? row.original.redirectUris[0]"
+              :description="row.original.websiteUrl ?? row.original.metadataUrl ?? row.original.redirectUris[0]"
               :avatar="{ icon: row.original.icon || 'i-lucide-globe' }"
             >
               <template #badges>
+                <StatusBadge
+                  v-if="row.original.dynamic"
+                  :status="row.original.source"
+                  :label="sourceLabel(row.original.source)"
+                  :colors="{ cimd: 'info', dcr: 'warning' }"
+                  icon="i-lucide-bot"
+                  size="sm"
+                />
                 <UBadge
-                  v-if="row.original.clientType === 'public'"
+                  v-if="row.original.clientType === 'public' && !row.original.dynamic"
                   color="info"
                   variant="subtle"
                   size="sm"
@@ -164,7 +198,7 @@ watch(() => route.query.application, openFromQuery)
               variant="naked"
               icon="i-lucide-search"
               :title="t('admin.noMatches', 'No applications match')"
-              :actions="[{ label: t('admin.clearSearch', 'Clear search'), color: 'neutral', variant: 'outline', onClick: reset }]"
+              :actions="[{ label: t('admin.clearFilters', 'Clear filters'), color: 'neutral', variant: 'outline', onClick: reset }]"
             />
             <UEmpty
               v-else
