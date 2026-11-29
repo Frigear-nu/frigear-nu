@@ -1,4 +1,4 @@
-const REGISTRY = (process.env.npm_config_registry || 'https://registry.npmjs.org').replace(/\/+$/, '')
+export const REGISTRY = (process.env.npm_config_registry || 'https://registry.npmjs.org').replace(/\/+$/, '')
 
 /** The `latest` dist-tag of a package on the npm registry, or `undefined` when it is not published (a workspace package). */
 export const latestVersion = async (name: string): Promise<string | undefined> => {

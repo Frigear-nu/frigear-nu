@@ -4,8 +4,8 @@ import consola from 'consola'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 /**
- * Shared machinery of the commands that move or rename things in a workspace (`package:rename`, `module:folder`,
- * `module:move`): find the files, plan every change in memory, then print it (`--dry-run`) or apply it.
+ * Shared machinery of the commands that move or rename things in a workspace (`package:rename`, `module folder`,
+ * `module move`): find the files, plan every change in memory, then print it (`--dry-run`) or apply it.
  */
 
 /** A file or folder that moves. `to` must not exist yet. */

@@ -2,6 +2,10 @@
   "name": "@frigear-nu/users",
   "version": "3.1.5",
   "description": "The user entity for the main frigear app: the users table, admin user management and self-service profile, email and password changes. Sign-in lives in @frigear-nu/auth.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/identity/users",
   "repository": {
     "type": "git",
