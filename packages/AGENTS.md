@@ -32,6 +32,28 @@ follow them too. The root `AGENTS.md` (layout, commands, UX patterns, CI, commit
 - New packages: match the existing structure of a sibling package (tsconfig, build tool, test setup) rather than
   introducing a new toolchain.
 
+## Where functionality belongs
+
+Full guide: `apps/docs/content/6.contribute/1.overview.md` (docs site: `/contribute/overview#where-functionality-belongs`).
+
+- **Code belongs in the host app.** This is the main rule: start every change in the host app (`apps/website`, or
+  `apps/web` in a starter). Move code into a package only when another app needs it too, and then into the package that
+  owns the concern (below). Never add something to a package because it is convenient for one app.
+- **The host app owns its identity and its decisions.** Theme (`app.config.ts` `ui.colors`, fonts, radius, its own
+  CSS), brand (logo, site name, favicon, email logo), organisation facts (location, venue, organisation name, currency,
+  default locale, contact details) and policy (who may do what, through roles, policies and hooks) are set in the host
+  app (`apps/website`, or `apps/web` in a starter). A package never hard-codes any of them, also not in tests or docs
+  examples. Unconfigured means neutral: a world view on a map, no organisation name. The base layer ships only neutral
+  defaults (`packages/base-layer/app/app.config.ts`) for the host to override.
+- **A package exposes the knob, the host turns it.** Make an app-specific choice configurable through module options,
+  `app.config` keys, i18n strings, hooks, registries or the host's `server/db/extend.<dialect>.ts`, never by branching
+  on a particular app.
+- **Extend the owner.** Before adding code, find the package that already owns the concern and put it there: access
+  rules and policies in `@frigear-nu/auth`, roles and role assignment in `@frigear-nu/authorization`, the user entity in
+  `@frigear-nu/users` (see the sign-in bullet under "Authentication in server routes"). Core modules are not frozen;
+  change them when the concern is theirs. A new package needs a reason, in one line, why no existing owner fits, and
+  never exists to avoid changing core.
+
 ## Authentication in server routes
 
 Full guide: `apps/docs/content/6.contribute/3.writing-a-module/5.access-control.md`.
