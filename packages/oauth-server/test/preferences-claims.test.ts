@@ -3,7 +3,7 @@ import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { afterAll, describe, expect, it } from 'vitest'
 import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
-import { oauthServerApi } from '../src/runtime/utils/api'
+import { oauthServerApi, oidc } from '../src/runtime/utils/api'
 // Preferences is not a dependency of this package (it depends on this one): reached by path, like the fixture does.
 import { preferencesApi } from '../../preferences/src/runtime/utils/api'
 
@@ -110,5 +110,19 @@ describe('preferences as OAuth claims', async () => {
     const withoutProfile = await exchange(cookie, app, 'openid email')
     expect(claimsOf(withoutProfile.tokens.id_token).color_mode).toBeUndefined()
     expect((await userinfo(withoutProfile.tokens)).color_mode).toBeUndefined()
+  })
+
+  // This fixture registers no resource (`oauthServer.resources`): dynamic clients would have nothing to get tokens for.
+  it('neither announces nor accepts dynamic clients without a resource', async () => {
+    const metadata = await $fetch<Json>(oidc.authorizationServer)
+    expect(metadata.registration_endpoint).toBeUndefined()
+    expect(metadata.client_id_metadata_document_supported).toBeUndefined()
+    expect(metadata.authorization_response_iss_parameter_supported).toBe(true)
+    const register = await fetch(oidc.register, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ client_name: 'Claude', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }),
+    })
+    expect(register.status).toBe(404)
   })
 })

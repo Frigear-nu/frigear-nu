@@ -9,8 +9,11 @@ import { oidc } from '../../utils/api'
  */
 export async function buildOAuthServerMetadata(event: H3Event): Promise<Record<string, unknown>> {
   const issuer = getOAuthIssuer(event)
-  const dynamic = getOAuthDynamicClientsConfig()
   const config = useOAuthConfig()
+  // Dynamic clients need a resource for their tokens: without one they are not announced (and refused).
+  const settings = getOAuthDynamicClientsConfig()
+  const withResource = !!getOAuthDefaultResource(event)
+  const dynamic = { dcr: settings.dcr && withResource, cimd: settings.cimd && withResource }
   return {
     issuer,
     authorization_endpoint: `${issuer}${oidc.authorize}`,

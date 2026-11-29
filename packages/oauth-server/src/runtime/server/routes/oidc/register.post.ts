@@ -12,7 +12,8 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
   setResponseHeader(event, 'Pragma', 'no-cache')
   const config = getOAuthDynamicClientsConfig()
-  if (!config.dcr) return oauthError(event, 404, 'not_found', 'Dynamic client registration is turned off on this server.')
+  // Off, or nothing a dynamic client could get tokens for (no resource registered): no registration.
+  if (!config.dcr || !getOAuthDefaultResource(event)) return oauthError(event, 404, 'not_found', 'Dynamic client registration is turned off on this server.')
 
   await enforceAuthCustomRateLimit(event, { key: 'oauth:register', ...config.registerRateLimit, failClosed: true })
 
