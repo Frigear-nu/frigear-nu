@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH, USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '@frigear-nu/users/api'
+import { phoneIssue } from '@frigear-nu/ui/phone'
 import AccountChangeEmailSlideover from '../components/Account/AccountChangeEmailSlideover.vue'
 import { PROFILE_NO_LOCALE as NO_LOCALE, profileChanges } from '../utils/profile'
 import { computed, reactive, ref, useAccount, useAction, useModuleT, useNuxtApp, useOverlay, useRoute, useToast, useUserSession, watch } from '#imports'
@@ -29,8 +30,10 @@ const schema = z.object({
     z.literal(''),
     z.url({ protocol: /^https?$/, message: t('avatar.invalid', 'Enter a valid URL.') }).max(2048, t('avatar.invalid', 'Enter a valid URL.')),
   ]).optional(),
-  // The server's rule, imported from `@frigear-nu/users`: digits, spaces and `+-().`; empty clears it.
-  phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('phone.invalid', 'Enter a phone number of digits, spaces and + - ( ).')).optional(),
+  // The server's rule, imported from `@frigear-nu/users`, and a full international number (`PhoneInput` writes
+  // `+4512345678`); empty clears it. A number stored before the country selector passes until it is changed.
+  phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('phone.invalid', 'Enter a valid phone number.'))
+    .refine(value => !value || value === saved.value.phone || !phoneIssue(value), t('phone.invalid', 'Enter a valid phone number.')).optional(),
   peopleNumber: z.string().trim().max(USER_PEOPLE_NUMBER_MAX_LENGTH, t('peopleNumber.tooLong', 'Use at most {max} characters.', { max: USER_PEOPLE_NUMBER_MAX_LENGTH })).optional(),
 })
 type Schema = z.output<typeof schema>
@@ -202,11 +205,10 @@ async function onChangeEmail() {
           :label="t('phone.label', 'Phone')"
           :description="t('phone.description', 'For text messages. Only staff who need it can see it.')"
         >
-          <UInput
-            v-model="state.phone"
-            type="tel"
-            autocomplete="tel"
-            class="w-full"
+          <PhoneInput
+            :model-value="state.phone"
+            :country-label="t('phone.country', 'Country')"
+            @update:model-value="state.phone = $event ?? ''"
           />
         </FormRow>
         <FormRow

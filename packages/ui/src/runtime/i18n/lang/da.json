@@ -55,5 +55,8 @@
     "rowsPerPage": "Rækker pr. side",
     "staleData": "Kunne ikke opdatere. Viser de senest gemte data.",
     "tryAgain": "Prøv igen"
+  },
+  "phone": {
+    "country": "Land"
   }
 }
