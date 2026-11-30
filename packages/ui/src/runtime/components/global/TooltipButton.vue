@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ButtonProps, ButtonSlots, TooltipProps } from '@nuxt/ui'
-import { computed, useAttrs, useSlots } from '#imports'
+import { computed, getCurrentInstance, useAttrs, useSlots } from '#imports'
 
 /**
  * A `UButton` with a tooltip that says what the action does. Takes every `UButton` prop, slot and listener, plus
@@ -9,6 +9,9 @@ import { computed, useAttrs, useSlots } from '#imports'
  * An icon-only button gets the tooltip text as its accessible name. A disabled or loading button is wrapped in a
  * focusable span, so the tooltip can still explain the action: disabled buttons get no pointer or focus events, so
  * the button itself is `pointer-events-none` and the span is the trigger.
+ *
+ * `UTooltip` needs the tooltip provider of `UApp`. Outside one (a bare test fixture, say) it renders the plain button,
+ * still named after the tooltip, instead of failing the render.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -23,6 +26,21 @@ defineSlots<ButtonSlots & {
   /** The tooltip content; wins over the `tooltip` prop. */
   tooltip?: () => unknown
 }>()
+
+/**
+ * Whether a reka-ui `TooltipProvider` (from `UApp`) is in scope. Its context symbol lives inside reka-ui, which this
+ * package does not depend on, so look it up by description along the injection chain of the component.
+ */
+function tooltipProviderInScope(): boolean {
+  let provides = (getCurrentInstance() as unknown as { provides?: object } | null)?.provides
+  while (provides) {
+    if (Object.getOwnPropertySymbols(provides).some(key => key.description === 'TooltipProviderContext')) return true
+    provides = Object.getPrototypeOf(provides) as object | undefined
+  }
+  return false
+}
+
+const hasProvider = tooltipProviderInScope()
 
 const attrs = useAttrs()
 const slots = useSlots()
@@ -59,7 +77,22 @@ const buttonSlots = computed(() => Object.keys(slots).filter(name => name !== 't
 </script>
 
 <template>
+  <UButton
+    v-if="!hasProvider"
+    v-bind="buttonAttrs"
+  >
+    <template
+      v-for="name in buttonSlots"
+      #[name]="slotProps"
+    >
+      <slot
+        :name="name"
+        v-bind="slotProps"
+      />
+    </template>
+  </UButton>
   <UTooltip
+    v-else
     v-bind="tooltipProps"
     :disabled="!hasTooltip || tooltipProps.disabled"
   >
