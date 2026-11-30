@@ -2,11 +2,11 @@
 import type { SmsDeviceChannels } from '@frigear-nu/sms'
 import { Preferences } from '@capacitor/preferences'
 import { UnlockFailure } from '~/composables/useUnlock'
+import { AdminSignInError } from '~/composables/useAdminSignIn'
 
 // Settings. Crew hold the phone, so what it offers (channels) and unpairing are locked: an admin unlocks with an
 // unlock QR from the admin (SMS → Phones → Unlock) or by signing in here; neither is kept. The language is anyone's.
 const { t, locale, setLocale } = useI18n()
-const route = useRoute()
 const toast = useToast()
 const showError = useErrorToast()
 const device = useDevice()
@@ -16,7 +16,7 @@ const admin = useAdminSignIn()
 const native = useNative()
 
 const state = device.state
-const busy = ref<'qr' | 'admin' | 'save' | 'unpair' | null>(null)
+const busy = ref<'qr' | 'save' | 'unpair' | null>(null)
 
 const channels = reactive<SmsDeviceChannels>({ notifySms: false, inboxSms: false, push: false })
 const syncChannels = () => Object.assign(channels, state.value.device?.channels ?? {})
@@ -50,33 +50,27 @@ function onUnlockScan(text: string) {
   }
 }
 
-async function unlockAsAdmin() {
-  busy.value = 'admin'
-  try {
-    await admin.start('unlock', '/settings')
-  }
-  catch (error) {
-    busy.value = null
-    fail(error, t('app.settings.unlock.errors.title'))
-  }
-}
-
-// Back from the admin's sign-in (`?admin=unlock`): an unlock code for this phone, then the admin is signed out.
-onMounted(async () => {
-  if (route.query.admin !== 'unlock') return
-  busy.value = 'admin'
-  try {
-    await admin.run((accessToken, server) => unlock.fromAdmin(accessToken, server))
-    toast.add({ title: t('app.settings.unlock.done'), color: 'success', icon: 'i-lucide-lock-open' })
-  }
-  catch (error) {
-    fail(error, t('app.settings.unlock.errors.title'))
-  }
-  finally {
-    busy.value = null
-    await navigateTo('/settings', { replace: true })
-  }
+// "Sign in as admin" to unlock: the sign-in comes back as `?admin=unlock`, gets an unlock code for this phone, and
+// the admin is signed out. A closed sheet, a failed sign-in or a timeout shows an error.
+const adminSignIn = admin.onReturn('unlock', {
+  async finish() {
+    try {
+      await admin.run((accessToken, server) => unlock.fromAdmin(accessToken, server))
+      toast.add({ title: t('app.settings.unlock.done'), color: 'success', icon: 'i-lucide-lock-open' })
+    }
+    catch (error) {
+      fail(error instanceof AdminSignInError ? new Error(t(`app.signIn.${error.reason}`)) : error, t('app.settings.unlock.errors.title'))
+    }
+    finally {
+      await navigateTo('/settings', { replace: true })
+    }
+  },
+  failed: error => toast.add({ title: t('app.settings.unlock.errors.title'), description: t(`app.signIn.${error.reason}`), color: 'error', icon: 'i-lucide-lock' }),
 })
+
+function unlockAsAdmin() {
+  void adminSignIn.begin('/settings')
+}
 
 async function saveChannels() {
   busy.value = 'save'
@@ -168,7 +162,7 @@ onMounted(() => void gateway.refreshStatus().catch(() => undefined))
             variant="outline"
             size="lg"
             block
-            :loading="busy === 'admin'"
+            :loading="adminSignIn.busy.value"
             @click="unlockAsAdmin"
           />
         </template>

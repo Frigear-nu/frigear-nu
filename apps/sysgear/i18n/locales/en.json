@@ -261,6 +261,12 @@
       "json": "Request body (JSON)",
       "jsonHint": "‹…› are Shortcuts variables.",
       "copyFailed": "Could not copy"
+    },
+    "signIn": {
+      "cancelled": "The sign-in was closed before it finished.",
+      "failed": "The sign-in could not be completed. Try again.",
+      "timeout": "The sign-in took too long. Try again.",
+      "not_signed_in": "Nobody signed in. Try again."
     }
   }
 }

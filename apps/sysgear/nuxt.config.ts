@@ -40,6 +40,8 @@ export default defineNuxtConfig({
       callbackPath,
       redirect: { login: '/pair', afterLogout: '/' },
       authorizationParams: { prompt: 'login', max_age: '0' },
+      // The admin's tokens never reach storage: in memory for the one call, then revoked (`useAdminSignIn`).
+      storage: 'memory',
     },
     settings: { pages: { login: false } },
   },

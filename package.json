@@ -40,7 +40,8 @@
     "sysgear:sync": "pnpm --filter ./apps/sysgear run cap:sync",
     "sysgear:ios": "pnpm --filter ./apps/sysgear run ios:run",
     "sysgear:android": "pnpm --filter ./apps/sysgear run android:run",
-    "sysgear:apk": "pnpm --filter ./apps/sysgear run android:apk"
+    "sysgear:apk": "pnpm --filter ./apps/sysgear run android:apk",
+    "sysgear:assets": "pnpm --filter ./apps/sysgear run assets"
   },
   "bin": {
     "frigear-nu": "./packages/cli/bin/cli.mjs"

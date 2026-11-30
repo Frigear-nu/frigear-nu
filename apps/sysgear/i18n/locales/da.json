@@ -261,6 +261,12 @@
       "json": "Anmodningstekst (JSON)",
       "jsonHint": "‹…› er variabler i Genveje.",
       "copyFailed": "Kunne ikke kopiere"
+    },
+    "signIn": {
+      "cancelled": "Login blev lukket, før det var færdigt.",
+      "failed": "Login kunne ikke gennemføres. Prøv igen.",
+      "timeout": "Login tog for lang tid. Prøv igen.",
+      "not_signed_in": "Ingen loggede ind. Prøv igen."
     }
   }
 }
