@@ -29,6 +29,12 @@ export const SCAN_MODES: readonly ScanModeDefinition[] = [
   { id: 'wristband', permissions: ['operation-wristbands:pii', 'frigear-id:verify'], icon: 'i-lucide-watch' },
 ]
 
+/**
+ * Who may find a person by their typed Frigear ID number (the number under their QR code), email or name instead of
+ * scanning the code: the website's wristband staff, as for adding a band by hand. Anyone else gets `scan_required`.
+ */
+export const FRIGEAR_ID_LOOKUP_PERMISSION = 'operation-wristbands:pii'
+
 /** What a Frigear ID QR code holds before the signed code. */
 export const FRIGEAR_ID_PREFIX = 'urn:frigear:id:'
 

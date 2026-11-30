@@ -106,7 +106,8 @@
         "manual": {
           "label": "Code",
           "placeholder": "Or type the code",
-          "submit": "Check code"
+          "submit": "Check code",
+          "placeholderNumber": "Or type the code, Frigear ID number, email or name"
         },
         "none": {
           "title": "Nothing to scan for you",
@@ -150,7 +151,9 @@
             "incomplete": "Payment not completed",
             "incomplete_expired": "Payment expired",
             "paused": "Paused"
-          }
+          },
+          "scanRequired": "Scan the person's QR code",
+          "scanRequiredHint": "Only admins can type a Frigear ID number, email or name."
         },
         "ticket": {
           "checkedIn": "Ticket checked in",
@@ -176,6 +179,15 @@
           "cancelled": "This person was taken off the shift",
           "notEligible": "This person cannot be checked in on this shift",
           "failed": "Could not check in"
+        },
+        "search": {
+          "tooShort": "Type at least 2 characters",
+          "none": "No one found",
+          "noneHint": "An email must match exactly. Check the spelling, or scan their Frigear ID.",
+          "failed": "The search did not work",
+          "pick": "Pick the right person",
+          "close": "Close matches",
+          "closeTooltip": "Hides the people found, so you can search again."
         }
       },
       "wristbands": {
@@ -283,6 +295,36 @@
           "operationGone": "This operation no longer exists",
           "forbidden": "You may not pair wristbands. Sign in again and try once more.",
           "failed": "The wristband could not be paired."
+        },
+        "lookup": {
+          "tap": "Tap a wristband",
+          "tapTooltip": "Reads a wristband's chip to see who it belongs to, or pairs it if nobody has it.",
+          "unassigned": "Not assigned",
+          "unassignedHint": "Nobody has this wristband. Scan or find the person, type the number on the back and pair it.",
+          "failed": "The wristband could not be looked up"
+        },
+        "holder": {
+          "title": "This wristband belongs to",
+          "source": "Added",
+          "sources": {
+            "manual": "By staff",
+            "import": "Imported",
+            "self": "By the person",
+            "station": "At a station"
+          },
+          "status": {
+            "active": "Active",
+            "lost": "Lost",
+            "revoked": "Revoked"
+          },
+          "revoke": "Revoke wristband",
+          "revokeTooltip": "Takes the wristband out of use. Its number and chip cannot be given to anyone else.",
+          "revokeTitle": "Revoke the wristband of {name}?",
+          "revokeDescription": "The wristband stops working at this operation. Its number and chip stay with it, so they cannot be paired again.",
+          "revoked": "Wristband revoked",
+          "revokeFailed": "The wristband could not be revoked",
+          "next": "Next wristband",
+          "nextTooltip": "Clears this wristband so you can tap or pair the next one."
         }
       }
     }

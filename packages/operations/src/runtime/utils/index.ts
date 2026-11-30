@@ -28,6 +28,7 @@ export type {
   OperationWristbandImportAction,
   OperationWristbandImportResult,
   OperationWristbandImportRow,
+  OperationWristbandLookupDto,
   OperationWristbandOperationDto,
   OperationWristbandPerson,
   OperationWristbandRegisterOption,

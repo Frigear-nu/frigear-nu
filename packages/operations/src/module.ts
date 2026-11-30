@@ -268,6 +268,7 @@ async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminO
     { method: 'get', path: ':id/wristbands', file: 'admin/wristbands/list.get' },
     { method: 'post', path: ':id/wristbands', file: 'admin/wristbands/create.post' },
     { method: 'post', path: ':id/wristbands/import', file: 'admin/wristbands/import.post' },
+    { method: 'post', path: ':id/wristbands/lookup', file: 'admin/wristbands/lookup.post' },
     { method: 'get', path: ':id/wristbands/people', file: 'admin/wristbands/people.get' },
     { method: 'patch', path: ':id/wristbands/:wristbandId', file: 'admin/wristbands/update.patch' },
     { method: 'delete', path: ':id/wristbands/:wristbandId', file: 'admin/wristbands/delete.delete' },

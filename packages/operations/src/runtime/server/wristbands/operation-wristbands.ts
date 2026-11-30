@@ -86,6 +86,11 @@ export const operationWristbandImportSchema = z.object({
   dryRun: z.boolean().default(true),
 })
 
+/** What staff send to find whose band a chip is: the UID the phone read. */
+export const operationWristbandLookupSchema = z.object({
+  nfcUid: operationWristbandNfcField.refine(value => value !== null, 'Tap the wristband to read its chip.'),
+})
+
 export const operationWristbandParams = z.object({
   id: z.string().trim().min(1),
   wristbandId: z.string().trim().min(1),

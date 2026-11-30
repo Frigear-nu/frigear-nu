@@ -182,6 +182,14 @@ export type OperationWristbandDto = {
   updatedAt: string
 }
 
+/**
+ * Whose band a chip is at an operation (`POST /api/admin/operations/:id/wristbands/lookup` with `{ nfcUid }`): the band
+ * with its holder, any status, or `null` when no band of the operation has the chip.
+ */
+export type OperationWristbandLookupDto = {
+  wristband: OperationWristbandDto | null
+}
+
 /** One band of a person across operations (`GET /api/admin/users/:id/wristbands`): the band plus its operation. */
 export type UserOperationWristbandDto = OperationWristbandDto & {
   operation: { id: string, slug: string, name: Translated } | null

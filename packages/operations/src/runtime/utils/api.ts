@@ -61,6 +61,11 @@ export const operationsApi = {
     wristbandRevoke: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}/revoke`,
     /** `POST { csv, dryRun }`: imports wristbands from a CSV (columns `email` | `peopleNumber` | `userId`, `number`, `nfcUid`). */
     wristbandImport: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/import`,
+    /**
+     * `POST { nfcUid }`: whose band a chip is at the operation, `{ wristband }` (any status, with the holder) or
+     * `{ wristband: null }`. The pairing station's "Tap a wristband". 400 for a malformed UID.
+     */
+    wristbandLookup: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/lookup`,
     /** `GET ?q=`: people to give a wristband (the person picker), at most 20, with their emails. */
     wristbandPeople: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/people`,
     /** `GET` every wristband of one user, across operations (mounted below `/api/admin/users/:id`). */

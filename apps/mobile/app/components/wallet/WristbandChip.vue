@@ -4,7 +4,8 @@
 // Shown only on a phone that reads NFC chips (`useNfc().isSupported()`, checked by the page). A failed read shows a
 // toast; cancelling keeps the chip read before.
 const chip = defineModel<string | null>({ default: null })
-defineProps<{ disabled?: boolean }>()
+// `label` / `tooltip` name the read button (the station's "Tap a wristband"); the user's own band by default.
+defineProps<{ disabled?: boolean, label?: string, tooltip?: string }>()
 
 const { t } = useI18n()
 const nfc = useNfc()
@@ -85,8 +86,8 @@ defineExpose({ read })
     </div>
     <TooltipButton
       v-else
-      :label="t('app.wallet.wristband.readChip')"
-      :tooltip="t('app.wallet.wristband.readChipTooltip')"
+      :label="label ?? t('app.wallet.wristband.readChip')"
+      :tooltip="tooltip ?? t('app.wallet.wristband.readChipTooltip')"
       icon="i-lucide-nfc"
       size="xl"
       block

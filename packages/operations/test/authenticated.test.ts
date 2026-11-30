@@ -1082,6 +1082,33 @@ describe('operations (authenticated, database-backed)', async () => {
       expect(await station.json<Json>('POST', list, { userId: wearer.id, number: 'ST-4', source: 'station', replace: true })).toMatchObject({ number: 'ST-4', source: 'station' })
     })
 
+    it('looks a tapped chip up at a station: the holder, or null when no band of the operation has it', async () => {
+      const operation = await createOperation()
+      const otherOperation = await createOperation()
+      const route = operationsApi.admin.wristbandLookup(operation.id)
+      expect((await json(undefined, 'POST', route, { nfcUid: '04CC0001' })).status).toBe(401)
+      const nobody = await user('Lookupless')
+      await expectApiError(json(nobody.cookie, 'POST', route, { nfcUid: '04CC0001' }), 403, 'forbidden')
+
+      const holder = await user('Lookupholder')
+      const band = await ok(await addBand(operation.id, { userId: holder.id, number: 'LK-1', nfcUid: '04cc0001', source: 'station' }))
+      const station = apiClient({ bearer: await createToken(staff.cookie, [wristbandsPii]) })
+      // Separators and case do not matter; the answer is the staff band with its holder.
+      const found = await station.json<Json>('POST', route, { nfcUid: '04:cc:00:01' })
+      expect(found).toEqual({ wristband: expect.objectContaining({ id: band.id, userId: holder.id, number: 'LK-1', nfcUid: '04CC0001', source: 'station', status: 'active' }) })
+      expect((found.wristband as Json).user).toMatchObject({ id: holder.id })
+      // A revoked band is still found, with its status.
+      await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, band.id as string), { status: 'revoked' }))
+      expect(await station.json<Json>('POST', route, { nfcUid: '04CC0001' })).toEqual({ wristband: expect.objectContaining({ id: band.id, status: 'revoked' }) })
+      // Not assigned: another chip, or the same chip at another operation.
+      expect(await station.json<Json>('POST', route, { nfcUid: '04CC0002' })).toEqual({ wristband: null })
+      expect(await station.json<Json>('POST', operationsApi.admin.wristbandLookup(otherOperation.id), { nfcUid: '04CC0001' })).toEqual({ wristband: null })
+      // A missing or malformed UID, or an unknown operation.
+      expect((await json(staff.cookie, 'POST', route, {})).status).toBe(400)
+      expect((await json(staff.cookie, 'POST', route, { nfcUid: 'nothex' })).status).toBe(400)
+      await expectApiError(json(staff.cookie, 'POST', operationsApi.admin.wristbandLookup('opr_missing'), { nfcUid: '04CC0001' }), 404, 'not_found')
+    })
+
     it('seals bands stored in plain text before encryption on first access', async () => {
       const operation = await createOperation()
       const [person, other] = [await user('Legacy'), await user('Latecomer')]

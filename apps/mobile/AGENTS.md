@@ -51,7 +51,11 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   scanner's wristband mode (`WalletWristbandPairing`): pick the operation (`GET /api/admin/operations/wristband-operations`,
   remembered in `localStorage`), scan the person's Frigear ID (`/api/account/id-code/verify`), tap their band (number
   only without NFC), type the number, and `POST /api/admin/operations/:id/wristbands` with the verified user id and
-  `source: 'station'`; a band the person has already is replaced after a confirm (`replace: true`). `@frigear-nu/operations` is a dependency
+  `source: 'station'`; a band the person has already is replaced after a confirm (`replace: true`). Instead of the QR
+  code, staff with `operation-wristbands:pii` may type the person's Frigear ID number (verify), email or name
+  (`POST /api/account/id-code/search`, then pick a match); anyone else gets `scan_required` (the Frigear ID mode too).
+  "Tap a wristband" looks a chip up first (`POST /api/admin/operations/:id/wristbands/lookup`): its holder, with Revoke
+  for an active band, or "Not assigned" and the pairing goes on with that chip. `@frigear-nu/operations` is a dependency
   for its `operationsApi` and types only, not a module. A second band or one that is someone else's is refused: staff
   sort it out. The scope is `wristbands`. NFC reads only on a real phone; the App ID needs the NFC Tag Reading
   capability (`ios/App/App/App.entitlements`, added by `pnpm mobile:native`).

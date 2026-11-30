@@ -32,7 +32,8 @@ const dataOf = (error: unknown): Record<string, unknown> => {
 }
 
 /**
- * Checks a scanned code with the website for one scan mode: verifies a Frigear ID, checks a ticket in at the door, or
+ * Checks a scanned code with the website for one scan mode: verifies a Frigear ID (or a typed Frigear ID number, which
+ * only wristband staff may look up: anyone else is told to scan the QR code), checks a ticket in at the door, or
  * checks a person in on their shift. Resolves the outcome for the result card, also for a refused code (never throws).
  */
 export function useScanCheck() {
@@ -48,6 +49,10 @@ export function useScanCheck() {
     }
     catch (error) {
       const status = statusOf(error)
+      // A typed Frigear ID number from someone who may not look people up by number: they scan the QR code instead.
+      if (dataOf(error).code === 'scan_required') {
+        return { mode: 'frigear-id', tone: 'error', title: t('app.wallet.scan.id.scanRequired'), description: t('app.wallet.scan.id.scanRequiredHint') }
+      }
       const title = status === 410
         ? t('app.wallet.scan.id.expired')
         : status === 400
