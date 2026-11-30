@@ -14,14 +14,21 @@ import {
 import type { OperationWristbandCsvRow } from '../../utils/wristbands'
 import type { OperationWristbandImportAction, OperationWristbandImportResult, OperationWristbandImportRow } from '../../../types'
 import type { OperationWristbandRow } from './operation-wristbands'
+import { sealOperationWristbandColumns, sealPendingOperationWristbands } from './operation-wristbands'
+import { hashOperationWristbandValue, operationWristbandKeys } from './operation-wristband-crypto'
+import type { OperationWristbandKeys } from './operation-wristband-crypto'
 
 // The CSV import of wristbands: every row is matched to a person and classified (`create`, `replace`, `unchanged`,
 // `unmatched`, `ambiguous`, `conflict`, `invalid`); a commit writes only the `create` and `replace` rows. Every lookup
 // goes in D1-sized chunks (`inChunks`), so a file of 5,000 rows stays under the 100 bound parameters per statement.
+// Stored numbers and UIDs are encrypted: the file's values are compared with the bands' through their hashes.
 
 type Planned = OperationWristbandImportRow & {
   /** The person's active band that a `replace` row marks lost. */
   replaces?: string
+  /** The hashes of the row's number and UID (rows that are not `invalid`). */
+  numberHash?: string
+  nfcUidHash?: string | null
 }
 
 const emptyCounts = () => Object.fromEntries(OPERATION_WRISTBAND_IMPORT_ACTIONS.map(action => [action, 0])) as Record<OperationWristbandImportAction, number>
@@ -74,6 +81,14 @@ function cleanRow(row: OperationWristbandCsvRow) {
   return { number, nfcUid, email, peopleNumber, userId: reason === 'user_id_invalid' ? null : userId, reason }
 }
 
+/** The lookup hashes of a clean row's number and UID. */
+async function hashRow(keys: OperationWristbandKeys, operationId: string, row: { number: string, nfcUid: string | null }) {
+  return {
+    numberHash: await hashOperationWristbandValue(keys, operationId, 'number', row.number),
+    nfcUidHash: row.nfcUid ? await hashOperationWristbandValue(keys, operationId, 'nfcUid', row.nfcUid) : null,
+  }
+}
+
 /** Reads the CSV, or 400 `invalid_csv` with the reason in `data.reason`. */
 function readCsv(csv: string) {
   try {
@@ -91,7 +106,13 @@ function readCsv(csv: string) {
  */
 export async function importOperationWristbands(operationId: string, csv: string, options: { dryRun: boolean, createdBy: number | null }): Promise<OperationWristbandImportResult> {
   const { rows: csvRows } = readCsv(csv)
-  const cleaned = csvRows.map(row => ({ line: row.line, ...cleanRow(row) }))
+  await sealPendingOperationWristbands(operationId)
+  const keys = csvRows.length ? await operationWristbandKeys() : undefined
+  const cleaned = await Promise.all(csvRows.map(async (row) => {
+    const values = cleanRow(row)
+    const hashes = keys && !values.reason ? await hashRow(keys, operationId, values) : { numberHash: undefined, nfcUidHash: undefined }
+    return { line: row.line, ...values, ...hashes }
+  }))
 
   // --- Who is meant --------------------------------------------------------------------------------------------------
   const ids = [...new Set(cleaned.flatMap(row => !row.reason && row.userId !== null ? [row.userId] : []))]
@@ -109,8 +130,8 @@ export async function importOperationWristbands(operationId: string, csv: string
   const byNfc = new Map<string, OperationWristbandRow>()
   for (const band of bands) {
     if (band.status === 'active') activeByUser.set(band.userId, band)
-    byNumber.set(band.number, band)
-    if (band.nfcUid) byNfc.set(band.nfcUid, band)
+    if (band.numberHash) byNumber.set(band.numberHash, band)
+    if (band.nfcUidHash) byNfc.set(band.nfcUidHash, band)
   }
 
   // --- Each row on its own -------------------------------------------------------------------------------------------
@@ -127,15 +148,15 @@ export async function importOperationWristbands(operationId: string, csv: string
     }
     if (userId === null) return { ...base, action: 'unmatched', reason: 'user_not_found' }
 
-    const withUser = { ...base, userId }
+    const withUser = { ...base, userId, numberHash: row.numberHash, nfcUidHash: row.nfcUidHash }
     const active = activeByUser.get(userId)
-    if (active && active.number === row.number) {
+    if (active && active.numberHash === row.numberHash) {
       // The band the person wears: unchanged unless the file gives it another UID (edit that band by hand).
-      if (!row.nfcUid || row.nfcUid === active.nfcUid) return { ...withUser, action: 'unchanged', reason: null }
+      if (!row.nfcUidHash || row.nfcUidHash === active.nfcUidHash) return { ...withUser, action: 'unchanged', reason: null }
       return { ...withUser, action: 'conflict', reason: 'nfc_differs' }
     }
-    if (byNumber.has(row.number)) return { ...withUser, action: 'conflict', reason: 'number_taken' }
-    if (row.nfcUid && byNfc.has(row.nfcUid)) return { ...withUser, action: 'conflict', reason: 'nfc_taken' }
+    if (row.numberHash && byNumber.has(row.numberHash)) return { ...withUser, action: 'conflict', reason: 'number_taken' }
+    if (row.nfcUidHash && byNfc.has(row.nfcUidHash)) return { ...withUser, action: 'conflict', reason: 'nfc_taken' }
     return active
       ? { ...withUser, action: 'replace', reason: null, replaces: active.id }
       : { ...withUser, action: 'create', reason: null }
@@ -174,18 +195,18 @@ export async function importOperationWristbands(operationId: string, csv: string
   for (const row of planned) counts[row.action]++
 
   let applied = 0
-  if (!options.dryRun) applied = await applyOperationWristbandImport(operationId, planned, options.createdBy)
+  if (!options.dryRun && keys) applied = await applyOperationWristbandImport(operationId, planned, options.createdBy, keys)
 
   return {
     dryRun: options.dryRun,
-    rows: planned.map(({ replaces: _replaces, ...row }) => row),
+    rows: planned.map(({ replaces: _replaces, numberHash: _numberHash, nfcUidHash: _nfcUidHash, ...row }) => row),
     counts,
     applied,
   }
 }
 
 /** Writes the `create` and `replace` rows: the replaced bands become `lost` first, then the new bands go in. */
-async function applyOperationWristbandImport(operationId: string, planned: Planned[], createdBy: number | null): Promise<number> {
+async function applyOperationWristbandImport(operationId: string, planned: Planned[], createdBy: number | null, keys: OperationWristbandKeys): Promise<number> {
   const table = schema.operationWristbands
   const rows = planned.filter(row => row.action === 'create' || row.action === 'replace')
   if (!rows.length) return 0
@@ -195,14 +216,17 @@ async function applyOperationWristbandImport(operationId: string, planned: Plann
   for (const part of chunkParams(replaced, 80)) {
     await db.update(table).set({ status: 'lost', revokedAt: now, updatedAt: now }).where(inArray(table.id, part))
   }
-  // Twelve columns a row: eight rows a statement stay under D1's 100 bound parameters.
-  for (const part of chunkParams(rows, 8)) {
-    await db.insert(table).values(part.map(row => ({
+  const values = await Promise.all(rows.map(async row => ({ row, sealed: await sealOperationWristbandColumns(keys, operationId, { number: row.number, nfcUid: row.nfcUid }) })))
+  // Fourteen columns a row: seven rows a statement stay under D1's 100 bound parameters.
+  for (const part of chunkParams(values, 7)) {
+    await db.insert(table).values(part.map(({ row, sealed }) => ({
       id: newId('owb'),
       operationId,
       userId: row.userId!,
-      number: row.number,
-      nfcUid: row.nfcUid,
+      number: sealed.number!,
+      numberHash: sealed.numberHash!,
+      nfcUid: sealed.nfcUid ?? null,
+      nfcUidHash: sealed.nfcUidHash ?? null,
       status: 'active',
       note: null,
       source: 'import',

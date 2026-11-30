@@ -1,10 +1,8 @@
 import type { H3Event } from 'h3'
 import { isoDate, notFound } from '@frigear-nu/module-kit/server'
 import { translate } from '@frigear-nu/ui/translated'
+import { isCurrentOperation } from '@frigear-nu/operations/utils'
 import type { FrigearIdVerification } from '#shared/types/frigear-id'
-
-/** Operation statuses after which a crew place no longer counts on a Frigear ID. */
-const OVER_STATUSES = new Set(['wrapped_up', 'archived'])
 
 /** The effective global roles of a user, highest first (most inherited roles), without the default roles (`user`). */
 async function frigearIdRoles(event: H3Event, user: Parameters<typeof getEffectiveRoles>[1]): Promise<FrigearIdVerification['roles']> {
@@ -41,7 +39,7 @@ async function frigearIdCrew(event: H3Event, userId: number): Promise<FrigearIdV
   const [entries, operations] = await Promise.all([crewMyEntries(event, userId), listParticipatingOperations(event, userId)])
   const now = Date.now()
   const current = new Map(operations
-    .filter(operation => !OVER_STATUSES.has(operation.status) && (!operation.endsAt || operation.endsAt.getTime() > now))
+    .filter(operation => isCurrentOperation(operation, now))
     .map(operation => [operation.id, operation]))
   const locale = crewRequestLocale(event) || 'da'
   return entries

@@ -171,6 +171,72 @@
           "notEligible": "This person cannot be checked in on this shift",
           "failed": "Could not check in"
         }
+      },
+      "wristbands": {
+        "title": "My wristbands",
+        "empty": "You have not added a wristband yet.",
+        "add": "Add wristband",
+        "addTooltip": "Link the festival wristband you wear to your account.",
+        "number": "No. {number}",
+        "error": "Your wristbands could not be loaded.",
+        "retry": "Try again",
+        "signInTitle": "Sign in again to add your wristband",
+        "signInDescription": "The app needs one more permission to show and add your wristbands. Signing in again asks for it.",
+        "signIn": "Sign in again"
+      },
+      "wristband": {
+        "title": "Add wristband",
+        "for": "For {operation}",
+        "operation": "Operation",
+        "operationHint": "The festival or event you wear the wristband at.",
+        "number": "Wristband number",
+        "numberHint": "The number printed on the wristband. Scan its barcode or type it.",
+        "numberPlaceholder": "e.g. 123456",
+        "scanNumber": "Scan wristband number",
+        "scanInstructions": "Point the camera at the barcode on the wristband",
+        "chip": "Chip",
+        "chipHint": "Optional: hold the wristband to the phone to add its chip too.",
+        "chipLast4": "Chip …{last4}",
+        "readChip": "Read wristband chip",
+        "readChipTooltip": "Reads the chip in the wristband when you hold it to the phone.",
+        "removeChip": "Remove chip",
+        "removeChipTooltip": "Adds the wristband without its chip.",
+        "submit": "Add wristband",
+        "submitTooltip": "Links this wristband to your account. Staff can see and correct it.",
+        "back": "Back to Wallet",
+        "loadError": "Your operations could not be loaded.",
+        "none": {
+          "title": "No wristband to add",
+          "description": "You can add a wristband for a current operation you take part in."
+        },
+        "done": {
+          "title": "Your wristband is added",
+          "description": "You have a wristband for {operations}. Contact staff to replace it."
+        },
+        "nfc": {
+          "alert": "Hold your wristband near the top of the phone.",
+          "androidHint": "Hold your wristband to the back of the phone.",
+          "cancel": "Stop reading chip",
+          "errors": {
+            "unsupported": "This phone cannot read NFC chips. Add the wristband with its number.",
+            "disabled": "NFC is turned off. Turn it on in the phone's settings and try again.",
+            "denied": "The phone did not allow reading the chip. Add the wristband with its number.",
+            "unreadable": "The chip could not be read. Try again, or add the wristband with its number.",
+            "failed": "The chip could not be read. Try again, or add the wristband with its number."
+          }
+        },
+        "result": {
+          "added": "Wristband added",
+          "activeExists": "You already have a wristband for this operation",
+          "taken": "This wristband is linked to someone else",
+          "contactStaff": "Contact staff to sort it out.",
+          "notParticipating": "You can only add a wristband for a current operation you take part in.",
+          "rateLimited": "Too many tries. Wait a little and try again.",
+          "notConfigured": "Wristbands cannot be added yet. Contact staff.",
+          "invalid": "Check the wristband number and try again.",
+          "forbidden": "You are not allowed to add a wristband. Sign in again and try once more.",
+          "failed": "The wristband could not be added."
+        }
       }
     }
   }

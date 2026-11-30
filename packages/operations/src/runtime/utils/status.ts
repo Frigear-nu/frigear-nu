@@ -43,3 +43,17 @@ export const OPERATION_STATUS_ACTION_LABELS: Readonly<Record<OperationStatus, st
 export function isOperationStatus(value: unknown): value is OperationStatus {
   return typeof value === 'string' && (OPERATION_STATUSES as readonly string[]).includes(value)
 }
+
+/** The statuses after which an operation is over: it no longer counts as current. */
+const OVER_STATUSES: ReadonlySet<OperationStatus> = new Set(['wrapped_up', 'archived'])
+
+/**
+ * Whether an operation is current: not wrapped up or archived, and not ended (no `endsAt`, or one still ahead of
+ * `now`). Takes a `Date` or an ISO string for `endsAt`.
+ */
+export function isCurrentOperation(operation: { status: string, endsAt?: Date | string | null }, now: number = Date.now()): boolean {
+  if (OVER_STATUSES.has(operation.status as OperationStatus)) return false
+  if (!operation.endsAt) return true
+  const ends = operation.endsAt instanceof Date ? operation.endsAt.getTime() : Date.parse(operation.endsAt)
+  return Number.isNaN(ends) || ends > now
+}

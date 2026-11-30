@@ -48,6 +48,17 @@ declare module '@nuxt/schema' {
   interface PublicRuntimeConfig {
     operations: PublicModuleOptions
   }
+
+  interface RuntimeConfig {
+    operations: {
+      /**
+       * `NUXT_OPERATIONS_WRISTBANDS_KEY`: the secret wristband numbers and NFC UIDs are encrypted and hashed with (at
+       * least 32 characters). Empty (the default) derives one from `NUXT_APP_SECRET`. Changing it makes the stored
+       * bands unreadable.
+       */
+      wristbandsKey: string
+    }
+  }
 }
 
 declare module 'nitropack' {
@@ -234,8 +245,13 @@ export default defineNuxtModule<ModuleOptions>({
  */
 async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminOperationPath?: string }) {
   const wristbandsPii = operationWristbandsAccess.permissions.pii
-  // `operation-wristbands:pii` (staff) and the implicit `operation-wristbands:me` (`runtime/access.ts`).
+  // `operation-wristbands:pii` (staff), the implicit `operation-wristbands:me` and `operation-wristbands:register`, and
+  // the `wristbands` scope (`runtime/access.ts`).
   registerAccess(nuxt, operationWristbandsAccess, { from: MODULE_NAME })
+  // The key the numbers and NFC UIDs are encrypted with (`NUXT_OPERATIONS_WRISTBANDS_KEY`); empty derives one from
+  // `NUXT_APP_SECRET`. A value set in the app's config wins.
+  const runtime = nuxt.options.runtimeConfig as unknown as Record<string, unknown>
+  runtime.operations = { wristbandsKey: '', ...(runtime.operations as Record<string, unknown> | undefined) }
   registerDatabaseTable(nuxt, {
     resolver,
     schema: dialect => `./runtime/server/db/wristbands.${dialect}`,
@@ -243,6 +259,8 @@ async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminO
 
   addModuleRoutes(resolver, [
     { method: 'get', path: 'me/wristbands', file: 'me/wristbands.get' },
+    { method: 'post', path: 'me/wristbands', file: 'me/wristbands.post' },
+    { method: 'get', path: 'me/wristbands/register', file: 'me/wristbands-register.get' },
   ], { base: '/api/operations' })
   addModuleRoutes(resolver, [
     { method: 'get', path: ':id/wristbands', file: 'admin/wristbands/list.get' },

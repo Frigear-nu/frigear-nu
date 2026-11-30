@@ -18,10 +18,13 @@ app/pages/index.vue             signed out: public home (events, contact form, s
 app/components/home/            the public home's sections
 app/components/Mobile/SplashScreen.vue   the splash screen (full logo)
 app/components/AccountSignOut.vue        sign-out on the Account overview (modules/account-sign-out.ts adds it)
-app/pages/wallet/               the Wallet tab: index (Frigear ID, tickets, Scan button), tickets/[id] (the QR for the
-                                door), scan (Frigear ID / ticket / shift check-in, one page with a mode switch)
-app/components/wallet/          the Wallet's parts: FrigearIdCard, WalletTickets, TicketRow, ScanCamera, ScanResult
+app/pages/wallet/               the Wallet tab: index (Frigear ID, tickets, wristbands, Scan button), tickets/[id] (the
+                                QR for the door), scan (Frigear ID / ticket / shift check-in, one page with a mode
+                                switch), wristband (add your own festival wristband)
+app/components/wallet/          the Wallet's parts: FrigearIdCard, WalletTickets, TicketRow, WalletWristbands,
+                                ScanCamera, ScanResult
 app/composables/useScan*.ts     the scan modes the user may use (`can()`), and the website call and verdict of each
+app/composables/useWristbandRegister.ts  adds the user's own wristband on the website, and the verdict
 shared/types/frigear-id.ts      a copy of the website's Frigear ID API types (apps/website/shared/types): keep in step
 app/plugins/splash.client.ts    holds the splash screen while the sign-in state is unknown
 i18n/locales/{da,en}.json       the app's own strings (Danish default, English under /en, as the website)
@@ -38,6 +41,14 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   the scanner's modes follow `can()`: Frigear ID (`frigear-id:verify`, crew), ticket (`events:manage`) and shift
   (`shifts:checkin`). On a device the camera is the native scanner of `@capacitor/barcode-scanner` (one code per
   tap, Swift Package Manager support); in a browser it is shifts' `ShiftQrScanner` (`vue-qrcode-reader`).
+- Wristbands: the Wallet lists the user's festival wristbands (`GET /api/operations/me/wristbands`) and, while a current
+  operation they take part in has none of theirs (`GET .../me/wristbands/register`), offers "Add wristband"
+  (`/wallet/wristband`): the operation (picked for them when there is one), the printed number (scanned with
+  `WalletScanCamera hint="any"`, which reads barcodes, or typed) and, on a phone with NFC, the chip's UID (`useNfc()` of
+  `@frigear-nu/mobile`, `@capgo/capacitor-nfc`, `mobile.nfc` in nuxt.config). `@frigear-nu/operations` is a dependency
+  for its `operationsApi` and types only, not a module. A second band or one that is someone else's is refused: staff
+  sort it out. The scope is `wristbands`. NFC reads only on a real phone; the App ID needs the NFC Tag Reading
+  capability (`ios/App/App/App.entitlements`, added by `pnpm mobile:native`).
 - Guards: `'/**': { authenticated: true }` with `/` public. Guests go to `/` (`authorization.redirectTo`), which signs
   them in and sends them back. Guards only decide what the app shows: the website's API decides what is allowed.
 - Scopes: the access token carries only the permissions of its scopes, so `identity.ts` asks for what the tabs use. A

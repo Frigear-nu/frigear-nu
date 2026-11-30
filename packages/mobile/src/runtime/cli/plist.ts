@@ -111,6 +111,63 @@ export function readPlistLocalNetworking(xml: string): boolean {
   return index !== -1 && ats.tokens[index + 1]?.text === 'true'
 }
 
+/** The string value of a top-level key, `undefined` when it is missing or not a string. */
+export function readPlistString(xml: string, key: string): string | undefined {
+  const entry = topLevel(xml).entries.find(item => item.key === key)
+  const value = entry?.tokens[0]
+  return value?.kind === 'scalar' && value.tag === 'string' ? value.text : undefined
+}
+
+/** The strings of a top-level array, `[]` when the key is missing. */
+export function readPlistStringArray(xml: string, key: string): string[] {
+  const entry = topLevel(xml).entries.find(item => item.key === key)
+  return (entry?.tokens ?? []).filter(token => token.kind === 'scalar' && token.tag === 'string').map(token => token.text!)
+}
+
+/** The entitlement that lets the app open NFC reader sessions, and the formats it reads. */
+export const NFC_READER_ENTITLEMENT = 'com.apple.developer.nfc.readersession.formats'
+
+/** A property list with an empty top-level dictionary: a new `.entitlements` file. */
+export const EMPTY_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+</dict>
+</plist>
+`
+
+/**
+ * Adds the NFC reader session formats (`TAG`: any tag's UID, NDEF or not) to an `.entitlements` file; `null` creates
+ * one. Idempotent: formats the file lists already are kept as they are.
+ */
+export function patchEntitlements(xml: string | null, options: { nfcReaderFormats: string[] }): { contents: string, changed: boolean, added: string[] } {
+  const source = xml ?? EMPTY_PLIST
+  const { entries, closeStart } = topLevel(source)
+  const nl = source.includes('\r\n') ? '\r\n' : '\n'
+  const unit = entries.map(entry => lineIndent(source, entry.keyStart)).find(Boolean) ?? '\t'
+  const existing = readPlistStringArray(source, NFC_READER_ENTITLEMENT)
+  const missing = [...new Set(options.nfcReaderFormats)].filter(format => !existing.includes(format))
+  if (!missing.length) return { contents: source, changed: xml === null, added: [] }
+  const added = missing.map(format => `${NFC_READER_ENTITLEMENT}: ${format}`)
+  const strings = missing.map(format => `${unit}${unit}<string>${encode(format)}</string>`).join(nl)
+  const entry = entries.find(item => item.key === NFC_READER_ENTITLEMENT)
+  let contents: string
+  if (entry && entry.tokens[0]?.kind === 'open' && entry.tokens[0].tag === 'array') {
+    const close = entry.tokens[entry.tokens.length - 1]!
+    const at = lineStart(source, close.start)
+    contents = `${source.slice(0, at)}${strings}${nl}${source.slice(at)}`
+  }
+  else if (entry) {
+    // `<array/>` or another value: replace it with the array.
+    contents = `${source.slice(0, entry.valueStart)}<array>${nl}${strings}${nl}${unit}</array>${source.slice(entry.valueEnd)}`
+  }
+  else {
+    const at = lineStart(source, closeStart)
+    contents = `${source.slice(0, at)}${unit}<key>${NFC_READER_ENTITLEMENT}</key>${nl}${unit}<array>${nl}${strings}${nl}${unit}</array>${nl}${source.slice(at)}`
+  }
+  return { contents, changed: true, added }
+}
+
 export interface PlistPatchOptions {
   /** URL schemes to register (compared case-insensitively). */
   schemes: string[]
@@ -118,6 +175,8 @@ export interface PlistPatchOptions {
   variables?: Record<string, string>
   /** Adds `NSAppTransportSecurity` → `NSAllowsLocalNetworking` and a local network usage description. */
   allowLocalNetworking?: boolean
+  /** Adds `NFCReaderUsageDescription` with this text when the key is missing (an existing text is kept). */
+  nfcUsageDescription?: string
 }
 
 /**
@@ -199,6 +258,14 @@ export function patchInfoPlist(xml: string, options: PlistPatchOptions): { conte
         text: `${ind(1)}<key>NSLocalNetworkUsageDescription</key>${nl}${ind(1)}<string>Connects to a development server on your local network.</string>${nl}`,
       })
     }
+  }
+
+  if (options.nfcUsageDescription && !entries.some(entry => entry.key === 'NFCReaderUsageDescription')) {
+    added.push('NFCReaderUsageDescription')
+    edits.push({
+      at: lineStart(xml, closeStart),
+      text: `${ind(1)}<key>NFCReaderUsageDescription</key>${nl}${ind(1)}<string>${encode(options.nfcUsageDescription)}</string>${nl}`,
+    })
   }
 
   if (!edits.length) return { contents: xml, changed: false, added }

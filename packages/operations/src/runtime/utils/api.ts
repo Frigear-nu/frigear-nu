@@ -20,8 +20,14 @@ export const operationsApi = {
   me: {
     /** `GET` the operations the caller takes part in (`operations:participation:resolve`). */
     operations: `${PUBLIC_BASE}/me`,
-    /** `GET` the caller's active wristbands, with their operation (`operation-wristbands:me`, implicit). */
+    /**
+     * `GET` the caller's active wristbands, with their operation (`operation-wristbands:me`, implicit) /
+     * `POST { operationId, number, nfcUid? }` registers the caller's own band (`operation-wristbands:register`,
+     * implicit): 201 with the band; 403 `not_participating`, 409 `wristband_active_exists` / `wristband_taken`.
+     */
     wristbands: `${PUBLIC_BASE}/me/wristbands`,
+    /** `GET` the current operations the caller may register their own band for, each with the band they wear there. */
+    wristbandRegister: `${PUBLIC_BASE}/me/wristbands/register`,
   },
   admin: {
     /** `GET` (paginated) / `POST` operations. */
@@ -37,8 +43,9 @@ export const operationsApi = {
     /** `PUT` `{ placement, revision? }` where the venue layout lies on the map and what is under it. */
     venuePlacement: (id: string) => `${ADMIN_BASE}/${enc(id)}/venue-layout/placement`,
     /**
-     * `GET` (paginated; `q` searches the person's name and email, the number and the NFC UID; `wristbandStatus`
-     * filters) / `POST { userId, number, nfcUid?, note?, replace? }` the wristbands of an operation.
+     * `GET` (paginated; `q` searches the person's name and email and finds a whole number or NFC UID;
+     * `wristbandStatus` and `wristbandSource` filter; sorts by `createdAt` or `status`) /
+     * `POST { userId, number, nfcUid?, note?, replace? }` the wristbands of an operation.
      * `operation-wristbands:pii`, like every wristband route.
      */
     wristbands: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands`,

@@ -11,24 +11,32 @@ export const operationWristbands = pgTable('operation_wristbands', {
   operationId: text().notNull(),
   /** The person wearing it (`users.id`). Deleted with the user. */
   userId: integer().notNull(),
-  /** The printed (barcode) number, as staff typed or imported it. Unique per operation. */
+  /**
+   * The printed (barcode) number, trimmed, encrypted (`v1.<iv>.<ciphertext>`, AES-GCM, bound to the operation and the
+   * field). A row whose `numberHash` is still null holds it in plain text (added before encryption): it is sealed on
+   * first access.
+   */
   number: text().notNull(),
-  /** The chip's UID: uppercase hex without separators, 8, 14 or 20 characters. Unique per operation. */
+  /** HMAC of the normalised number, keyed per operation: what lookups and the unique index use. */
+  numberHash: text(),
+  /** The chip's UID (uppercase hex without separators, 8, 14 or 20 characters), encrypted like `number`. */
   nfcUid: text(),
+  /** HMAC of the normalised UID, keyed per operation. Unique per operation. */
+  nfcUidHash: text(),
   /** `active | lost | revoked`. One active band per person per operation. */
   status: text().notNull().default('active'),
   note: text(),
-  /** `manual | import`. */
+  /** `manual | import | self` (the person registered it themselves). */
   source: text().notNull().default('manual'),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
-  /** The staff user who added it. */
+  /** The user who added it: staff, or the person themselves for `self`. */
   createdBy: integer(),
   /** When it was marked lost or revoked. */
   revokedAt: timestamp({ withTimezone: true }),
   updatedAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [
-  uniqueIndex('operation_wristband_number_unique').on(t.operationId, t.number),
-  uniqueIndex('operation_wristband_nfc_unique').on(t.operationId, t.nfcUid),
+  uniqueIndex('operation_wristband_number_unique').on(t.operationId, t.numberHash),
+  uniqueIndex('operation_wristband_nfc_unique').on(t.operationId, t.nfcUidHash),
   index('operation_wristband_user_idx').on(t.userId),
   // One active band per person per operation; the routes check it first and answer 409 `wristband_active_exists`. The
   // condition names `status` as raw SQL: one word, so the same column with camelCase and snake_case column names.

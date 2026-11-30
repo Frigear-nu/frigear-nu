@@ -2,14 +2,16 @@
 import type { TableColumn } from '@nuxt/ui'
 import { userDisplayName } from '@frigear-nu/users/api'
 import { operationsApi } from '../../utils/api'
-import { OPERATION_WRISTBAND_STATUSES, OPERATION_WRISTBAND_STATUS_LABELS } from '../../utils/wristbands'
-import type { OperationWristbandDto, OperationWristbandStatus } from '../../../types'
+import { OPERATION_WRISTBAND_SOURCES, OPERATION_WRISTBAND_SOURCE_LABELS, OPERATION_WRISTBAND_STATUSES, OPERATION_WRISTBAND_STATUS_LABELS } from '../../utils/wristbands'
+import type { OperationWristbandDto, OperationWristbandSource, OperationWristbandStatus } from '../../../types'
 import { computed, emptyCell, errorMessage, h, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOperationWristbandActions, useTableQuery, useTableSort } from '#imports'
 
 defineOptions({ name: 'OperationsWristbandsTab' })
 
 // The "Wristbands" tab of the staff operation page (`operation-wristbands:pii`): who wears which band, with a search
-// over people, numbers and NFC UIDs, a status filter, "Add wristband", "Import wristbands" and a menu per band.
+// over people (and a whole number or NFC UID: they are stored encrypted), status and source filters, "Add wristband",
+// "Import wristbands" and a menu per band. Bands people added themselves carry a "Self-registered" badge; staff
+// correct them with the same edit, replace and revoke actions.
 const props = defineProps<{ operation: { id: string } }>()
 
 const t = useModuleT('operations')
@@ -19,7 +21,7 @@ const actions = useOperationWristbandActions()
 const operationId = computed(() => props.operation.id)
 const { page, pageSize, search, sort: sortState, query, filters, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
-  filters: { wristbandStatus: 'all' },
+  filters: { wristbandStatus: 'all', wristbandSource: 'all' },
 })
 const { sorting, header } = useTableSort(null, sortState)
 type WristbandPage = { items: OperationWristbandDto[], total: number, page: number, pageSize: number }
@@ -38,6 +40,11 @@ const statusOptions = computed(() => [
   ...OPERATION_WRISTBAND_STATUSES.map(value => ({ label: statusLabel(value), value })),
 ])
 const STATUS_COLORS = { active: 'success', lost: 'warning', revoked: 'neutral' } as const
+const sourceLabel = (value: OperationWristbandSource) => t(`wristbands.sources.${value}`, OPERATION_WRISTBAND_SOURCE_LABELS[value])
+const sourceOptions = computed(() => [
+  { label: t('wristbands.allSources', 'All sources'), value: 'all' },
+  ...OPERATION_WRISTBAND_SOURCES.map(value => ({ label: sourceLabel(value), value })),
+])
 
 const personName = (band: OperationWristbandDto) => band.user ? (userDisplayName(band.user) || band.user.email || `#${band.userId}`) : `#${band.userId}`
 const menuOptions = { onChanged: () => refresh() }
@@ -45,6 +52,7 @@ const menuOptions = { onChanged: () => refresh() }
 const RowMenu = resolveComponent('RowMenu')
 const TableIdentity = resolveComponent('TableIdentity')
 const StatusBadge = resolveComponent('StatusBadge')
+const UBadge = resolveComponent('UBadge')
 const columns = computed<TableColumn<OperationWristbandDto>[]>(() => [
   {
     id: 'person',
@@ -57,8 +65,14 @@ const columns = computed<TableColumn<OperationWristbandDto>[]>(() => [
   },
   {
     id: 'number',
-    header: header('number', t('wristbands.number', 'Wristband number')),
-    cell: ({ row }) => h('span', { class: 'text-highlighted font-mono tabular-nums' }, row.original.number),
+    // Not sortable: the number is stored encrypted.
+    header: t('wristbands.number', 'Wristband number'),
+    cell: ({ row }) => h('div', { class: 'flex items-center gap-2' }, [
+      h('span', { class: 'text-highlighted font-mono tabular-nums' }, row.original.number),
+      row.original.source === 'self'
+        ? h(UBadge, { 'color': 'info', 'variant': 'subtle', 'size': 'sm', 'icon': 'i-lucide-smartphone', 'label': sourceLabel('self'), 'data-wristband-self': '' })
+        : null,
+    ]),
   },
   {
     id: 'nfcUid',
@@ -103,8 +117,8 @@ async function open(band: OperationWristbandDto) {
         v-model="search"
         icon="i-lucide-search"
         :loading="pending"
-        :placeholder="t('wristbands.search', 'Search people, numbers and NFC UIDs')"
-        :aria-label="t('wristbands.search', 'Search people, numbers and NFC UIDs')"
+        :placeholder="t('wristbands.search', 'Search people, or a whole number or NFC UID')"
+        :aria-label="t('wristbands.search', 'Search people, or a whole number or NFC UID')"
         class="w-full sm:max-w-xs"
       />
       <USelect
@@ -112,6 +126,12 @@ async function open(band: OperationWristbandDto) {
         :items="statusOptions"
         :aria-label="t('wristbands.status', 'Status')"
         class="w-40"
+      />
+      <USelect
+        v-model="filters.wristbandSource"
+        :items="sourceOptions"
+        :aria-label="t('wristbands.source', 'Source')"
+        class="w-44"
       />
       <UButton
         v-if="filtered"

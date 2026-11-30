@@ -34,7 +34,7 @@ import type {
   MobileTabDefinition,
   ModuleOptions,
 } from './types'
-import { appIdScheme, isPackageInstalled, nativeLoaderTemplate, resolveDeepLinks, resolveLanHost, resolveSchemes, tabsTemplate, usedPlugins } from './build'
+import { appIdScheme, isPackageInstalled, nativeLoaderTemplate, resolveDeepLinks, resolveLanHost, resolveNfc, resolveSchemes, tabsTemplate, usedPlugins } from './build'
 import { NATIVE_PLUGINS, type NativePluginName } from './runtime/shared/native'
 import { findTabsWithoutPage, normalizeTabs } from './runtime/shared/tabs'
 import { runDoctor } from './runtime/cli/doctor'
@@ -371,6 +371,8 @@ declare module '#mobile/tabs' {
       { name: 'onMobileRefresh', from: resolver.resolve('./runtime/app/composables/onMobileRefresh') },
       { name: 'useMobileSplash', from: resolver.resolve('./runtime/app/composables/useMobileSplash') },
       { name: 'useMobileHost', from: resolver.resolve('./runtime/app/composables/useMobileHost') },
+      { name: 'useNfc', from: resolver.resolve('./runtime/app/composables/useNfc') },
+      { name: 'NfcErrorCode', from: resolver.resolve('./runtime/app/composables/useNfc'), type: true },
     ])
     for (const name of ['MobileTabBar', 'MobileHeader', 'MobileFab']) {
       addComponent({ name, filePath: resolver.resolve(`./runtime/app/components/${name}.vue`) })
@@ -430,6 +432,7 @@ declare module '#mobile/tabs' {
     }
 
     // What the `frigear-mobile` CLI needs, and the doctor's checks on dev / build start.
+    const nfc = resolveNfc(options.nfc)
     const manifest = (): MobileNativeManifest => {
       const client = (nuxt.options.runtimeConfig.public as { authentication?: { client?: { nativeRedirectUri?: string } } }).authentication?.client
       const redirectUri = client?.nativeRedirectUri ?? ''
@@ -448,7 +451,9 @@ declare module '#mobile/tabs' {
           oauth: clientAuth,
           host: host.enabled,
           persistentCache: options.persistentCache !== false && hasNuxtModule('@frigear-nu/ui', nuxt),
+          nfc: !!nfc,
         }),
+        nfc,
       }
     }
     addTemplate({ filename: 'mobile/native.json', write: true, getContents: () => `${JSON.stringify(manifest(), null, 2)}\n` })

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ScanOutcome, ScanTone } from '~/composables/useScanCheck'
 
-// The result of one scan: a big verdict in green, amber or red that reads at arm's length, then what the website said
+// The result of one scan (or of adding a wristband): a big verdict in green, amber or red that reads at arm's length, then what the website said
 // about the code. For a Frigear ID: photo, name, ID number, roles, membership and current crew teams.
-const props = defineProps<{ outcome: ScanOutcome }>()
+const props = defineProps<{ outcome: Omit<ScanOutcome, 'mode'> }>()
 
 const { t } = useI18n()
 const format = useFormat()

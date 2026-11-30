@@ -1,6 +1,6 @@
 // Pure wristband helpers, shared by the routes and the forms: the statuses, the NFC UID rule and the CSV reader of the
 // import. Safe to import from the Vue app as well as Nitro code.
-import type { OperationWristbandImportAction, OperationWristbandStatus } from '../../types'
+import type { OperationWristbandImportAction, OperationWristbandSource, OperationWristbandStatus } from '../../types'
 
 /** Every wristband status. */
 export const OPERATION_WRISTBAND_STATUSES = ['active', 'lost', 'revoked'] as const satisfies readonly OperationWristbandStatus[]
@@ -10,6 +10,16 @@ export const OPERATION_WRISTBAND_STATUS_LABELS: Readonly<Record<OperationWristba
   active: 'Active',
   lost: 'Lost',
   revoked: 'Revoked',
+}
+
+/** Every way a band is added. */
+export const OPERATION_WRISTBAND_SOURCES = ['manual', 'import', 'self'] as const satisfies readonly OperationWristbandSource[]
+
+/** The English label of each source: the fallback of `operations.wristbands.sources.<source>`. */
+export const OPERATION_WRISTBAND_SOURCE_LABELS: Readonly<Record<OperationWristbandSource, string>> = {
+  manual: 'Added by staff',
+  import: 'Imported',
+  self: 'Self-registered',
 }
 
 /** Every import row action, in the order the preview counts them. */
@@ -41,6 +51,9 @@ export const normalizeOperationWristbandNumber = (value: string): string => valu
 
 /** The last 4 characters of an NFC UID, what the person is shown of it. */
 export const operationWristbandNfcLast4 = (nfcUid: string | null | undefined): string | null => nfcUid ? nfcUid.slice(-4) : null
+
+/** The last 4 characters of a printed number. */
+export const operationWristbandNumberLast4 = (number: string): string => number.slice(-4)
 
 /** One data row of a wristband CSV: the raw (trimmed) cells, `''` when the column is missing or empty. */
 export type OperationWristbandCsvRow = {

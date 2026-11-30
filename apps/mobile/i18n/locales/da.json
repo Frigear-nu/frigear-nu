@@ -171,6 +171,72 @@
           "notEligible": "Personen kan ikke tjekkes ind på denne vagt",
           "failed": "Kunne ikke tjekke ind"
         }
+      },
+      "wristbands": {
+        "title": "Mine armbånd",
+        "empty": "Du har ikke tilføjet et armbånd endnu.",
+        "add": "Tilføj armbånd",
+        "addTooltip": "Knyt det festivalarmbånd, du bærer, til din konto.",
+        "number": "Nr. {number}",
+        "error": "Dine armbånd kunne ikke indlæses.",
+        "retry": "Prøv igen",
+        "signInTitle": "Log ind igen for at tilføje dit armbånd",
+        "signInDescription": "Appen skal bruge én tilladelse mere for at vise og tilføje dine armbånd. Når du logger ind igen, bliver du spurgt om den.",
+        "signIn": "Log ind igen"
+      },
+      "wristband": {
+        "title": "Tilføj armbånd",
+        "for": "Til {operation}",
+        "operation": "Operation",
+        "operationHint": "Festivalen eller arrangementet, du bærer armbåndet til.",
+        "number": "Armbåndsnummer",
+        "numberHint": "Nummeret, der er trykt på armbåndet. Scan stregkoden, eller skriv det.",
+        "numberPlaceholder": "fx 123456",
+        "scanNumber": "Scan armbåndsnummer",
+        "scanInstructions": "Ret kameraet mod stregkoden på armbåndet",
+        "chip": "Chip",
+        "chipHint": "Valgfrit: hold armbåndet op mod telefonen for også at tilføje chippen.",
+        "chipLast4": "Chip …{last4}",
+        "readChip": "Læs armbåndets chip",
+        "readChipTooltip": "Læser chippen i armbåndet, når du holder det op mod telefonen.",
+        "removeChip": "Fjern chip",
+        "removeChipTooltip": "Tilføjer armbåndet uden chippen.",
+        "submit": "Tilføj armbånd",
+        "submitTooltip": "Knytter armbåndet til din konto. Crew-ledelsen kan se og rette det.",
+        "back": "Tilbage til Wallet",
+        "loadError": "Dine operationer kunne ikke indlæses.",
+        "none": {
+          "title": "Intet armbånd at tilføje",
+          "description": "Du kan tilføje et armbånd til en aktuel operation, du deltager i."
+        },
+        "done": {
+          "title": "Dit armbånd er tilføjet",
+          "description": "Du har et armbånd til {operations}. Kontakt crew-ledelsen for at skifte det."
+        },
+        "nfc": {
+          "alert": "Hold dit armbånd tæt på toppen af telefonen.",
+          "androidHint": "Hold dit armbånd op mod bagsiden af telefonen.",
+          "cancel": "Stop læsning af chip",
+          "errors": {
+            "unsupported": "Telefonen kan ikke læse NFC-chips. Tilføj armbåndet med nummeret.",
+            "disabled": "NFC er slået fra. Slå det til i telefonens indstillinger, og prøv igen.",
+            "denied": "Telefonen tillod ikke at læse chippen. Tilføj armbåndet med nummeret.",
+            "unreadable": "Chippen kunne ikke læses. Prøv igen, eller tilføj armbåndet med nummeret.",
+            "failed": "Chippen kunne ikke læses. Prøv igen, eller tilføj armbåndet med nummeret."
+          }
+        },
+        "result": {
+          "added": "Armbånd tilføjet",
+          "activeExists": "Du har allerede et armbånd til denne operation",
+          "taken": "Armbåndet er knyttet til en anden",
+          "contactStaff": "Kontakt crew-ledelsen for at få det løst.",
+          "notParticipating": "Du kan kun tilføje et armbånd til en aktuel operation, du deltager i.",
+          "rateLimited": "For mange forsøg. Vent lidt, og prøv igen.",
+          "notConfigured": "Armbånd kan ikke tilføjes endnu. Kontakt crew-ledelsen.",
+          "invalid": "Tjek armbåndsnummeret, og prøv igen.",
+          "forbidden": "Du har ikke lov til at tilføje et armbånd. Log ind igen, og prøv en gang til.",
+          "failed": "Armbåndet kunne ikke tilføjes."
+        }
       }
     }
   }

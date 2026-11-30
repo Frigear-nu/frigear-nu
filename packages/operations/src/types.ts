@@ -147,8 +147,8 @@ export type OperationGrant = { kind: 'operation', operationId: string }
 /** A wristband's state: `active` (worn), `lost` (reported lost or replaced by a new band) or `revoked` (taken back). */
 export type OperationWristbandStatus = 'active' | 'lost' | 'revoked'
 
-/** How a wristband was added: by hand or by a CSV import. */
-export type OperationWristbandSource = 'manual' | 'import'
+/** How a wristband was added: by staff by hand, by a CSV import, or by the person themselves (`self`). */
+export type OperationWristbandSource = 'manual' | 'import' | 'self'
 
 /** The person wearing a band, as staff see it (`operation-wristbands:pii`). */
 export type OperationWristbandPerson = {
@@ -192,6 +192,16 @@ export type MyOperationWristbandDto = {
   nfcUidLast4: string | null
   status: OperationWristbandStatus
   operation: { id: string, slug: string, name: Translated, startsAt: string, endsAt: string | null, public: boolean }
+}
+
+/**
+ * One operation the caller may register their own wristband for (`GET /api/operations/me/wristbands/register`): a
+ * current operation they take part in (not wrapped up or archived, and not ended), with the band they wear there.
+ */
+export type OperationWristbandRegisterOption = {
+  operation: { id: string, slug: string, name: Translated, status: OperationStatus, startsAt: string, endsAt: string | null }
+  /** The caller's active band at the operation, `null` without one: only its last 4 characters. */
+  myWristband: { id: string, numberLast4: string, nfcUidLast4: string | null } | null
 }
 
 /**

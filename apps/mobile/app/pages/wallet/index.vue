@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The Wallet tab: the user's Frigear ID (a QR code that renews itself) and event tickets, and for crew and staff the
+// The Wallet tab: the user's Frigear ID (a QR code that renews itself), event tickets and festival wristbands (with
+// "Add wristband" while an operation they take part in has none of theirs), and for crew and staff the
 // scanner (Frigear IDs, tickets at the door, shift passes), shown when they may use at least one of its modes. The
 // navbar's large title is the tab's label.
 const { t } = useI18n()
@@ -9,7 +10,7 @@ await useAuthorization().ensure()
 const { canScan } = useScanModes()
 
 // Kept alive between tab switches: the tickets load again on the way back (the Frigear ID renews on its own).
-onTabEnter(() => refreshNuxtData('wallet-tickets'))
+onTabEnter(() => refreshNuxtData(['wallet-tickets', 'wallet-wristbands', 'wallet-wristband-register']))
 </script>
 
 <template>
@@ -25,5 +26,6 @@ onTabEnter(() => refreshNuxtData('wallet-tickets'))
     />
     <WalletFrigearIdCard />
     <WalletTickets />
+    <WalletWristbands />
   </div>
 </template>

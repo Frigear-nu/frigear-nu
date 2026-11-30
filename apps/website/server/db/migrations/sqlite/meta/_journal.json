@@ -281,6 +281,13 @@
       "when": 1796062477106,
       "tag": "0039_teams_project_links",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1796069597197,
+      "tag": "0040_operation_wristbands_sealed",
+      "breakpoints": true
     }
   ]
 }

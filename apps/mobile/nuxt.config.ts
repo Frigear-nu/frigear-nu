@@ -99,7 +99,7 @@ export default defineNuxtConfig({
   mobile: {
     appId,
     appName,
-    // Home (dashboard), Crew (crew and shifts), Wallet (Frigear ID, tickets and the scanner), Help (help center) and
+    // Home (dashboard), Crew (crew and shifts), Wallet (Frigear ID, tickets, wristbands and the scanner), Help (help center) and
     // Account. The modules add Home, Crew and Help; the orders put them in place. Shifts adds a tab of its own, left out
     // here: its pages open from the Crew tab.
     tabs: [
@@ -119,5 +119,8 @@ export default defineNuxtConfig({
     splashScreen: {
       background: { light: '#ffffff', dark: '#0a0a0a' },
     },
+    // The Wallet reads the chip of a festival wristband (`useNfc()`, @capgo/capacitor-nfc). `pnpm mobile:native` adds the
+    // usage description and the NFC reader entitlement (App/App.entitlements) to ios/, the NFC permission to android/.
+    nfc: { usageDescription: 'Reads the chip of your festival wristband when you hold it to the phone.' },
   },
 })

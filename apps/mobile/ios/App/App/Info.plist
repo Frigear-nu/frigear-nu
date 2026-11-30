@@ -86,5 +86,7 @@
 			</array>
 		</dict>
 	</array>
+	<key>NFCReaderUsageDescription</key>
+	<string>Reads the chip of your festival wristband when you hold it to the phone.</string>
 </dict>
 </plist>
