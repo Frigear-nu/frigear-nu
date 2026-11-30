@@ -21,7 +21,7 @@ The package is `@frigear-nu/module-kit`. Every `@frigear-nu/*` module depends on
   errors, parameters, pagination and responses. Opt-in import.
 - **Composables and helpers.**
   - `useModuleT`, translations that fall back to English without i18n. Auto-imported wherever a module is installed.
-  - Menu sources, [registries](/guide/concepts/glossary) and bootstrap providers, so modules add to each other.
+  - Menu sources, [registries](/guide/concepts/glossary) and preload providers, so modules add to each other.
   - Database helpers that let one module own a table while others add columns.
   - Test helpers for routes and for schema parity between dialects.
 - **Emails.** None.
@@ -295,7 +295,7 @@ moduleApiUrl('OAuthServer', 'token') // => '/api/o-auth-server/token'
 | Page | What it covers | For |
 | --- | --- | --- |
 | [Server toolkit](/modules/platform/module-kit/server-toolkit) | Registering routes, errors, parameters, pagination, responses, bearer CORS and route tests. | Module authors |
-| [Registries and menus](/modules/platform/module-kit/registries-and-menus) | Menu sources, registries and bootstrap providers. | Module authors |
+| [Registries and menus](/modules/platform/module-kit/registries-and-menus) | Menu sources, registries and preload providers. | Module authors |
 | [Translations](/modules/platform/module-kit/i18n) | Shipping locale files, and overriding module strings. | Module authors and app developers |
 | [Database helpers](/modules/platform/module-kit/database) | Registering and extending tables, one schema file per dialect, and migrations. | Module authors |
 

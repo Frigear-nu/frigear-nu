@@ -188,7 +188,7 @@ describe('verified email change', async () => {
       // A second session of the account, in someone else's hands.
       const other = sessionOf(await login('mary@example.com'))
       const kept = await apiClient({ cookie: other }).json<{ token: string }>('POST', authApi.me.tokens, { name: 'kept', scopes: ['*'] })
-      const bootstrap = () => apiClient({ bearer: kept.token }).fetch('GET', `${authApi.bootstrap}?scope=account`)
+      const withToken = () => apiClient({ bearer: kept.token }).fetch('GET', authApi.me.access)
 
       expect((await put(usersApi.me.email, { email: 'mary-other@example.com' }, other)).status).toBe(200)
       const confirm = await post(usersApi.emailChangeConfirm, { code: codeOf(await linkTo('mary-other@example.com', /verify-email-change/)) }, other)
@@ -202,7 +202,7 @@ describe('verified email change', async () => {
       expect((await post(usersApi.emailChangeRevert, { code: revertCode })).status).toBe(200)
       expect(await signedInAs(changed)).toBe(401)
       expect((await put(usersApi.me.email, { email: 'mary-again@example.com' }, changed)).status).toBe(401)
-      expect((await bootstrap()).status).toBe(401)
+      expect((await withToken()).status).toBe(401)
 
       // The owner signs in again. A new change names the stored address as the old one, and tells that address.
       const back = sessionOf(await login('mary@example.com'))
@@ -235,8 +235,8 @@ describe('verified email change', async () => {
     it('ends every session and revokes the API tokens when the password is reset', async () => {
       const cookie = sessionOf(await post(authApi.register, { name: 'Katherine', email: 'katherine@example.com', password: 'supersecret123' }))
       const created = await apiClient({ cookie }).json<{ token: string }>('POST', authApi.me.tokens, { name: 'CI', scopes: ['*'] })
-      const bootstrap = () => apiClient({ bearer: created.token }).fetch('GET', `${authApi.bootstrap}?scope=account`)
-      expect((await bootstrap()).status).not.toBe(401)
+      const withToken = () => apiClient({ bearer: created.token }).fetch('GET', authApi.me.access)
+      expect((await withToken()).status).not.toBe(401)
 
       expect((await post(authApi.forgotPassword, { email: 'katherine@example.com' })).status).toBe(200)
       const code = codeOf(await linkTo('katherine@example.com', /reset-password/))
@@ -245,7 +245,7 @@ describe('verified email change', async () => {
 
       expect(await signedInAs(sessionOf(reset))).toBe(200)
       expect(await signedInAs(cookie)).toBe(401)
-      expect((await bootstrap()).status).toBe(401)
+      expect((await withToken()).status).toBe(401)
     })
   })
 })

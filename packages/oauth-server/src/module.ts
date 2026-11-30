@@ -18,7 +18,7 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  registerBootstrapProvider,
+  registerPreloadProvider,
   addPageRedirects,
   resolveDashboardHubPath,
   readLocaleRouting,
@@ -308,10 +308,10 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'delete', path: 'me/sessions/:id', file: 'api/me-session.delete' },
     ], { base: '/api/oauth-server' })
     // The account area loads them together with the other modules' data (`useMyApplications()` reads the same key).
-    registerBootstrapProvider(nuxt, {
-      scope: 'account',
+    registerPreloadProvider(nuxt, {
+      area: 'account',
       key: 'oauth-server:mine',
-      handler: resolver.resolve('./runtime/server/bootstrap/my-applications'),
+      handler: resolver.resolve('./runtime/server/preload/my-applications'),
     })
 
     // --- Staff API (the `oauth:manage` permission) -----------------------------------------

@@ -9,7 +9,7 @@ export const subscriptionsApi = {
   /** `GET` the configured plans with live prices (public). */
   plans: `${BASE}/plans`,
   me: {
-    /** `GET` the caller's subscriptions and active plan (also the account bootstrap's `subscriptions:me`). */
+    /** `GET` the caller's subscriptions and active plan (also the account preload's `subscriptions:me`). */
     subscriptions: `${BASE}/me`,
     /** `POST` to start a checkout or change plan (sessions only). */
     checkout: `${BASE}/me/checkout`,

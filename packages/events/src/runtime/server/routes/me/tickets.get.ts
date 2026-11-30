@@ -1,4 +1,4 @@
-import myTickets from '../../bootstrap/my-tickets'
+import myTickets from '../../preload/my-tickets'
 
-// The caller's tickets; the same handler serves the account bootstrap's `events:tickets:mine`.
+// The caller's tickets; the same handler serves the account preload's `events:tickets:mine`.
 export default defineEventHandler(myTickets)

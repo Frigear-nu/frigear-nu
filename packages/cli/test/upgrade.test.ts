@@ -303,6 +303,26 @@ describe('upgradeWorkspace', () => {
     expect(report).not.toContain('apps/web/server/plugins/api.ts')
   })
 
+  it('renames bootstrap providers to preload providers and lists the old auth route', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/auth": "0.6.1", "@frigear-nu/ui": "0.2.10", "@frigear-nu/module-kit": "1.3.11" } }\n')
+    await write('apps/web/modules/news.ts', [
+      'import { registerBootstrapProvider } from \'@frigear-nu/module-kit/utils\'',
+      'registerBootstrapProvider(nuxt, { scope: \'account\', key: \'news\', handler: \'./server/news\' })',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/middleware/area.ts', 'export default defineNuxtRouteMiddleware(() => loadBootstrap(\'account\'))\n')
+    await write('apps/web/app/utils/raw.ts', 'export const raw = () => $fetch(\'/api/auth/bootstrap?scope=account\')\n')
+    const versions: Record<string, string> = { ...latest, '@frigear-nu/auth': '0.7.0', '@frigear-nu/ui': '0.3.0', '@frigear-nu/module-kit': '1.4.0' }
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: async name => versions[name] })
+    const module = await read('apps/web/modules/news.ts')
+    expect(module).toContain('import { registerPreloadProvider } from')
+    expect(module).toContain('registerPreloadProvider(nuxt, {')
+    expect(await read('apps/web/app/middleware/area.ts')).toContain('loadPreload(\'account\')')
+    expect(report).toContain('rename its `scope:` option to `area:`')
+    expect(report).toContain('apps/web/app/utils/raw.ts:1')
+    expect(report).toContain('/api/account/preload')
+  })
+
   it('lists links to /account/tickets and a tickets page that moves into the dashboard hub', async () => {
     await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/events": "0.5.0" } }\n')
     await write('apps/web/nuxt.config.ts', [

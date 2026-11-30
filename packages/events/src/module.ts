@@ -16,7 +16,7 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  registerBootstrapProvider,
+  registerPreloadProvider,
   addModuleRoutes,
   addPageRedirects,
   isPathUnder,
@@ -152,10 +152,10 @@ export default defineNuxtModule<ModuleOptions>({
     ], { base: '/api/events' })
     // The account area loads the caller's tickets together with the other modules' data (`useMyTickets()` reads the
     // same key); the handler is shared with `GET /api/events/me/tickets`.
-    registerBootstrapProvider(nuxt, {
-      scope: 'account',
+    registerPreloadProvider(nuxt, {
+      area: 'account',
       key: 'events:tickets:mine',
-      handler: resolver.resolve('./runtime/server/bootstrap/my-tickets'),
+      handler: resolver.resolve('./runtime/server/preload/my-tickets'),
     })
 
     addModuleRoutes(resolver, [
