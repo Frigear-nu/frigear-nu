@@ -260,7 +260,7 @@
           "vscode": "VS Code: tilføj dette i .vscode/mcp.json med en API-nøgle fra denne side.",
           "cursor": "Cursor: tilføj dette i .cursor/mcp.json (eller ~/.cursor/mcp.json) med en API-nøgle fra denne side.",
           "otherLabel": "Andre klienter",
-          "other": "Andre klienter: forbind til URL'en nedenfor, og send en API-nøgle fra denne side som headeren \"Authorization: Bearer <nøgle>\"."
+          "other": "Andre klienter: forbind til URL'en nedenfor, og send en API-nøgle fra denne side som headeren \"Authorization: Bearer NØGLE\"."
         },
         "signedInApps": "Apps, du forbinder ved at logge ind, vises under Apps, der er logget ind, på siden Sikkerhed, hvor du kan logge dem ud.",
         "signedInAppsLink": "Åbn apps, der er logget ind"
