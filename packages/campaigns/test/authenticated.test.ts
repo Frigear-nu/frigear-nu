@@ -397,6 +397,12 @@ describe('campaigns (authenticated, database-backed)', async () => {
       throw new Error(`campaign ${id} was not sent`)
     }
 
+    /** A sent 'Weekly issue' email campaign to lists, picked by name: the list order is not the order they were sent. */
+    async function sentWeeklyIssue(): Promise<CampaignDto | undefined> {
+      const { items } = await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists&pageSize=100`)
+      return items.find(item => item.name === 'Weekly issue' && item.channels.includes('email'))
+    }
+
     const toListsInput = (extra: Record<string, unknown> = {}) => ({
       kind: 'lists',
       name: 'Weekly issue',
@@ -640,7 +646,7 @@ describe('campaigns (authenticated, database-backed)', async () => {
     })
 
     it('guards the campaign routes: cookie, token, scope, and `campaigns:pii` for deliveries', async () => {
-      const [first] = (await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists`)).items
+      const first = await sentWeeklyIssue()
       expect(first).toBeTruthy()
       await expectApiError(anonymous.fetch('GET', campaignsApi.admin.campaigns), 401)
       await expectApiError(as(member).fetch('GET', campaignsApi.admin.campaigns), 403, 'forbidden')
@@ -695,7 +701,7 @@ describe('campaigns (authenticated, database-backed)', async () => {
     })
 
     it('renders the campaign pages, with the send actions and the recipients only for those allowed', async () => {
-      const [sent] = (await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists`)).items
+      const sent = await sentWeeklyIssue()
       const draft = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, toListsInput({ name: 'Page draft' }))
       const message = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Page message', audience: { userIds: [String(sender.id)] }, channels: ['email', 'push'] })
       const render = async (session: Session, path: string) => {
@@ -730,7 +736,7 @@ describe('campaigns (authenticated, database-backed)', async () => {
     })
 
     it('prunes the per-recipient rows after `retentionDays`, keeping the counts', async () => {
-      const [sent] = (await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists`)).items
+      const sent = await sentWeeklyIssue()
       const before = await as(admin).json<CampaignStatsDto>('GET', campaignsApi.admin.stats(sent!.id))
       await $fetch('/api/test/retention', { method: 'POST', body: { now: new Date(Date.now() + 400 * 86_400_000).toISOString() } })
       expect((await getDeliveries()).deliveries.filter(row => row.campaignId === sent!.id)).toHaveLength(0)
