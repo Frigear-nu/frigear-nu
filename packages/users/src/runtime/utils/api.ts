@@ -1,9 +1,9 @@
 // Typed paths of the module's HTTP routes, for app code, tests and docs (no string literals elsewhere).
 // Also published as `@frigear-nu/users/api`: unlike `@frigear-nu/users/utils` (which carries the build-time
 // `extendUsersAdmin`), it is safe to import from another module's app code.
-import type { AdminUserDto, ProfileDto, UserPickerCreateInitial, UserPickerOption } from '../../types'
+import type { AdminUserDto, ProfileDto, UserPickerCreateInitial, UserPickerOption, UserTermsAcceptanceDto, UserTermsStatusDto, UsersPublicTerms } from '../../types'
 
-export type { AdminUserDto, ProfileDto, UserPickerCreateInitial, UserPickerOption }
+export type { AdminUserDto, ProfileDto, UserPickerCreateInitial, UserPickerOption, UserTermsAcceptanceDto, UserTermsStatusDto, UsersPublicTerms }
 
 // The phone number rule, so another module's form checks a number as the users routes do.
 export { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from './phone'
@@ -28,6 +28,11 @@ export const usersApi = {
     email: `${base}/me/email`,
     /** `PUT { currentPassword, newPassword, confirmNewPassword }`: changes the caller's password. Session only. */
     password: `${base}/me/password`,
+    /**
+     * `GET`: the caller's terms (`UserTermsStatusDto`). `POST { version, locale? }`: accepts the current terms, answers
+     * the status (409 `outdated_version` for another version). Session only, with `users.terms`.
+     */
+    terms: `${base}/me/terms`,
   },
   /** `GET ?code=`: read-only preview of an email change link (`verifyEmailChange`). */
   emailChange: `${base}/email-change`,
@@ -42,6 +47,8 @@ export const usersApi = {
     user: (id: number | string) => `${adminBase}/${encodeURIComponent(String(id))}`,
     /** `POST`: emails the sign-in link (or the verification email) again. */
     resend: (id: number | string) => `${adminBase}/${encodeURIComponent(String(id))}/resend`,
+    /** `GET`: the user's terms acceptances, newest first (`UserTermsAcceptanceDto[]`, `users:pii`, with `users.terms`). */
+    terms: (id: number | string) => `${adminBase}/${encodeURIComponent(String(id))}/terms`,
     /** `GET`: the newest sign-ups of the last 30 days (dashboard). */
     new: `${adminBase}/new`,
     /** `GET`: `{ total, newUsers, days }` (dashboard). */

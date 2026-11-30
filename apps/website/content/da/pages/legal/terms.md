@@ -1,5 +1,7 @@
 ---
 container: true
+# The version people accept (`users.terms`): bump it whenever the text changes, so everyone is asked again.
+version: '2026-01'
 title: Handelsbetingelser
 description: Handelsbetingelser for Frigear (medlemskab, merchandise, billetter og donationer).
 ---

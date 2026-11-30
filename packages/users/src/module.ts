@@ -7,20 +7,35 @@ import {
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
-import { registerAccess, setAuthUserStore } from '@frigear-nu/auth/utils'
+import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
+import { AUTH_WIDGET_AREAS, registerAccess, setAuthUserStore } from '@frigear-nu/auth/utils'
 import { resolveAuthMode } from '@frigear-nu/auth/mode'
 import { setNotifyRecipientStore } from '@frigear-nu/notify/utils'
 import { USERS_SELF_SERVICE, usersAccess } from './runtime/access'
 import type { ModuleRoute } from '@frigear-nu/module-kit/utils'
-import type { ModuleOptions, PublicModuleOptions, UserDeletedContext } from './types'
+import { resolve as resolvePath } from 'node:path'
+import { readTermsFiles } from './terms'
+import type { ModuleOptions, PublicModuleOptions, UserDeletedContext, UsersTermsAcceptedContext, UsersTermsRuntimeConfig } from './types'
 
-export type { AdminUserDto, ModuleOptions, ProfileDto, PublicModuleOptions, UserDeletedContext } from './types'
+export type {
+  AdminUserDto,
+  ModuleOptions,
+  ProfileDto,
+  PublicModuleOptions,
+  UserDeletedContext,
+  UserTermsAcceptanceDto,
+  UserTermsStatusDto,
+  UsersPublicTerms,
+  UsersTermsAcceptedContext,
+  UsersTermsSource,
+} from './types'
 
 declare module 'nitropack' {
   interface NitroRuntimeHooks {
     /** A user was deleted (after their row is gone): remove what you keep about them. */
     'users:deleted': (ctx: UserDeletedContext) => void | Promise<void>
+    /** A user accepted the current terms (`users.terms`), on the registration form or at the prompt; the history row is written. */
+    'users:terms:accepted': (ctx: UsersTermsAcceptedContext) => void | Promise<void>
   }
 }
 
@@ -34,6 +49,8 @@ declare module 'nuxt/schema' {
       verifyEmailChange: boolean
       /** The app's i18n locale codes (filled at `modules:done`): the languages `users.locale` accepts. Empty: any short BCP-47 tag. */
       locales: string[]
+      /** The terms (`users.terms`) with the hash of each locale's file, read at build time; `null` when off. */
+      terms: UsersTermsRuntimeConfig | null
     }
   }
 
@@ -153,14 +170,62 @@ export default defineNuxtModule<ModuleOptions>({
         schema: dialect => `./runtime/db/email-changes.${dialect}`,
       })
     }
-    addModuleRoutes(resolver, selfRoutes, { base: '/api/users' })
 
     if (settings.mcp === true && server) {
       const { addMcpDefinitions } = await import('@frigear-nu/mcp/utils')
       addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
     }
 
-    nuxt.options.runtimeConfig.users = { verifyEmailChange: settings.verifyEmailChange === true, locales: [] }
+    // --- Terms acceptance (`users.terms`): off unless the host names its terms files ------------------------------------
+    // The version and the SHA-256 of every file are read here, at build time: Workers have no file system at runtime.
+    // Needs the server and sign-in here (the routes are session only).
+    let terms: UsersTermsRuntimeConfig | null = null
+    if (options.terms && (!server || !signInHere)) {
+      console.warn('[@frigear-nu/users] `users.terms` needs sessions on this server: it does nothing in a client-only app or with `authentication.mode: \'resource\'`.')
+    }
+    else if (options.terms) {
+      const files = readTermsFiles(nuxt.options.rootDir, options.terms.files)
+      for (const warning of files.warnings) console.warn(warning)
+      terms = {
+        version: files.version,
+        url: options.terms.url,
+        ...(options.terms.privacyUrl ? { privacyUrl: options.terms.privacyUrl } : {}),
+        hashes: Object.fromEntries(Object.entries(files.locales).map(([locale, file]) => [locale, file.hash])),
+      }
+      // The terms files are part of the build: a changed file must rebuild (dev reloads with it).
+      nuxt.options.watch.push(...Object.values(options.terms.files).map(file => resolvePath(nuxt.options.rootDir, file)))
+
+      // The history (`user_terms_acceptances`) and the latest version on the user (`users.acceptedTermsVersion`).
+      registerDatabaseTable(nuxt, { resolver, schema: dialect => `./runtime/db/terms.${dialect}` })
+      extendDatabaseTable(nuxt, { resolver, file: dialect => `./runtime/db/terms-users.${dialect}` })
+      selfRoutes.push(
+        { method: 'get', path: 'me/terms', file: 'me/terms.get' },
+        { method: 'post', path: 'me/terms', file: 'me/terms.post' },
+      )
+      // Records the acceptance of the registration form and removes a deleted user's history.
+      addNitroPlugin(resolver.resolve('./runtime/server/plugins/terms'))
+
+      nuxt.hook('modules:done', () => {
+        // The prompt for terms a signed-in user has not accepted (a modal through `@nuxt/ui`'s overlays).
+        if (hasNuxtModule('@nuxt/ui', nuxt) && hasNuxtModule('@frigear-nu/ui', nuxt)) {
+          addPlugin({ src: resolver.resolve('./runtime/app/plugins/terms-gate.client'), mode: 'client' })
+        }
+        else {
+          console.warn('[@frigear-nu/users] `users.terms` is on, but `@nuxt/ui` or `@frigear-nu/ui` is not installed: there is no prompt for new terms, check `GET /api/users/me/terms` yourself.')
+        }
+      })
+      // The checkbox of the registration form (`auth.register`), and the accepted terms on the profile page
+      // (`account.profile` of `@frigear-nu/account`).
+      if (hasNuxtModule('@frigear-nu/widget')) {
+        const { extendWidgets } = await import('@frigear-nu/widget/utils')
+        extendWidgets(nuxt, AUTH_WIDGET_AREAS.register, { id: 'users-register-terms', component: resolver.resolve('./runtime/app/widgets/UsersRegisterTerms.vue'), order: 90 })
+        extendWidgets(nuxt, 'account.profile', { id: 'users-account-terms', component: resolver.resolve('./runtime/app/widgets/UsersAccountTerms.vue'), order: 50 })
+      }
+    }
+
+    addModuleRoutes(resolver, selfRoutes, { base: '/api/users' })
+
+    nuxt.options.runtimeConfig.users = { verifyEmailChange: settings.verifyEmailChange === true, locales: [], terms }
     // The user's language is one of the app's i18n locales; read once every module had the chance to add some.
     nuxt.hook('modules:done', () => {
       const locales = (nuxt.options as { i18n?: { locales?: Array<string | { code: string }> } }).i18n?.locales ?? []
@@ -208,6 +273,8 @@ export default defineNuxtModule<ModuleOptions>({
         { method: 'patch', path: ':id', file: 'admin/user.patch' },
         { method: 'delete', path: ':id', file: 'admin/user.delete' },
         ...(signInHere ? [{ method: 'post', path: ':id/resend', file: 'admin/user-resend.post' } as const] : []),
+        // The terms history (`users:pii`), with `users.terms`.
+        ...(terms ? [{ method: 'get', path: ':id/terms', file: 'admin/user-terms.get' } as const] : []),
       ], { base: '/api/admin/users' })
 
       if (adminPagePath) {
@@ -259,6 +326,7 @@ export default defineNuxtModule<ModuleOptions>({
       profilePath: settings.profilePath,
       mcp: settings.mcp === true,
       pages: { admin: adminPagePath },
+      ...(terms ? { terms: { version: terms.version, url: terms.url, ...(terms.privacyUrl ? { privacyUrl: terms.privacyUrl } : {}) } } : {}),
     }
   },
 })

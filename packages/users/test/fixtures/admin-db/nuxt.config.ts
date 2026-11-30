@@ -22,6 +22,8 @@ export default defineNuxtConfig({
     session: {
       password: 'a-test-only-session-password-at-least-32-chars',
     },
+    // The key the terms acceptances hash the IP address with is derived from it.
+    appSecret: 'a-test-only-app-secret-at-least-32-characters',
   },
   hub: {
     db: {
@@ -40,5 +42,11 @@ export default defineNuxtConfig({
   },
   users: {
     settings: { admin: true, mcp: true },
+    // Terms acceptance: the history table, the `acceptedTermsVersion` column and the `me/terms` routes.
+    terms: {
+      url: '/legal/terms',
+      privacyUrl: '/legal/privacy',
+      files: { en: 'legal/terms.en.md', da: 'legal/terms.da.md' },
+    },
   },
 })

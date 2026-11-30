@@ -110,6 +110,24 @@
       "dashboard": {
         "newUsersStat": "New users",
         "newUsers": "Latest sign-ups"
+      },
+      "terms": {
+        "title": "Terms",
+        "none": "Has not accepted any terms.",
+        "latest": "Version {version}, accepted {date}.",
+        "outdated": "Not the current version ({version}).",
+        "loadFailed": "The terms history could not be loaded.",
+        "version": "Version",
+        "acceptedAt": "Accepted",
+        "source": "Where",
+        "locale": "Language",
+        "hash": "Text hash",
+        "empty": "No acceptances yet",
+        "emptyHint": "The user is asked to accept the terms when they next sign in.",
+        "sources": {
+          "signUp": "Sign-up",
+          "prompt": "Signed in"
+        }
       }
     },
     "emailChange": {
@@ -175,6 +193,34 @@
       "description": "Your account is set to {language}. Show this site in it?",
       "switch": "Switch to {language}",
       "keep": "Keep {language} for now"
+    },
+    "terms": {
+      "accept": "I accept the {terms}.",
+      "acceptWithPrivacy": "I accept the {terms} and have read the {privacy}.",
+      "termsLink": "terms",
+      "privacyLink": "privacy policy",
+      "gate": {
+        "title": "Accept our terms",
+        "description": "Read and accept the terms to go on using your account.",
+        "changedTitle": "Our terms have changed",
+        "changedDescription": "You accepted version {version} on {date}. Read and accept the new terms to go on.",
+        "version": "Version {version}",
+        "read": "Read the terms",
+        "accept": "Accept terms",
+        "accepted": "Terms accepted",
+        "acceptFailed": "The terms could not be accepted.",
+        "signOut": "Sign out",
+        "signOutFailed": "You could not be signed out."
+      },
+      "account": {
+        "title": "Terms",
+        "description": "The terms you accepted for using this site.",
+        "none": "You have not accepted the terms yet.",
+        "accepted": "You accepted version {version} on {date}.",
+        "outdated": "The terms have changed since (version {version}).",
+        "read": "Read the terms",
+        "loadFailed": "Your terms could not be loaded."
+      }
     }
   }
 }

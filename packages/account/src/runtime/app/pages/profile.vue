@@ -5,11 +5,15 @@ import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH, USER_PHONE_MAX
 import { phoneIssue } from '@frigear-nu/ui/phone'
 import AccountChangeEmailSlideover from '../components/Account/AccountChangeEmailSlideover.vue'
 import { PROFILE_NO_LOCALE as NO_LOCALE, profileChanges } from '../utils/profile'
-import { computed, reactive, ref, useAccount, useAction, useModuleT, useNuxtApp, useOverlay, useRoute, useToast, useUserSession, watch } from '#imports'
+import { computed, reactive, ref, resolveComponent, useAccount, useAction, useModuleT, useNuxtApp, useOverlay, useRoute, useToast, useUserSession, watch } from '#imports'
 
 defineOptions({ name: 'AccountProfilePage' })
 
 const t = useModuleT('account.profile')
+// Other modules add sections below the profile through the `account.profile` widget area (`@frigear-nu/widget`,
+// optional: the area only renders when it is installed), such as the terms the user accepted.
+const WidgetArea = resolveComponent('WidgetArea')
+const widgetArea = typeof WidgetArea === 'string' ? undefined : WidgetArea
 const toast = useToast()
 const route = useRoute()
 const { user } = useUserSession()
@@ -304,5 +308,13 @@ async function onChangeEmail() {
         </div>
       </template>
     </SectionCard>
+
+    <component
+      :is="widgetArea"
+      v-if="widgetArea"
+      name="account.profile"
+      :context="{ user }"
+      grid-class="flex flex-col gap-4"
+    />
   </div>
 </template>

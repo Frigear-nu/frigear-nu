@@ -6,7 +6,9 @@ import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH } from '../../u
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { UserDetail } from '../utils/admin-user'
-import { $fetch, computed, reactive, resolveComponent, useAction, useFormat, useModuleT, watch } from '#imports'
+import type { PublicModuleOptions } from '../../../types'
+import UsersAdminTerms from '../components/UsersAdminTerms.vue'
+import { $fetch, computed, reactive, resolveComponent, useAction, useFormat, useModuleT, useRuntimeConfig, watch } from '#imports'
 
 defineOptions({ name: 'UsersAdminOverviewTab' })
 
@@ -21,6 +23,9 @@ const { busy: saving, run } = useAction()
 
 // `@frigear-nu/widget` is optional: without it there is no summary area.
 const OverviewWidgets = resolveComponent('WidgetArea')
+// The terms history (`users.terms`) is personal data: shown to staff with `users:pii`, whose detail has the phone field.
+const terms = (useRuntimeConfig().public.users as PublicModuleOptions | undefined)?.terms
+const showTerms = computed(() => !!terms && props.user.phone !== undefined)
 const overviewWidgets = typeof OverviewWidgets === 'string' ? undefined : OverviewWidgets
 
 const schema = z.object({
@@ -226,5 +231,11 @@ async function save(event: FormSubmitEvent<Schema>) {
         </SectionCard>
       </div>
     </div>
+
+    <UsersAdminTerms
+      v-if="showTerms && terms"
+      :user-id="user.id"
+      :current-version="terms.version"
+    />
   </div>
 </template>

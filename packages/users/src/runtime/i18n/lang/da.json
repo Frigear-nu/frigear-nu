@@ -110,6 +110,24 @@
       "dashboard": {
         "newUsersStat": "Nye brugere",
         "newUsers": "Seneste tilmeldinger"
+      },
+      "terms": {
+        "title": "Betingelser",
+        "none": "Har ikke accepteret nogen betingelser.",
+        "latest": "Version {version}, accepteret {date}.",
+        "outdated": "Ikke den gældende version ({version}).",
+        "loadFailed": "Historikken for betingelser kunne ikke hentes.",
+        "version": "Version",
+        "acceptedAt": "Accepteret",
+        "source": "Hvor",
+        "locale": "Sprog",
+        "hash": "Tekst-hash",
+        "empty": "Ingen accepteringer endnu",
+        "emptyHint": "Brugeren bliver bedt om at acceptere betingelserne, næste gang de logger ind.",
+        "sources": {
+          "signUp": "Tilmelding",
+          "prompt": "Som logget ind"
+        }
       }
     },
     "emailChange": {
@@ -175,6 +193,34 @@
       "description": "Din konto er sat til {language}. Vil du se siden på det sprog?",
       "switch": "Skift til {language}",
       "keep": "Behold {language} indtil videre"
+    },
+    "terms": {
+      "accept": "Jeg accepterer {terms}.",
+      "acceptWithPrivacy": "Jeg accepterer {terms} og har læst {privacy}.",
+      "termsLink": "betingelserne",
+      "privacyLink": "privatlivspolitikken",
+      "gate": {
+        "title": "Accepter vores betingelser",
+        "description": "Læs og accepter betingelserne for at fortsætte med at bruge din konto.",
+        "changedTitle": "Vores betingelser er ændret",
+        "changedDescription": "Du accepterede version {version} den {date}. Læs og accepter de nye betingelser for at fortsætte.",
+        "version": "Version {version}",
+        "read": "Læs betingelserne",
+        "accept": "Accepter betingelserne",
+        "accepted": "Betingelserne er accepteret",
+        "acceptFailed": "Betingelserne kunne ikke accepteres.",
+        "signOut": "Log ud",
+        "signOutFailed": "Du kunne ikke logges ud."
+      },
+      "account": {
+        "title": "Betingelser",
+        "description": "De betingelser, du har accepteret for at bruge siden.",
+        "none": "Du har endnu ikke accepteret betingelserne.",
+        "accepted": "Du accepterede version {version} den {date}.",
+        "outdated": "Betingelserne er ændret siden (version {version}).",
+        "read": "Læs betingelserne",
+        "loadFailed": "Dine betingelser kunne ikke hentes."
+      }
     }
   }
 }

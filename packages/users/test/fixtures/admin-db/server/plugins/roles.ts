@@ -2,6 +2,8 @@
 const ROLES: Record<string, string[]> = {
   'staff@example.com': ['admin'],
   'coordinator@example.com': ['coordinator'],
+  'terms-staff@example.com': ['admin'],
+  'terms-coordinator@example.com': ['coordinator'],
 }
 
 export default defineNitroPlugin((nitro) => {

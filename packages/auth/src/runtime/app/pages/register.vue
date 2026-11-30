@@ -21,7 +21,8 @@ const fields = computed(() => [
 ])
 
 // Other modules add fields below the form through the `auth.register` widget area (`@frigear-nu/widget`, optional: the
-// area only renders when it is installed). A widget puts what it collects under its module's key with `setExtra`.
+// area only renders when it is installed). A widget puts what it collects under its module's key with `setExtra`, and
+// keeps the form from being sent with `setBlocked(module, true)` until its part is filled in (a required checkbox).
 const WidgetArea = resolveComponent('WidgetArea')
 const widgetArea = typeof WidgetArea === 'string' ? undefined : WidgetArea
 const extras = reactive(new Map<string, unknown>())
@@ -29,11 +30,18 @@ function setExtra(module: string, value: unknown) {
   if (value === undefined) extras.delete(module)
   else extras.set(module, value)
 }
+const blockers = reactive(new Set<string>())
+function setBlocked(module: string, blocked: boolean) {
+  if (blocked) blockers.add(module)
+  else blockers.delete(module)
+}
+const blocked = computed(() => blockers.size > 0)
 
 // With `verifyEmail` no session is created: the emailed link verifies the address and signs the user in.
 const verificationSent = ref(false)
 
 async function onSubmit(payload: { data: { name: string, email: string, password: string } }) {
+  if (blocked.value) return
   // The verification link lands on the `?redirect=` this page was opened with (e.g. an OAuth sign-in in progress).
   const result = await register({ ...payload.data, redirect: requestedRedirect.value, ...(extras.size ? { extras: Object.fromEntries(extras) } : {}) })
   if (result?.verificationRequired) {
@@ -53,7 +61,7 @@ async function onSubmit(payload: { data: { name: string, email: string, password
       v-if="!verificationSent"
       :fields="fields"
       :loading="pending"
-      :submit="{ label: t('signUp', 'Sign up'), block: true }"
+      :submit="{ label: t('signUp', 'Sign up'), block: true, disabled: blocked }"
       @submit="onSubmit"
     >
       <template
@@ -64,7 +72,7 @@ async function onSubmit(payload: { data: { name: string, email: string, password
           :is="widgetArea"
           v-if="widgetArea"
           :name="AUTH_WIDGET_AREAS.register"
-          :context="{ setExtra }"
+          :context="{ setExtra, setBlocked }"
           grid-class="flex flex-col gap-3"
         />
         <UAlert

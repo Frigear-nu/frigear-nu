@@ -16,6 +16,8 @@ export const WebsitePageSchema = z.object({
   seo: WebsiteSeoSchema.optional(),
   /** Wrap the rendered body in a `UContainer` (for plain prose pages such as legal). */
   container: z.boolean().optional(),
+  /** The version of a document people accept (the terms of `@frigear-nu/users`' `users.terms`): bump it when the text changes. */
+  version: z.string().optional(),
   pageHeader: z.object({
     title: z.string().optional(),
     description: z.string().optional(),
