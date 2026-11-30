@@ -104,7 +104,7 @@ function pick(company: Company) {
 }
 
 // What the country's number is called, for the format warning.
-const numberNames: Record<FieldLookup['country'], string> = { DK: 'CVR number (8 digits)' }
+const numberNames: Record<FieldLookup['country'], string> = { DK: 'CVR number (8 digits)', NO: 'organisation number (9 digits)' }
 const numberName = computed(() => t(`companyLookup.numberName.${props.lookup.country}`, numberNames[props.lookup.country]))
 
 const noticeText = computed(() => {

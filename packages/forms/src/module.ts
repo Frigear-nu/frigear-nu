@@ -4,6 +4,8 @@ import {
   addImports,
   addServerImportsDir,
   addNitroPlugin,
+  addServerTemplate,
+  addTypeTemplate,
   createResolver,
   defineNuxtModule,
   hasNuxtModule,
@@ -38,6 +40,12 @@ import type {
 } from './types'
 
 export type * from './types'
+
+/** Built-in company register drivers: name -> file (relative to this one) and export. */
+const BUILTIN_COMPANY_DRIVERS: Record<string, { path: string, exportName: string }> = {
+  apicvr: { path: './runtime/server/utils/company/apicvr', exportName: 'apicvrDriver' },
+  brreg: { path: './runtime/server/utils/company/brreg', exportName: 'brregDriver' },
+}
 
 declare module '@nuxt/schema' {
   interface NuxtConfig {
@@ -198,6 +206,32 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: ':slug/access', file: 'public/access.get' },
       { method: 'post', path: ':slug/submit', file: 'public/submit.post' },
     ], { base: '/api/forms' })
+
+    // The company register driver of each country, one virtual module importing only the configured ones. A name
+    // that is not built in is a path (from the app's root) to a module whose default export is the driver; `custom`
+    // has no driver, only the `forms:company:lookup` hook answers.
+    addServerTemplate({
+      filename: '#forms/company-lookup-drivers',
+      getContents: async () => {
+        const entries = Object.entries(companyLookupDrivers).filter(([, driver]) => driver !== 'custom')
+        const imports = await Promise.all(entries.map(async ([, driver], index) => {
+          const builtin = BUILTIN_COMPANY_DRIVERS[driver]
+          return builtin
+            ? `import { ${builtin.exportName} as driver${index} } from ${JSON.stringify(await resolver.resolvePath(builtin.path))}`
+            : `import driver${index} from ${JSON.stringify(await resolver.resolvePath(driver, { cwd: nuxt.options.rootDir }))}`
+        }))
+        return [...imports, `export default { ${entries.map(([country], index) => `${country}: driver${index}`).join(', ')} }`].join('\n')
+      },
+    })
+    addTypeTemplate({
+      filename: 'types/forms-company-lookup-drivers.d.ts',
+      getContents: () => `declare module '#forms/company-lookup-drivers' {
+  import type { CompanyLookupCountry, CompanyLookupDriver } from ${JSON.stringify(resolver.resolve('./types'))}
+  const drivers: Partial<Record<CompanyLookupCountry, CompanyLookupDriver>>
+  export default drivers
+}
+`,
+    }, { nitro: true, nuxt: true })
 
     inlineModuleRuntime(nuxt, resolver)
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils, MCP or plugins.

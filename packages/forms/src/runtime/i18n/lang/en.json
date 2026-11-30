@@ -61,7 +61,8 @@
       "ceased": "Not active",
       "noMatches": "No companies found.",
       "numberName": {
-        "DK": "CVR number (8 digits)"
+        "DK": "CVR number (8 digits)",
+        "NO": "organisation number (9 digits)"
       }
     },
     "value": {

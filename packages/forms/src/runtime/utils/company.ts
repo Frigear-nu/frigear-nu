@@ -1,5 +1,5 @@
 // Company register numbers per country, shared by the app and the server. A country is supported once it has a
-// number check here; a driver for it lives in `server/utils/company/`.
+// number check here; its built-in driver (if any) lives in `server/utils/company/`.
 import type { CompanyLookupCountry } from '../../types'
 
 type NumberFormat = {
@@ -10,6 +10,10 @@ type NumberFormat = {
 }
 
 const CVR_WEIGHTS = [2, 7, 6, 5, 4, 3, 2, 1]
+const ORGNR_WEIGHTS = [3, 2, 7, 6, 5, 4, 3, 2]
+
+const weightedSum = (number: string, weights: number[]) =>
+  weights.reduce((total, weight, index) => total + weight * Number(number[index]), 0)
 
 const formats: Record<CompanyLookupCountry, NumberFormat> = {
   // Denmark, CVR: eight digits, not starting with 0, passing the register's modulus 11 check. Written with spaces,
@@ -17,7 +21,17 @@ const formats: Record<CompanyLookupCountry, NumberFormat> = {
   DK: {
     normalize: value => value.replace(/^\s*dk/i, '').replace(/[\s.-]/g, ''),
     isValid: number => /^[1-9]\d{7}$/.test(number)
-      && CVR_WEIGHTS.reduce((total, weight, index) => total + weight * Number(number[index]), 0) % 11 === 0,
+      && weightedSum(number, CVR_WEIGHTS) % 11 === 0,
+  },
+  // Norway, organisasjonsnummer: nine digits, the last a modulus 11 check digit (a remainder that would need 10 is
+  // never issued). Written with spaces, dots, a leading `NO` and a trailing `MVA` (as VAT numbers are).
+  NO: {
+    normalize: value => value.replace(/^\s*no/i, '').replace(/mva\s*$/i, '').replace(/[\s.-]/g, ''),
+    isValid: (number) => {
+      if (!/^\d{9}$/.test(number)) return false
+      const check = (11 - weightedSum(number, ORGNR_WEIGHTS) % 11) % 11
+      return check !== 10 && check === Number(number[8])
+    },
   },
 }
 

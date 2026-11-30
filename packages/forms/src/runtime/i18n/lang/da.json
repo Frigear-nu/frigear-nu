@@ -61,7 +61,8 @@
       "ceased": "Ophørt",
       "noMatches": "Ingen virksomheder fundet.",
       "numberName": {
-        "DK": "CVR-nummer (8 cifre)"
+        "DK": "CVR-nummer (8 cifre)",
+        "NO": "organisationsnummer (9 cifre)"
       }
     },
     "value": {
