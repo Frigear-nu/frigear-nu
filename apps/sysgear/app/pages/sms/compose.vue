@@ -4,6 +4,8 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 
 // Write a text from this phone: queued on the server (`POST /api/sms/device/send`, so it is logged and replies land in
 // the inbox thread of the line) and sent by this phone from the chosen line. iOS opens the compose sheet right away.
+definePageMeta({ mobile: { titleKey: 'app.compose.title', largeTitle: false, back: true, tab: 'sms' } })
+
 const { t } = useI18n()
 const toast = useToast()
 const showError = useErrorToast()

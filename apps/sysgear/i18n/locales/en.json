@@ -1,9 +1,9 @@
 {
   "app": {
     "tabs": {
-      "status": "Status",
-      "compose": "Write",
-      "settings": "Settings"
+      "settings": "Settings",
+      "home": "Home",
+      "sms": "SMS"
     },
     "scan": {
       "instructions": "Point the camera at the QR code in the admin",
@@ -116,7 +116,8 @@
         "body": "Write a message.",
         "long": "At most 1600 characters.",
         "failed": "The text could not be sent"
-      }
+      },
+      "title": "Write a text"
     },
     "settings": {
       "language": "Language",
@@ -246,6 +247,26 @@
       "failed": "The sign-in could not be completed. Try again.",
       "timeout": "The sign-in took too long. Try again.",
       "not_signed_in": "Nobody signed in. Try again."
+    },
+    "home": {
+      "baPhone": "BA phone",
+      "pairedSince": "Paired since",
+      "features": "On this phone",
+      "needsAttention": "Needs attention",
+      "sms": {
+        "title": "Text messages",
+        "summary": "{queued} waiting to send · {lines} lines on",
+        "running": "Running",
+        "assisted": "Via Shortcuts",
+        "notOnPhone": "Not on a phone"
+      }
+    },
+    "sms": {
+      "title": "SMS",
+      "overview": "Text messages",
+      "overviewHint": "Sent and received through this phone's lines",
+      "write": "Write a text",
+      "writeTooltip": "Opens a new text to send from one of this phone's lines."
     }
   }
 }

@@ -12,10 +12,12 @@ Docs: `apps/docs/content/3.modules/6.communication/7.sms.md` (phones and the Sys
 
 ```
 identity.ts                     app id (nu.frigear.sysgear; iOS bundle id nu.frigear.sysgear.v1), name, OAuth client id `sysgear`, scopes (openid, sms-pair)
-nuxt.config.ts                  modules, tabs (Status, Write, Settings), auth client mode, `runtimeConfig.public.sysgear`
+nuxt.config.ts                  modules, tabs (Home, SMS, Settings), auth client mode, `runtimeConfig.public.sysgear`
 app/pages/pair.vue              unpaired: scan a pairing QR, or "Sign in as admin" (adds a new phone)
-app/pages/index.vue             Status: online, queue, per-line last sent / received
-app/pages/compose.vue           Write a text with a From line picker (`POST /api/sms/device/send`)
+app/pages/index.vue             Home: the phone (name, connection, paired since) and its features, each linking to its page
+app/pages/sms/index.vue         SMS: queue, gateway state, per-line last sent / received
+app/pages/sms/compose.vue       Write a text with a From line picker (`POST /api/sms/device/send`)
+app/composables/usePhoneStatus.ts  heartbeat + gateway refresh every 15 s on the page that shows the status
 app/pages/settings/             Settings (locked; admin unlock by QR or sign-in), iOS Shortcuts setup
 app/composables/useDevice.ts    the pairing and the `/api/sms/device/*` calls with the device token
 app/composables/useGateway.ts   Android native gateway; iOS assisted send (outbox loop + compose sheet)

@@ -1,9 +1,9 @@
 {
   "app": {
     "tabs": {
-      "status": "Status",
-      "compose": "Skriv",
-      "settings": "Indstillinger"
+      "settings": "Indstillinger",
+      "home": "Hjem",
+      "sms": "SMS"
     },
     "scan": {
       "instructions": "Ret kameraet mod QR-koden i admin",
@@ -116,7 +116,8 @@
         "body": "Skriv en besked.",
         "long": "Højst 1600 tegn.",
         "failed": "Beskeden kunne ikke sendes"
-      }
+      },
+      "title": "Skriv en sms"
     },
     "settings": {
       "language": "Sprog",
@@ -246,6 +247,26 @@
       "failed": "Login kunne ikke gennemføres. Prøv igen.",
       "timeout": "Login tog for lang tid. Prøv igen.",
       "not_signed_in": "Ingen loggede ind. Prøv igen."
+    },
+    "home": {
+      "baPhone": "BA-telefon",
+      "pairedSince": "Parret siden",
+      "features": "På denne telefon",
+      "needsAttention": "Kræver handling",
+      "sms": {
+        "title": "SMS'er",
+        "summary": "{queued} venter på at blive sendt · {lines} linjer tændt",
+        "running": "Kører",
+        "assisted": "Via Genveje",
+        "notOnPhone": "Ikke på en telefon"
+      }
+    },
+    "sms": {
+      "title": "SMS",
+      "overview": "SMS'er",
+      "overviewHint": "Sendes og modtages via telefonens linjer",
+      "write": "Skriv en sms",
+      "writeTooltip": "Åbner en ny sms, der sendes fra en af telefonens linjer."
     }
   }
 }

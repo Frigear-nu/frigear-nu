@@ -74,8 +74,8 @@ export default defineNuxtConfig({
     appId,
     appName,
     tabs: [
-      { id: 'status', to: '/', label: 'Status', labelKey: 'app.tabs.status', icon: 'i-lucide-radio-tower', sfSymbol: 'antenna.radiowaves.left.and.right', order: 0 },
-      { id: 'compose', to: '/compose', label: 'Write', labelKey: 'app.tabs.compose', icon: 'i-lucide-message-square-plus', sfSymbol: 'square.and.pencil', order: 1 },
+      { id: 'home', to: '/', label: 'Home', labelKey: 'app.tabs.home', icon: 'i-lucide-house', sfSymbol: 'house', sfSymbolActive: 'house.fill', order: 0 },
+      { id: 'sms', to: '/sms', label: 'SMS', labelKey: 'app.tabs.sms', icon: 'i-lucide-message-square', sfSymbol: 'message', sfSymbolActive: 'message.fill', order: 1, match: ['/sms', '/sms/**'] },
       { id: 'settings', to: '/settings', label: 'Settings', labelKey: 'app.tabs.settings', icon: 'i-lucide-settings', sfSymbol: 'gearshape', sfSymbolActive: 'gearshape.fill', order: 2, match: ['/settings', '/settings/**'] },
     ],
   },
