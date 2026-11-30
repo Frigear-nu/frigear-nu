@@ -37,8 +37,11 @@ public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeView
         }
         DispatchQueue.main.async {
             self.authSession?.cancel()
-            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, _ in
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, error in
                 self.authSession = nil
+                // Where the sign-in came back to (never the query: it carries the authorization code).
+                let place = callback.map { "\($0.scheme ?? ""):\($0.path)" } ?? "no callback"
+                CAPLog.print("[sysgear] sign-in sheet finished: \(place) \(error.map { String(describing: $0) } ?? "")")
                 if let callback = callback {
                     _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: callback, options: [:])
                 } else {

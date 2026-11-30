@@ -53,7 +53,9 @@ export function useAdminSignIn() {
    */
   async function run<T>(fn: (accessToken: string, server: string) => Promise<T>): Promise<T> {
     try {
+      console.info('[sysgear] admin sign-in: getting the access token')
       const accessToken = await withTimeout(auth.getAccessToken(), CALL_TIMEOUT_MS)
+      console.info('[sysgear] admin sign-in: access token', accessToken ? 'present' : 'missing')
       if (!accessToken) throw new AdminSignInError('not_signed_in')
       return await withTimeout(fn(accessToken, server.value), CALL_TIMEOUT_MS)
     }
@@ -94,6 +96,7 @@ export function useAdminSignIn() {
 
     // The sheet closed without coming back (cancelled): `signingIn` goes off and no `?admin=` arrives.
     watch(() => auth.signingIn.value, (signingIn) => {
+      console.info('[sysgear] admin sign-in: signingIn', signingIn)
       if (signingIn || !busy.value) return
       setTimeout(() => {
         if (busy.value && route.query.admin !== intent) {
@@ -104,6 +107,7 @@ export function useAdminSignIn() {
     })
 
     watch(() => [route.query.admin, route.query.error], async ([admin, error]) => {
+      if (admin || error) console.info('[sysgear] admin sign-in: came back', { admin, error })
       if (error === 'sign-in') {
         stop()
         await forget()

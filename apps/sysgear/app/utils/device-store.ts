@@ -16,10 +16,15 @@ export interface StoredPairing {
   token: string
 }
 
+/**
+ * The secure storage plugin on a device. Never resolve a promise with a Capacitor plugin itself: its proxy answers
+ * every property, `then` too, so awaiting it calls a native `then()` that never settles (this hung pairing and the
+ * app's start). It is handed back inside an object instead.
+ */
 async function secure() {
   if (!Capacitor.isNativePlatform()) return null
   const { SecureStorage } = await import('@aparajita/capacitor-secure-storage')
-  return SecureStorage
+  return { getItem: (key: string) => SecureStorage.getItem(key), setItem: (key: string, value: string) => SecureStorage.setItem(key, value), removeItem: (key: string) => SecureStorage.removeItem(key) }
 }
 
 export async function readPairing(): Promise<StoredPairing | null> {
