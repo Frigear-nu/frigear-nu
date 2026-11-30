@@ -5,10 +5,11 @@ import type { Column, SQL, Table } from 'drizzle-orm'
 import { notFound } from '@frigear-nu/module-kit/server'
 import type { PublicTeamDto, PublicTeamFormDto, PublicTeamMemberDto, PublicTeamSummaryDto, TeamLadderDto } from '../../../types'
 import { teamKindLabelText, teamRoleRank } from '../../utils/ladders'
+import { teamSectionPathOf } from '../../utils/sections'
 import { toPublicTeamSummaryDto } from './teams-dto'
 import type { TeamRow } from './teams'
 import { findTeamBySlug } from './teams'
-import { loadTeamLadders } from './teams-ladders'
+import { loadTeamLadders, teamsLadderOption } from './teams-ladders'
 import { teamMemberStatusGrants } from './teams-roles'
 
 // The public pages' reads (`GET /api/teams/public`, `GET /api/teams/public/:slug`): no `authorize`, anonymous callers
@@ -20,13 +21,24 @@ type PublicTeamRow = TeamRow & { slug: string }
 
 const isPublicTeam = (row: TeamRow | undefined): row is PublicTeamRow => !!row && !!row.public && !!row.slug
 
-/** The public teams, by `sort`, then created first. */
-export async function listPublicTeams(event: H3Event): Promise<PublicTeamSummaryDto[]> {
+/**
+ * The section path of a team's kind: the module option's ladder decides (a kind only stored by an admin, or without a
+ * `section`, is in the default `teams` section).
+ */
+export function teamsPublicSectionOf(kind: string): string {
+  return teamSectionPathOf(teamsLadderOption(), kind)
+}
+
+/** The public teams, by `sort`, then created first; only those of one section with `section`. */
+export async function listPublicTeams(event: H3Event, section?: string): Promise<PublicTeamSummaryDto[]> {
   const rows = await db.select().from(schema.teams)
     .where(and(eq(schema.teams.public, true), isNotNull(schema.teams.slug)))
     .orderBy(asc(schema.teams.sort), asc(schema.teams.createdAt))
   const ladders = await loadTeamLadders(event)
-  return rows.filter(isPublicTeam).map(row => toPublicTeamSummaryDto(row, teamKindLabelText(ladders[row.kind], row.kind)))
+  return rows.filter(isPublicTeam)
+    .map(row => ({ row, path: teamsPublicSectionOf(row.kind) }))
+    .filter(item => !section || item.path === section)
+    .map(({ row, path }) => toPublicTeamSummaryDto(row, teamKindLabelText(ladders[row.kind], row.kind), path))
 }
 
 /** The public team with this slug, or a 404 (also for a team that exists but is not public). */
@@ -41,7 +53,7 @@ export async function toPublicTeamDto(event: H3Event, row: PublicTeamRow): Promi
   const ladder = (await loadTeamLadders(event))[row.kind]
   const [members, form] = await Promise.all([publicTeamMembers(row, ladder), publishedTeamForm(event, row.formRef)])
   return {
-    ...toPublicTeamSummaryDto(row, teamKindLabelText(ladder, row.kind)),
+    ...toPublicTeamSummaryDto(row, teamKindLabelText(ladder, row.kind), teamsPublicSectionOf(row.kind)),
     contactEmail: row.contactEmail ?? null,
     form,
     members,

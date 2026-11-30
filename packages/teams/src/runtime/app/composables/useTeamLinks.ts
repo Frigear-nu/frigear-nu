@@ -7,5 +7,6 @@ import { useLocaleLink, useRuntimeConfig } from '#imports'
  */
 export function useTeamLinks() {
   const { localize } = useLocaleLink()
-  return createTeamLinks(useRuntimeConfig().public.teams?.pages, localize)
+  const config = useRuntimeConfig().public.teams
+  return createTeamLinks(config?.pages, localize, config?.sections ?? [])
 }

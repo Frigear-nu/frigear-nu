@@ -29,6 +29,7 @@ export default defineEventHandler(async (event): Promise<MyTeamDto[]> => {
       roleLabel: roleLabel(grant.kind, grant.role),
       public: !!team?.public && !!team.slug,
       slug: team?.slug ?? null,
+      section: teamsPublicSectionOf(grant.kind),
       showPublicly: grant.source === 'explicit' ? (visible.get(grant.teamId) ?? false) : null,
     }
   })

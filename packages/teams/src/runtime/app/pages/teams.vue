@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { PublicTeamSummaryDto } from '../../../types'
-import { errorMessage, surfaceClass, useFetch, useFormat, useModuleT, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
+import { errorMessage, surfaceClass, useFetch, useFormat, useModuleT, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamsPublicPage' })
 
-// The public team list (`teams.settings.pages.public`, `/teams` by default): every team that is public and has a URL
-// name, as cards with the image, name, kind and description.
+// The public list of one section (`/teams`, `/projects`, ...; one page per section, see `useTeamSection`): every team
+// of the section's kinds that is public and has a URL name, as cards with the image, name, kind and description.
 const t = useModuleT('teams')
 const tr = useTeamsTranslate()
 const format = useFormat()
 const links = useTeamLinks()
+const { section, label, labelLower } = useTeamSection()
 
-const { data: teams, error, refresh } = await useFetch<PublicTeamSummaryDto[]>(teamsApi.publicTeams, { key: 'teams:public', default: () => [] })
+const { data: teams, error, refresh } = await useFetch<PublicTeamSummaryDto[]>(teamsApi.publicTeams, {
+  key: `teams:public:${section.value.path}`,
+  query: { section: section.value.path },
+  default: () => [],
+})
 
-useSeoMeta({ title: () => t('public.title', 'Teams') })
+useSeoMeta({ title: () => label.value })
 
 const dates = (team: PublicTeamSummaryDto) => team.startsAt || team.endsAt
   ? format.dateRange(team.startsAt ?? team.endsAt, team.startsAt ? team.endsAt : null)
@@ -25,22 +30,22 @@ const dates = (team: PublicTeamSummaryDto) => team.startsAt || team.endsAt
   <UContainer>
     <UPage>
       <UPageHeader
-        :title="t('public.title', 'Teams')"
-        :description="t('public.description', 'The teams and projects you can join.')"
+        :title="label"
+        :description="t('public.description', 'The {items} you can join.', { items: labelLower })"
       />
       <UPageBody>
         <UEmpty
           v-if="error"
           icon="i-lucide-circle-alert"
-          :title="t('public.loadFailed', 'The teams could not be loaded')"
+          :title="t('public.loadFailed', 'The {items} could not be loaded', { items: labelLower })"
           :description="errorMessage(error, '')"
           :actions="[{ label: t('tryAgain', 'Try again'), icon: 'i-lucide-rotate-ccw', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
         />
         <UEmpty
           v-else-if="!teams.length"
           icon="i-lucide-users-round"
-          :title="t('public.empty', 'No teams to show yet')"
-          :description="t('public.emptyDescription', 'Teams appear here once they are made public.')"
+          :title="t('public.empty', 'No {items} to show yet', { items: labelLower })"
+          :description="t('public.emptyDescription', 'They appear here once they are made public.')"
         />
         <div
           v-else
@@ -49,7 +54,7 @@ const dates = (team: PublicTeamSummaryDto) => team.startsAt || team.endsAt
           <ULink
             v-for="team in teams"
             :key="team.slug"
-            :to="links.publicTeam(team.slug)"
+            :to="links.publicTeam(team.section, team.slug)"
             :class="[surfaceClass, 'group flex flex-col overflow-hidden transition hover:ring-2 hover:ring-primary']"
           >
             <img

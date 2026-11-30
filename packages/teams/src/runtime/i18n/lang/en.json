@@ -5,7 +5,8 @@
     "menu": {
       "admin": {
         "label": "Teams",
-        "description": "Teams, their members and role mapping rules."
+        "description": "Teams, their members and role mapping rules.",
+        "labelWithSections": "Teams and projects"
       }
     },
     "permissions": {
@@ -194,7 +195,9 @@
       "editMember": "Edit member",
       "editMemberTitle": "Edit {name}",
       "saveMember": "Save member",
-      "memberSaved": "Saved {name}"
+      "memberSaved": "Saved {name}",
+      "titleWithSections": "Teams and projects",
+      "allKinds": "All kinds"
     },
     "dashboard": {
       "mapped": "By role",
@@ -219,15 +222,14 @@
       "platform": "Platform"
     },
     "public": {
-      "title": "Teams",
-      "description": "The teams and projects you can join.",
-      "loadFailed": "The teams could not be loaded",
-      "empty": "No teams to show yet",
-      "emptyDescription": "Teams appear here once they are made public.",
-      "apply": "Apply",
+      "description": "The {items} you can join.",
+      "loadFailed": "The {items} could not be loaded",
+      "empty": "No {items} to show yet",
+      "emptyDescription": "They appear here once they are made public.",
+      "apply": "Apply to the {item}",
       "contact": "Contact",
       "when": "When?",
-      "members": "Who is on the team",
+      "members": "{item} members",
       "unnamed": "A member"
     }
   }

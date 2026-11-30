@@ -9,6 +9,7 @@ export * from './ladders'
 export * from './links'
 export * from './resolve'
 export * from './slug'
+export * from './sections'
 
 export type {
   AdminTeamDto,
@@ -34,6 +35,8 @@ export type {
   TeamRoleGrant,
   TeamRoleMappingDto,
   TeamRoleMatch,
+  TeamPublicSection,
+  TeamSection,
   TeamSeed,
   TeamsClaimEntry,
   TeamsMappedGrant,

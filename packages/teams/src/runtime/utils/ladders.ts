@@ -1,4 +1,5 @@
 import type { TeamLadder, Translated } from '../../types'
+import { teamSectionIssues } from './sections'
 
 /** Role keys and team kinds: lower case letters, digits, `-` and `_`, starting with a letter or digit. */
 export const TEAM_KEY_PATTERN = /^[a-z0-9][a-z0-9_-]*$/
@@ -25,6 +26,7 @@ export const DEFAULT_TEAM_LADDERS: Readonly<Record<string, TeamLadder>> = Object
   },
   [PROJECT_TEAM_KIND]: {
     label: { en: 'Project', da: 'Projekt' },
+    section: { path: 'projects', label: { en: 'Projects', da: 'Projekter' }, itemLabel: { en: 'Project', da: 'Projekt' } },
     description: { en: 'A team with a goal, a start and an end.', da: 'Et team med et mål, en start og en slutning.' },
     roles: [
       { key: 'member', label: { en: 'Member', da: 'Medlem' } },
@@ -70,6 +72,7 @@ export function teamLadderIssues(ladder: TeamLadder): string[] {
     seen.add(role.key)
   }
   if (ladder.leadFrom && !seen.has(ladder.leadFrom)) issues.push(`The lead role "${ladder.leadFrom}" is not on the ladder.`)
+  if (ladder.section) issues.push(...teamSectionIssues(ladder.section))
   return issues
 }
 

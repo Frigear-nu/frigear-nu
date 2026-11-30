@@ -24,8 +24,8 @@ export function loadTeamLadders(event?: H3Event): Promise<Record<string, TeamLad
     const result: Record<string, TeamLadderDto> = {}
     const option = teamsLadderOption()
     const texts = (kind: string) => {
-      const { label, description } = option[kind] ?? {}
-      return { ...(label ? { label } : {}), ...(description ? { description } : {}) }
+      const { label, description, section } = option[kind] ?? {}
+      return { ...(label ? { label } : {}), ...(description ? { description } : {}), ...(section ? { section } : {}) }
     }
     for (const [kind, ladder] of Object.entries(option)) {
       result[kind] = { kind, ...texts(kind), roles: ladder.roles, leadFrom: ladder.leadFrom ?? null, source: 'default' }

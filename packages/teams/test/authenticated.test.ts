@@ -626,7 +626,7 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(slugs).not.toContain(hidden.slug)
       expect(list.some(team => team.name?.en === noSlug.name.en)).toBe(false)
       const item = list.find(team => team.slug === shown.slug)!
-      expect(Object.keys(item).sort()).toEqual(['description', 'endsAt', 'image', 'kind', 'kindLabel', 'name', 'slug', 'startsAt'])
+      expect(Object.keys(item).sort()).toEqual(['description', 'endsAt', 'image', 'kind', 'kindLabel', 'name', 'section', 'slug', 'startsAt'])
       // The shipped `project` ladder's label.
       expect(item.kindLabel).toEqual({ en: 'Project', da: 'Projekt' })
     })
@@ -701,6 +701,43 @@ describe('teams (authenticated, database-backed)', async () => {
       const page = await ok(await anon(teamsApi.publicTeam('seeded-project')))
       expect(page.contactEmail).toBe('projects@example.test')
     })
+
+    it('lists a project in the projects section only, and filters by section', async () => {
+      const project = await createTeam({ kind: 'project', slug: `section-project-${++counter}`, public: true })
+      const bar = await createTeam({ slug: `section-bar-${++counter}`, public: true })
+      const projects = await ok(await anon(`${teamsApi.publicTeams}?section=projects`)) as unknown as Json[]
+      const teams = await ok(await anon(`${teamsApi.publicTeams}?section=teams`)) as unknown as Json[]
+      expect(projects.map(team => team.slug)).toContain(project.slug)
+      expect(projects.map(team => team.slug)).not.toContain(bar.slug)
+      expect(teams.map(team => team.slug)).toContain(bar.slug)
+      expect(teams.map(team => team.slug)).not.toContain(project.slug)
+      expect(projects.find(team => team.slug === project.slug)!.section).toBe('projects')
+      expect((await ok(await anon(teamsApi.publicTeam(project.slug)))).section).toBe('projects')
+      expect(await ok(await anon(`${teamsApi.publicTeams}?section=nothing-here`))).toEqual([])
+      // The member's own teams carry the section to link with.
+      const member = await user('Sectioned')
+      await ok(await addMember(project.id, member.id, 'member'))
+      expect((await myTeams(member.cookie)).find(grant => grant.teamId === project.id)).toMatchObject({ section: 'projects' })
+    })
+
+    it('moves a team asked for under another section to its own (301)', async () => {
+      const project = await createTeam({ kind: 'project', name: { en: 'Redirected project' }, slug: `moved-${++counter}`, public: true })
+      const shown = await user('Shownmember')
+      await ok(await addMember(project.id, shown.id, 'member'))
+      await ok(await json(shown.cookie, 'PUT', teamsApi.me.visibility(project.id), { showPublicly: true }))
+      const wrong = await fetch(`/teams/${project.slug}`, { redirect: 'manual' })
+      expect(wrong.status).toBe(301)
+      expect(wrong.headers.get('location')).toBe(`/projects/${project.slug}`)
+      const right = await fetch(`/projects/${project.slug}`)
+      expect(right.status).toBe(200)
+      const html = await right.text()
+      expect(html).toContain('Redirected project')
+      expect(html).toContain('Project members')
+      const list = await fetch('/projects')
+      expect(list.status).toBe(200)
+      expect(await list.text()).toContain('Redirected project')
+      expect(await (await fetch('/teams')).text()).not.toContain('Redirected project')
+    }, 180_000)
 
     it('renders the public list and a team page', async () => {
       const team = await createTeam({ name: { en: 'Visible page team' }, slug: `visible-${++counter}`, public: true })

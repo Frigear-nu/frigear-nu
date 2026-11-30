@@ -72,6 +72,9 @@ export const teamVisibilityInput = z.object({ showPublicly: z.boolean() })
 /** The router params of `/api/teams/me/:teamId/...`. */
 export const teamMeParams = z.object({ teamId: z.string().trim().min(1).max(64) })
 
+/** The query of `GET /api/teams/public`: `section` keeps the teams of one public section. */
+export const teamPublicListQuery = z.object({ section: z.string().regex(TEAM_SLUG_PATTERN).max(64).optional() })
+
 /** The router params of `GET /api/teams/public/:slug`: anything else than a slug is a 404, never a 400. */
 export const teamPublicParams = z.object({ slug: z.string().regex(TEAM_SLUG_PATTERN).max(128) })
 
