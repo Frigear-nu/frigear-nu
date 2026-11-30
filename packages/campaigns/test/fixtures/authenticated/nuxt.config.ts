@@ -49,17 +49,17 @@ export default defineNuxtConfig({
     // The suite runs the deliver task itself (`/api/test/deliver`).
     deliverCron: false,
   },
-  sms: {
-    // Config numbers only: the From picker lists them, and the texts are captured by the test driver below.
-    database: false,
-    providers: {
-      twilio: { type: 'twilio', accountSid: 'ACtest', authToken: 'test-auth-token', numbers: '+4520000001' },
-    },
-  },
   notify: {
     // Emails (as delivered, after the template rendered them) and texts are captured in memory (the test driver wins over
     // SMS's, which would send the texts).
     email: { driver: './server/utils/mail-driver' },
     sms: { driver: './server/utils/sms-driver' },
+  },
+  sms: {
+    // Config numbers only: the From picker lists them, and the texts are captured by the test driver above.
+    database: false,
+    providers: {
+      twilio: { type: 'twilio', accountSid: 'ACtest', authToken: 'test-auth-token', numbers: '+4520000001' },
+    },
   },
 })

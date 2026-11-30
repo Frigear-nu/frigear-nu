@@ -251,8 +251,8 @@ describe('sms with its database', async () => {
       expect(numbers.every(number => number.number.startsWith('+'))).toBe(true)
       expect(await apiClient({ bearer: await createToken(adminCookie, ['sms:send-numbers']) }).json<SmsSendNumberDto[]>('GET', smsApi.admin.sendNumbers)).toEqual(numbers)
       await expectApiError(apiClient({ bearer: await createToken(adminCookie, ['system-admin:read']) }).json('GET', smsApi.admin.sendNumbers), 403, 'insufficient_scope')
-      const crew = await registerUser('Crew 0', 'zero@crew.test')
-      await expectApiError(apiClient({ cookie: crew.cookie }).json('GET', smsApi.admin.sendNumbers), 403)
+      const guest = await registerUser('Guest', 'guest@guest.test')
+      await expectApiError(apiClient({ cookie: guest.cookie }).json('GET', smsApi.admin.sendNumbers), 403)
     })
 
     it('previews and sends a broadcast to grant members with a phone, honouring their choice', async () => {
