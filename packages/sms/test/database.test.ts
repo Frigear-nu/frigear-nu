@@ -174,6 +174,12 @@ describe('sms with its database', async () => {
       expect(threads).toHaveLength(1)
       expect(threads[0]!.messages.map(message => message.body)).toEqual(['Where is the info tent?'])
 
+      // A second text from the same number to the same line joins the open thread; another sender gets their own.
+      await phone.json('POST', smsApi.device.inbound, { ...text, body: 'Found it, thanks', externalId: 'android-sms-2' })
+      await phone.json('POST', smsApi.device.inbound, { ...text, from: '+4587654321', body: 'Hello?', externalId: 'android-sms-3' })
+      const after = await $fetch<Array<{ id: string, messages: Array<{ body: string }> }>>('/api/test/inbox')
+      expect(after.map(thread => thread.messages.map(message => message.body))).toEqual([['Where is the info tent?', 'Found it, thanks'], ['Hello?']])
+
       const reply = await admin.json<{ message: { id: string } }>('POST', inboxApi.admin.messages(threads[0]!.id), { body: 'Next to the stage.' })
       expect(reply.message.id).toBeTruthy()
       const sent = await admin.json<Page<SmsMessageDto>>('GET', `${smsApi.admin.messages}?direction=out&q=stage`)

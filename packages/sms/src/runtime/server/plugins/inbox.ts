@@ -4,7 +4,8 @@ import { smsHasDatabase, useSmsDb } from '../utils/sms-db'
 
 // Texts become inbox threads (`@frigear-nu/inbox`, channel `sms`): the account whose address is the number the text was
 // sent to takes it. A phone that does not offer inbox SMS (`channels.inboxSms`) is left out. Senders are not verified
-// (`authenticated: false`): a number can be spoofed, so a text never joins another person's thread.
+// (`authenticated: false`, no account link), but the caller ID threads them: a text joins its sender's open thread on
+// the same receive number (`callerId`).
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('sms:received', async (ctx: SmsReceivedContext) => {
     if (!ctx.event || !smsHasDatabase()) return
@@ -19,7 +20,10 @@ export default defineNitroPlugin((nitroApp) => {
         contact: { externalId: ctx.from, phone: ctx.from.startsWith('+') ? ctx.from : null },
         externalId: ctx.id,
         body: ctx.body,
+        // Not verified (numbers can be spoofed), but the number is the sender's identity on SMS: texts from it to
+        // the same receive number go into its open thread.
         authenticated: false,
+        callerId: true,
       })
     }
     catch (error) {
