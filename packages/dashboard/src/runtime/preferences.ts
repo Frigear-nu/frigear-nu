@@ -7,7 +7,8 @@ import { z } from 'zod'
 // The preference is `managed`: it stays out of the session cookie (Preferences' session filter) and `PATCH
 // /api/preferences` refuses it, so it is read and written only through `GET`/`PATCH /api/dashboard/me/layouts`. The
 // layout still has bounds, as one JSON column holds it: at most 20 dashboards, 200 ids per list (a move stores only
-// the moved ids), ids of at most 100 characters and at most 1 KB of item settings per dashboard (as UTF-8 encoded JSON).
+// the moved ids), ids of at most 100 characters, 200 item sizes and at most 1 KB of item settings per dashboard (as
+// UTF-8 encoded JSON).
 
 /** The preference key the layouts are stored under. */
 export const DASHBOARD_LAYOUTS_KEY = 'dashboardLayouts'
@@ -30,6 +31,15 @@ export const dashboardLayoutSchema = z.object({
   settings: z.record(id, z.record(z.string(), z.unknown()))
     .refine(value => new TextEncoder().encode(JSON.stringify(value)).length <= DASHBOARD_LIMITS.settingsBytes, {
       message: `Item settings take at most ${DASHBOARD_LIMITS.settingsBytes} bytes per dashboard.`,
+    })
+    .optional(),
+  /** The user's item sizes: columns (of the four-column grid) and rows, each 1-4. */
+  sizes: z.record(id, z.object({
+    cols: z.number().int().min(1).max(4).optional(),
+    rows: z.number().int().min(1).max(4).optional(),
+  }).strict())
+    .refine(value => Object.keys(value).length <= DASHBOARD_LIMITS.idsPerList, {
+      message: `At most ${DASHBOARD_LIMITS.idsPerList} item sizes per dashboard.`,
     })
     .optional(),
 })

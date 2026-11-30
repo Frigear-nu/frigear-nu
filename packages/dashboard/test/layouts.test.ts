@@ -75,6 +75,15 @@ describe('dashboard layouts API', async () => {
       .toEqual({ layouts: { 'admin.home': layout(['x']) } })
   })
 
+  it('stores the item sizes of a layout, and refuses a size out of range', async () => {
+    const api = apiClient({ cookie: await register('layouts-sizes@example.com') })
+    const sized: DashboardLayout = { ...layout(), sizes: { a: { cols: 3, rows: 2 } } }
+    expect(await api.json<DashboardLayoutsDto>('PATCH', dashboardApi.me.layouts, { layouts: { 'crew.home': sized } }))
+      .toEqual({ layouts: { 'crew.home': sized } })
+    await expectApiError(api.fetch('PATCH', dashboardApi.me.layouts, { layouts: { 'crew.home': { ...layout(), sizes: { a: { cols: 5 } } } } }), 400)
+    expect(await api.json<DashboardLayoutsDto>('GET', dashboardApi.me.layouts)).toEqual({ layouts: { 'crew.home': sized } })
+  })
+
   it('takes a token given dashboard:layouts, and refuses one without it', async () => {
     const cookie = await register('layouts-token@example.com')
     const allowed = apiClient({ bearer: await createToken(cookie, [dashboardAccess.permissions.layouts]) })

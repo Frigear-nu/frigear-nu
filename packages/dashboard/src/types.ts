@@ -40,6 +40,15 @@ export interface DashboardRegistryEntry {
   when?: DashboardItemCondition
 }
 
+/**
+ * A user's size of one item, set in edit mode: the width in columns of the four-column grid (kept within the item's
+ * `minCols`..`maxCols`, and narrowed to two columns on a two-column grid) and the height in rows. Each 1-4.
+ */
+export interface DashboardItemSizeOverride {
+  cols?: number
+  rows?: number
+}
+
 /** One user's layout of one dashboard. Ids that no longer exist are ignored. */
 export interface DashboardLayout {
   /** Item ids in the user's order. Items missing from it keep their registered place. */
@@ -48,6 +57,8 @@ export interface DashboardLayout {
   collapsed: string[]
   /** Per-item settings, by item id (`useDashboardItem().settings`). */
   settings?: Record<string, Record<string, unknown>>
+  /** The sizes the user chose, by item id. An item without one takes its size hint (`size`). */
+  sizes?: Record<string, DashboardItemSizeOverride>
 }
 
 /** What `GET` and `PATCH /api/dashboard/me/layouts` answer: the caller's layouts by dashboard name. */

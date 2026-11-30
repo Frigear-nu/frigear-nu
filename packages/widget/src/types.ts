@@ -7,6 +7,21 @@ declare global {
 /** A registered permission once `@frigear-nu/auth` generated the app's types (`Permission`), else any string. */
 export type WidgetPermission = [keyof FrigearPermissions] extends [never] ? string : Extract<keyof FrigearPermissions, string>
 
+/** A size in columns (of a four-column grid) or rows. */
+export type WidgetSizeUnit = 1 | 2 | 3 | 4
+
+/** A widget's size hint: preferred, smallest and largest width in columns of a four-column grid, and its height in rows. */
+export interface WidgetSize {
+  /** Preferred width. Default: `span`, else 1. */
+  cols?: WidgetSizeUnit
+  /** The narrowest the widget may get to fit the rest of a row. Default `cols`: it does not shrink. */
+  minCols?: WidgetSizeUnit
+  /** The widest the widget may grow to fill a row. Default `cols`. */
+  maxCols?: WidgetSizeUnit
+  /** Height in grid rows. Default 1. */
+  rows?: WidgetSizeUnit
+}
+
 /**
  * A widget: a Vue component a module contributes to a named area (e.g. `admin.dashboard`). The data is
  * presentation-free - the host decides how an area is laid out - and serializable, so the registry can be
@@ -19,7 +34,16 @@ export type WidgetDefinition = {
   component: string
   /** Lower numbers render first. Widgets without an `order` render last, in registration order. */
   order?: number
-  /** How many grid columns the widget spans in the default `<WidgetArea>` layout (1-4). Defaults to 1. */
+  /**
+   * How much room the widget would like in a grid of four columns. `<WidgetArea>` uses `cols`; a dashboard
+   * (`@frigear-nu/dashboard`) also shrinks the widget toward `minCols` to fit a row, grows it toward `maxCols` to fill
+   * one, and makes it `rows` rows tall. Defaults: `cols` = `span` or 1, `minCols` = `maxCols` = `cols`, `rows` = 1.
+   */
+  size?: WidgetSize
+  /**
+   * How many grid columns the widget spans in the default `<WidgetArea>` layout (1-4). Defaults to 1.
+   * @deprecated Use `size.cols`; `span` is read only when `size.cols` is not set.
+   */
   span?: 1 | 2 | 3 | 4
   /** Serializable props passed to the component. */
   props?: Record<string, unknown>
