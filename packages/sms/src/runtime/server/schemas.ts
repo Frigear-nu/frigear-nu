@@ -47,6 +47,10 @@ export const deviceCreateSchema = z.object({
   name,
   operationId: operationId.optional(),
   channels: channels.optional(),
+  /** iPhones: the wake-up email address. */
+  wakeEmail: z.email().trim().max(254).nullable().optional(),
+  /** iPhones: the phone's own number (its one line). */
+  number: z.string().trim().max(40).nullable().optional(),
 })
 
 export const devicePatchSchema = deviceCreateSchema.partial()
@@ -134,4 +138,6 @@ export const messagesQuerySchema = {
   direction: z.enum(['out', 'in']).default('out'),
   status: z.enum(['queued', 'claimed', 'sent', 'delivered', 'failed']).optional(),
   broadcastId: z.string().trim().max(120).optional(),
+  /** The module that sent it (`sms`, `sms-broadcast`, `inbox`, `shifts`, ...). */
+  source: z.string().trim().max(80).optional(),
 }

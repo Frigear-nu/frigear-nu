@@ -275,10 +275,13 @@ export type NotifyUserInput = {
    * they are (`subject` and `body` stay the fallback when no renderer is installed).
    */
   email?: { subject: string, body: string, text?: string, replyTo?: string, headers?: Record<string, string>, template?: EmailTemplateRef, meta?: Record<string, unknown> }
-  /** The text of an SMS, or one per locale (the recipient's locale picks it). */
-  sms?: { body: Translated }
+  /**
+   * The text of an SMS, or one per locale (the recipient's locale picks it). `meta` goes to the SMS driver, after
+   * `source` (the topic's module: `shifts` for `shifts.reminder`) and `topic`, so an SMS log can say who sent it.
+   */
+  sms?: { body: Translated, meta?: Record<string, unknown> }
   /** The push notification, through notify's push driver (`dispatchPushNotification`). */
-  push?: { title: Translated, body: Translated, url?: string, data?: Record<string, string> }
+  push?: { title: Translated, body: Translated, url?: string, data?: Record<string, string>, meta?: Record<string, unknown> }
 }
 
 export type NotifyUserResult = {

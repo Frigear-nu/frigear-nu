@@ -13,6 +13,6 @@ export default defineEventHandler(async (event) => {
   const numbers = (await smsListNumbers()).filter(number => number.providerId === id && number.canSend && number.enabled)
   const from = body.from ?? numbers[0]?.id
   if (!from) throw apiError(400, 'no_number', 'This provider has no number to send from.')
-  const result = await sendSms({ to: body.to, body: body.body ?? 'Test message', from, failover: false, source: 'test', event })
+  const result = await sendSms({ to: body.to, body: body.body ?? 'Test message', from, failover: false, source: 'sms', event })
   return result
 })

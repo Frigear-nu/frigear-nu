@@ -127,6 +127,7 @@ export default defineNuxtModule<ModuleOptions>({
       database,
       providers: { ...existing.providers, ...options.providers },
       claimTimeoutSeconds: options.claimTimeoutSeconds ?? existing.claimTimeoutSeconds ?? 60,
+      iosClaimTimeoutSeconds: options.iosClaimTimeoutSeconds ?? existing.iosClaimTimeoutSeconds ?? 600,
       offlineAfterMinutes: options.offlineAfterMinutes ?? existing.offlineAfterMinutes ?? 5,
       retentionDays: options.retentionDays ?? existing.retentionDays ?? 90,
       batchSize: options.batchSize ?? existing.batchSize ?? 100,
@@ -192,6 +193,8 @@ declare module '#sms/push' {
       { method: 'get', path: 'provider-types', file: 'admin/provider-types.get' },
       { method: 'get', path: 'providers', file: 'admin/providers.get' },
       { method: 'post', path: 'providers/:id/test', file: 'admin/provider-test.post' },
+      // The numbers a message can go out from, for a "From" picker (campaigns): config numbers, and database ones with it.
+      { method: 'get', path: 'send-numbers', file: 'admin/send-numbers.get' },
     ], { base: '/api/admin/sms' })
     addModuleRoutes(resolver, [
       { method: 'post', path: 'webhooks/:id/inbound', file: 'webhooks/inbound.post' },

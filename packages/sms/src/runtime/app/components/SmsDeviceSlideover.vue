@@ -25,6 +25,8 @@ const schema = z.object({
   notifySms: z.boolean(),
   inboxSms: z.boolean(),
   push: z.boolean(),
+  wakeEmail: z.union([z.literal(''), z.email(t('phones.form.wakeEmailInvalid', 'An email address.'))]),
+  number: z.string().trim().max(40),
 })
 type State = z.infer<typeof schema>
 
@@ -34,7 +36,11 @@ const state = reactive<State>({
   notifySms: props.device?.channels.notifySms ?? true,
   inboxSms: props.device?.channels.inboxSms ?? true,
   push: props.device?.channels.push ?? true,
+  wakeEmail: props.device?.wakeEmail ?? '',
+  number: '',
 })
+// iPhones send through a Shortcuts automation that an email wakes, and cannot tell their own number.
+const ios = props.device?.platform === 'ios'
 const formId = 'sms-device-form'
 
 async function onSubmit(event: FormSubmitEvent<State>) {
@@ -43,6 +49,8 @@ async function onSubmit(event: FormSubmitEvent<State>) {
     name: value.name,
     operationId: value.operationId || null,
     channels: { notifySms: value.notifySms, inboxSms: value.inboxSms, push: value.push },
+    ...(ios ? { wakeEmail: value.wakeEmail.trim() || null } : {}),
+    ...(ios && value.number.trim() ? { number: value.number.trim() } : {}),
   }))
   if (saved) emit('close', saved)
 }
@@ -112,6 +120,31 @@ async function onSubmit(event: FormSubmitEvent<State>) {
           :label="t('phones.channels.push', 'Push to the phone')"
         />
       </UFormField>
+      <template v-if="ios">
+        <UFormField
+          name="wakeEmail"
+          :label="t('phones.form.wakeEmail', 'Wake-up email')"
+          :description="t('phones.form.wakeEmailHint', 'An address the iPhone gets mail on. When messages wait, an email goes here, and the phone\'s Shortcuts automation sends them.')"
+        >
+          <UInput
+            v-model="state.wakeEmail"
+            type="email"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField
+          name="number"
+          :label="t('phones.form.iosNumber', 'Phone number')"
+          :description="t('phones.form.iosNumberHint', 'iOS cannot tell its own number: type it to give the phone its line (it sends from its default line). Empty keeps the current one.')"
+        >
+          <UInput
+            v-model="state.number"
+            type="tel"
+            placeholder="+4512345678"
+            class="w-full"
+          />
+        </UFormField>
+      </template>
     </UForm>
   </FormSlideover>
 </template>

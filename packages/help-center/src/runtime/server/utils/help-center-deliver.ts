@@ -48,7 +48,7 @@ export async function helpCenterDeliver(_event: H3Event | undefined, delivery: H
     const sent = await notifyUser(delivery.userId, {
       topic: HELP_CENTER_TOPICS.send,
       ...(wantsEmail ? { email: delivery.message } : {}),
-      ...(wantsSms ? { sms: { body: delivery.smsBody } } : {}),
+      ...(wantsSms ? { sms: { body: delivery.smsBody, meta: { source: 'help-center' } } } : {}),
       // A push belongs with the email: a send by SMS alone has none.
       ...(delivery.email ? { push: delivery.push } : {}),
     })

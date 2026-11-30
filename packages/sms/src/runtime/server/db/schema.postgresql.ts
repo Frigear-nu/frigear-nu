@@ -39,6 +39,13 @@ export const smsDevices = pgTable('sms_devices', {
   secretHash: text().unique(),
   /** The `push_devices` row of the phone (`@frigear-nu/push`, owner `sms-device`). */
   pushDeviceId: text(),
+  /**
+   * iPhones: the address a wake-up email goes to when messages wait for the phone. Its Shortcuts automation ("When I
+   * get an email" from the server's sender) runs the send shortcut, which claims and sends them.
+   */
+  wakeEmail: text(),
+  /** When the last wake-up email went out (one per minute while messages wait). */
+  wakeEmailedAt: timestamp({ withTimezone: true }),
   /** Whether the phone sent a heartbeat lately (`sms:sweep` turns it off). */
   online: boolean().notNull().default(false),
   lastSeenAt: timestamp({ withTimezone: true }),
@@ -115,7 +122,10 @@ export const smsOutbox = pgTable('sms_outbox', {
   fromNumber: text(),
   to: text().notNull(),
   body: text().notNull(),
+  /** The module that sent it (`sms`, `sms-broadcast`, `inbox`, `shifts`, ...). */
   source: text(),
+  /** The notify topic it was sent for (`shifts.reminder`). */
+  topic: text(),
   ref: text(),
   /** `queued | claimed | sent | delivered | failed`. */
   status: text().notNull(),
@@ -140,6 +150,7 @@ export const smsOutbox = pgTable('sms_outbox', {
   index('sms_outbox_external_idx').on(t.providerId, t.externalId),
   index('sms_outbox_broadcast_idx').on(t.broadcastId),
   index('sms_outbox_created_idx').on(t.createdAt),
+  index('sms_outbox_source_idx').on(t.source),
 ])
 
 /** Every message received, once per provider message id (webhook retries). */

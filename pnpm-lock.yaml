@@ -1178,6 +1178,9 @@ importers:
       '@frigear-nu/preferences':
         specifier: workspace:^
         version: link:../preferences
+      '@frigear-nu/sms':
+        specifier: workspace:^
+        version: link:../sms
       '@frigear-nu/teams':
         specifier: workspace:^
         version: link:../teams

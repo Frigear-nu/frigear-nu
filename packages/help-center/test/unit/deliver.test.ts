@@ -58,7 +58,7 @@ describe('helpCenterDeliver', () => {
     expect(optional.notifyUser).toHaveBeenCalledWith(7, {
       topic: 'help-center.send',
       email: message,
-      sms: { body: 'Handbook: https://example.com/h' },
+      sms: { body: 'Handbook: https://example.com/h', meta: { source: 'help-center' } },
       push: { title: 'Handbook', body: 'Handbook', url: 'https://example.com/h' },
     })
     expect(optional.dispatchSMSNotification).not.toHaveBeenCalled()
@@ -73,7 +73,7 @@ describe('helpCenterDeliver', () => {
   it('sends by SMS alone without a push (a push belongs with the email)', async () => {
     optional.notifyUser.mockResolvedValue({ channels: ['sms'], skipped: {} })
     expect(await helpCenterDeliver(undefined, delivery({ email: false, sms: true }))).toEqual({ emailed: false, texted: true, pushed: false, failed: [], skipped: {} })
-    expect(optional.notifyUser).toHaveBeenCalledWith(7, { topic: 'help-center.send', sms: { body: 'Handbook: https://example.com/h' } })
+    expect(optional.notifyUser).toHaveBeenCalledWith(7, { topic: 'help-center.send', sms: { body: 'Handbook: https://example.com/h', meta: { source: 'help-center' } } })
   })
 
   it('does not call notifyUser for a send by SMS to a person without a phone number', async () => {

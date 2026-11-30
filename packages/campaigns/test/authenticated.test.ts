@@ -397,6 +397,12 @@ describe('campaigns (authenticated, database-backed)', async () => {
       throw new Error(`campaign ${id} was not sent`)
     }
 
+    /** A sent 'Weekly issue' email campaign to lists, picked by name: the list order is not the order they were sent. */
+    async function sentWeeklyIssue(): Promise<CampaignDto | undefined> {
+      const { items } = await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists&pageSize=100`)
+      return items.find(item => item.name === 'Weekly issue' && item.channels.includes('email'))
+    }
+
     const toListsInput = (extra: Record<string, unknown> = {}) => ({
       kind: 'lists',
       name: 'Weekly issue',
@@ -581,6 +587,45 @@ describe('campaigns (authenticated, database-backed)', async () => {
       expect(choices.topics.find(topic => topic.id === 'campaigns.message')?.settings.email).toBe(false)
     })
 
+    it('sends a campaign SMS from the picked number, telling SMS its source and delivery (`@frigear-nu/sms`)', async () => {
+      // The From picker's numbers: SMS's send numbers, for `sms:send-numbers` (admins), not for `campaigns:manage` alone.
+      const numbers = await as(admin).json<Array<{ id: string, number: string }>>('GET', '/api/admin/sms/send-numbers')
+      expect(numbers).toEqual([expect.objectContaining({ id: 'twilio:+4520000001', number: '+4520000001' })])
+      await expectApiError(as(manager).fetch('GET', '/api/admin/sms/send-numbers'), 403, 'forbidden')
+
+      const texts = await as(admin).json<CampaignListDto>('POST', campaignsApi.admin.lists, { slug: 'texts', name: 'Texts', channels: ['sms'], doubleOptIn: false })
+      await anonymous.json('POST', campaignsApi.subscribe('texts'), { phone: '+4520304099', consent: true, locale: 'en' })
+      const input = { kind: 'lists', name: 'Text from', channels: ['sms'], audience: { listIds: [texts.id] }, content: { sms: { body: 'Doors open at 18', from: 'twilio:+4520000001' } } }
+      const campaign = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, input)
+      expect(campaign.content.sms).toEqual({ body: 'Doors open at 18', from: 'twilio:+4520000001' })
+      await as(admin).json('POST', campaignsApi.admin.send(campaign.id))
+      expect((await deliverAll(campaign.id)).counts.sms).toMatchObject({ total: 1, sent: 1 })
+      const text = (await getMessages()).texts.find(entry => entry.to === '+4520304099')
+      const { deliveries } = await getDeliveries()
+      const delivery = deliveries.find(row => row.campaignId === campaign.id)!
+      expect(text?.meta).toEqual({ campaigns: { campaignId: campaign.id, deliveryId: delivery.id }, from: 'twilio:+4520000001', source: 'campaigns', ref: delivery.id })
+
+      // Automatic: no `from`, still the source and the delivery.
+      const automatic = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { ...input, name: 'Text automatic', content: { sms: { body: 'Doors open at 19', from: null } } })
+      await as(admin).json('POST', campaignsApi.admin.send(automatic.id))
+      await deliverAll(automatic.id)
+      const second = (await getMessages()).texts.find(entry => entry.body.startsWith('Doors open at 19'))
+      expect(second?.meta).toMatchObject({ source: 'campaigns', ref: expect.stringMatching(/^cmd_/) })
+      expect(second?.meta).not.toHaveProperty('from')
+      await as(admin).fetch('DELETE', campaignsApi.admin.list(texts.id))
+
+      // To people, following their choices: through notifyUser, whose `source` and `topic` the campaign meta overrides.
+      const texter = await registerUser('Texter')
+      await as(texter).json('PATCH', '/api/users/me', { phone: '+4520304098' })
+      await as(texter).json('PATCH', '/api/preferences/notifications', { topics: { 'campaigns.message': { sms: true } } })
+      const people = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Text people', channels: ['sms'], audience: { userIds: [String(texter.id)] }, content: { sms: { body: 'Gate B tonight', from: 'twilio:+4520000001' } } })
+      await as(admin).json('POST', campaignsApi.admin.send(people.id))
+      expect((await deliverAll(people.id)).counts.sms).toMatchObject({ total: 1, sent: 1 })
+      const toPerson = (await getMessages()).texts.find(entry => entry.to === '+4520304098')
+      const personDelivery = (await getDeliveries()).deliveries.find(row => row.campaignId === people.id)!
+      expect(toPerson?.meta).toMatchObject({ from: 'twilio:+4520000001', source: 'campaigns', ref: personDelivery.id, topic: 'campaigns.message' })
+    })
+
     it('refuses a message whose audience lists nobody', async () => {
       const draft = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Nobody', audience: { userIds: ['nobody'] }, content: { email: { subject: 'S', body: 'B' } } })
       await expectApiError(as(admin).fetch('POST', campaignsApi.admin.send(draft.id)), 400, 'audience_not_resolved')
@@ -601,7 +646,7 @@ describe('campaigns (authenticated, database-backed)', async () => {
     })
 
     it('guards the campaign routes: cookie, token, scope, and `campaigns:pii` for deliveries', async () => {
-      const [first] = (await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists`)).items
+      const first = await sentWeeklyIssue()
       expect(first).toBeTruthy()
       await expectApiError(anonymous.fetch('GET', campaignsApi.admin.campaigns), 401)
       await expectApiError(as(member).fetch('GET', campaignsApi.admin.campaigns), 403, 'forbidden')
@@ -656,7 +701,7 @@ describe('campaigns (authenticated, database-backed)', async () => {
     })
 
     it('renders the campaign pages, with the send actions and the recipients only for those allowed', async () => {
-      const [sent] = (await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists`)).items
+      const sent = await sentWeeklyIssue()
       const draft = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, toListsInput({ name: 'Page draft' }))
       const message = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Page message', audience: { userIds: [String(sender.id)] }, channels: ['email', 'push'] })
       const render = async (session: Session, path: string) => {
@@ -691,7 +736,7 @@ describe('campaigns (authenticated, database-backed)', async () => {
     })
 
     it('prunes the per-recipient rows after `retentionDays`, keeping the counts', async () => {
-      const [sent] = (await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?status=sent&kind=lists`)).items
+      const sent = await sentWeeklyIssue()
       const before = await as(admin).json<CampaignStatsDto>('GET', campaignsApi.admin.stats(sent!.id))
       await $fetch('/api/test/retention', { method: 'POST', body: { now: new Date(Date.now() + 400 * 86_400_000).toISOString() } })
       expect((await getDeliveries()).deliveries.filter(row => row.campaignId === sent!.id)).toHaveLength(0)

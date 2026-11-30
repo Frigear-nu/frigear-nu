@@ -141,6 +141,8 @@ export type CampaignFormState = {
   emailSubject: Translated | undefined
   emailBody: Translated | undefined
   smsBody: Translated | undefined
+  /** The number the SMS goes out from (`@frigear-nu/sms`), `''` for automatic. */
+  smsFrom: string
   pushTitle: Translated | undefined
   pushBody: Translated | undefined
   pushUrl: string
@@ -169,6 +171,7 @@ export const emptyCampaignForm = (kind: CampaignKind = 'lists', listIds: string[
   emailSubject: undefined,
   emailBody: undefined,
   smsBody: undefined,
+  smsFrom: '',
   pushTitle: undefined,
   pushBody: undefined,
   pushUrl: '',
@@ -187,6 +190,7 @@ export const campaignToForm = (campaign: CampaignDto): CampaignFormState => ({
   emailSubject: campaign.content.email?.subject,
   emailBody: campaign.content.email?.body,
   smsBody: campaign.content.sms?.body,
+  smsFrom: campaign.content.sms?.from ?? '',
   pushTitle: campaign.content.push?.title,
   pushBody: campaign.content.push?.body,
   pushUrl: campaign.content.push?.url ?? '',
@@ -208,7 +212,7 @@ export function campaignFormBody(state: CampaignFormState) {
   const body = cleanTranslated(state.emailBody)
   if (channels.includes('email') && subject && body) content.email = { subject, body }
   const sms = cleanTranslated(state.smsBody)
-  if (channels.includes('sms') && sms) content.sms = { body: sms }
+  if (channels.includes('sms') && sms) content.sms = { body: sms, ...(state.smsFrom ? { from: state.smsFrom } : {}) }
   const pushTitle = cleanTranslated(state.pushTitle)
   const pushBody = cleanTranslated(state.pushBody)
   if (channels.includes('push') && pushTitle && pushBody) content.push = { title: pushTitle, body: pushBody, url: state.pushUrl.trim() || null }
@@ -260,6 +264,7 @@ export function campaignFormSchema(t: T) {
     emailSubject: translatedField,
     emailBody: translatedField,
     smsBody: translatedField,
+    smsFrom: z.string().max(100),
     pushTitle: translatedField,
     pushBody: translatedField,
     pushUrl: z.string().trim().max(2000).refine(value => !value || /^https?:\/\/\S+$/i.test(value) || (value.startsWith('/') && !value.startsWith('//')), t('campaign.form.pushUrlInvalid', 'Use an http(s) URL or a path on this site.')),

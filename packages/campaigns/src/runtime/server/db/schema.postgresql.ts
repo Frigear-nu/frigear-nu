@@ -10,7 +10,7 @@ type CampaignSendChannel = 'email' | 'sms' | 'push'
 type CampaignAudience = { listIds?: string[], grants?: Array<{ kind: string } & Record<string, unknown>>, userIds?: string[] }
 type CampaignContent = {
   email?: { subject: Translated, body: Translated }
-  sms?: { body: Translated }
+  sms?: { body: Translated, from?: string | null }
   push?: { title: Translated, body: Translated, url?: string | null }
 }
 type CampaignChannelCounts = { total: number, queued: number, sent: number, skipped: number, failed: number, opened: number, clicked: number, clicks: number }

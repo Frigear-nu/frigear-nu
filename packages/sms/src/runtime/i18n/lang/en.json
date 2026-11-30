@@ -40,18 +40,34 @@
       }
     },
     "messages": {
+      "allSources": "Every module",
       "allStatuses": "Every status",
       "clearFilters": "Clear filters",
       "direction": "Direction",
       "emptyDescription": "Every text sent or received through any provider shows up here.",
       "emptyTitle": "No messages yet",
       "from": "From",
-      "fromNumber": "From {number}",
       "loadFailed": "The messages could not be loaded",
       "noMatches": "No messages match",
+      "notPicked": "no number yet",
       "received": "Received",
       "search": "Search number or text...",
       "sent": "Sent",
+      "sentBy": "Sent by",
+      "topic": "Topic: {topic}",
+      "sources": {
+        "auth": "Sign-in",
+        "campaigns": "Campaigns",
+        "crew": "Crew",
+        "helpCenter": "Help center",
+        "inbox": "Inbox",
+        "notify": "Notifications",
+        "shifts": "Shifts",
+        "sms": "SMS admin",
+        "smsBroadcast": "Group send",
+        "unknown": "Unknown",
+        "users": "Users"
+      },
       "status": {
         "claimed": "On the phone",
         "delivered": "Delivered",
@@ -62,7 +78,6 @@
       "statusHeader": "Status",
       "text": "Text",
       "to": "To",
-      "toNumber": "To {number}",
       "when": "When"
     },
     "numbers": {
@@ -140,6 +155,8 @@
       "broadcastDescription": "Send a text message to roles, teams or operations from the admin.",
       "device": "Act as a paired SMS phone",
       "deviceDescription": "Send and receive text messages for the server.",
+      "sendNumbers": "See the send numbers",
+      "sendNumbersDescription": "See the numbers a text message can go out from, to pick one (in a campaign, for example).",
       "pair": "Pair SMS phones",
       "pairDescription": "Pair a phone as an SMS gateway and unlock its settings.",
       "systemAdminAccess": "Open the system settings",
@@ -170,6 +187,8 @@
         "createTitle": "Add phone",
         "editDescription": "What this phone does for the server.",
         "inboxSmsHint": "Texts it receives become inbox threads, and replies go out from it.",
+        "iosNumber": "Phone number",
+        "iosNumberHint": "iOS cannot tell its own number: type it to give the phone its line (it sends from its default line). Empty keeps the current one.",
         "name": "Name",
         "nameHint": "Where it is or who carries it, e.g. “Info tent phone”.",
         "nameRequired": "Name the phone.",
@@ -177,7 +196,10 @@
         "operation": "Operation",
         "operationHint": "The operation id the phone serves; push notifications for it reach the phone.",
         "pushHint": "Push notifications for its operation reach the phone itself.",
-        "save": "Save phone"
+        "save": "Save phone",
+        "wakeEmail": "Wake-up email",
+        "wakeEmailHint": "An address the iPhone gets mail on. When messages wait, an email goes here, and the phone's Shortcuts automation sends them.",
+        "wakeEmailInvalid": "An email address."
       },
       "lastSeen": "Seen {when}",
       "lines": "Lines",

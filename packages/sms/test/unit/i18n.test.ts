@@ -27,7 +27,7 @@ const translations = (file: string) => {
 }
 
 // Words that read the same in both languages.
-const SAME = ['SMS', 'Status', 'Operation', 'Online', 'Offline', 'nuxt.config', 'Send SMS']
+const SAME = ['SMS', 'Crew', 'Status', 'Operation', 'Online', 'Offline', 'nuxt.config', 'Send SMS']
 
 describe('sms locale messages', () => {
   it.each(files)('has a Danish and an English text for every string of %s', (file) => {

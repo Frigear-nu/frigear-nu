@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { Page } from '@frigear-nu/module-kit/server'
-import type { SmsMessageDto } from '../../../types'
+import type { SmsMessageDto, SmsMessagesPageDto } from '../../../types'
 import { authApi } from '@frigear-nu/auth/api'
 import { smsApi } from '../../utils/api'
 import { SMS_KEYS } from '../composables/useSmsAdmin'
@@ -18,13 +17,11 @@ const { data: access } = await useFetch<{ permissions?: string[] }>(authApi.me.a
 const canBroadcast = computed(() => !!access.value?.permissions?.includes('sms:broadcast'))
 const { page, pageSize, search, filters, query, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
-  filters: { direction: 'out', status: 'all' },
+  filters: { direction: 'out', status: 'all', source: 'all' },
 })
-const requestQuery = computed(() => {
-  const { status, ...rest } = query.value as Record<string, unknown>
-  return status === 'all' ? rest : { ...rest, status }
-})
-const { data, status, error, refresh } = await useFetch<Page<SmsMessageDto>>(smsApi.admin.messages, { key: SMS_KEYS.messages, query: requestQuery })
+// `all` is no filter: left out of the request.
+const requestQuery = computed(() => Object.fromEntries(Object.entries(query.value as Record<string, unknown>).filter(([key, value]) => !['status', 'source'].includes(key) || value !== 'all')))
+const { data, status, error, refresh } = await useFetch<SmsMessagesPageDto>(smsApi.admin.messages, { key: SMS_KEYS.messages, query: requestQuery })
 const rows = computed(() => data.value?.items ?? [])
 const total = computed(() => data.value?.total ?? 0)
 const loading = computed(() => status.value === 'pending' && !data.value)
@@ -39,6 +36,28 @@ const statusItems = computed(() => [
   { label: t('messages.allStatuses', 'Every status'), value: 'all' },
   ...['queued', 'claimed', 'sent', 'delivered', 'failed'].map(value => ({ label: statusLabel(value), value })),
 ])
+// The module that sent a message, readable: the known ones translated, else `messages.sources.<module>` (a host's own
+// key), else the module's name.
+const knownSources = computed<Record<string, string>>(() => ({
+  'sms': t('messages.sources.sms', 'SMS admin'),
+  'sms-broadcast': t('messages.sources.smsBroadcast', 'Group send'),
+  'inbox': t('messages.sources.inbox', 'Inbox'),
+  'notify': t('messages.sources.notify', 'Notifications'),
+  'shifts': t('messages.sources.shifts', 'Shifts'),
+  'crew': t('messages.sources.crew', 'Crew'),
+  'help-center': t('messages.sources.helpCenter', 'Help center'),
+  'campaigns': t('messages.sources.campaigns', 'Campaigns'),
+  'users': t('messages.sources.users', 'Users'),
+  'auth': t('messages.sources.auth', 'Sign-in'),
+}))
+const sourceLabel = (source: string | null) => !source
+  ? t('messages.sources.unknown', 'Unknown')
+  : knownSources.value[source] ?? t(`messages.sources.${source}`, source)
+const sourceItems = computed(() => [
+  { label: t('messages.allSources', 'Every module'), value: 'all' },
+  ...(data.value?.sources ?? []).map(value => ({ label: sourceLabel(value), value })),
+])
+
 function statusLabel(value: string) {
   return ({
     queued: t('messages.status.queued', 'Queued'),
@@ -49,9 +68,13 @@ function statusLabel(value: string) {
   } as Record<string, string>)[value] ?? value
 }
 
+// One fact per column. Sent: From (our number), To, Text, Sent by, Status, When. Received: From, To (our number), Text,
+// Status, When.
 const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
-  { id: 'who', header: filters.direction === 'in' ? t('messages.from', 'From') : t('messages.to', 'To') },
+  { id: 'from', header: t('messages.from', 'From') },
+  { id: 'to', header: t('messages.to', 'To') },
   { accessorKey: 'body', header: t('messages.text', 'Text') },
+  ...(filters.direction === 'in' ? [] : [{ id: 'sentBy', header: t('messages.sentBy', 'Sent by') }]),
   { id: 'status', header: t('messages.statusHeader', 'Status') },
   { id: 'when', header: t('messages.when', 'When') },
 ])
@@ -108,6 +131,13 @@ const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
           :aria-label="t('messages.statusHeader', 'Status')"
           class="w-40"
         />
+        <USelect
+          v-if="filters.direction === 'out'"
+          v-model="filters.source"
+          :items="sourceItems"
+          :aria-label="t('messages.sentBy', 'Sent by')"
+          class="w-44"
+        />
         <UButton
           v-if="filtered"
           variant="ghost"
@@ -126,15 +156,34 @@ const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
           :columns="columns"
           :ui="tableUi()"
         >
-          <template #who-cell="{ row }">
-            <TableIdentity
-              :title="row.original.direction === 'in' ? row.original.from : row.original.to"
-              :description="row.original.direction === 'in' ? t('messages.toNumber', 'To {number}', { number: row.original.to }) : (row.original.from ? t('messages.fromNumber', 'From {number}', { number: row.original.from }) : (row.original.source ?? undefined))"
-              :avatar="{ icon: row.original.direction === 'in' ? 'i-lucide-inbox' : 'i-lucide-send' }"
-            />
+          <template #from-cell="{ row }">
+            <span
+              v-if="row.original.from"
+              class="whitespace-nowrap text-sm"
+            >{{ row.original.from }}</span>
+            <span
+              v-else
+              class="text-sm text-muted"
+            >{{ t('messages.notPicked', 'no number yet') }}</span>
+          </template>
+          <template #to-cell="{ row }">
+            <span class="whitespace-nowrap text-sm">{{ row.original.to }}</span>
           </template>
           <template #body-cell="{ row }">
             <span class="line-clamp-2 max-w-md whitespace-normal text-sm">{{ row.original.body }}</span>
+          </template>
+          <template #sentBy-cell="{ row }">
+            <!-- The module only; its notification topic, when it has one, in a tooltip. -->
+            <UTooltip
+              v-if="row.original.topic"
+              :text="t('messages.topic', 'Topic: {topic}', { topic: row.original.topic })"
+            >
+              <span class="text-sm">{{ sourceLabel(row.original.source) }}</span>
+            </UTooltip>
+            <span
+              v-else
+              class="text-sm"
+            >{{ sourceLabel(row.original.source) }}</span>
           </template>
           <template #status-cell="{ row }">
             <StatusBadge

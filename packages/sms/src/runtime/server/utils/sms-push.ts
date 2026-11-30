@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import { smsPush } from '#sms/push'
 import type { Translated } from '@frigear-nu/notify/types'
 import type { SmsDeviceChannels } from '../../../types'
@@ -20,6 +20,7 @@ const WAKE_EVERY_MS = 30_000
  * often. Errors are logged: the phone still claims on its next heartbeat.
  */
 export async function smsWakeDevice(event: H3Event | undefined, deviceId: string): Promise<void> {
+  await smsWakeByEmail(deviceId)
   if (!smsPush) return
   const now = Date.now()
   if ((lastWake.get(deviceId) ?? 0) > now - WAKE_EVERY_MS) return
@@ -59,3 +60,49 @@ export async function smsPushToDevices(event: H3Event | undefined, message: { op
   })
   return targets.length
 }
+
+/**
+ * The subject of the wake-up email. Fixed and recognisable: an iPhone's Shortcuts automation ("When I get an email"
+ * from the server's sender, subject contains this) runs the send shortcut, which claims and sends what waits.
+ */
+export const SMS_WAKE_EMAIL_SUBJECT = 'Sysgear: messages waiting'
+
+/** At most one wake-up email per phone this often, while messages wait. */
+export const SMS_WAKE_EMAIL_EVERY_MS = 60_000
+
+/**
+ * Emails an iPhone that has a wake-up address (a push cannot start a shortcut, an email can), at most once a minute per
+ * phone. The throttle is a conditional update of `wakeEmailedAt`, so two workers never both send. Answers whether an
+ * email went out; errors are logged (the sweep tries again while messages wait).
+ */
+export async function smsWakeByEmail(deviceId: string, now = new Date()): Promise<boolean> {
+  if (!smsHasDatabase()) return false
+  const { db, schema } = useSmsDb()
+  const devices = schema.smsDevices
+  const [due] = await db.update(devices).set({ wakeEmailedAt: now })
+    .where(and(
+      eq(devices.id, deviceId),
+      eq(devices.platform, 'ios'),
+      isNotNull(devices.wakeEmail),
+      isNull(devices.revokedAt),
+      or(isNull(devices.wakeEmailedAt), lt(devices.wakeEmailedAt, new Date(now.getTime() - SMS_WAKE_EMAIL_EVERY_MS))),
+    ))
+    .returning({ wakeEmail: devices.wakeEmail, name: devices.name })
+  if (!due?.wakeEmail) return false
+  try {
+    await dispatchEmailNotification({
+      to: due.wakeEmail,
+      subject: SMS_WAKE_EMAIL_SUBJECT,
+      body: `<p>Text messages are waiting for ${escapeHtml(due.name)}. This email starts the phone's send shortcut.</p>`,
+      text: `Text messages are waiting for ${due.name}. This email starts the phone's send shortcut.`,
+      meta: { source: 'sms', topic: 'sms.wake' },
+    })
+    return true
+  }
+  catch (error) {
+    console.warn(`[@frigear-nu/sms] could not email phone ${deviceId} to wake it`, error)
+    return false
+  }
+}
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`)

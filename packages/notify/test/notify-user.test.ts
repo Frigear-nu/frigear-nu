@@ -74,22 +74,27 @@ describe('notifyUser', () => {
     const result = await notifyUser(1, { topic: 'shifts.reminder', ...content })
     expect(result).toEqual({ channels: ['email', 'push'], skipped: { sms: 'disabled' } })
     // The recipient's locale fills in the template's.
-    expect(dispatch.dispatchEmailNotification).toHaveBeenCalledWith({ ...content.email, to: 'a@example.com', template: { ...content.email.template, locale: 'da' } })
-    expect(dispatch.dispatchPushNotification).toHaveBeenCalledWith({ userIds: [1], ...content.push })
+    expect(dispatch.dispatchEmailNotification).toHaveBeenCalledWith({ ...content.email, to: 'a@example.com', template: { ...content.email.template, locale: 'da' }, meta: { topic: 'shifts.reminder' } })
+    expect(dispatch.dispatchPushNotification).toHaveBeenCalledWith({ userIds: [1], ...content.push, meta: { source: 'shifts', topic: 'shifts.reminder' } })
     expect(dispatch.dispatchSMSNotification).not.toHaveBeenCalled()
   })
 
   it('passes the email headers on', async () => {
     const headers = { 'List-Unsubscribe': '<https://x.test/u/1>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
     await notifyUser(2, { topic: 'shifts.reminder', email: { subject: 'Hi', body: '<p>Hi</p>', headers } })
-    expect(dispatch.dispatchEmailNotification).toHaveBeenCalledWith({ to: 'b@example.com', subject: 'Hi', body: '<p>Hi</p>', headers })
+    expect(dispatch.dispatchEmailNotification).toHaveBeenCalledWith({ to: 'b@example.com', subject: 'Hi', body: '<p>Hi</p>', headers, meta: expect.objectContaining({ topic: expect.any(String) }) })
   })
 
   it('honours the user\'s choices and picks the SMS text of their locale', async () => {
     state.choicesStore = memoryChoices({ 1: { 'shifts.reminder': { email: false, sms: true } } }).store
     const result = await notifyUser(1, { topic: 'shifts.reminder', ...content })
     expect(result).toEqual({ channels: ['sms', 'push'], skipped: { email: 'disabled' } })
-    expect(dispatch.dispatchSMSNotification).toHaveBeenCalledWith({ to: '+4512345678', body: 'Vagt i morgen' })
+    // The SMS names its module and topic, for an SMS log.
+    expect(dispatch.dispatchSMSNotification).toHaveBeenCalledWith({ to: '+4512345678', body: 'Vagt i morgen', meta: { source: 'shifts', topic: 'shifts.reminder' } })
+
+    // The caller's `sms.meta` goes over the defaults (a campaign names itself and its From number).
+    await notifyUser(1, { topic: 'shifts.reminder', ...content, sms: { ...content.sms, meta: { source: 'campaigns', from: '+4520000001', ref: 'cmp_1' } } })
+    expect(dispatch.dispatchSMSNotification).toHaveBeenLastCalledWith({ to: '+4512345678', body: 'Vagt i morgen', meta: { source: 'campaigns', topic: 'shifts.reminder', from: '+4520000001', ref: 'cmp_1' } })
   })
 
   it('says why a channel did not go out: no address, no content, a push nobody took, a failure', async () => {

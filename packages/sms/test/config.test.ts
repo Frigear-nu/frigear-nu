@@ -25,7 +25,7 @@ describe('sms without its database', async () => {
   })
 
   it('sends through the config provider with Basic auth and fires sms:sent', async () => {
-    const result = await send<SendSmsResult>({ to: '+45 12 34 56 78', body: 'Hello', source: 'test', ref: 'r1' })
+    const result = await send<SendSmsResult>({ to: '+45 12 34 56 78', body: 'Hello', source: 'shifts', ref: 'r1' })
     expect(result).toMatchObject({ status: 'sent', numberId: 'twilio:+4520000001', providerId: 'twilio', externalId: expect.stringMatching(/^SM/) })
     const [call] = await twilioCalls()
     expect(call).toMatchObject({ url: 'https://api.twilio.com/2010-04-01/Accounts/ACtest/Messages.json', method: 'POST', account: 'ACtest', token: 'test-auth-token', form: { To: '+4512345678', From: '+4520000001', Body: 'Hello' } })

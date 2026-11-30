@@ -87,6 +87,14 @@ describe('campaign form', () => {
     })
   })
 
+  it('keeps the SMS From number, and leaves it out for automatic', () => {
+    const state = { ...emptyCampaignForm('lists'), name: 'Texts', channels: ['sms' as const], smsBody: 'Hi', smsFrom: 'twilio:+4520000001' }
+    expect(campaignFormBody(state).content).toEqual({ sms: { body: 'Hi', from: 'twilio:+4520000001' } })
+    expect(campaignFormBody({ ...state, smsFrom: '' }).content).toEqual({ sms: { body: 'Hi' } })
+    expect(campaignToForm({ ...campaign(), content: { sms: { body: 'Hi', from: 'smn_1' } } }).smsFrom).toBe('smn_1')
+    expect(campaignToForm(campaign()).smsFrom).toBe('')
+  })
+
   it('keeps only the picked channels\' texts, drops empty ones and fits the audience to the kind', () => {
     const state = {
       ...emptyCampaignForm('lists'),

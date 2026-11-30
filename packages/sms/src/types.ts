@@ -129,8 +129,12 @@ export type SmsProviderAdapter = {
 
 export type SmsOutboxStatus = 'queued' | 'claimed' | 'sent' | 'delivered' | 'failed'
 
-/** Who sent a message: `notify`, `inbox`, `broadcast`, `campaign`, `device` (composed on a phone), `test` or your own. */
-export type SmsSource = 'notify' | 'inbox' | 'broadcast' | 'campaign' | 'device' | 'test' | (string & {})
+/**
+ * The module that sent a message: what other modules pass as `meta.source` to notify (`notifyUser` sets the topic's
+ * module, `shifts` for `shifts.reminder`), `inbox` for replies, `sms` for the admin's test and texts composed on a
+ * phone, `sms-broadcast` for the admin's group sends. `notify` when a dispatch named none.
+ */
+export type SmsSource = 'sms' | 'sms-broadcast' | 'inbox' | 'notify' | (string & {})
 
 export type SendSmsInput = {
   /** E.164 (`+4512345678`); `00` is read as `+`. */
@@ -141,6 +145,8 @@ export type SendSmsInput = {
   /** Prefer the operation's default send number. */
   operationId?: string | null
   source?: SmsSource
+  /** The notify topic it was sent for (`shifts.reminder`), when there is one. */
+  topic?: string | null
   /** Your own reference (a thread id, a campaign id), passed back in the hooks. */
   ref?: string | null
   /** `false` with `from`: never try another number. Defaults to `true`. */
@@ -182,6 +188,7 @@ export type SmsMessageContext = {
   to: string
   from: string | null
   source: string | null
+  topic: string | null
   ref: string | null
   providerId: string | null
   error?: string | null
@@ -260,6 +267,17 @@ export type SmsNumberDto = {
   createdAt: string | null
 }
 
+/** A number a message can go out from now (`GET /api/admin/sms/send-numbers`): the choices of a "From" picker. */
+export type SmsSendNumberDto = {
+  /** What `from` takes (`sendSms`, notify's `meta.from`). */
+  id: string
+  /** E.164. */
+  number: string
+  label: string | null
+  operationId: string | null
+  isDefault: boolean
+}
+
 export type SmsNumberInput = {
   providerId: string
   number: string
@@ -284,6 +302,8 @@ export type SmsDeviceDto = {
   lastSeenAt: string | null
   pairedById: number | null
   pushDeviceId: string | null
+  /** iPhones: where the wake-up email goes when messages wait (its Shortcuts automation sends them). */
+  wakeEmail: string | null
   createdAt: string
   revokedAt: string | null
 }
@@ -291,6 +311,13 @@ export type SmsDeviceDto = {
 export type SmsDeviceInput = {
   name: string
   operationId?: string | null
+  /** iPhones: the wake-up email address (`null` clears it). */
+  wakeEmail?: string | null
+  /**
+   * iPhones: the phone's own number. iOS cannot report its SIM lines, so this is its one line (it sends from the
+   * default line only). `null` leaves the line without a number.
+   */
+  number?: string | null
   channels?: Partial<SmsDeviceChannels>
 }
 
@@ -338,7 +365,10 @@ export type SmsOutboxDto = {
   from: string | null
   numberId: string | null
   body: string
+  /** The module that sent it (`SmsSource`). */
   source: string | null
+  /** The notify topic it was sent for. */
+  topic: string | null
   ref: string | null
   status: SmsOutboxStatus
   providerId: string | null
@@ -364,6 +394,15 @@ export type SmsInboundDto = {
 }
 
 export type SmsMessageDto = SmsOutboxDto | SmsInboundDto
+
+/** `GET /api/admin/sms/messages`: one page of the log, and the modules that sent something (the filter's choices). */
+export type SmsMessagesPageDto = {
+  items: SmsMessageDto[]
+  total: number
+  page: number
+  pageSize: number
+  sources: string[]
+}
 
 export type SmsBroadcastAudience = {
   /** Grants (`role`, `team`, `operation`, ...) whose members get it; never `public` or `signed-in`. */
@@ -434,6 +473,11 @@ export type ModuleOptions = {
   extraProviders?: SmsProviderRegistration[]
   /** Seconds a phone has to claim a queued message before routing tries the next number. Defaults to 60. */
   claimTimeoutSeconds?: number
+  /**
+   * The same for iPhones, which are woken by email (delivery and the Shortcuts automation take longer). Defaults to
+   * 600 (10 minutes).
+   */
+  iosClaimTimeoutSeconds?: number
   /** Minutes without a heartbeat before a phone counts as offline. Defaults to 5. */
   offlineAfterMinutes?: number
   /** Days messages are kept in the log. Defaults to 90; `false` keeps them. */
@@ -454,6 +498,7 @@ export type SmsRuntimeConfig = {
   database: boolean
   providers: Record<string, SmsConfigProvider>
   claimTimeoutSeconds: number
+  iosClaimTimeoutSeconds: number
   offlineAfterMinutes: number
   retentionDays: number | false
   batchSize: number
