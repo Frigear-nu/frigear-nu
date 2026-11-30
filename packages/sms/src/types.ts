@@ -267,6 +267,17 @@ export type SmsNumberDto = {
   createdAt: string | null
 }
 
+/** A number a message can go out from now (`GET /api/admin/sms/send-numbers`): the choices of a "From" picker. */
+export type SmsSendNumberDto = {
+  /** What `from` takes (`sendSms`, notify's `meta.from`). */
+  id: string
+  /** E.164. */
+  number: string
+  label: string | null
+  operationId: string | null
+  isDefault: boolean
+}
+
 export type SmsNumberInput = {
   providerId: string
   number: string

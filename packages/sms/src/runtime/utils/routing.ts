@@ -61,7 +61,7 @@ export function smsNumberMatches(number: Pick<SmsNumberRuntime, 'id' | 'number'>
 const isDevice = (number: SmsRouteNumber) => !!number.deviceId
 
 /** Whether a number can send at all: enabled, a send number, its provider ready, a phone paired. */
-function usable(number: SmsRouteNumber): boolean {
+export function smsNumberUsable(number: SmsRouteNumber): boolean {
   if (!number.enabled || !number.canSend || !number.providerReady) return false
   if (isDevice(number)) return !!number.device?.active
   return !!number.number
@@ -93,10 +93,10 @@ export function smsRoute(numbers: readonly SmsRouteNumber[], request: SmsRouteRe
   let throttled = false
 
   const explicit = request.from ? numbers.find(number => smsNumberMatches(number, request.from!)) : undefined
-  const unknownFrom = !!request.from && (!explicit || !usable(explicit))
+  const unknownFrom = !!request.from && (!explicit || !smsNumberUsable(explicit))
 
   const automatic = (number: SmsRouteNumber) => {
-    if (!usable(number) || tried.has(number.id)) return false
+    if (!smsNumberUsable(number) || tried.has(number.id)) return false
     if (!isDevice(number)) return true
     if (!number.device?.notifySms) return false
     if (bulk && (number.device.platform === 'ios' || !number.device.online)) return false
@@ -115,7 +115,7 @@ export function smsRoute(numbers: readonly SmsRouteNumber[], request: SmsRouteRe
   }
 
   const candidates: SmsRouteNumber[] = []
-  if (explicit && usable(explicit) && !tried.has(explicit.id)) candidates.push(explicit)
+  if (explicit && smsNumberUsable(explicit) && !tried.has(explicit.id)) candidates.push(explicit)
   if (!request.from || failover) {
     const rest = numbers.filter(number => number !== explicit && automatic(number))
       .sort((a, b) => rank(a) - rank(b) || compare(a, b))

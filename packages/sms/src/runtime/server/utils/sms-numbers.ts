@@ -1,10 +1,10 @@
 import { and, count, eq, gte, inArray, isNotNull, notInArray } from 'drizzle-orm'
 import { badRequest, conflict, isoDate, notFound } from '@frigear-nu/module-kit/server'
 import { newId } from '@frigear-nu/module-kit/id'
-import type { SmsDeviceChannels, SmsDevicePlatform, SmsNumberDto, SmsNumberInput, SmsNumberRuntime } from '../../../types'
+import type { SmsDeviceChannels, SmsDevicePlatform, SmsNumberDto, SmsNumberInput, SmsNumberRuntime, SmsSendNumberDto } from '../../../types'
 import { normalizeSmsNumber } from '../../utils/phone'
 import type { SmsRouteNumber } from '../../utils/routing'
-import { SMS_ONE_OFF_SOURCES, smsIsBulkSource } from '../../utils/routing'
+import { SMS_ONE_OFF_SOURCES, smsIsBulkSource, smsNumberUsable } from '../../utils/routing'
 import { smsHasDatabase, useSmsDb } from './sms-db'
 import { SMS_DEVICE_PROVIDER_ID, smsConfigNumbers, smsListProviders, smsProviderConfigured } from './sms-providers'
 
@@ -106,6 +106,16 @@ export async function smsRouteNumbers(source?: string | null): Promise<SmsRouteN
       recentBulk: recent.get(number.id) ?? 0,
     }
   })
+}
+
+/**
+ * The numbers a message can go out from now, the default first, then by priority: enabled send numbers with a number,
+ * whose provider is ready (a phone's line: its phone paired). The choices of a "From" picker.
+ */
+export async function smsSendNumberDtos(): Promise<SmsSendNumberDto[]> {
+  const numbers = (await smsRouteNumbers()).filter(number => smsNumberUsable(number) && !!number.number)
+  numbers.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.priority - b.priority || a.providerPriority - b.providerPriority || a.id.localeCompare(b.id))
+  return numbers.map(number => ({ id: number.id, number: number.number!, label: number.label, operationId: number.operationId, isDefault: number.isDefault }))
 }
 
 /** Checks a number's provider: it must exist and not be the phones' provider (phones report their own lines). */

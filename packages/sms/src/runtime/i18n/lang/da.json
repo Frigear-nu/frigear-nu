@@ -155,6 +155,8 @@
       "broadcastDescription": "Send en SMS til roller, hold eller operationer fra admin.",
       "device": "Optræd som parret SMS-telefon",
       "deviceDescription": "Send og modtag SMS for serveren.",
+      "sendNumbers": "Se afsendernumre",
+      "sendNumbersDescription": "Se de numre, en SMS kan sendes fra, for at vælge et (for eksempel i en kampagne).",
       "pair": "Par SMS-telefoner",
       "pairDescription": "Par en telefon som SMS-gateway og lås dens indstillinger op.",
       "systemAdminAccess": "Åbn systemindstillingerne",
