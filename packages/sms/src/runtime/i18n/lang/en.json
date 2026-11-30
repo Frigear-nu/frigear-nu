@@ -21,12 +21,15 @@
       "numbersHint": "Press Enter after each one, e.g. +4512345678.",
       "previewDescription": "{noPhone} without a phone number, {optedOut} turned SMS off.",
       "previewTitle": "Reaches {count} numbers",
+      "previewTitleOne": "Reaches 1 number",
       "segments": "{count} characters, {segments} SMS each",
+      "segmentsOne": "1 character, {segments} SMS each",
       "send": "Send SMS",
       "sendCount": "Send to {count}",
       "sendHint": "Send one text to roles, teams or operations",
       "started": "SMS on its way",
       "startedDescription": "{count} recipients",
+      "startedDescriptionOne": "1 recipient",
       "title": "Send SMS"
     },
     "heading": {
