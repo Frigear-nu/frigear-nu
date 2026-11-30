@@ -153,7 +153,7 @@
             "paused": "Sat på pause"
           },
           "scanRequired": "Scan personens QR-kode",
-          "scanRequiredHint": "Kun administratorer kan skrive et Frigear ID-nummer, en e-mail eller et navn."
+          "scanRequiredHint": "Kun koordinatorer og administratorer kan skrive et Frigear ID-nummer, en e-mail eller et navn."
         },
         "ticket": {
           "checkedIn": "Billet tjekket ind",

@@ -19,7 +19,7 @@ export const FRIGEAR_ID_SEARCH_LIMIT = 10
 /** Throws 403 `scan_required` unless the caller may find people without their QR code. */
 export async function assertFrigearIdLookup(event: H3Event) {
   if (!(await allows(event, FRIGEAR_ID_LOOKUP_PERMISSION))) {
-    throw apiError(403, 'scan_required', 'Scan the person\'s QR code; only admins can type a Frigear ID number, email or name.')
+    throw apiError(403, 'scan_required', 'Scan the person\'s QR code; only coordinators and admins can type a Frigear ID number, email or name.')
   }
 }
 
