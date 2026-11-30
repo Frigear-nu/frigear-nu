@@ -49,6 +49,7 @@ are not part of this workspace: they use the published versions.
 - [@frigear-nu/website](./apps/website) - the main website application
 - [@frigear-nu/docs](./apps/docs) - the documentation application
 - [@frigear-nu/mobile-app](./apps/mobile) - the Frigear app for iOS and Android (Capacitor): the website's dashboard, crew, shifts, help center and account, plus a Wallet (Frigear ID, tickets, and a QR scanner for crew and staff), signed in at the website; everything else opens there. Release builds use the production app's client id from the release environment
+- [@frigear-nu/sysgear](./apps/sysgear) - Frigear Sysgear, the app of a shared "BA phone": an SMS gateway for `@frigear-nu/sms` (Android sends and receives through its SIM cards; iPhones through Shortcuts automations), paired by QR code or an admin's sign-in, with status, a compose screen and admin-locked settings. Sideloaded or installed by MDM
 
 
 ## Packages
