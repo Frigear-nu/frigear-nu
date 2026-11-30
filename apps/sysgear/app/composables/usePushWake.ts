@@ -1,4 +1,4 @@
-import { appId } from '../../identity'
+import { appId, iosBundleId } from '../../identity'
 
 let registered = false
 
@@ -28,7 +28,7 @@ export function usePushWake() {
     const isOutbox = (data: unknown) => (data as { type?: string } | undefined)?.type === 'sms.outbox'
 
     await PushNotifications.addListener('registration', ({ value }) => {
-      void device.registerPush({ platform: devicePlatform, token: value, provider: isIos ? 'apns' : 'fcm', appId, locale: $i18n.locale.value })
+      void device.registerPush({ platform: devicePlatform, token: value, provider: isIos ? 'apns' : 'fcm', appId: isIos ? iosBundleId : appId, locale: $i18n.locale.value })
         .catch(error => console.warn('[sysgear] the push token was not saved', error))
     })
     await PushNotifications.addListener('pushNotificationReceived', (notification) => {

@@ -3,11 +3,18 @@
 // the config, so it must not import from Nuxt or the app.
 
 /**
- * Reverse-DNS app id: the iOS bundle id and the Android application id. Lowercased it is also the URL scheme of the
+ * Reverse-DNS app id: the Android application id. Lowercased it is also the URL scheme of the
  * OAuth redirect. After changing it, delete `ios/` and `android/` and run `pnpm sysgear:native` again (and move the
  * Kotlin sources of the SMS gateway to the new package folder).
  */
 export const appId = 'nu.frigear.sysgear'
+
+/**
+ * The iOS bundle id, also the APNs topic of its push. Not `appId`: that id is taken by another Apple team, so the
+ * Frigear team signs the iOS app as `.v1`. The URL scheme stays `appId`. Keep `PRODUCT_BUNDLE_IDENTIFIER` of the App
+ * target in `ios/App/App.xcodeproj` in step.
+ */
+export const iosBundleId = 'nu.frigear.sysgear.v1'
 
 /** The name under the home screen icon and the fallback page title. */
 export const appName = 'Frigear Sysgear'

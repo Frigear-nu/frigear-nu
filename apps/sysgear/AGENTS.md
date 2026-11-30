@@ -9,7 +9,7 @@ Docs: `apps/docs/content/3.modules/7.interface/5.mobile/` (Sysgear page).
 ## Layout
 
 ```
-identity.ts                     app id (nu.frigear.sysgear), name, OAuth client id `sysgear`, scopes (openid, sms-pair)
+identity.ts                     app id (nu.frigear.sysgear; iOS bundle id nu.frigear.sysgear.v1), name, OAuth client id `sysgear`, scopes (openid, sms-pair)
 nuxt.config.ts                  modules, tabs (Status, Write, Settings), auth client mode, `runtimeConfig.public.sysgear`
 app/pages/pair.vue              unpaired: scan a pairing QR, or "Sign in as admin" (adds a new phone)
 app/pages/index.vue             Status: online, queue, per-line last sent / received
