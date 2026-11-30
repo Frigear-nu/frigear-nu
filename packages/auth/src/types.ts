@@ -19,7 +19,10 @@ export interface AuthResolverDefinition {
   prefix?: string
   /** Claims tokens shaped like a JWT (three base64url segments). */
   jwt?: boolean
-  /** Path to a module whose default export is an `AuthResolverFn`. */
+  /**
+   * Path to a module whose default export is an `AuthResolverFn`. It may return a user principal or, for a credential
+   * that belongs to no user, an `AuthDevicePrincipal` (see `getAuthDevice` / `authorizeDevice`).
+   */
   resolver: string
   /** Lower runs first. Defaults to 100. */
   order?: number

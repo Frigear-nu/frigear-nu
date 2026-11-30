@@ -5,6 +5,8 @@ import { hasProvider, provider, requirements, table } from '#auth/roles'
 import type {
   AuthorizationBeforeContext,
   AuthorizationRolesContext,
+  AuthCaller,
+  AuthDevicePrincipal,
   AuthPrincipal,
   AuthRoleSource,
   AuthUser,
@@ -39,7 +41,7 @@ import type {
   SharedPolicyDefinition,
 } from '../../utils/permissions'
 import type { Permission } from '../../utils/access'
-import { getAuth } from './auth'
+import { getAuth, getAuthCaller, getAuthDevice } from './auth'
 
 // The server side of access control: resolves the inputs of the pure `decide` (roles, the `authorization:before`
 // hook, policies) for a request. Roles, held permission sets and decisions without a record are cached per request;
@@ -285,13 +287,26 @@ export async function resolveCredentialPermissions(event: H3Event, principal: Au
   return expandScopes(principal.scopes, registry, namedScopes).filter(permission => held.has(permission))
 }
 
+/**
+ * A device credential's permissions as a resolver listed them, kept to registered `device` permissions by name (no
+ * wildcards, nothing a role or a user may hold), unique and sorted. Anything else is dropped: fail closed.
+ */
+export function resolveDevicePermissions(listed: unknown): string[] {
+  if (!Array.isArray(listed)) return []
+  const kept = listed.filter((name): name is string => typeof name === 'string'
+    && Object.hasOwn(registry.permissions, name) && registry.permissions[name]!.device)
+  return [...new Set(kept)].sort()
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Decisions
 // ---------------------------------------------------------------------------------------------------------------------
 
-const toDecisionPrincipal = (principal: AuthPrincipal | null): DecisionPrincipal | null => principal
-  ? { kind: principal.kind, permissions: principal.permissions, foreign: principal.foreign }
-  : null
+const toDecisionPrincipal = (principal: AuthCaller | null): DecisionPrincipal | null => {
+  if (!principal) return null
+  if (principal.kind === 'device') return { kind: 'device', permissions: principal.permissions }
+  return { kind: principal.kind, permissions: principal.permissions, foreign: principal.foreign }
+}
 
 async function runBefore(event: H3Event, principal: AuthPrincipal, permission: string, record: unknown) {
   const collector = createBeforeCollector()
@@ -352,12 +367,21 @@ async function serverSharedAccess(event: H3Event, principal: AuthPrincipal): Pro
   return { kind: principal.kind, scopes: principal.kind === 'session' ? [] : [...principal.scopes], permissions }
 }
 
-async function evaluate(event: H3Event, principal: AuthPrincipal | null, permission: string, record: unknown, options: { policies: boolean }): Promise<Decision> {
+async function evaluate(event: H3Event, principal: AuthCaller | null, permission: string, record: unknown, options: { policies: boolean }): Promise<Decision> {
   const decisionPrincipal = toDecisionPrincipal(principal)
   const early = precheck(permission, registry, decisionPrincipal)
   if (early) {
     if (early.via === 'registry' && import.meta.dev) console.error(`[auth] "${permission}" is not a registered permission: denied (register it with addPermission).`)
     return early
+  }
+  if (principal!.kind === 'device') {
+    // Policies and the `authorization:before` hook are about users: a device passes on its own list alone. A policy
+    // on a device permission cannot be honoured without a user, so it denies (fail closed) rather than being skipped.
+    if (policiesOf(permission)?.length) {
+      console.error(`[auth] "${permission}" is a device permission with a policy, which cannot run for a device: denied. Check the device in the route instead.`)
+      return { allowed: false, status: 403, code: 'forbidden', via: 'policy' }
+    }
+    return decide({ permission, registry, principal: decisionPrincipal })
   }
   const before = await runBefore(event, principal!, permission, record)
   const base = { permission, registry, principal: decisionPrincipal, before }
@@ -377,8 +401,8 @@ async function evaluate(event: H3Event, principal: AuthPrincipal | null, permiss
  * is cached per request; one with a record runs the policies every time.
  */
 export async function inspect(event: H3Event, permission: Permission, record?: unknown): Promise<Decision> {
-  if (hasPolicyRecord(record)) return evaluate(event, await getAuth(event), permission, record, { policies: true })
-  return memo(cacheOf(event).decisions, permission, async () => evaluate(event, await getAuth(event), permission, undefined, { policies: true }))
+  if (hasPolicyRecord(record)) return evaluate(event, await getAuthCaller(event), permission, record, { policies: true })
+  return memo(cacheOf(event).decisions, permission, async () => evaluate(event, await getAuthCaller(event), permission, undefined, { policies: true }))
 }
 
 /** Whether the caller may do `permission` (to `record`). */
@@ -417,7 +441,30 @@ export function authAccessError(event: H3Event, decision: Decision & { allowed: 
 export async function authorize(event: H3Event, permission: Permission, record?: unknown): Promise<AuthPrincipal> {
   const decision = await inspect(event, permission, record)
   if (!decision.allowed) throw authAccessError(event, decision, permission)
-  return (await getAuth(event))!
+  const principal = await getAuth(event)
+  // A device passed (a device permission it holds), but `authorize` answers with a user: device routes use
+  // `authorizeDevice`.
+  if (!principal) {
+    if (import.meta.dev) console.error(`[auth] authorize(event, "${permission}") was called for a device: use authorizeDevice.`)
+    throw apiError(403, 'forbidden', 'You are not allowed to do that.', { error: 'forbidden', permission })
+  }
+  return principal
+}
+
+/**
+ * `authorize` for device routes: authorizes the calling device for a `device` permission (one its credential lists)
+ * and returns it. Throws 401 `unauthorized` without a credential, 403 `forbidden` for a user (users never hold device
+ * permissions), 403 `insufficient_scope` for a device without the permission.
+ *
+ *     const device = await authorizeDevice(event, smsAccess.permissions.device)
+ *     await loadOutbox(device.deviceId)
+ */
+export async function authorizeDevice(event: H3Event, permission: Permission): Promise<AuthDevicePrincipal> {
+  const decision = await inspect(event, permission)
+  if (!decision.allowed) throw authAccessError(event, decision, permission)
+  const device = await getAuthDevice(event)
+  if (!device) throw apiError(403, 'forbidden', 'You are not allowed to do that.', { error: 'forbidden', permission })
+  return device
 }
 
 /**

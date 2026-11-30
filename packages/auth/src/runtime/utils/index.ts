@@ -1,5 +1,7 @@
 // Framework-agnostic helpers: safe to import from a module's `setup()`, server routes and tests.
 export type {
+  AuthCaller,
+  AuthDevicePrincipal,
   AuthPrincipal,
   AuthPrincipalKind,
   AuthResolverFn,
