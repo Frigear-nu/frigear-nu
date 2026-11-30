@@ -5,7 +5,8 @@
     "menu": {
       "admin": {
         "label": "Teams",
-        "description": "Teams, their members and role mapping rules."
+        "description": "Teams, their members and role mapping rules.",
+        "labelWithSections": "Teams and projects"
       }
     },
     "permissions": {
@@ -155,7 +156,48 @@
       "memberRemoved": "Removed {name}",
       "removeMemberFailed": "Could not remove the member",
       "status": "Status",
-      "noOwner": "Open this tab from an operation page."
+      "noOwner": "Open this tab from an operation page.",
+      "slugInvalid": "Use lowercase letters, numbers and dashes.",
+      "slugReserved": "This URL name is reserved.",
+      "slugRequiredPublic": "A public team needs a URL name.",
+      "contactEmailInvalid": "Enter an email address.",
+      "endsBeforeStart": "The end cannot be before the start.",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "dates": "Dates",
+      "publicPage": "Public page",
+      "public": "Show on the public pages",
+      "publicHelp": "Lists the team on the public team pages. Members choose themselves whether they are shown.",
+      "publicOff": "Not shown",
+      "publicNoSlug": "Public, but without a URL name: not shown",
+      "slug": "URL name",
+      "slugHelp": "The address of the team's public page. Suggested from the name.",
+      "image": "Image",
+      "imageHelp": "A PNG, JPEG or WebP image, shown on the public pages.",
+      "imageDrop": "Drop an image here",
+      "removeImage": "Remove image",
+      "removeImageHint": "The image is deleted when you save",
+      "contactEmail": "Contact email",
+      "contactEmailHelp": "Shown on the public page as a Contact button.",
+      "form": "Application form",
+      "formHelp": "People apply through this form from the public page, while it is published.",
+      "formIdPlaceholder": "The form's id (frm_...)",
+      "visibility": "Public page",
+      "visibilityShown": "Shown",
+      "visibilityHidden": "Hidden",
+      "visibilitySelf": "Their own choice",
+      "visibilityYou": "Set by you",
+      "visibilityYouOn": "Set by you on {date}",
+      "visibilitySetBy": "Set by {name} on {date}",
+      "visibilitySetByName": "Set by {name}",
+      "showPublicly": "Show on the team's public page",
+      "showPubliclyStaffHelp": "Members usually decide this themselves. Changing it here is recorded as set by you.",
+      "editMember": "Edit member",
+      "editMemberTitle": "Edit {name}",
+      "saveMember": "Save member",
+      "memberSaved": "Saved {name}",
+      "titleWithSections": "Teams and projects",
+      "allKinds": "All kinds"
     },
     "dashboard": {
       "mapped": "By role",
@@ -163,7 +205,10 @@
       "mineEmpty": "You are not on a team yet",
       "mineEmptyDescription": "The teams you work in show here, with your role.",
       "mineFailed": "Could not load your teams.",
-      "mineMore": "{count} more teams"
+      "mineMore": "{count} more teams",
+      "showMe": "Show me on the public page",
+      "shownOn": "You are shown on the page of {team}",
+      "hiddenFrom": "You are no longer shown on the page of {team}"
     },
     "grants": {
       "team": "Team",
@@ -175,6 +220,17 @@
       "chooseKind": "Choose a team kind",
       "searchTeams": "Search teams",
       "platform": "Platform"
+    },
+    "public": {
+      "description": "The {items} you can join.",
+      "loadFailed": "The {items} could not be loaded",
+      "empty": "No {items} to show yet",
+      "emptyDescription": "They appear here once they are made public.",
+      "apply": "Apply to the {item}",
+      "contact": "Contact",
+      "when": "When?",
+      "members": "{item} members",
+      "unnamed": "A member"
     }
   }
 }

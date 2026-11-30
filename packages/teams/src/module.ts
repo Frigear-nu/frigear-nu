@@ -3,6 +3,7 @@ import {
   addImports,
   addServerImportsDir,
   addNitroPlugin,
+  addTypeTemplate,
   createResolver,
   defineNuxtModule,
   hasNuxtModule,
@@ -18,12 +19,14 @@ import {
   addOptionalMenuSource,
   inlineModuleRuntime,
   addModuleRoutes,
+  defineVirtualRegistry,
   isClientOnlyApp,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { teamsAccess } from './runtime/access'
 import { mergeTeamLadders, teamLadderIssues } from './runtime/utils/ladders'
+import { teamPublicSections, teamSectionListRouteName, teamSectionTeamRouteName, teamSections } from './runtime/utils/sections'
 import { TEAMS_DASHBOARD, teamsDashboardItems } from './runtime/dashboard'
 import type {
   ModuleOptions,
@@ -72,10 +75,13 @@ const MODULE_NAME = '@frigear-nu/teams'
 export default defineNuxtModule<ModuleOptions>({
   meta: { name: MODULE_NAME, configKey: 'teams' },
   defaults: {
+    imageUpload: false,
+    seed: { enabled: false, teams: [] },
     settings: { pages: {} },
   },
   moduleDependencies: nuxt => ({
-    ...serverModuleDependencies(nuxt, { '@nuxthub/core': { version: '>=0.10' } }),
+    // Uploaded team images are stored in NuxtHub Blob: it is turned on only with `imageUpload`.
+    ...serverModuleDependencies(nuxt, { '@nuxthub/core': nuxt.options.teams?.imageUpload === true ? { version: '>=0.10', defaults: { blob: true } } : { version: '>=0.10' } }),
     '@frigear-nu/module-kit': { version: '>=0.0.1' },
     '@frigear-nu/auth': { version: '>=0.0.1' },
     // Members are users: the members list and the user lookup read the `users` table.
@@ -105,8 +111,20 @@ export default defineNuxtModule<ModuleOptions>({
       const issues = teamLadderIssues(ladder)
       if (issues.length) throw new Error(`[teams] the ladder "${kind}" is invalid: ${issues.join(' ')}`)
     }
+    const imageUpload = options.imageUpload === true
+    const seedTeams = options.seed?.teams ?? []
     const runtime = nuxt.options.runtimeConfig as unknown as Record<string, unknown>
-    runtime.teams = { ...(runtime.teams as Record<string, unknown> | undefined), ladders }
+    runtime.teams = {
+      ...(runtime.teams as Record<string, unknown> | undefined),
+      ladders,
+      maxImageBytes: options.maxImageBytes ?? 0,
+      // `enabled` is overridable at runtime (`NUXT_TEAMS_SEED_ENABLED=true`); the teams are fixed at build time.
+      seed: { enabled: options.seed?.enabled ?? false, teams: seedTeams },
+    }
+
+    // The public pages, one list and one team page per section the ladders name (`teams` for every kind without one,
+    // `projects` for the shipped `project` kind), unless `pages.public` is `false`.
+    const sections = teamPublicSections(ladders, settings.pages?.public ?? true)
 
     // The admin pages are opt-in and need `@frigear-nu/admin`.
     // `@frigear-nu/admin` is optional: its helper is only loaded when it is installed.
@@ -117,7 +135,18 @@ export default defineNuxtModule<ModuleOptions>({
       adminPath = resolvePagePath(settings.pages?.admin, adminRoute(nuxt, 'teams'))
       adminTeamPath = resolvePagePath(settings.pages?.adminTeam, adminRoute(nuxt, 'teams', ':id'))
     }
-    nuxt.options.runtimeConfig.public.teams = { pages: { admin: adminPath, adminTeam: adminTeamPath } }
+    const publicConfig = {
+      pages: { admin: adminPath, adminTeam: adminTeamPath },
+      sections,
+      multipleSections: teamSections(ladders).length > 1,
+      imageUpload,
+      forms: false,
+    }
+    nuxt.options.runtimeConfig.public.teams = publicConfig
+    // `@frigear-nu/forms` may come after this module in `modules`: known once every module has registered.
+    nuxt.hook('modules:done', () => {
+      publicConfig.forms = hasNuxtModule('@frigear-nu/forms', nuxt)
+    })
 
     // --- Database -------------------------------------------------------------------------
     registerDatabaseTable(nuxt, {
@@ -128,9 +157,15 @@ export default defineNuxtModule<ModuleOptions>({
     registerSearchIndex(nuxt, { name: 'teams', handler: resolver.resolve('./runtime/server/search-index') })
 
     // --- API routes -----------------------------------------------------------------------
-    // Static segments (`me`, `mappings`, `ladders`, `users`) win over `:id` in h3's radix router.
+    // Static segments (`me`, `public`, `images`, `mappings`, `ladders`, `users`) win over `:id` in h3's radix router; the
+    // first three are reserved slugs (`RESERVED_TEAM_SLUGS`).
     addModuleRoutes(resolver, [
       { method: 'get', path: 'me', file: 'me/teams.get' },
+      { method: 'put', path: 'me/:teamId/visibility', file: 'me/visibility.put' },
+      // The public pages' reads: no `authorize`, anonymous callers welcome.
+      { method: 'get', path: 'public', file: 'public/teams.get' },
+      { method: 'get', path: 'public/:slug', file: 'public/team.get' },
+      ...(imageUpload ? [{ method: 'get' as const, path: 'images/:teamId/:file', file: 'image.get' }] : []),
       { method: 'get', path: ':id', file: 'team.get' },
       { method: 'get', path: ':id/members', file: 'members.get' },
     ], { base: '/api/teams' })
@@ -149,6 +184,12 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: ':id', file: 'admin/team.get' },
       { method: 'patch', path: ':id', file: 'admin/team.patch' },
       { method: 'delete', path: ':id', file: 'admin/team.delete' },
+      ...(imageUpload
+        ? [
+            { method: 'put' as const, path: ':id/image', file: 'admin/image.put' },
+            { method: 'delete' as const, path: ':id/image', file: 'admin/image.delete' },
+          ]
+        : []),
       { method: 'post', path: ':id/members', file: 'admin/member.post' },
       { method: 'patch', path: ':id/members/:userId', file: 'admin/member.patch' },
       { method: 'delete', path: ':id/members/:userId', file: 'admin/member.delete' },
@@ -175,6 +216,29 @@ export default defineNuxtModule<ModuleOptions>({
     })
     // Stores the option's ladders on the first request (insert-if-missing).
     if (server) addNitroPlugin(resolver.resolve('./runtime/server/plugins/ladders'))
+    // Creates the `seed` teams whose slug is free, when `seed.enabled` is on at runtime (`NUXT_TEAMS_SEED_ENABLED`).
+    if (server && seedTeams.length) addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
+
+    // Uploaded team images live in NuxtHub Blob; `#teams/image-blob` is `null` without `imageUpload`, so the shared
+    // code stores and deletes nothing.
+    defineVirtualRegistry(nuxt, {
+      filename: '#teams/image-blob',
+      target: 'server',
+      collect: () => imageUpload && server,
+      contents: enabled => enabled ? `export { blob } from '@nuxthub/blob'\n` : 'export const blob = null\n',
+    })
+    addTypeTemplate({
+      filename: 'types/teams-image-blob.d.ts',
+      getContents: () => `declare module '#teams/image-blob' {
+  export const blob: {
+    put(pathname: string, body: Uint8Array, options?: { contentType?: string, prefix?: string, addRandomSuffix?: boolean }): Promise<{ pathname: string }>
+    get(pathname: string): Promise<Blob | null>
+    del(pathnames: string | string[]): Promise<void>
+    list(options?: { prefix?: string, cursor?: string }): Promise<{ blobs: { pathname: string }[], hasMore: boolean, cursor?: string }>
+  } | null
+}
+`,
+    }, { nitro: true, nuxt: true })
 
     // Optional integrations, checked once every module has registered (they may come after this one in `modules`).
     if (server) nuxt.hook('modules:done', () => {
@@ -191,6 +255,7 @@ export default defineNuxtModule<ModuleOptions>({
     // --- App runtime ----------------------------------------------------------------------
     addImports([
       { name: 'useTeamLinks', from: resolver.resolve('./runtime/app/composables/useTeamLinks') },
+      { name: 'useTeamSection', from: resolver.resolve('./runtime/app/composables/useTeamSection') },
       { name: 'useTeamActions', from: resolver.resolve('./runtime/app/composables/useTeamActions') },
       { name: 'useTeamMemberActions', from: resolver.resolve('./runtime/app/composables/useTeamMemberActions') },
       { name: 'useTeamMappingActions', from: resolver.resolve('./runtime/app/composables/useTeamMappingActions') },
@@ -199,6 +264,11 @@ export default defineNuxtModule<ModuleOptions>({
     addComponentsDir({ path: resolver.resolve('./runtime/app/components') })
 
     addModulePages(MODULE_NAME, resolver, [
+      // The pages find their section from the route name (`teamSectionListRouteName`).
+      ...sections.flatMap(section => [
+        { name: teamSectionListRouteName(section.path), path: section.list, file: './runtime/app/pages/teams.vue' },
+        { name: teamSectionTeamRouteName(section.path), path: section.team, file: './runtime/app/pages/team.vue' },
+      ]),
       { name: 'teams-admin', path: adminPath, file: './runtime/app/pages/admin.vue' },
       { name: 'teams-admin-team', path: adminTeamPath, file: './runtime/app/pages/admin-team.vue' },
     ])

@@ -4,7 +4,8 @@ import TeamLadderSlideover from '../components/TeamLadderSlideover.vue'
 import type { StaffTeam, StaffTeamLadder, StaffTeamMapping, StaffTeamMember } from '../utils/admin-team'
 import { teamOwnerText, teamRoleLabel } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useTeamActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate } from '#imports'
+import { teamSectionOf } from '../../utils/sections'
+import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useTeamActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate, useUserSession } from '#imports'
 
 defineOptions({ name: 'TeamsAdminTeamPage' })
 
@@ -16,6 +17,8 @@ const links = useTeamLinks()
 const overlay = useOverlay()
 const actions = useTeamActions()
 const id = computed(() => String(route.params.id))
+const { user: sessionUser } = useUserSession()
+const currentUserId = computed(() => (sessionUser.value?.id === undefined || sessionUser.value?.id === null ? null : Number(sessionUser.value.id)))
 
 const { data: team, error, refresh } = await useFetch<StaffTeam>(() => teamsApi.admin.team(id.value))
 const { data: ladders, refresh: refreshLadders } = await useFetch<StaffTeamLadder[]>(teamsApi.admin.ladders, { default: () => [] })
@@ -42,9 +45,31 @@ const refreshAll = async () => {
   await Promise.all([refresh(), refreshMembers(), refreshMappings()])
 }
 
+const publicPageText = computed(() => {
+  if (!team.value?.public) return t('admin.publicOff', 'Not shown')
+  if (!team.value.slug) return t('admin.publicNoSlug', 'Public, but without a URL name: not shown')
+  return links.publicTeam(teamSectionOf(ladder.value).path, team.value.slug) ?? team.value.slug
+})
+
+// Who listed a member on the public page: the member themselves, or staff (with the date).
+const visibilityText = (member: StaffTeamMember) => {
+  const setter = member.showPubliclySetBy
+  if (!setter) return null
+  if (setter.self) return t('admin.visibilitySelf', 'Their own choice')
+  if (currentUserId.value !== null && setter.userId === currentUserId.value) {
+    return member.showPubliclySetAt ? t('admin.visibilityYouOn', 'Set by you on {date}', { date: format.date(member.showPubliclySetAt) }) : t('admin.visibilityYou', 'Set by you')
+  }
+  const name = setter.name ?? `#${setter.userId}`
+  return member.showPubliclySetAt
+    ? t('admin.visibilitySetBy', 'Set by {name} on {date}', { name, date: format.date(member.showPubliclySetAt) })
+    : t('admin.visibilitySetByName', 'Set by {name}', { name })
+}
+
 const facts = computed(() => team.value
   ? [
-      { key: 'kind', label: t('admin.kind', 'Kind'), value: team.value.kind },
+      { key: 'kind', label: t('admin.kind', 'Kind'), value: tr.kindLabel(ladders.value, team.value.kind) },
+      { key: 'public', label: t('admin.publicPage', 'Public page'), value: publicPageText.value },
+      { key: 'dates', label: t('admin.dates', 'Dates'), value: team.value.startsAt || team.value.endsAt ? format.dateRange(team.value.startsAt ?? team.value.endsAt, team.value.startsAt ? team.value.endsAt : null) : null },
       { key: 'owner', label: t('admin.ownerType', 'Owner'), value: teamOwnerText(team.value, tr, t('admin.ownerTypes.platform', 'Platform')) },
       { key: 'capacity', label: t('admin.capacity', 'Capacity'), value: team.value.capacity === null ? null : String(team.value.capacity) },
       { key: 'members', label: t('admin.members', 'Members'), value: String(team.value.memberCount) },
@@ -86,6 +111,23 @@ const memberColumns = computed<TableColumn<StaffTeamMember>[]>(() => [
     accessorKey: 'status',
     header: t('admin.status', 'Status'),
     cell: ({ row }) => row.original.status ? h(StatusBadge, { status: row.original.status }) : emptyCell(),
+  },
+  {
+    // Listed on the public page: by the member's own choice, or set by staff (who and when).
+    id: 'visibility',
+    header: t('admin.visibility', 'Public page'),
+    cell: ({ row }) => {
+      if (row.original.source === 'mapped') return emptyCell()
+      const shown = row.original.showPublicly
+      return h('div', { class: 'flex flex-col gap-0.5' }, [
+        h(StatusBadge, {
+          status: shown ? 'shown' : 'hidden',
+          label: shown ? t('admin.visibilityShown', 'Shown') : t('admin.visibilityHidden', 'Hidden'),
+          colors: { shown: 'success', hidden: 'neutral' },
+        }),
+        visibilityText(row.original) ? h('span', { class: 'text-muted text-xs' }, visibilityText(row.original)!) : null,
+      ])
+    },
   },
   {
     accessorKey: 'addedAt',
@@ -233,8 +275,8 @@ async function editLadder() {
 
       <SectionCard
         v-if="ladder"
-        :title="t('admin.ladderTitle', 'The {kind} ladder', { kind: ladder.kind })"
-        :description="t('admin.ladderDescription', 'The roles of every {kind} team, lowest first. It is shared by all teams of this kind.', { kind: ladder.kind })"
+        :title="t('admin.ladderTitle', 'The {kind} ladder', { kind: tr.kindLabel(ladders, ladder.kind) })"
+        :description="t('admin.ladderDescription', 'The roles of every {kind} team, lowest first. It is shared by all teams of this kind.', { kind: tr.kindLabel(ladders, ladder.kind) })"
       >
         <template #actions>
           <UButton

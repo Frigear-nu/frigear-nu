@@ -71,7 +71,7 @@ const teamItems = computed(() => {
   if (current && !items.some(item => item.value === current.id)) items.push(teamItem(current))
   return keepCurrent(items, teamId.value)
 })
-const kindItems = computed(() => keepCurrent((ladders.value ?? []).map(ladder => ({ label: ladder.kind, value: ladder.kind })), teamKind.value))
+const kindItems = computed(() => keepCurrent(tr.kindItems(ladders.value), teamKind.value))
 
 // The kind whose ladder the role comes from: the chosen kind, or the chosen team's kind.
 const ladderKind = computed(() => scope.value === 'kind'

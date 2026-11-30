@@ -1,4 +1,4 @@
-import { pgTable, text, integer, jsonb, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core'
+import { pgTable, text, integer, boolean, jsonb, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core'
 
 // Texts that can be shown in several languages are stored as json: either a plain string, or a
 // `{ da: '...', en: '...' }` map (see `Translated` in types.ts).
@@ -31,10 +31,24 @@ export const teams = pgTable('teams', {
   capacity: integer(),
   /** Lower first within an owner. */
   sort: integer().notNull().default(0),
+  /** The URL name of the public page (`/teams/<slug>`): unique, `null` until staff give one. */
+  slug: text(),
+  /** Listed on the public pages (with a slug). Off by default. */
+  public: boolean().notNull().default(false),
+  /** The file name of the uploaded image (`teams.imageUpload`), stored in NuxtHub Blob under `teams/<id>/`. */
+  image: text(),
+  /** Shown on the public page as a "Contact" link. */
+  contactEmail: text(),
+  /** A form of `@frigear-nu/forms` people apply with: its id (a slug is read too). No foreign key: forms is optional. */
+  formRef: text(),
+  /** When the team (a project, say) starts and ends; informational, shown on the public page when set. */
+  startsAt: timestamp({ withTimezone: true }),
+  endsAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
   updatedAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [
   index('team_owner_idx').on(t.ownerType, t.ownerId),
+  uniqueIndex('team_slug_unique').on(t.slug),
 ])
 
 /** Explicit memberships. Mapped memberships come from `team_role_mappings` at read time and are never stored. */
@@ -49,6 +63,11 @@ export const teamMembers = pgTable('team_members', {
   status: text(),
   /** The user who added the membership, when it was added by someone. */
   addedBy: integer(),
+  /** The member is listed on the team's public page. Off until the member (or staff) turns it on. */
+  showPublicly: boolean().notNull().default(false),
+  /** Who last set `showPublicly`: the member themselves, or staff. `null` while nobody has. */
+  showPubliclySetBy: integer(),
+  showPubliclySetAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
   updatedAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [

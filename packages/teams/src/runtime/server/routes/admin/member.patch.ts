@@ -8,8 +8,10 @@ import type { TeamMemberDto } from '../../../../types'
 // - a status change that starts it (anything else -> `null` / `active`) fires `teams:member:added`;
 // - a role change while the membership grants (before and after) fires `teams:member:role-changed`.
 // A role change on a membership that does not grant fires nothing: the new role arrives with `added` later.
+// `showPublicly` lists the member on the team's public page (or hides them); it is recorded as set by the caller, so the
+// admin list can tell it from the member's own choice.
 export default defineEventHandler(async (event): Promise<TeamMemberDto> => {
-  await authorize(event, teamsAccess.permissions.manage)
+  const principal = await authorize(event, teamsAccess.permissions.manage)
   const { id, userId } = await getValidatedRouterParams(event, teamMemberParams.parse)
   const patch = await readValidatedBody(event, teamMemberPatchSchema.parse)
   const team = await getTeamOr404(id)
@@ -20,6 +22,11 @@ export default defineEventHandler(async (event): Promise<TeamMemberDto> => {
   const values: Partial<typeof schema.teamMembers.$inferInsert> = {}
   if (patch.role !== undefined && patch.role !== existing.role) values.role = patch.role
   if (patch.status !== undefined && (patch.status ?? null) !== (existing.status ?? null)) values.status = patch.status ?? null
+  if (patch.showPublicly !== undefined && patch.showPublicly !== !!existing.showPublicly) {
+    values.showPublicly = patch.showPublicly
+    values.showPubliclySetBy = Number(principal.user.id)
+    values.showPubliclySetAt = new Date()
+  }
   const row = Object.keys(values).length
     ? (await db.update(schema.teamMembers).set(values).where(eq(schema.teamMembers.id, existing.id)).returning())[0]!
     : existing

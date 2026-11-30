@@ -5,7 +5,8 @@
     "menu": {
       "admin": {
         "label": "Hold",
-        "description": "Hold, deres medlemmer og regler for rolletildeling."
+        "description": "Hold, deres medlemmer og regler for rolletildeling.",
+        "labelWithSections": "Hold og projekter"
       }
     },
     "permissions": {
@@ -155,7 +156,48 @@
       "memberRemoved": "{name} er fjernet",
       "removeMemberFailed": "Medlemmet kunne ikke fjernes",
       "status": "Status",
-      "noOwner": "Åbn fanen fra en operations side."
+      "noOwner": "Åbn fanen fra en operations side.",
+      "slugInvalid": "Brug små bogstaver, tal og bindestreger.",
+      "slugReserved": "Dette URL-navn er reserveret.",
+      "slugRequiredPublic": "Et offentligt team skal have et URL-navn.",
+      "contactEmailInvalid": "Skriv en e-mailadresse.",
+      "endsBeforeStart": "Slutningen kan ikke ligge før starten.",
+      "startsAt": "Starter",
+      "endsAt": "Slutter",
+      "dates": "Datoer",
+      "publicPage": "Offentlig side",
+      "public": "Vis på de offentlige sider",
+      "publicHelp": "Viser teamet på de offentlige teamsider. Medlemmerne vælger selv, om de bliver vist.",
+      "publicOff": "Vises ikke",
+      "publicNoSlug": "Offentligt, men uden URL-navn: vises ikke",
+      "slug": "URL-navn",
+      "slugHelp": "Adressen på teamets offentlige side. Foreslås ud fra navnet.",
+      "image": "Billede",
+      "imageHelp": "Et PNG-, JPEG- eller WebP-billede, der vises på de offentlige sider.",
+      "imageDrop": "Slip et billede her",
+      "removeImage": "Fjern billede",
+      "removeImageHint": "Billedet slettes, når du gemmer",
+      "contactEmail": "Kontakt-e-mail",
+      "contactEmailHelp": "Vises på den offentlige side som en Kontakt-knap.",
+      "form": "Ansøgningsformular",
+      "formHelp": "Folk søger gennem denne formular fra den offentlige side, så længe den er udgivet.",
+      "formIdPlaceholder": "Formularens id (frm_...)",
+      "visibility": "Offentlig side",
+      "visibilityShown": "Vises",
+      "visibilityHidden": "Skjult",
+      "visibilitySelf": "Eget valg",
+      "visibilityYou": "Sat af dig",
+      "visibilityYouOn": "Sat af dig den {date}",
+      "visibilitySetBy": "Sat af {name} den {date}",
+      "visibilitySetByName": "Sat af {name}",
+      "showPublicly": "Vis på teamets offentlige side",
+      "showPubliclyStaffHelp": "Medlemmer bestemmer normalt selv. Ændrer du det her, registreres det som sat af dig.",
+      "editMember": "Rediger medlem",
+      "editMemberTitle": "Rediger {name}",
+      "saveMember": "Gem medlem",
+      "memberSaved": "Gemte {name}",
+      "titleWithSections": "Hold og projekter",
+      "allKinds": "Alle typer"
     },
     "dashboard": {
       "mapped": "Via rolle",
@@ -163,7 +205,10 @@
       "mineEmpty": "Du er ikke på et hold endnu",
       "mineEmptyDescription": "De hold, du arbejder på, vises her med din rolle.",
       "mineFailed": "Kunne ikke hente dine hold.",
-      "mineMore": "{count} hold mere"
+      "mineMore": "{count} hold mere",
+      "showMe": "Vis mig på den offentlige side",
+      "shownOn": "Du vises på siden for {team}",
+      "hiddenFrom": "Du vises ikke længere på siden for {team}"
     },
     "grants": {
       "team": "Team",
@@ -175,6 +220,17 @@
       "chooseKind": "Vælg en teamtype",
       "searchTeams": "Søg i teams",
       "platform": "Platform"
+    },
+    "public": {
+      "description": "De {items}, du kan være med i.",
+      "loadFailed": "Kunne ikke hente {items}",
+      "empty": "Ingen {items} at vise endnu",
+      "emptyDescription": "De vises her, når de er gjort offentlige.",
+      "apply": "Søg om at komme med",
+      "contact": "Kontakt",
+      "when": "Hvornår?",
+      "members": "{item}medlemmer",
+      "unnamed": "Et medlem"
     }
   }
 }

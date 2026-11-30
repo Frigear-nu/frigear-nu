@@ -369,11 +369,12 @@ export async function teamMembers(event: H3Event, teamId: string, options: TeamM
     }
   }
 
-  const users = await usersById([...explicitIds, ...mapped.map(item => item.userId)])
+  const setterIds = rows.map(row => row.showPubliclySetBy).filter((id): id is number => typeof id === 'number')
+  const users = await usersById([...explicitIds, ...mapped.map(item => item.userId), ...setterIds])
   const keys = (await loadTeamLadders(event))[team.kind]?.roles.map(role => role.key) ?? []
   const listed = options.status === false ? rows.filter(row => teamMemberStatusGrants(row.status)) : rows
   const all = [
-    ...listed.map(row => toTeamMemberDto(row, users.get(row.userId), pii)),
+    ...listed.map(row => toTeamMemberDto(row, users.get(row.userId), pii, row.showPubliclySetBy ? users.get(row.showPubliclySetBy) : null)),
     ...mapped.map(item => toMappedTeamMemberDto(teamId, item.userId, item.role, users.get(item.userId), pii)),
   ]
   const members = options.status === false ? all.map(({ status: _status, ...member }) => member as TeamMemberDto) : all

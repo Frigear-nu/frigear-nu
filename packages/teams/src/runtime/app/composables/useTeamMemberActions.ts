@@ -23,7 +23,7 @@ export function useTeamMemberActions(team: MaybeRefOrGetter<StaffTeam>, ladders:
   /** Opens the add form. Resolves with the new member, or `false`. */
   const add = () => open()
 
-  /** Opens the role form. Resolves with the saved member, or `false`. */
+  /** Opens the member form (role, and public visibility for an explicit member). Resolves with the saved member, or `false`. */
   const changeRole = (member: StaffTeamMember) => open(member)
 
   async function remove(member: StaffTeamMember): Promise<boolean> {
@@ -44,7 +44,7 @@ export function useTeamMemberActions(team: MaybeRefOrGetter<StaffTeam>, ladders:
 
   function menu(member: StaffTeamMember, options: { onChanged?: () => unknown } = {}): DropdownMenuItem[][] {
     const edits: DropdownMenuItem[] = [{
-      label: member.source === 'mapped' ? t('admin.assignRole', 'Assign role') : t('admin.changeRole', 'Change role'),
+      label: member.source === 'mapped' ? t('admin.assignRole', 'Assign role') : t('admin.editMember', 'Edit member'),
       icon: 'i-lucide-user-cog',
       onSelect: async () => {
         if (await changeRole(member)) await options.onChanged?.()

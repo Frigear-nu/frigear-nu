@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { StaffTeam, StaffTeamsPage } from '../utils/admin-team'
+import type { StaffTeam, StaffTeamLadder, StaffTeamsPage } from '../utils/admin-team'
 import { TEAM_OWNER_TYPES, teamOwnerText } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useLazyFetch, useRuntimeConfig, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamsAdminPage' })
 
@@ -16,17 +16,27 @@ const actions = useTeamActions()
 // Teams tab of an operation can link here with `?ownerType=operation&ownerId=...`. `all` / `''` stand for no filter.
 const { page, pageSize, search, sort: sortState, filters, query, filtered, reset } = useTableQuery({
   sort: { id: 'sort', desc: false },
-  filters: { ownerType: 'all', ownerId: '' },
+  filters: { ownerType: 'all', ownerId: '', kind: 'all' },
 })
 const { sorting, header } = useTableSort(null, sortState)
 
 const apiQuery = computed(() => {
-  const { ownerType, ...rest } = query.value as Record<string, unknown>
-  return ownerType && ownerType !== 'all' ? { ...rest, ownerType } : rest
+  const { ownerType, kind, ...rest } = query.value as Record<string, unknown>
+  return {
+    ...rest,
+    ...(ownerType && ownerType !== 'all' ? { ownerType } : {}),
+    ...(kind && kind !== 'all' ? { kind } : {}),
+  }
 })
 const { data, status, error, refresh } = await useFetch<StaffTeamsPage>(teamsApi.admin.teams, { query: apiQuery })
 
 const rows = computed(() => data.value?.items ?? [])
+// "Teams and projects" once the ladders name more than one public section.
+const title = computed(() => useRuntimeConfig().public.teams?.multipleSections
+  ? t('admin.titleWithSections', 'Teams and projects')
+  : t('admin.title', 'Teams'))
+// For the kinds' labels; until it loads a kind shows its key title-cased.
+const { data: ladders } = useLazyFetch<StaffTeamLadder[]>(teamsApi.admin.ladders, { key: 'teams:admin:ladders', default: () => [] })
 const pending = computed(() => status.value === 'pending')
 const loading = computed(() => pending.value && !data.value)
 const refreshing = computed(() => pending.value && !!data.value)
@@ -37,6 +47,7 @@ const ownerTypeOptions = computed(() => [
   ...TEAM_OWNER_TYPES.map(value => ({ label: t(`admin.ownerTypes.${value}`, value === 'platform' ? 'Platform' : 'Operation'), value })),
 ])
 const platform = computed(() => t('admin.ownerTypes.platform', 'Platform'))
+const kindFilterOptions = computed(() => [{ label: t('admin.allKinds', 'All kinds'), value: 'all' }, ...tr.kindItems(ladders.value)])
 
 const RowMenu = resolveComponent('RowMenu')
 const TableIdentity = resolveComponent('TableIdentity')
@@ -51,6 +62,7 @@ const columns = computed<TableColumn<StaffTeam>[]>(() => [
   {
     accessorKey: 'kind',
     header: header('kind', t('admin.kind', 'Kind')),
+    cell: ({ row }) => tr.kindLabel(ladders.value, row.original.kind),
   },
   {
     id: 'owner',
@@ -78,7 +90,7 @@ const create = () => actions.create(ownerFixed.value ? { owner: { ownerType: fil
 <template>
   <div class="flex flex-col gap-4">
     <PageHeading
-      :title="t('admin.title', 'Teams')"
+      :title="title"
       :description="t('admin.listDescription', 'Teams of the platform and of each operation, with their members and role mapping rules.')"
     >
       <template #actions>
@@ -121,6 +133,12 @@ const create = () => actions.create(ownerFixed.value ? { owner: { ownerType: fil
           :placeholder="t('admin.ownerId', 'Owner id')"
           :aria-label="t('admin.ownerId', 'Owner id')"
           class="w-56"
+        />
+        <USelect
+          v-model="filters.kind"
+          :items="kindFilterOptions"
+          :aria-label="t('admin.kind', 'Kind')"
+          class="w-44"
         />
         <UButton
           v-if="filtered"

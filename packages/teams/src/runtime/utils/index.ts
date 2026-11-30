@@ -8,6 +8,8 @@ export * from './grants'
 export * from './ladders'
 export * from './links'
 export * from './resolve'
+export * from './slug'
+export * from './sections'
 
 export type {
   AdminTeamDto,
@@ -15,6 +17,10 @@ export type {
   MyTeamDto,
   OwnerRef,
   OwnerType,
+  PublicTeamDto,
+  PublicTeamFormDto,
+  PublicTeamMemberDto,
+  PublicTeamSummaryDto,
   TeamDto,
   TeamGrant,
   TeamIdGrant,
@@ -29,6 +35,9 @@ export type {
   TeamRoleGrant,
   TeamRoleMappingDto,
   TeamRoleMatch,
+  TeamPublicSection,
+  TeamSection,
+  TeamSeed,
   TeamsClaimEntry,
   TeamsMappedGrant,
   TeamsMembersCandidatesContext,
@@ -36,6 +45,7 @@ export type {
   TeamsResolverTeam,
   TeamsRolesResolveContext,
   TeamUserLookupDto,
+  TeamVisibilitySetter,
   Translated,
 } from '../../types'
 
