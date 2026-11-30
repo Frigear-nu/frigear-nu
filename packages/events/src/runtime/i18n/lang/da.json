@@ -244,7 +244,11 @@
       "attendeesLoadFailed": "Deltagerne kunne ikke indlæses",
       "allStatuses": "Alle statusser",
       "clearFilters": "Ryd filtre",
-      "searchAttendees": "Søg navn eller e-mail"
+      "searchAttendees": "Søg navn eller e-mail",
+      "dashboard": {
+        "upcomingStat": "Kommende arrangementer",
+        "upcoming": "Næste arrangementer"
+      }
     },
     "listDescription": "Find et arrangement og få din billet.",
     "noTicketsTitle": "Ingen billetter endnu",

@@ -2,7 +2,7 @@ import type { Nuxt } from '@nuxt/schema'
 import { extendMenu } from '@frigear-nu/menu/utils'
 import type { MenuItem } from '@frigear-nu/menu/utils'
 import { extendWidgets } from '@frigear-nu/widget/utils'
-import type { WidgetDefinition } from '@frigear-nu/widget/utils'
+import type { WidgetDefinition, WidgetSize } from '@frigear-nu/widget/utils'
 
 /**
  * The path of an admin page below the configured admin base (`admin.settings.base`, `/admin` by default):
@@ -31,6 +31,8 @@ export const ADMIN_DASHBOARD_AREA = 'admin.dashboard'
 export const ADMIN_DASHBOARD_TOP_AREA = 'admin.dashboard.top'
 /** The narrow column next to the main dashboard content. */
 export const ADMIN_DASHBOARD_SIDE_AREA = 'admin.dashboard.side'
+/** The `@frigear-nu/dashboard` dashboard drawn at `/admin` when that module is installed. */
+export const ADMIN_DASHBOARD = 'admin'
 
 export type AdminDashboardPosition = 'top' | 'main' | 'side'
 
@@ -38,6 +40,32 @@ const DASHBOARD_AREAS: Record<AdminDashboardPosition, string> = {
   top: ADMIN_DASHBOARD_TOP_AREA,
   main: ADMIN_DASHBOARD_AREA,
   side: ADMIN_DASHBOARD_SIDE_AREA,
+}
+
+/** The size an admin widget gets on the dashboard when it sets none: where its area put it, in the four-column grid. */
+export const ADMIN_DASHBOARD_SIZES: Record<AdminDashboardPosition, WidgetSize> = {
+  top: { cols: 1, maxCols: 2 },
+  main: { cols: 2, minCols: 1, maxCols: 4 },
+  side: { cols: 2, minCols: 1 },
+}
+
+/** An admin dashboard widget: a widget with the title the dashboard's frame shows (`@frigear-nu/dashboard`). */
+export type AdminDashboardWidget = WidgetDefinition & {
+  /** Plain fallback title. */
+  title?: string
+  /** i18n key of the title. */
+  titleKey?: string
+}
+
+const DASHBOARD_MODULE = '@frigear-nu/dashboard'
+const isDashboardInstalled = (nuxt: Nuxt) => nuxt.options._installedModules?.some(({ meta }) => meta?.name === DASHBOARD_MODULE)
+  || nuxt.options.modules.some(entry => (Array.isArray(entry) ? entry[0] : entry) === DASHBOARD_MODULE)
+
+/** A widget as an item of the `admin` dashboard: the size of its area unless it sets one, and `framed` when titled. */
+export function toAdminDashboardItem(widget: AdminDashboardWidget, position: AdminDashboardPosition = 'main'): AdminDashboardWidget {
+  const sized = widget.size || widget.span ? widget : { ...widget, size: { ...ADMIN_DASHBOARD_SIZES[position] } }
+  // The dashboard's frame shows the title above the widget, so the widget leaves its own heading out.
+  return widget.title || widget.titleKey ? { ...sized, props: { ...widget.props, framed: true } } : sized
 }
 
 /**
@@ -48,9 +76,24 @@ export const extendAdminNav = (nuxt: Nuxt, items: MenuItem | MenuItem[], group: 
   extendMenu(nuxt, ADMIN_NAV_GROUPS[group], items)
 
 /**
- * Adds widgets to the admin dashboard (an area of `@frigear-nu/widget`). Call from a module's `setup()`.
- * `position` picks the area: `top` is the stat row (use `StatCard`), `main` the content column (the default),
- * `side` the narrow column.
+ * Adds widgets to the admin dashboard. Call from a module's `setup()`.
+ *
+ * With `@frigear-nu/dashboard` installed, `/admin` is the dashboard `admin` and each widget becomes one of its items:
+ * `position` only sets its default `size` (`ADMIN_DASHBOARD_SIZES`), unless it sets `size` or `span` itself. Give it a
+ * `title` (or `titleKey`): the dashboard shows the title above the widget, and the widget gets the prop `framed: true`
+ * to leave its own heading out. All positions share one `order` there, so keep stats first (below 20).
+ *
+ * Without it `/admin` has three areas of `@frigear-nu/widget`, and `position` picks one: `top` is the stat row (use
+ * `StatCard`), `main` the content column (the default), `side` the narrow column.
  */
-export const extendAdminDashboard = (nuxt: Nuxt, widgets: WidgetDefinition | WidgetDefinition[], position: AdminDashboardPosition = 'main') =>
-  extendWidgets(nuxt, DASHBOARD_AREAS[position], widgets)
+export function extendAdminDashboard(nuxt: Nuxt, widgets: AdminDashboardWidget | AdminDashboardWidget[], position: AdminDashboardPosition = 'main') {
+  const list = Array.isArray(widgets) ? widgets : [widgets]
+  // Dashboard adds them once every module is set up (`dashboard:extend`, only when it is installed), so the order of the
+  // modules does not matter, and Admin needs no dependency on it (that would close a workspace cycle).
+  const hooks = nuxt.hooks as unknown as { hook: (name: 'dashboard:extend', fn: (extend: (name: string, items: AdminDashboardWidget[]) => void) => void) => void }
+  hooks.hook('dashboard:extend', extend => extend(ADMIN_DASHBOARD, list.map(widget => toAdminDashboardItem(widget, position))))
+  // The areas, unless Dashboard is already known to be installed (it may still come later, as another module's dependency).
+  if (!isDashboardInstalled(nuxt)) {
+    extendWidgets(nuxt, DASHBOARD_AREAS[position], list.map(({ title: _title, titleKey: _titleKey, ...widget }) => widget))
+  }
+}

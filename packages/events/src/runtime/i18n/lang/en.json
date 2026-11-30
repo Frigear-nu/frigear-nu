@@ -244,7 +244,11 @@
       "attendeesLoadFailed": "Attendees could not be loaded",
       "allStatuses": "All statuses",
       "clearFilters": "Clear filters",
-      "searchAttendees": "Search name or email"
+      "searchAttendees": "Search name or email",
+      "dashboard": {
+        "upcomingStat": "Upcoming events",
+        "upcoming": "Next events"
+      }
     },
     "listDescription": "Find an event and get your ticket.",
     "noTicketsTitle": "No tickets yet",

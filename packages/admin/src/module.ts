@@ -44,6 +44,10 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/ui': { version: '>=0.0.0' },
     '@frigear-nu/auth': { version: '>=0.0.0', optional: true },
     '@frigear-nu/authorization': { version: '>=0.0.0', optional: true },
+    // Soft: `/admin` is the dashboard `admin` (resizable, packed to the widgets' sizes, a layout per user) when it is
+    // installed, else three fixed widget areas. Not a package dependency: that would close a workspace cycle (Dashboard's tests
+    // need Authorization, which needs Admin).
+    '@frigear-nu/dashboard': { version: '>=0.0.0', optional: true },
   },
   setup(options, nuxt) {
     registerModule('@frigear-nu/admin', nuxt)
@@ -169,8 +173,11 @@ export default defineNuxtModule<ModuleOptions>({
         pages.push({ name: 'admin-search', path: searchPath, file: resolver.resolve('./runtime/app/pages/search.vue'), meta: { moduleName: '@frigear-nu/admin' } })
       }
       if (dashboardPath && !pages.some(page => page.path === dashboardPath)) {
+        // Decided here, once every module is set up: Dashboard may be installed after this module. With it the page draws
+        // the dashboard `admin`, which `extendAdminDashboard` fills; without it the three widget areas.
+        const file = hasNuxtModule('@frigear-nu/dashboard', nuxt) ? 'dashboard' : 'dashboard-areas'
         // `moduleName` marks the page as module-owned, so it is never looked up in `@nuxt/content`.
-        pages.push({ name: 'admin-dashboard', path: dashboardPath, file: resolver.resolve('./runtime/app/pages/dashboard.vue'), meta: { moduleName: '@frigear-nu/admin' } })
+        pages.push({ name: 'admin-dashboard', path: dashboardPath, file: resolver.resolve(`./runtime/app/pages/${file}.vue`), meta: { moduleName: '@frigear-nu/admin' } })
       }
     })
   },

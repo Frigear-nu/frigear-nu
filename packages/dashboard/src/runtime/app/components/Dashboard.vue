@@ -11,6 +11,9 @@ import { packDashboard, packRowTemplate } from '../../shared/pack'
  *
  * The edit mode is `v-model:editing`. With `:edit-button="false"` the page draws its own button to start it (the hub puts
  * it in its heading), reading `canEdit` from the component's ref to know when there is anything to customise.
+ *
+ * An empty dashboard (no items, none hidden) shows the `empty` slot, by default a short empty state. With
+ * `:empty-state="false"` it shows nothing at all and takes no room (a page that has something else to show above it).
  */
 const props = withDefaults(defineProps<{
   name: string
@@ -20,7 +23,9 @@ const props = withDefaults(defineProps<{
   editButton?: boolean
   /** Only the items with these ids, in this order. Default: every item. */
   items?: string[]
-}>(), { editable: true, editButton: true, items: undefined })
+  /** Shows the `empty` slot when the dashboard has no items. Default `true`; `false` renders nothing instead. */
+  emptyState?: boolean
+}>(), { editable: true, editButton: true, items: undefined, emptyState: true })
 
 const editing = defineModel<boolean>('editing', { default: false })
 
@@ -58,6 +63,9 @@ const rowTemplates = computed(() => {
   return { 2: packRowTemplate(placements.value[2], isCollapsed), 4: packRowTemplate(placements.value[4], isCollapsed) }
 })
 
+// Loaded, and nothing to show or to show again: with `emptyState: false` the dashboard is left out of the page.
+const blank = computed(() => !props.emptyState && status.value !== 'pending' && !error.value && !items.value.length && !hidden.value.length)
+
 watchEffect(() => {
   canEdit.value = props.editable && (items.value.length > 0 || hidden.value.length > 0)
 })
@@ -77,8 +85,9 @@ async function resetLayout() {
 
 <template>
   <div
-    class="flex flex-col gap-4"
+    :class="blank ? 'hidden' : 'flex flex-col gap-4'"
     :data-dashboard="name"
+    :data-dashboard-empty="blank || undefined"
   >
     <div
       v-if="canEdit && (editing || editButton)"
@@ -166,6 +175,8 @@ async function resetLayout() {
         @visible="onVisible(item.id, $event)"
       />
     </DashboardGrid>
+
+    <template v-else-if="blank" />
 
     <slot
       v-else-if="!hidden.length"

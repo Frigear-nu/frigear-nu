@@ -213,10 +213,12 @@ export default defineNuxtModule<ModuleOptions>({
       ],
     })
 
-    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`).
+    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`), and on the hub's dashboard when there is a hub.
     if (hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-      extendDashboard(nuxt, OPERATIONS_DASHBOARD, operationsDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = operationsDashboardItems(path => resolver.resolve(path))
+      extendDashboard(nuxt, OPERATIONS_DASHBOARD, dashboardItems)
+      extendHubDashboard(nuxt, dashboardItems, { except: OPERATIONS_DASHBOARD })
     }
 
     // --- Wristbands (with `@frigear-nu/users`) -----------------------------------------------------------------------
@@ -291,9 +293,11 @@ async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminO
     },
   })
 
-  // "My wristband" on `crew.home`, shown only to people who wear one.
+  // "My wristband" on `crew.home` and the hub's dashboard, shown only to people who wear one.
   if (hasNuxtModule('@frigear-nu/dashboard')) {
-    const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-    extendDashboard(nuxt, OPERATIONS_DASHBOARD, operationsWristbandDashboardItems(path => resolver.resolve(path)))
+    const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+    const dashboardItems = operationsWristbandDashboardItems(path => resolver.resolve(path))
+    extendDashboard(nuxt, OPERATIONS_DASHBOARD, dashboardItems)
+    extendHubDashboard(nuxt, dashboardItems, { except: OPERATIONS_DASHBOARD })
   }
 }

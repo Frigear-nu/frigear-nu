@@ -22,4 +22,14 @@ describe('admin area in a host layout', async () => {
     expect(html).toContain(marker)
     expect(html).not.toContain('data-area="app"')
   })
+
+  it('draws `/admin` as the dashboard `admin` when @frigear-nu/dashboard is installed', async () => {
+    const html = await $fetch<string>('/admin')
+    expect(html).toContain('data-dashboard="admin"')
+    // The widget added through `extendAdminDashboard`, as an item under its title; `framed` tells it to show none.
+    expect(html).toContain('data-dashboard-item="host-stat"')
+    expect(html).toContain('Host stat')
+    expect(html).toContain('host-stat-widget framed=yes')
+    expect(html.match(/<h1/g)).toHaveLength(1)
+  })
 })

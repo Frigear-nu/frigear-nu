@@ -148,21 +148,32 @@ export default defineNuxtModule<ModuleOptions>({
       },
     })
 
-    // Recent transactions and revenue on the admin dashboard (`admin.dashboard.*` areas of `@frigear-nu/admin`).
+    // Recent transactions and revenue on the admin dashboard (`extendAdminDashboard`: the dashboard `admin` with
+    // @frigear-nu/dashboard installed, else the `admin.dashboard.*` areas).
     addModuleRoutes(resolver, [
       { method: 'get', path: 'recent', file: 'admin/recent.get' },
     ], { base: '/api/admin/payments' })
     if (hasNuxtModule('@frigear-nu/admin') && hasNuxtModule('@frigear-nu/widget')) {
-      const { extendWidgets } = await import('@frigear-nu/widget/utils')
-      extendWidgets(nuxt, 'admin.dashboard.top', { id: 'payments-revenue-stat', component: resolver.resolve('./runtime/app/widgets/RevenueStat.vue'), order: 30 })
-      extendWidgets(nuxt, 'admin.dashboard.side', {
+      const { extendAdminDashboard } = await import('@frigear-nu/admin/utils')
+      extendAdminDashboard(nuxt, {
+        id: 'payments-revenue-stat',
+        component: resolver.resolve('./runtime/app/widgets/RevenueStat.vue'),
+        title: 'Revenue, 30 days',
+        titleKey: 'payments.admin.dashboard.revenueStat',
+        order: 12,
+        size: { cols: 1, maxCols: 2 },
+      }, 'top')
+      extendAdminDashboard(nuxt, {
         id: 'payments-recent',
         component: resolver.resolve('./runtime/app/widgets/RecentTransactions.vue'),
-        order: 20,
+        title: 'Recent transactions',
+        titleKey: 'payments.admin.dashboard.recent',
+        order: 40,
+        size: { cols: 2, minCols: 1 },
         props: {
           tabId: 'payments',
         },
-      })
+      }, 'side')
     }
 
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))

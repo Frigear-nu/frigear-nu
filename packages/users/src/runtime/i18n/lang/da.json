@@ -23,7 +23,8 @@
       "newUsers": {
         "title": "Nye brugere",
         "description": "Tilmeldt inden for de seneste 30 dage.",
-        "empty": "Ingen nye endnu."
+        "empty": "Ingen nye endnu.",
+        "error": "Kunne ikke hente de nye brugere."
       },
       "search": "Søg i navn, kaldenavn eller e-mail...",
       "empty": "Ingen brugere matcher",
@@ -104,6 +105,10 @@
         "tagging": "Tagging online",
         "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
         "allowed": "Ingen indvendinger"
+      },
+      "dashboard": {
+        "newUsersStat": "Nye brugere",
+        "newUsers": "Seneste tilmeldinger"
       }
     },
     "emailChange": {

@@ -26,7 +26,11 @@
       "noRevenue": "No payments yet",
       "transactions": "{count} transactions",
       "recent": "Recent transactions",
-      "viewUsers": "View users"
+      "viewUsers": "View users",
+      "dashboard": {
+        "revenueStat": "Revenue, 30 days",
+        "recent": "Recent transactions"
+      }
     },
     "permissions": {
       "read": "Read your payments",

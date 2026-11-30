@@ -219,10 +219,12 @@ export default defineNuxtModule<ModuleOptions>({
       })
     }
 
-    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`).
+    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`), and on the hub's dashboard when there is a hub.
     if (hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-      extendDashboard(nuxt, TEAMS_DASHBOARD, teamsDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = teamsDashboardItems(path => resolver.resolve(path))
+      extendDashboard(nuxt, TEAMS_DASHBOARD, dashboardItems)
+      extendHubDashboard(nuxt, dashboardItems, { except: TEAMS_DASHBOARD })
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'admin.nav' })

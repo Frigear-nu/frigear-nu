@@ -421,10 +421,12 @@ export default defineNuxtModule<ModuleOptions>({
     // the send sites (`shifts-notify.ts`) go through.
     extendNotificationTopics(nuxt, shiftsNotificationTopics)
 
-    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`).
+    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`), and on the hub's dashboard when there is a hub.
     if (hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-      extendDashboard(nuxt, SHIFTS_DASHBOARD, shiftsDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = shiftsDashboardItems(path => resolver.resolve(path))
+      extendDashboard(nuxt, SHIFTS_DASHBOARD, dashboardItems)
+      extendHubDashboard(nuxt, dashboardItems, { except: SHIFTS_DASHBOARD })
     }
 
     // No menu entry of its own: my shifts and the swaps are tabs of the crew home, which crew lists in the hub's

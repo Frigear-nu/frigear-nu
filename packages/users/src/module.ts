@@ -221,7 +221,7 @@ export default defineNuxtModule<ModuleOptions>({
       // with `extendTabs(nuxt, 'admin.users', ...)`) when @frigear-nu/widget is installed. Only with the admin shell: they
       // render inside its pages and use `@frigear-nu/ui`, which it brings.
       if (withAdminShell && hasNuxtModule('@frigear-nu/widget')) {
-        const { extendWidgets, extendTabs } = await import('@frigear-nu/widget/utils')
+        const { extendTabs } = await import('@frigear-nu/widget/utils')
         extendTabs(nuxt, 'admin.users', {
           id: 'overview',
           component: resolver.resolve('./runtime/app/tabs/Overview.vue'),
@@ -230,16 +230,23 @@ export default defineNuxtModule<ModuleOptions>({
           labelKey: 'users.admin.tabs.overview',
           icon: 'i-lucide-user',
         })
-        extendWidgets(nuxt, 'admin.dashboard', {
-          id: 'users-new-users',
-          component: resolver.resolve('./runtime/app/widgets/NewUsers.vue'),
-          order: 20,
-          size: { cols: 2, minCols: 1, maxCols: 4 },
-        })
-        extendWidgets(nuxt, 'admin.dashboard.top', {
+        // Items of the dashboard `admin` with @frigear-nu/dashboard installed, else widgets of the admin areas.
+        const { extendAdminDashboard } = await import('@frigear-nu/admin/utils')
+        extendAdminDashboard(nuxt, {
           id: 'users-new-users-stat',
           component: resolver.resolve('./runtime/app/widgets/NewUsersStat.vue'),
+          title: 'New users',
+          titleKey: 'users.admin.dashboard.newUsersStat',
           order: 10,
+          size: { cols: 1, maxCols: 2 },
+        }, 'top')
+        extendAdminDashboard(nuxt, {
+          id: 'users-new-users',
+          component: resolver.resolve('./runtime/app/widgets/NewUsers.vue'),
+          title: 'Latest sign-ups',
+          titleKey: 'users.admin.dashboard.newUsers',
+          order: 20,
+          size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
         })
       }
     }

@@ -154,13 +154,16 @@ describe('dashboard layouts API', async () => {
       const html = await response.text()
       expect(html).toContain('Hi Ada')
       expect(html).toContain('aria-label="Dashboard navigation"')
-      // The stand-in area is a shortcut (not the Overview, which is the page itself) and a navigation entry.
+      // The stand-in area is a shortcut (not the Overview, which is the page itself) and a navigation entry. Shortcuts are
+      // compact: the label without the description.
       const shortcuts = html.slice(html.indexOf('data-dashboard-shortcuts'), html.indexOf('data-dashboard="home"'))
-      expect(shortcuts).toContain('Your shifts and teams.')
+      expect(shortcuts).toContain('Crew')
+      expect(shortcuts).toContain('href="/dashboard/crew"')
+      expect(shortcuts).not.toContain('Your shifts and teams.')
       expect(shortcuts).not.toContain('Overview')
-      expect(html).toContain('href="/dashboard/crew"')
-      // The `home` dashboard has no items here, and the shortcuts above say enough: no empty state.
-      expect(html).toContain('data-dashboard="home"')
+      // The `home` dashboard has no items here, and the shortcuts above say enough: no empty state, and the dashboard
+      // takes no room (`:empty-state="false"`).
+      expect(html).toMatch(/<div class="hidden" data-dashboard="home" data-dashboard-empty="true">\s*(<!--[^>]*-->\s*)*<\/div>/)
       expect(html).not.toContain('Nothing here yet')
     })
   })

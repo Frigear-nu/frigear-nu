@@ -7,6 +7,7 @@ defineOptions({ name: 'InboxDashboardMine' })
 
 // "Assigned to me" (`inbox.mine`): open or pending threads assigned to the person. Shares the summary request with
 // `inbox.unassigned`, and renders nothing for people who read no mailbox.
+// Only ever a dashboard item: the item's frame shows the title, so the card has no label of its own.
 const t = useModuleT('inbox.dashboard')
 const links = useInboxLinks()
 const { data, status } = useLazyFetch<InboxSummaryDto>(inboxApi.admin.summary, {
@@ -20,7 +21,6 @@ const visible = computed(() => status.value === 'success' && (data.value?.mailbo
 <template>
   <StatCard
     v-if="visible"
-    :label="t('mine', 'Assigned to me')"
     icon="i-lucide-user-check"
     :value="data?.mine ?? 0"
     :hint="t('mineHint', 'Open threads waiting for your answer')"

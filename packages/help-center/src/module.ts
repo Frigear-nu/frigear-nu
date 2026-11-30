@@ -375,10 +375,12 @@ export default defineNuxtModule<ModuleOptions>({
     // The `help-center.send` topic of notify's `notifyUser`, which a send goes through (`help-center-deliver.ts`).
     extendNotificationTopics(nuxt, helpCenterNotificationTopics)
 
-    // The same summary as an item of the `crew.home` dashboard, next to the account widget (which stays).
+    // The same summary as an item of the `crew.home` dashboard and the hub's, next to the account widget (which stays).
     if (areas.signedIn && hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-      extendDashboard(nuxt, HELP_CENTER_DASHBOARD, helpCenterDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = helpCenterDashboardItems(path => resolver.resolve(path))
+      extendDashboard(nuxt, HELP_CENTER_DASHBOARD, dashboardItems)
+      extendHubDashboard(nuxt, dashboardItems, { except: HELP_CENTER_DASHBOARD })
     }
 
     // --- Nuxt Content ---------------------------------------------------------------------

@@ -519,7 +519,10 @@ export type ModuleOptions = {
       /** Mailbox and channel settings. `true` = `/admin/inbox/settings`. */
       adminSettings?: string | boolean
     }
-    /** Add the `inbox.unassigned` and `inbox.mine` items to this dashboard when `@frigear-nu/dashboard` is installed. Defaults to `crew.home`; `false` adds none. */
+    /**
+     * Add the `inbox.unassigned` and `inbox.mine` items to this dashboard when `@frigear-nu/dashboard` is installed.
+     * Defaults to `crew.home` and the signed-in hub's dashboard; a name adds them there only; `false` adds none.
+     */
     dashboard?: string | false
   }
 }

@@ -4,6 +4,8 @@ import type { UserRow } from '../utils/admin-user'
 import { statusColor, useFormat, useLazyFetch, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
 
 defineOptions({ name: 'UsersNewUsersWidget' })
+// `framed`: on the admin dashboard of `@frigear-nu/dashboard`, whose frame shows the title, so the card shows none.
+defineProps<{ framed?: boolean }>()
 
 const t = useModuleT('users')
 const format = useFormat()
@@ -15,11 +17,11 @@ const { data: users, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { ke
 
 <template>
   <ListCard
-    :title="t('admin.newUsers.title', 'New users')"
+    :title="framed ? undefined : t('admin.newUsers.title', 'New users')"
     :description="t('admin.newUsers.description', 'Signed up in the last 30 days.')"
-    :loading="status === 'pending' && !users?.length"
-    :is-empty="!users?.length"
-    :empty="t('admin.newUsers.empty', 'Nobody new yet.')"
+    :loading="(status === 'pending' || status === 'idle') && !users?.length"
+    :is-empty="(status === 'success' || status === 'error') && !users?.length"
+    :empty="status === 'error' ? t('admin.newUsers.error', 'Could not load the new users.') : t('admin.newUsers.empty', 'Nobody new yet.')"
     :to="listPath"
     :to-label="t('admin.allUsers', 'All users')"
   >

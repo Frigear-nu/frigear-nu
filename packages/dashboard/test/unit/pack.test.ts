@@ -57,6 +57,13 @@ describe('packDashboard', () => {
     expect(describePack([item('a', 2, { maxCols: 4, fixed: true })], 4)).toEqual(['a@1,1:2x1'])
   })
 
+  it('fills a four-column row with three stats that may grow to two columns', () => {
+    // The admin dashboard's stat row: the last stat takes the free column.
+    const stat = (id: string) => item(id, 1, { maxCols: 2 })
+    expect(describePack([stat('a'), stat('b'), stat('c')], 4))
+      .toEqual(['a@1,1:1x1', 'b@2,1:1x1', 'c@3,1:2x1'])
+  })
+
   it('clamps every size to the grid at 2 and 1 columns', () => {
     const items = [item('a', 4, { minCols: 1 }), item('b', 3, { minCols: 2 }), item('c', 1, { maxCols: 4 })]
     expect(describePack(items, 2)).toEqual(['a@1,1:2x1', 'b@1,2:2x1', 'c@1,3:2x1'])
@@ -107,5 +114,54 @@ describe('packRowTemplate', () => {
 
   it('is none without rows', () => {
     expect(packRowTemplate({}, () => false)).toBe('none')
+  })
+})
+
+describe('the hub of an app with every personal item', () => {
+  // The size hints of the items the volunteering modules and OAuth Server add to the hub, in their order (kept in step
+  // with each module's `runtime/dashboard.ts`). Whatever a user does not have drops out: the rows still fill.
+  const hub: Array<[string, { cols: number, minCols?: number, maxCols?: number }]> = [
+    ['oauth-server.apps', { cols: 4, minCols: 2 }],
+    ['crew.status', { cols: 2, minCols: 1 }],
+    ['shifts.next', { cols: 2, minCols: 1 }],
+    ['shifts.on-now', { cols: 2, minCols: 1 }],
+    ['shifts.swaps', { cols: 1, maxCols: 2 }],
+    ['operations.wristband', { cols: 1, maxCols: 2 }],
+    ['operations.upcoming', { cols: 1, maxCols: 2 }],
+    ['teams.mine', { cols: 2, minCols: 1 }],
+    ['help-center.onboarding', { cols: 2, minCols: 1 }],
+    ['inbox.unassigned', { cols: 2, minCols: 1 }],
+    ['inbox.mine', { cols: 2, minCols: 1 }],
+  ]
+  const packHub = (without: string[] = []) => describePack(hub
+    .filter(([id]) => !without.includes(id))
+    .map(([id, size]) => ({ id, ...resolveItemSize({ size }) })), 4)
+
+  it('fills every row at four columns with all of them', () => {
+    expect(packHub()).toEqual([
+      'oauth-server.apps@1,1:4x1',
+      'crew.status@1,2:2x1', 'shifts.next@3,2:2x1',
+      'shifts.on-now@1,3:2x1', 'shifts.swaps@3,3:1x1', 'operations.wristband@4,3:1x1',
+      'operations.upcoming@1,4:1x1', 'teams.mine@2,4:2x1', 'help-center.onboarding@4,4:1x1',
+      'inbox.unassigned@1,5:2x1', 'inbox.mine@3,5:2x1',
+    ])
+  })
+
+  it('fills every row for a volunteer without apps, a wristband or a mailbox', () => {
+    expect(packHub(['oauth-server.apps', 'operations.wristband', 'inbox.unassigned', 'inbox.mine'])).toEqual([
+      'crew.status@1,1:2x1', 'shifts.next@3,1:2x1',
+      'shifts.on-now@1,2:2x1', 'shifts.swaps@3,2:1x1', 'operations.upcoming@4,2:1x1',
+      'teams.mine@1,3:2x1', 'help-center.onboarding@3,3:2x1',
+    ])
+  })
+
+  it('fills every row for staff without a wristband', () => {
+    expect(packHub(['operations.wristband'])).toEqual([
+      'oauth-server.apps@1,1:4x1',
+      'crew.status@1,2:2x1', 'shifts.next@3,2:2x1',
+      'shifts.on-now@1,3:2x1', 'shifts.swaps@3,3:1x1', 'operations.upcoming@4,3:1x1',
+      'teams.mine@1,4:2x1', 'help-center.onboarding@3,4:2x1',
+      'inbox.unassigned@1,5:2x1', 'inbox.mine@3,5:2x1',
+    ])
   })
 })

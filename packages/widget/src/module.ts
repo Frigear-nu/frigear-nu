@@ -53,7 +53,12 @@ declare module '#widgets/tabs' {
     defineVirtualRegistry(nuxt, {
       filename: '#widgets/registry.mjs',
       alias: '#widgets/registry',
-      collect: (): Record<string, RegisteredWidget[]> => nuxt.options.widgets?._extensions ?? {},
+      // The object itself, created if no module added a widget yet: a widget added in a later `modules:done` handler
+      // (such as Dashboard's `dashboard:extend`) is still written, as the template reads it later.
+      collect: (): Record<string, RegisteredWidget[]> => {
+        nuxt.options.widgets ||= {}
+        return nuxt.options.widgets._extensions ||= {}
+      },
       contents: areas => `export const widgets = { ${lazyEntries(areas)} }\n`,
       resolved: areas => nuxt.callHook('widgets:resolved', areas),
     })

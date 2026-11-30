@@ -26,7 +26,11 @@
       "noRevenue": "Ingen betalinger endnu",
       "transactions": "{count} transaktioner",
       "recent": "Seneste transaktioner",
-      "viewUsers": "Se brugere"
+      "viewUsers": "Se brugere",
+      "dashboard": {
+        "revenueStat": "Omsætning, 30 dage",
+        "recent": "Seneste transaktioner"
+      }
     },
     "permissions": {
       "read": "Se dine betalinger",

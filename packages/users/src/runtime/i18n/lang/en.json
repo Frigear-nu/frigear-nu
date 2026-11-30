@@ -23,7 +23,8 @@
       "newUsers": {
         "title": "New users",
         "description": "Signed up in the last 30 days.",
-        "empty": "Nobody new yet."
+        "empty": "Nobody new yet.",
+        "error": "Could not load the new users."
       },
       "search": "Search name, nickname or email...",
       "empty": "No users match",
@@ -104,6 +105,10 @@
         "tagging": "Tagging online",
         "taggingOptOut": "Do not tag in posts or photos",
         "allowed": "No objection"
+      },
+      "dashboard": {
+        "newUsersStat": "New users",
+        "newUsers": "Latest sign-ups"
       }
     },
     "emailChange": {
