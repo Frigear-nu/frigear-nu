@@ -9,7 +9,7 @@ import { defineVirtualRegistry, inlineModuleRuntime, registerModule, registerTai
 import type { ModuleOptions, RegisteredTab, RegisteredWidget } from './types'
 import { sortWidgets } from './runtime/utils/sort'
 
-export type { WidgetDefinition, RegisteredWidget, WidgetMeta, TabDefinition, RegisteredTab, TabMeta, ModuleOptions } from './types'
+export type { WidgetDefinition, RegisteredWidget, WidgetMeta, WidgetSize, WidgetSizeUnit, TabDefinition, RegisteredTab, TabMeta, ModuleOptions } from './types'
 
 export default defineNuxtModule<ModuleOptions>({
   meta: { name: '@frigear-nu/widget', configKey: 'widgets' },

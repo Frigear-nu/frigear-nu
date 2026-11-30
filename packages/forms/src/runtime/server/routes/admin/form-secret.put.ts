@@ -9,7 +9,7 @@ export default defineEventHandler(async (event): Promise<FormSecretsDto> => {
   await authorize(event, 'forms:credentials')
   const { id, key } = await getValidatedRouterParams(event, secretParams.parse)
   const { value } = await readValidatedBody(event, input.parse)
-  const form = await findFormById(id)
+  const form = await authorizeFormRecord(event, id, 'forms:credentials')
   await setFormSecret(form.id, key, value)
   return describeFormSecrets(event, form.id)
 })

@@ -11,7 +11,7 @@
     "reset": {
       "button": "Reset layout",
       "title": "Reset layout?",
-      "description": "Restores the default order and shows every hidden item. Collapsed items open again.",
+      "description": "Restores the default order and sizes and shows every hidden item. Collapsed items open again.",
       "confirm": "Reset layout"
     },
     "item": {
@@ -22,7 +22,12 @@
       "hide": "Hide {title}",
       "error": "{title} could not be loaded.",
       "errorHint": "Something went wrong. Try again in a moment.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "narrower": "Make {title} narrower",
+      "wider": "Make {title} wider",
+      "shorter": "Make {title} shorter",
+      "taller": "Make {title} taller",
+      "resetSize": "Reset the size of {title}"
     },
     "hidden": {
       "title": "Hidden items",
@@ -43,7 +48,7 @@
     "retry": "Try again",
     "permissions": {
       "layouts": "Your dashboard layouts",
-      "layoutsDescription": "See and change the order, hidden and collapsed items of your dashboards."
+      "layoutsDescription": "See and change the order, sizes, hidden and collapsed items of your dashboards."
     },
     "hub": {
       "title": "Your dashboard",

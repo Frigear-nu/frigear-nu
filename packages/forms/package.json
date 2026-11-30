@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/forms",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Dynamic, database-stored forms (single page or stepped) with submissions, file uploads and email delivery for the frigear ecosystem.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/features/forms",
   "repository": {
     "type": "git",

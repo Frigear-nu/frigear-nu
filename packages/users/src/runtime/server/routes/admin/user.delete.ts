@@ -10,5 +10,7 @@ export default defineEventHandler(async (event) => {
 
   await deleteUserAuthData(target.id)
   await db.delete(schema.users).where(eq(schema.users.id, target.id))
+  // Modules that keep rows about the user without a foreign key remove them (`users:deleted`).
+  await useNitroApp().hooks.callHook('users:deleted', { event, userId: target.id })
   return noContent(event)
 })

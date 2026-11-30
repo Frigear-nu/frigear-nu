@@ -728,7 +728,15 @@ export async function crewMembersPage(operation: CrewOperationRow, query: Member
     db.select({
       member: schema.teamMembers,
       team: { id: schema.teams.id, name: schema.teams.name, ownerId: schema.teams.ownerId },
-      user: { name: schema.users.name, email: schema.users.email, avatar: schema.users.avatar, phone: schema.users.phone },
+      user: {
+        name: schema.users.name,
+        email: schema.users.email,
+        avatar: schema.users.avatar,
+        phone: schema.users.phone,
+        nickname: schema.users.nickname,
+        photoOptOut: schema.users.photoOptOut,
+        tagOptOut: schema.users.tagOptOut,
+      },
       previous: previousFlag,
     }).from(schema.teamMembers)
       .innerJoin(schema.teams, eq(schema.teamMembers.teamId, schema.teams.id))

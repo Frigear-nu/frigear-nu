@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { addRole, setRoleProvider } from '@frigear-nu/auth/utils'
+import { addPolicies, addRole, setRoleProvider } from '@frigear-nu/auth/utils'
 import FormsModule from '../../../src/module'
 
 export default defineNuxtConfig({
@@ -14,6 +14,9 @@ export default defineNuxtConfig({
       addRole(nuxt, { name: 'formsmanager', label: 'Forms manager', grant: ['forms:manage', 'forms:credentials', 'forms:pii'] })
       addRole(nuxt, { name: 'wild', label: 'Wildcard staff', grant: ['forms:*'] })
       setRoleProvider(nuxt, { path: fileURLToPath(new URL('./server/roles/provider', import.meta.url)) })
+      // Record policies on `forms:manage` and `forms:credentials` (`server/policies.ts`): staff on `@scoped.test` manage
+      // `scoped-*` forms only.
+      addPolicies(nuxt, { path: fileURLToPath(new URL('./server/policies', import.meta.url)), host: true })
     },
   ],
   runtimeConfig: {

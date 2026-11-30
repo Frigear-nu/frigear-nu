@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url'
 import { rm } from 'node:fs/promises'
 import { afterAll, describe, it, expect } from 'vitest'
-import { fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { apiClient, expectApiError, fixtureSqlite, reindexOf, runSearchReindex } from '@frigear-nu/module-kit/testing'
 import type { ApiMethod } from '@frigear-nu/module-kit/testing'
 import { authApi } from '@frigear-nu/auth/api'
+import { usersApi } from '@frigear-nu/users/api'
 import { operationsApi } from '../src/runtime/utils/api'
-import { operationsAccess } from '../src/runtime/access'
+import { operationWristbandsAccess, operationsAccess } from '../src/runtime/access'
 import { evaluateGrants, getHooksFor, getStatusChanges, participate, registerUser, validateGrants } from './helpers'
 
 type Session = Awaited<ReturnType<typeof registerUser>>
@@ -748,5 +749,231 @@ describe('operations (authenticated, database-backed)', async () => {
       const list = await (await fetch('/admin/operations', { headers: { cookie: nobody.cookie } })).text()
       expect(list).toContain('You do not have access to operations')
     }, 180_000)
+  })
+
+  describe('wristbands', () => {
+    const wristbandsPii = operationWristbandsAccess.permissions.pii
+    const addBand = (operationId: string, body: Json, cookie = staff.cookie) => json(cookie, 'POST', operationsApi.admin.wristbands(operationId), body)
+    const setPeopleNumber = async (session: Session, peopleNumber: string) =>
+      ok(await json(session.cookie, 'PATCH', usersApi.me.profile, { peopleNumber }))
+    const listBands = async (operationId: string, query = '') =>
+      (await ok(await json(staff.cookie, 'GET', `${operationsApi.admin.wristbands(operationId)}${query}`))) as { items: Json[], total: number }
+
+    it('keeps every route behind operation-wristbands:pii: 401, 403, insufficient_scope, and operations:* does not reach it', async () => {
+      const operation = await createOperation()
+      const list = operationsApi.admin.wristbands(operation.id)
+      expect((await json(undefined, 'GET', list)).status).toBe(401)
+      expect((await json(undefined, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv: 'x', dryRun: true })).status).toBe(401)
+      expect((await json(undefined, 'GET', operationsApi.me.wristbands)).status).toBe(401)
+
+      const nobody = await user('Bandless')
+      await expectApiError(json(nobody.cookie, 'GET', list), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'POST', list, { userId: nobody.id, number: '1' }), 403, 'forbidden')
+
+      // A role holding `operations:*` and `operation-wristbands:*` manages operations, but the `:pii` permission is only
+      // granted by name.
+      const wild = await registerUser('Wildbands', `wildbands${++counter}@wild.test`)
+      expect((await json(wild.cookie, 'GET', operationsApi.admin.operation(operation.id))).status).toBe(200)
+      await expectApiError(json(wild.cookie, 'GET', list), 403, 'forbidden')
+      await expectApiError(json(wild.cookie, 'GET', operationsApi.admin.wristbandPeople(operation.id)), 403, 'forbidden')
+
+      // A staff token: with the permission it works, with only `operations:manage` it does not.
+      const manageOnly = apiClient({ bearer: await createToken(staff.cookie, [operationsAccess.permissions.manage]) })
+      await expectApiError(manageOnly.json('GET', list), 403, 'insufficient_scope')
+      await expectApiError(manageOnly.json('POST', list, { userId: nobody.id, number: '1' }), 403, 'insufficient_scope')
+      const withBands = apiClient({ bearer: await createToken(staff.cookie, [wristbandsPii]) })
+      const created = await withBands.json<Json>('POST', list, { userId: nobody.id, number: `T-${++counter}` })
+      expect(created).toMatchObject({ userId: nobody.id, status: 'active', source: 'manual' })
+      expect((await withBands.json<Json>('GET', list)).total).toBe(1)
+
+      // 401 / 403 come before 404.
+      expect((await json(undefined, 'PATCH', operationsApi.admin.wristband('opr_missing', 'owb_missing'), {})).status).toBe(401)
+      await expectApiError(json(nobody.cookie, 'DELETE', operationsApi.admin.wristband('opr_missing', 'owb_missing')), 403, 'forbidden')
+      await expectApiError(json(staff.cookie, 'GET', operationsApi.admin.wristbands('opr_missing')), 404, 'not_found')
+    })
+
+    it('gives one active band per person: 409, then replace marks the old one lost', async () => {
+      const operation = await createOperation()
+      const wearer = await user('Wearer')
+      const first = await ok(await addBand(operation.id, { userId: wearer.id, number: ' 1001 ', nfcUid: '04:a2:2b:1c', note: 'Gate A' }))
+      expect(first).toMatchObject({ number: '1001', nfcUid: '04A22B1C', note: 'Gate A', status: 'active', user: { id: wearer.id, email: wearer.email } })
+      expect(first.id).toMatch(/^owb_/)
+
+      await expectApiError(addBand(operation.id, { userId: wearer.id, number: '1002' }), 409, 'wristband_active_exists')
+
+      const second = await ok(await addBand(operation.id, { userId: wearer.id, number: '1002', replace: true }))
+      expect(second).toMatchObject({ number: '1002', status: 'active' })
+      const bands = await listBands(operation.id, '?sort=number&order=asc')
+      expect(bands.items.map(band => [band.number, band.status])).toEqual([['1001', 'lost'], ['1002', 'active']])
+      expect(bands.items[0]!.revokedAt).toBeTruthy()
+
+      // The same person may wear a band at another operation.
+      const other = await createOperation()
+      expect((await addBand(other.id, { userId: wearer.id, number: '1001', nfcUid: '04A22B1C' })).status).toBe(201)
+    })
+
+    it('keeps numbers and NFC UIDs unique per operation, and checks the input', async () => {
+      const operation = await createOperation()
+      const [a, b] = [await user('Numa'), await user('Numb')]
+      const band = await ok(await addBand(operation.id, { userId: a.id, number: '2001', nfcUid: '04112233445566' }))
+      await expectApiError(addBand(operation.id, { userId: b.id, number: '2001' }), 409, 'wristband_number_taken')
+      await expectApiError(addBand(operation.id, { userId: b.id, number: '2002', nfcUid: '04 11 22 33 44 55 66' }), 409, 'wristband_nfc_taken')
+      expect((await addBand(operation.id, { userId: b.id, number: '2002', nfcUid: 'XYZ' })).status).toBe(400)
+      expect((await addBand(operation.id, { userId: b.id, number: '' })).status).toBe(400)
+      expect((await addBand(operation.id, { userId: 99_999_999, number: '2003' })).status).toBe(400)
+
+      // A lost band keeps its number: nobody else gets it.
+      await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, band.id), { status: 'lost' }))
+      await expectApiError(addBand(operation.id, { userId: b.id, number: '2001' }), 409, 'wristband_number_taken')
+      await expectApiError(json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, band.id), { status: 'revoked' }), 409, 'wristband_not_active')
+
+      // Edit: a taken number is refused, a free one saved, a typo deleted (which frees the number).
+      const bBand = await ok(await addBand(operation.id, { userId: b.id, number: '2002' }))
+      await expectApiError(json(staff.cookie, 'PATCH', operationsApi.admin.wristband(operation.id, bBand.id), { number: '2001' }), 409, 'wristband_number_taken')
+      expect(await ok(await json(staff.cookie, 'PATCH', operationsApi.admin.wristband(operation.id, bBand.id), { number: '2004', nfcUid: '04aabbcc', note: '' })))
+        .toMatchObject({ number: '2004', nfcUid: '04AABBCC', note: null })
+      expect((await json(staff.cookie, 'DELETE', operationsApi.admin.wristband(operation.id, band.id))).status).toBe(204)
+      await expectApiError(json(staff.cookie, 'DELETE', operationsApi.admin.wristband(operation.id, band.id)), 404, 'not_found')
+      expect((await addBand(operation.id, { userId: a.id, number: '2001' })).status).toBe(201)
+    })
+
+    it('lists with a search over people, numbers and UIDs and a status filter', async () => {
+      const operation = await createOperation()
+      const marker = `srch${++counter}`
+      const anna = await registerUser(`Anna ${marker}`, `anna-${marker}@example.com`)
+      const bo = await user('Bo')
+      await ok(await addBand(operation.id, { userId: anna.id, number: '3001', nfcUid: '04DEADBEEF0001' }))
+      const boBand = await ok(await addBand(operation.id, { userId: bo.id, number: '3002' }))
+      await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, boBand.id), { status: 'revoked' }))
+
+      expect((await listBands(operation.id, `?q=${marker}`)).items.map(band => band.number)).toEqual(['3001'])
+      expect((await listBands(operation.id, `?q=anna-${marker}@`)).items.map(band => band.number)).toEqual(['3001'])
+      expect((await listBands(operation.id, '?q=3002')).items.map(band => band.number)).toEqual(['3002'])
+      expect((await listBands(operation.id, '?q=de:ad:be:ef')).items.map(band => band.number)).toEqual(['3001'])
+      expect((await listBands(operation.id, '?wristbandStatus=revoked')).items.map(band => band.number)).toEqual(['3002'])
+      expect((await listBands(operation.id)).total).toBe(2)
+
+      // The person search of the form.
+      const people = await ok(await json(staff.cookie, 'GET', `${operationsApi.admin.wristbandPeople(operation.id)}?q=${marker}`)) as unknown as Json[]
+      expect(people).toEqual([expect.objectContaining({ id: anna.id, email: anna.email })])
+    })
+
+    it('imports a CSV: the dry run classifies every row, the commit writes only the clean ones', async () => {
+      const operation = await createOperation()
+      const fresh = await user('Fresh')
+      const swapper = await user('Swapper')
+      const same = await user('Same')
+      const [twinA, twinB] = [await user('Twina'), await user('Twinb')]
+      const holder = await user('Holder')
+      const number = `PN-${++counter}`
+      await setPeopleNumber(swapper, `${number}-s`)
+      await setPeopleNumber(twinA, `${number}-t`)
+      await setPeopleNumber(twinB, `${number}-t`)
+      await ok(await addBand(operation.id, { userId: swapper.id, number: '4001' }))
+      await ok(await addBand(operation.id, { userId: same.id, number: '4002', nfcUid: '04000000' }))
+      await ok(await addBand(operation.id, { userId: holder.id, number: '4003' }))
+
+      const csv = [
+        'email;peopleNumber;userId;number;nfcUid',
+        `${fresh.email.toUpperCase()};;;4100;04:11:11:11`, // create (the email in any case)
+        `;${number}-s;;4101;`, // replace
+        `;;${same.id};4002;04000000`, // unchanged
+        'nobody@example.com;;;4102;', // unmatched
+        `;${number}-t;;4103;`, // ambiguous
+        `;;${holder.id};4001;`, // conflict: 4001 is the swapper's
+        `;;${holder.id};4104;ZZZZ`, // invalid NFC
+        '',
+        `;;${twinA.id};4105;`, // the file names 4105 twice
+        `;;${twinB.id};4105;`,
+      ].join('\r\n')
+
+      const dry = await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv, dryRun: true }))
+      expect(dry.rows.map((row: Json) => [row.line, row.action, row.reason])).toEqual([
+        [2, 'create', null],
+        [3, 'replace', null],
+        [4, 'unchanged', null],
+        [5, 'unmatched', 'user_not_found'],
+        [6, 'ambiguous', 'people_number_shared'],
+        [7, 'conflict', 'number_taken'],
+        [8, 'invalid', 'nfc_invalid'],
+        [10, 'conflict', 'duplicate_in_file'],
+        [11, 'conflict', 'duplicate_in_file'],
+      ])
+      expect(dry.rows[0]).toMatchObject({ userId: fresh.id, email: fresh.email, nfcUid: '04111111' })
+      expect(dry).toMatchObject({ dryRun: true, applied: 0, counts: { create: 1, replace: 1, unchanged: 1, unmatched: 1, ambiguous: 1, conflict: 3, invalid: 1 } })
+      expect((await listBands(operation.id)).total).toBe(3)
+
+      const committed = await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv, dryRun: false }))
+      expect(committed).toMatchObject({ dryRun: false, applied: 2 })
+      const bands = await listBands(operation.id, '?sort=number&order=asc&pageSize=100')
+      expect(bands.items.map(band => [band.number, band.userId, band.status, band.source])).toEqual([
+        ['4001', swapper.id, 'lost', 'manual'],
+        ['4002', same.id, 'active', 'manual'],
+        ['4003', holder.id, 'active', 'manual'],
+        ['4100', fresh.id, 'active', 'import'],
+        ['4101', swapper.id, 'active', 'import'],
+      ])
+
+      // Running it again changes nothing: the two rows are the people's bands now.
+      const again = await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv, dryRun: false }))
+      expect(again).toMatchObject({ applied: 0, counts: { create: 0, replace: 0, unchanged: 3 } })
+
+      // A file without the needed columns is refused as a whole.
+      await expectApiError(json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv: 'email,nfcUid\na@b.c,04111111', dryRun: true }), 400, 'invalid_csv')
+    })
+
+    it('answers /me with the caller\'s own active bands only, with the last 4 of the UID', async () => {
+      const operation = await createOperation({ name: 'Band festival' })
+      const me = await user('Mine')
+      const someone = await user('Someone')
+      expect(await ok(await json(me.cookie, 'GET', operationsApi.me.wristbands))).toEqual([])
+      const lost = await ok(await addBand(operation.id, { userId: me.id, number: '5001' }))
+      await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, lost.id), { status: 'lost' }))
+      await ok(await addBand(operation.id, { userId: me.id, number: '5002', nfcUid: '04A1B2C3D4E5F6' }))
+      await ok(await addBand(operation.id, { userId: someone.id, number: '5003' }))
+
+      const mine = await ok(await json(me.cookie, 'GET', operationsApi.me.wristbands)) as unknown as Json[]
+      expect(mine).toEqual([{
+        id: expect.stringMatching(/^owb_/),
+        number: '5002',
+        nfcUidLast4: 'E5F6',
+        status: 'active',
+        operation: expect.objectContaining({ id: operation.id, name: 'Band festival' }),
+      }])
+      expect(JSON.stringify(mine)).not.toContain('04A1B2C3D4E5F6')
+    })
+
+    it('renders the Wristbands tab of the operation page for staff with the permission', async () => {
+      const operation = await createOperation()
+      const wearer = await user('Tabwearer')
+      await ok(await addBand(operation.id, { userId: wearer.id, number: 'TAB-7001', nfcUid: '04ABCDEF' }))
+      const html = await (await fetch(`/admin/operations/${operation.id}?tab=wristbands`, { headers: { cookie: staff.cookie } })).text()
+      expect(html).toContain('TAB-7001')
+      expect(html).toContain('04ABCDEF')
+      expect(html).toContain('Import wristbands')
+      // `operations:*` staff see the operation page, without the tab.
+      const wild = await registerUser('Wildtab', `wildtab${++counter}@wild.test`)
+      const theirs = await (await fetch(`/admin/operations/${operation.id}?tab=wristbands`, { headers: { cookie: wild.cookie } })).text()
+      expect(theirs).not.toContain('TAB-7001')
+    }, 180_000)
+
+    it('lists a person\'s bands across operations, and removes them with the operation or the user', async () => {
+      const [first, second] = [await createOperation(), await createOperation()]
+      const person = await user('Leaving')
+      await ok(await addBand(first.id, { userId: person.id, number: '6001' }))
+      await ok(await addBand(second.id, { userId: person.id, number: '6002' }))
+      const across = await ok(await json(staff.cookie, 'GET', operationsApi.admin.userWristbands(person.id))) as unknown as Json[]
+      expect(across.map(band => [band.number, band.operation?.id]).sort()).toEqual([['6001', first.id], ['6002', second.id]])
+      const nobody = await user('Peeker')
+      await expectApiError(json(nobody.cookie, 'GET', operationsApi.admin.userWristbands(person.id)), 403, 'forbidden')
+
+      expect((await json(staff.cookie, 'DELETE', operationsApi.admin.operation(first.id))).status).toBe(204)
+      const left = await ok(await json(staff.cookie, 'GET', operationsApi.admin.userWristbands(person.id))) as unknown as Json[]
+      expect(left.map(band => band.number)).toEqual(['6002'])
+
+      // What `DELETE /api/admin/users/:id` of `@frigear-nu/users` does once the user is gone (fixture-only route).
+      await $fetch('/api/test/delete-user', { method: 'POST', body: { userId: person.id } })
+      expect((await listBands(second.id)).total).toBe(0)
+    })
   })
 })

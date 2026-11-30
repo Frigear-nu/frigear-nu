@@ -856,6 +856,56 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('record policies', () => {
+    // `server/policies.ts`: staff on `@scoped.test` may only manage `scoped-*` forms. Every record check of
+    // `forms:manage` and `forms:credentials` passes the FORM row, also for submissions, tokens, passwords and secrets.
+    // `server/plugins/list-filter.ts` mirrors the rule on the lists, which check without a record.
+    it('hands the form row to every record check, and narrows the lists through forms:list:filter', async () => {
+      const scoped = await registerUser('Scoped', 'scoped@scoped.test')
+      const tag = `Policy${++counter}`
+      const own = await ok(await json(staff.cookie, 'POST', formsApi.admin.forms, { slug: slug('scoped'), name: `${tag} own`, status: 'published', definition }))
+      const other = await create(`${tag} other`, definition)
+      const submitted = await ok(await submit(other.slug, { secret: 'x' }))
+
+      // One form, and its children.
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.form(own.id))).status).toBe(200)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.form(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'PATCH', formsApi.admin.form(other.id), { name: 'Taken' })).status).toBe(403)
+      expect((await json(scoped.cookie, 'DELETE', formsApi.admin.form(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.clone(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.submissions(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.submission(submitted.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.redeliver(submitted.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.tokens(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.tokens(other.id), { name: 'x' })).status).toBe(403)
+      expect((await json(scoped.cookie, 'PUT', formsApi.admin.password(other.id), { password: 'secret-pass' })).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.secrets(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.tokens(own.id), { name: 'mine' })).status).toBe(201)
+      expect((await ok(await json(staff.cookie, 'GET', formsApi.admin.form(other.id)))).name).toBe(`${tag} other`)
+
+      // The lists.
+      const page = await ok(await json(scoped.cookie, 'GET', `${formsApi.admin.forms}?q=${tag}`))
+      const ids = page.items.map((row: Json) => row.id)
+      expect(ids).toContain(own.id)
+      expect(ids).not.toContain(other.id)
+      expect(page.total).toBe(1)
+      const all = (await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?q=${tag}`))).items.map((row: Json) => row.id)
+      expect(all).toEqual(expect.arrayContaining([own.id, other.id]))
+
+      // MCP tools.
+      const token = await mcpToken(scoped.cookie, ['forms:manage'])
+      const listed = mcpText(await mcpCall(token, 'list-all-forms'))
+      expect(listed).toContain(own.slug)
+      expect(listed).not.toContain(other.slug)
+      expect((await mcpCall(token, 'get-form-definition', { id: other.id })).result?.isError).toBe(true)
+      expect((await mcpCall(token, 'update-form', { id: other.id, name: 'Taken' })).result?.isError).toBe(true)
+      expect((await mcpCall(token, 'list-submissions', { formId: other.id })).result?.isError).toBe(true)
+      expect((await mcpCall(token, 'get-submission', { id: submitted.id })).result?.isError).toBe(true)
+      const mine = await mcpCall(token, 'get-form-definition', { id: own.id })
+      expect(mine.result?.isError, mcpText(mine)).toBeFalsy()
+    })
+  })
+
   describe('submission redelivery', () => {
     it('runs the delivery hooks again and records the outcome', async () => {
       const single: FormDefinition = { mode: 'single', storage: 'db', steps: [{ id: 'main', fields: [{ key: 'message', type: 'text', required: true }] }] }

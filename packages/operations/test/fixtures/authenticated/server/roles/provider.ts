@@ -4,7 +4,7 @@ import type { AuthRoleProvider } from '@frigear-nu/auth/utils'
 // Test-only role provider (no `@frigear-nu/authorization`): the role follows the email domain, so the same rule
 // applies to cookie sessions and API tokens alike.
 //   @staff.test -> `coordinator` (operations:manage, granted by name in `nuxt.config.ts`)
-//   @wild.test  -> `wild` (operations:* only)
+//   @wild.test  -> `wild` (operations:* and operation-wristbands:* only)
 const provider: AuthRoleProvider = {
   getAssignedRoles: async (_event, userId) => {
     const actor = await db.query.users.findFirst({ where: (t, { eq }) => eq(t.id, Number(userId)) })

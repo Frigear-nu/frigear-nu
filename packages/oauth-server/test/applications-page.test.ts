@@ -34,7 +34,7 @@ describe('oauthDashboardItems', () => {
       component: '/abs/./runtime/app/dashboard/OAuthAppsWidget.vue',
       titleKey: 'oauthServer.dashboard.apps',
       order: 5,
-      span: 4,
+      size: { cols: 4, minCols: 2 },
       platforms: ['web'],
       optional: true,
       permission: 'oauth:read',

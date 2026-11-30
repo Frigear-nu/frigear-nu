@@ -9,6 +9,7 @@ import { authApi } from '@frigear-nu/auth/api'
 import { formsApi } from '@frigear-nu/forms/api'
 import { operationsApi } from '@frigear-nu/operations/api'
 import { teamsApi } from '@frigear-nu/teams/api'
+import { usersApi } from '@frigear-nu/users/api'
 import { crewApi } from '../src/runtime/utils/api'
 import { crewAccess } from '../src/runtime/access'
 import { getEmailsTo, getHooksOf, getParticipation, registerUser } from './helpers'
@@ -741,6 +742,48 @@ describe('crew (authenticated, database-backed)', async () => {
       const sam = await user('Sam')
       await ok(await json(sam.cookie, 'POST', crewApi.acceptInvite(invited.token)))
       await expectApiError(json(staff.cookie, 'GET', crewApi.admin.submission((await rowOf(crew, sam)).id)), 404)
+    })
+  })
+
+  describe('media opt-outs', () => {
+    it('shows the nickname and the opt-outs on crew rows, and exports the people taking part who opted out (crew:pii)', async () => {
+      const crew = await newCrew()
+      const [ann, ben, cid, dee] = await Promise.all(['Ann', 'Ben', 'Cid', 'Dee'].map(name => user(name)))
+      await ok(await json(ann!.cookie, 'PATCH', usersApi.me.profile, { nickname: 'Annie', photoOptOut: true }))
+      await ok(await json(ben!.cookie, 'PATCH', usersApi.me.profile, { name: '=Ben, "the" bar', tagOptOut: true }))
+      await ok(await json(dee!.cookie, 'PATCH', usersApi.me.profile, { photoOptOut: true, tagOptOut: true }))
+      for (const who of [ann!, ben!, cid!]) await approve(await applied(who, crew))
+      // Dee only applied: not taking part yet, so not in the export.
+      await applied(dee!, crew)
+
+      expect(await rowOf(crew, ann!)).toMatchObject({ nickname: 'Annie', photoOptOut: true, tagOptOut: false })
+      expect(await rowOf(crew, ben!)).toMatchObject({ nickname: null, photoOptOut: false, tagOptOut: true })
+      expect(await rowOf(crew, cid!)).toMatchObject({ photoOptOut: false, tagOptOut: false })
+      // A manager without crew:pii sees the opt-outs too: they are not contact details.
+      const coordinator = await registerUser('Coordinator', `coordinator${++counter}@coord.test`)
+      expect(await rowOf(crew, ann!, coordinator.cookie)).toMatchObject({ photoOptOut: true, nickname: 'Annie' })
+
+      const response = await json(staff.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id))
+      expect(response.status, await response.clone().text()).toBe(200)
+      expect(response.headers.get('content-type')).toMatch(/^text\/csv/)
+      expect(response.headers.get('content-disposition')).toMatch(/^attachment; filename="photo-opt-outs-/)
+      const lines = (await response.text()).replace(/^\uFEFF/, '').trim().split('\r\n')
+      expect(lines[0]).toBe('name,nickname,email,avatar_url,photo_opt_out,tag_opt_out,team')
+      expect(lines.slice(1).sort()).toEqual([
+        `Ann,Annie,${ann!.email},,true,false,Crew`,
+        // A cell a spreadsheet would run as a formula is defused; commas and quotes are quoted.
+        `"'=Ben, ""the"" bar",,${ben!.email},,false,true,Crew`,
+      ].sort())
+
+      // Names, emails and photos of people: crew:pii (and crew:manage) only.
+      await expectApiError(json(coordinator.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 403)
+      const manager = await registerUser('Manager', `manager${++counter}@mgr.test`)
+      await expectApiError(json(manager.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 403)
+      await expectApiError(json(ann!.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 403)
+      await expectApiError(json(undefined, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 401)
+      const senior = await registerUser('Senior', `senior${++counter}@senior.test`)
+      expect((await json(senior.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id))).status).toBe(200)
+      await expectApiError(json(staff.cookie, 'GET', crewApi.admin.mediaOptOuts('opr_missing')), 404)
     })
   })
 

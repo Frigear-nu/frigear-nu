@@ -4,7 +4,7 @@ import type { RegisteredWidget, WidgetDefinition } from '../../types'
 
 import { sortWidgets } from './sort'
 
-export type { WidgetDefinition, RegisteredWidget } from '../../types'
+export type { WidgetDefinition, RegisteredWidget, WidgetSize, WidgetSizeUnit } from '../../types'
 export { sortWidgets }
 
 /** Id for a widget without one: its component's file name, e.g. `NewUsers` for `.../NewUsers.vue`. */

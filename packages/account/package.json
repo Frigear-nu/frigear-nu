@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/account",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "A module for managing the account area (profile, email, password, security) in the main frigear app.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/identity/account",
   "repository": {
     "type": "git",

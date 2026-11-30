@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/short-links",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "App-global link shortener any module can use: short codes or vanity slugs, a public redirect (/l/:code/:subject), click counts without IPs, a short-links:clicked hook for attribution, and an admin page.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/communication/short-links",
   "repository": {
     "type": "git",

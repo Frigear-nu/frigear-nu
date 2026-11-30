@@ -12,6 +12,7 @@ import {
   pruneLayout,
   resetLayout,
   setItemSettings,
+  setItemSize,
   showItem,
   toggleCollapsed,
 } from '../../src/runtime/shared/layout'
@@ -125,6 +126,9 @@ describe('layout edits', () => {
   it('prunes ids that are not items of the dashboard', () => {
     const pruned = pruneLayout({ order: ['a', 'gone', 'a'], hidden: ['old'], collapsed: ['b'], settings: { gone: { x: 1 } } }, ['a', 'b'])
     expect(pruned).toEqual({ order: ['a'], hidden: [], collapsed: ['b'] })
+    const sized = pruneLayout({ order: [], hidden: [], collapsed: [], sizes: { a: { cols: 2 }, gone: { rows: 2 } } }, ['a'])
+    expect(sized.sizes).toEqual({ a: { cols: 2 } })
+    expect(pruneLayout({ order: [], hidden: [], collapsed: [], sizes: { gone: { rows: 2 } } }, ['a']).sizes).toBeUndefined()
   })
 
   it('hides and shows an item once', () => {
@@ -145,8 +149,18 @@ describe('layout edits', () => {
     expect(setItemSettings(set, 'a', {}).settings).toBeUndefined()
   })
 
+  it('sets an item size, whole numbers 1-4, and returns it to the hint with null', () => {
+    const set = setItemSize(null, 'a', { cols: 3, rows: 2 })
+    expect(set.sizes).toEqual({ a: { cols: 3, rows: 2 } })
+    expect(setItemSize(set, 'b', { cols: 9.7, rows: 0 }).sizes).toEqual({ a: { cols: 3, rows: 2 }, b: { cols: 4, rows: 1 } })
+    // Only the parts given: a size without `cols` leaves the width to the hint.
+    expect(setItemSize(set, 'a', { rows: 3 }).sizes).toEqual({ a: { rows: 3 } })
+    expect(setItemSize(set, 'a', null).sizes).toBeUndefined()
+    expect(setItemSize(set, 'a', {}).sizes).toBeUndefined()
+  })
+
   it('never mutates its input', () => {
-    const layout = { order: ['a'], hidden: ['b'], collapsed: ['c'], settings: { a: { x: 1 } } }
+    const layout = { order: ['a'], hidden: ['b'], collapsed: ['c'], settings: { a: { x: 1 } }, sizes: { a: { cols: 2 } } }
     const copy = structuredClone(layout)
     moveItem(layout, ['a', 'b', 'c'], ['a', 'c'], 'c', 0)
     pruneLayout(layout, ['a'])
@@ -154,11 +168,14 @@ describe('layout edits', () => {
     showItem(layout, 'b')
     toggleCollapsed(layout, 'c')
     setItemSettings(layout, 'a', {})
+    setItemSize(layout, 'a', { rows: 2 })
+    setItemSize(layout, 'a', null)
     expect(layout).toEqual(copy)
   })
 
   it('resets to the default', () => {
     expect(resetLayout()).toEqual(emptyLayout())
+    expect(resetLayout().sizes).toBeUndefined()
     expect(normalizeLayout(undefined)).toEqual({ order: [], hidden: [], collapsed: [] })
   })
 })

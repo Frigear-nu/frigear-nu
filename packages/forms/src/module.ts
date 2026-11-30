@@ -18,6 +18,8 @@ import {
   addOptionalMenuSource,
   inlineModuleRuntime,
   addModuleRoutes,
+  isClientOnlyApp,
+  serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { adminRoute } from '@frigear-nu/admin/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
@@ -26,6 +28,7 @@ import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import type {
   CaptchaVerifyContext,
   DeliveredContext,
+  FormsListFilterContext,
   FormsRuntimeConfig,
   ModuleOptions,
   PublicModuleOptions,
@@ -60,6 +63,11 @@ declare module 'nitropack' {
      * siteverify endpoint is called with the configured secret key. Lets hosts and tests replace the network call.
      */
     'forms:captcha:verify': (ctx: CaptchaVerifyContext) => void | Promise<void>
+    /**
+     * Narrow the staff lists of forms: push conditions on `schema.forms` to `ctx.where`. Mirror here any policy a host
+     * adds on `forms:manage`, since lists check without a record and so run no record policy.
+     */
+    'forms:list:filter': (ctx: FormsListFilterContext) => void | Promise<void>
     /** Delivery of a submission finished (successfully or not). */
     'forms:delivered': (ctx: DeliveredContext) => void | Promise<void>
   }
@@ -73,21 +81,18 @@ export default defineNuxtModule<ModuleOptions>({
     settings: { pages: {}, rateLimit: 10, rateLimitWindowSeconds: 600 },
     seed: { enabled: false, forms: [] },
   },
-  moduleDependencies: {
-    '@nuxthub/core': {
-      version: '>=0.10',
-      defaults: { kv: true, blob: true },
-    },
+  moduleDependencies: nuxt => ({
+    ...serverModuleDependencies(nuxt, { '@nuxthub/core': { version: '>=0.10', defaults: { kv: true, blob: true } } }),
     '@frigear-nu/module-kit': { version: '>=0.0.1' },
     '@frigear-nu/auth': { version: '>=0.0.1' },
-    '@frigear-nu/mcp': { version: '>=0.0.1' },
+    ...serverModuleDependencies(nuxt, { '@frigear-nu/mcp': { version: '>=0.0.1' } }),
     '@frigear-nu/users': { version: '>=0.0.1' },
     '@frigear-nu/notify': { version: '>=0.0.1' },
     '@frigear-nu/ui': { version: '>=0.0.1' },
     '@frigear-nu/menu': { version: '>=0.0.1', optional: true },
     // The admin pages only exist with the admin shell; its page components come from `@frigear-nu/ui`.
     '@frigear-nu/admin': { version: '>=0.0.0', optional: true },
-  },
+  }),
   setup(options, nuxt) {
     registerModule(MODULE_NAME, nuxt)
     // Permissions and the `forms` scope (`runtime/access.ts`).
@@ -179,12 +184,15 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: ':slug/submit', file: 'public/submit.post' },
     ], { base: '/api/forms' })
 
-    addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
-    if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
-    addNitroPlugin(resolver.resolve('./runtime/server/plugins/encryption'))
-    addNitroPlugin(resolver.resolve('./runtime/server/plugins/email-delivery'))
-    addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
+    // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils, MCP or plugins.
+    if (!isClientOnlyApp(nuxt)) {
+      addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+      if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
+      addNitroPlugin(resolver.resolve('./runtime/server/plugins/encryption'))
+      addNitroPlugin(resolver.resolve('./runtime/server/plugins/email-delivery'))
+      addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
+    }
 
     // --- App runtime ----------------------------------------------------------------------
     addImports([

@@ -8,7 +8,7 @@ export const dashboardAccess = defineAccess('dashboard', {
     // routes only ever act on the caller (`/api/dashboard/me/...`), so no policy is needed.
     layouts: {
       label: 'Your dashboard layouts',
-      description: 'See and change the order, hidden and collapsed items of your dashboards.',
+      description: 'See and change the order, sizes, hidden and collapsed items of your dashboards.',
       implicit: true,
     },
   },

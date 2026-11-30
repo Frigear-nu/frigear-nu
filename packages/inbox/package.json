@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/inbox",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Shared support inboxes: staff read and answer messages from the contact form, email, WhatsApp, Messenger and Instagram in one place, with assignment, internal notes, hidden threads, an audit log and retention.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/communication/inbox",
   "repository": {
     "type": "git",
@@ -87,6 +91,8 @@
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",
+    "imapflow": "^2.12.2",
+    "postal-mime": "^2.7.6",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -94,6 +100,7 @@
     "@frigear-nu/dashboard": "workspace:^",
     "@frigear-nu/forms": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
+    "@frigear-nu/short-links": "workspace:^",
     "@frigear-nu/teams": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/ui": "catalog:",
@@ -112,6 +119,9 @@
     "@frigear-nu/menu": {
       "optional": true
     },
+    "@frigear-nu/short-links": {
+      "optional": true
+    },
     "@frigear-nu/teams": {
       "optional": true
     },
@@ -124,6 +134,7 @@
     "@frigear-nu/dashboard": "workspace:^",
     "@frigear-nu/forms": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
+    "@frigear-nu/short-links": "workspace:^",
     "@frigear-nu/teams": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/devtools": "catalog:",

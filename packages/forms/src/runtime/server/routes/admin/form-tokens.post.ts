@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<CreatedFormAccessTokenD
   await authorize(event, 'forms:credentials')
   const { id: formId } = await getValidatedRouterParams(event, idParams().parse)
   const { name } = await readValidatedBody(event, input.parse)
-  const form = await findFormById(formId)
+  const form = await authorizeFormRecord(event, formId, 'forms:credentials')
   const { id, token, tokenHash, prefix } = await generateToken()
   const [row] = await db.insert(schema.formAccessTokens).values({ id, formId: form.id, name, tokenHash, prefix }).returning()
   return created(event, { ...toFormTokenDto(row!), token })

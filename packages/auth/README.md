@@ -9,7 +9,7 @@ and the owner's current roles still apply.
 
 ```ts
 // server/api/tickets.get.ts
-const { user } = await authorize(event, 'tickets:read')
+const { user } = await authorize(event, 'tickets:read') // a list: one call, then a query for the user's own tickets
 
 // Account-level routes never accept bearer credentials:
 const owner = await requireAuth(event, { sessionOnly: true })
@@ -18,8 +18,9 @@ const owner = await requireAuth(event, { sessionOnly: true })
 - `requireAuth`, `getAuth` are auto-imported in server code; `@frigear-nu/users` adds `requireUser` / `getUser` for the user alone.
 - Modules register permissions with `addPermission`, named scopes with `addScope`, default roles with `addRole`,
   policies with `addPolicies` and credential types with `addAuthResolver` (`@frigear-nu/auth/utils`). Server code
-  checks access with `authorize` / `allows` (auto-imported), refines it per record with `definePolicy`, and the host
-  overrides it in the `authorization:before` hook.
+  checks access with `authorize` / `allows` (auto-imported), refines it per record with `definePolicy` (run by the
+  check that passes the record; list queries apply the same rule themselves), and the host overrides it in the
+  `authorization:before` hook.
 - Grant lists say who may see a record (a `grants` column; any one grant admits, `[]` admits nobody, an unknown kind
   admits nobody): `grantsCanRead`, `grantsMatch`, `grantsMembers`, `grantsValidate` on the server, `<GrantsEditor>`,
   `extendGrants` (`@frigear-nu/auth/utils`) and `defineGrantKind` (`@frigear-nu/auth/grants`) for a module's own kinds.

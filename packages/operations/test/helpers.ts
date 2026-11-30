@@ -9,7 +9,8 @@ export async function registerUser(name: string, email: string) {
     body: JSON.stringify({ name, email, password: 'supersecret123' }),
   })
   expect(response.status, await response.clone().text()).toBeLessThan(300)
-  return { cookie: response.headers.get('set-cookie')! }
+  const body = await response.json() as { id: number | string }
+  return { cookie: response.headers.get('set-cookie')!, id: Number(body.id), email }
 }
 
 /** Makes the signed-in user "take part in" an operation, the way crew would report it (fixture-only route). */

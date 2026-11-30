@@ -15,6 +15,20 @@
       "when": 1795442850773,
       "tag": "0001_operations_venue_placement",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795960285503,
+      "tag": "0002_users_profile_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795961617206,
+      "tag": "0003_operation_wristbands",
+      "breakpoints": true
     }
   ]
 }

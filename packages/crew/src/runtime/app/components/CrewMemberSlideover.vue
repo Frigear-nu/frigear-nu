@@ -43,9 +43,12 @@ watch(() => state.teamId, () => {
 
 const dash = '–'
 const facts = computed(() => [
+  ...(props.member.nickname ? [{ key: 'nickname', label: t('admin.nickname', 'Nickname'), value: props.member.nickname }] : []),
   { key: 'status', label: t('admin.status', 'Status'), value: t(`admin.statuses.${props.member.crewStatus}`, CREW_STATUS_LABELS[props.member.crewStatus]) },
   { key: 'applied', label: t('admin.applied', 'Applied'), value: props.member.appliedAt ? format.dateTime(props.member.appliedAt) : dash },
   { key: 'previous', label: t('admin.previousCrew', 'Earlier crew'), value: props.member.previousCrew ? t('admin.yes', 'Yes') : t('admin.no', 'No') },
+  { key: 'photos', label: t('admin.media.photos', 'Photos'), value: props.member.photoOptOut ? t('admin.media.photosOptOut', 'Do not photograph as the main subject') : t('admin.media.allowed', 'No objection') },
+  { key: 'tagging', label: t('admin.media.tagging', 'Tagging online'), value: props.member.tagOptOut ? t('admin.media.taggingOptOut', 'Do not tag in posts or photos') : t('admin.media.allowed', 'No objection') },
   ...(props.pii
     ? [
         { key: 'email', label: t('admin.email', 'Email'), value: props.member.email || dash },
@@ -77,6 +80,25 @@ async function save(event: FormSubmitEvent<State>) {
     @close="emit('close', false)"
   >
     <div class="flex flex-col gap-6">
+      <div
+        v-if="member.photoOptOut || member.tagOptOut"
+        class="flex flex-wrap gap-2"
+      >
+        <StatusBadge
+          v-if="member.photoOptOut"
+          status="noPhotos"
+          :colors="{ nophotos: 'warning' }"
+          icon="i-lucide-camera-off"
+          :label="t('admin.media.noPhotos', 'No photos')"
+        />
+        <StatusBadge
+          v-if="member.tagOptOut"
+          status="noTagging"
+          :colors="{ notagging: 'warning' }"
+          icon="i-lucide-tag"
+          :label="t('admin.media.noTagging', 'No tagging')"
+        />
+      </div>
       <DescriptionList :items="facts" />
 
       <UForm

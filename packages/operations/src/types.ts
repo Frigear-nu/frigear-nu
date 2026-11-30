@@ -143,3 +143,85 @@ export type OperationsParticipantsContext = {
 
 /** The `operation` grant of `@frigear-nu/auth`: the users who take part in the operation. */
 export type OperationGrant = { kind: 'operation', operationId: string }
+
+/** A wristband's state: `active` (worn), `lost` (reported lost or replaced by a new band) or `revoked` (taken back). */
+export type OperationWristbandStatus = 'active' | 'lost' | 'revoked'
+
+/** How a wristband was added: by hand or by a CSV import. */
+export type OperationWristbandSource = 'manual' | 'import'
+
+/** The person wearing a band, as staff see it (`operation-wristbands:pii`). */
+export type OperationWristbandPerson = {
+  id: number
+  name: string | null
+  nickname: string | null
+  email: string | null
+  avatar: string | null
+}
+
+/** One wristband for staff (`/api/admin/operations/:id/wristbands`). Dates are ISO strings. */
+export type OperationWristbandDto = {
+  id: string
+  operationId: string
+  userId: number
+  /** The person, `null` when the user no longer exists. */
+  user: OperationWristbandPerson | null
+  /** The printed (barcode) number. */
+  number: string
+  /** The NFC chip's UID: uppercase hex without separators, or `null`. */
+  nfcUid: string | null
+  status: OperationWristbandStatus
+  note: string | null
+  source: OperationWristbandSource
+  createdAt: string
+  createdBy: number | null
+  revokedAt: string | null
+  updatedAt: string
+}
+
+/** One band of a person across operations (`GET /api/admin/users/:id/wristbands`): the band plus its operation. */
+export type UserOperationWristbandDto = OperationWristbandDto & {
+  operation: { id: string, slug: string, name: Translated } | null
+}
+
+/** The caller's own active band at one operation (`GET /api/operations/me/wristbands`). */
+export type MyOperationWristbandDto = {
+  id: string
+  number: string
+  /** The last 4 characters of the chip's UID, to tell bands apart; the whole UID is not shown. */
+  nfcUidLast4: string | null
+  status: OperationWristbandStatus
+  operation: { id: string, slug: string, name: Translated, startsAt: string, endsAt: string | null, public: boolean }
+}
+
+/**
+ * What one CSV row of a wristband import does: `create` (a first band for the person), `replace` (the person's active
+ * band becomes `lost` and this one is added), `unchanged` (the person wears this band already), `unmatched` (no user
+ * found), `ambiguous` (more than one user has the people number), `conflict` (the number or UID is someone else's, the
+ * file names it twice, or the person's band has another UID) or `invalid` (a value is missing or malformed).
+ */
+export type OperationWristbandImportAction = 'create' | 'replace' | 'unchanged' | 'unmatched' | 'ambiguous' | 'conflict' | 'invalid'
+
+/** One row of a wristband import's answer. `line` is the line in the file (the header is line 1). */
+export type OperationWristbandImportRow = {
+  line: number
+  action: OperationWristbandImportAction
+  /**
+   * Why a row is not applied: `number_taken`, `nfc_taken`, `duplicate_in_file`, `nfc_differs`, `number_missing`,
+   * `number_too_long`, `nfc_invalid`, `identity_missing`, `user_id_invalid`; `null` otherwise.
+   */
+  reason: string | null
+  userId: number | null
+  name: string | null
+  email: string | null
+  number: string
+  nfcUid: string | null
+}
+
+/** What `POST /api/admin/operations/:id/wristbands/import` answers. `applied` is 0 on a dry run. */
+export type OperationWristbandImportResult = {
+  dryRun: boolean
+  rows: OperationWristbandImportRow[]
+  counts: Record<OperationWristbandImportAction, number>
+  applied: number
+}

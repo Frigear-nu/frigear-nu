@@ -150,7 +150,19 @@
       "withdrawDescription": "{name} stepped down: their application is withdrawn and they are told by email.",
       "withdrawAction": "Mark as withdrawn",
       "withdrawnToast": "Marked {name} as withdrawn",
-      "withdrawFailed": "Could not change the status"
+      "withdrawFailed": "Could not change the status",
+      "nickname": "Nickname",
+      "exportMediaOptOuts": "Export photo opt-outs",
+      "exportMediaOptOutsHelp": "A spreadsheet of everyone taking part who does not want to be photographed or tagged.",
+      "media": {
+        "noPhotos": "No photos",
+        "noTagging": "No tagging",
+        "photos": "Photos",
+        "photosOptOut": "Do not photograph as the main subject",
+        "tagging": "Tagging online",
+        "taggingOptOut": "Do not tag in posts or photos",
+        "allowed": "No objection"
+      }
     },
     "apply": {
       "alreadyApplied": "You have applied already",

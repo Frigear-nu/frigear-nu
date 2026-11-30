@@ -13,8 +13,8 @@ export default defineScopedMcpTool({
     status: z.enum(['draft', 'published', 'archived']).optional(),
     definition: formDefinitionInput.optional(),
   },
-  handler: async ({ id, ...patch }) => {
-    const current = await findFormById(id)
+  handler: async ({ id, ...patch }, { event }) => {
+    const current = await authorizeFormRecord(event, id)
     if (patch.definition && 'delivery' in patch.definition) throw deliveryRefusal()
     // The definition replaces the old one, so the existing delivery settings are carried over untouched.
     const definition = patch.definition ? { ...patch.definition, ...(current.definition.delivery ? { delivery: current.definition.delivery } : {}) } : undefined

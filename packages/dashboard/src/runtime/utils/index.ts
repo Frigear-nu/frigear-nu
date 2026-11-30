@@ -15,12 +15,16 @@ export {
   pruneLayout,
   resetLayout,
   setItemSettings,
+  setItemSize,
   showItem,
   toggleCollapsed,
 } from '../shared/layout'
+export { packDashboard, packRowTemplate, resolveItemSize } from '../shared/pack'
+export type { DashboardItemSize, PackItem, PackPlacement } from '../shared/pack'
 export type {
   DashboardItem,
   DashboardItemCondition,
+  DashboardItemSizeOverride,
   DashboardLayout,
   DashboardPlatform,
   DashboardRegistryEntry,

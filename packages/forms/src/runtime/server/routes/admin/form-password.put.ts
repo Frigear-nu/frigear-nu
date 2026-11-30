@@ -10,7 +10,7 @@ export default defineEventHandler(async (event): Promise<FormPasswordStatusDto> 
   await authorize(event, 'forms:credentials')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
   const { password } = await readValidatedBody(event, input.parse)
-  const form = await findFormById(id)
+  const form = await authorizeFormRecord(event, id, 'forms:credentials')
   const passwordHash = await hashPassword(password)
   await db.insert(schema.formAccess).values({ formId: form.id, passwordHash }).onConflictDoUpdate({
     target: schema.formAccess.formId,

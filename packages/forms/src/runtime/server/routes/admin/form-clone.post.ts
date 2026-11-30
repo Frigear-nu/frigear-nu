@@ -8,7 +8,7 @@ import { newId } from '../../../utils'
 export default defineEventHandler(async (event): Promise<FormAdminDto> => {
   await authorize(event, 'forms:manage')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
-  const source = await findFormById(id)
+  const source = await authorizeFormRecord(event, id)
 
   const slug = await uniqueCopySlug(source.slug, findFormBySlug)
   const [row] = await db.insert(schema.forms).values({

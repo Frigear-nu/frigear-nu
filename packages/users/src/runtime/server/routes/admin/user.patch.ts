@@ -2,14 +2,19 @@ import { db, schema } from '@nuxthub/db'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { usersAccess } from '../../../access'
-import { emailField, nameField, phoneField } from '../../schemas'
+import { emailField, nameField, nicknameField, peopleNumberField, phoneField } from '../../schemas'
 
 const bodySchema = z.object({
   name: nameField().optional(),
+  // `null` or an empty string clears it.
+  nickname: nicknameField().optional(),
   email: emailField().optional(),
   emailVerified: z.boolean().optional(),
   // `null` or an empty string clears it; changing it needs `users:pii` as well.
   phone: phoneField().optional(),
+  // The person's id in an external system: personal data like the phone number, so `users:pii` as well. The media
+  // opt-outs are not here: they are the user's own choice.
+  peopleNumber: peopleNumberField().optional(),
 })
 
 export default defineEventHandler(async (event) => {
@@ -24,13 +29,22 @@ export default defineEventHandler(async (event) => {
   if (emailChanged) await assertEmailAvailable(input.email!, { exceptUserId: target.id })
   // The phone number is personal data: reading or changing it is `users:pii`. Checked whenever the body names it,
   // before it is compared with the stored number, so the answer (200 or 403) never tells whether a guess matched.
+  // The people number (an id in an external system) is not: `users:update` changes it, like the nickname.
   if (input.phone !== undefined) await authorize(event, usersAccess.permissions.pii, target)
   const phoneChanged = input.phone !== undefined && input.phone !== (target.phone ?? null)
+  const peopleNumberChanged = input.peopleNumber !== undefined && input.peopleNumber !== (target.peopleNumber ?? null)
   const pii = input.phone !== undefined || await allows(event, usersAccess.permissions.pii, target)
+  const nicknameChanged = input.nickname !== undefined && input.nickname !== (target.nickname ?? null)
 
   const changes = {
-    ...(input.name ? withUserSearchText({ name: input.name }) : {}),
+    ...(input.name || nicknameChanged
+      ? withUserSearchText({
+          ...(input.name ? { name: input.name } : {}),
+          ...(nicknameChanged ? { nickname: input.nickname } : {}),
+        }, target)
+      : {}),
     ...(phoneChanged ? { phone: input.phone } : {}),
+    ...(peopleNumberChanged ? { peopleNumber: input.peopleNumber } : {}),
     // A changed address was typed in by staff, so it is unverified until its owner confirms it (unless staff
     // explicitly marks it verified in the same request).
     ...(emailChanged ? { email: input.email, emailVerifiedAt: input.emailVerified ? new Date() : null } : {}),

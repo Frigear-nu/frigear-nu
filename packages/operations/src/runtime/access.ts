@@ -30,3 +30,28 @@ export const operationsAccess = defineAccess('operations', {
     },
   },
 })
+
+// The wristbands of an operation, registered with `@frigear-nu/users` only (`module.ts`, `setupWristbands`). A resource
+// of its own: permission names are `resource:action`, and `operations:*` must not reach a `:pii` permission anyway.
+export const operationWristbandsAccess = defineAccess('operation-wristbands', {
+  permissions: {
+    // Sensitive (`:pii`): it links people to the identifiers on their wrists, so no wildcard covers it; only `admin`
+    // gets it here, a host grants it to its own roles by name (`authorization.roles.<role>.grant`).
+    pii: {
+      label: 'Manage wristbands',
+      description: 'See who wears which wristband at an operation, add, edit, replace, revoke and import wristbands.',
+      labelKey: 'operations.permissions.wristbandsPii',
+      // Listed with the operations permissions.
+      group: 'operations',
+      grantTo: ['admin'],
+    },
+    // Self-service: every signed-in user reads their own active wristbands (the route returns only the caller's).
+    me: {
+      label: 'Read your wristbands',
+      description: 'See the number of the wristband you wear at an operation.',
+      labelKey: 'operations.permissions.wristbandsMe',
+      group: 'operations',
+      implicit: true,
+    },
+  },
+})

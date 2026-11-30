@@ -3,8 +3,11 @@ export const PROFILE_NO_LOCALE = '-'
 
 export interface ProfileFormValues {
   name: string
+  nickname: string
   avatar: string
   phone: string
+  /** The user's id in an external system (`users.peopleNumber`). */
+  peopleNumber: string
   /** A locale code, or {@link PROFILE_NO_LOCALE}. */
   locale: string
 }
@@ -18,8 +21,10 @@ export function profileChanges(values: ProfileFormValues, saved: Pick<ProfileFor
   const localeChanged = options.localeChoice && values.locale !== saved.locale
   return {
     name: values.name,
+    nickname: values.nickname.trim() || null,
     avatar: values.avatar || null,
     phone: values.phone || null,
+    peopleNumber: values.peopleNumber.trim() || null,
     ...(localeChanged ? { locale: values.locale === PROFILE_NO_LOCALE ? null : values.locale } : {}),
   }
 }

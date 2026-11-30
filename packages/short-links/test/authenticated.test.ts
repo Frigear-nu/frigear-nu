@@ -89,6 +89,21 @@ describe('short-links (authenticated, database-backed)', async () => {
       await expectApiError(fetch('/api/test/links', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ links: [{ url: 'https://example.com/2', owner: { module: 'x' }, code }] }) }), 409, 'code_taken')
     })
 
+    it('reuses the active link of an owner for the same URL', async () => {
+      const module = unique('reuse')
+      const reuse = (url: string, refId?: string | null) => $fetch<{ id: string, code: string }>('/api/test/links', { method: 'POST', body: { reuse: { url, owner: { module, refId } } } })
+      const first = await reuse('https://example.com/apply')
+      expect((await reuse('https://example.com/apply')).id).toBe(first.id)
+      // Another URL, another record of the owner or another module: another link.
+      expect((await reuse('https://example.com/other')).id).not.toBe(first.id)
+      expect((await reuse('https://example.com/apply', 'rec_1')).id).not.toBe(first.id)
+      // A disabled link is never handed out again.
+      await $fetch('/api/test/links', { method: 'POST', body: { disable: { module, refId: null } } })
+      const fresh = await reuse('https://example.com/apply')
+      expect(fresh.id).not.toBe(first.id)
+      expect((await visit(`/l/${fresh.code}`)).status).toBe(302)
+    })
+
     it('disables the links of one owner record', async () => {
       const refId = unique('cmp')
       const [a, b] = await makeLinks([

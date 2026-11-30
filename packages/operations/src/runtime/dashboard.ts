@@ -1,5 +1,5 @@
 import type { DashboardItem } from '@frigear-nu/dashboard/types'
-import { operationsAccess } from './access'
+import { operationWristbandsAccess, operationsAccess } from './access'
 
 /** The dashboard operations adds its items to when `@frigear-nu/dashboard` is installed. */
 export const OPERATIONS_DASHBOARD = 'crew.home'
@@ -17,6 +17,22 @@ export function operationsDashboardItems(resolve: (path: string) => string): Das
       titleKey: 'operations.dashboard.upcoming',
       order: 50,
       permission: operationsAccess.permissions.read,
+    },
+  ]
+}
+
+/** The wristband item operations adds to `crew.home` with `@frigear-nu/users`: "My wristband", for people who wear one. */
+export function operationsWristbandDashboardItems(resolve: (path: string) => string): DashboardItem[] {
+  return [
+    {
+      id: 'operations.wristband',
+      component: resolve('./runtime/app/dashboard/MyWristband.vue'),
+      title: 'My wristband',
+      titleKey: 'operations.dashboard.wristband',
+      order: 45,
+      // Most people have no band: the item joins the grid only once it has one, instead of flashing.
+      optional: true,
+      permission: operationWristbandsAccess.permissions.me,
     },
   ]
 }

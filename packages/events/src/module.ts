@@ -28,6 +28,7 @@ import { registerAccess } from '@frigear-nu/auth/utils'
 import { eventsAccess } from './runtime/access'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import type {
+  EventsListFilterContext,
   EventsRuntimeConfig,
   MembershipCheckContext,
   MembershipOptionsContext,
@@ -62,6 +63,11 @@ declare module 'nitropack' {
     'events:membership:check': (ctx: MembershipCheckContext) => void | Promise<void>
     /** Membership provider: set `ctx.available = true` and add the selectable memberships to `ctx.options`. */
     'events:membership:options': (ctx: MembershipOptionsContext) => void | Promise<void>
+    /**
+     * Narrow the staff lists of events: push conditions on `schema.events` to `ctx.where`. Mirror here any policy a
+     * host adds on `events:manage`, since lists check without a record and so run no record policy.
+     */
+    'events:list:filter': (ctx: EventsListFilterContext) => void | Promise<void>
     /** Policy hook: throw to deny a purchase. */
     'events:purchase:before': (ctx: PurchaseBeforeContext) => void | Promise<void>
     /** A ticket became `paid` (free tickets immediately, paid ones after the Stripe event). Send confirmations here. */

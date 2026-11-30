@@ -2,9 +2,11 @@
 import type { TableColumn } from '@nuxt/ui'
 import { authApi } from '@frigear-nu/auth/api'
 import { teamsApi } from '@frigear-nu/teams/api'
+import { userDisplayName } from '@frigear-nu/users/api'
 import type { CrewFormOption, CrewLadder, CrewTeamOption, StaffCrewMember, StaffCrewPage, StaffCrewSettings } from '../utils/admin-crew'
 import { crewRoleLabel, isEmptyTranslated, localToIso, toLocalInput } from '../utils/admin-crew'
 import { crewApi } from '../../utils/api'
+import { useCrewLocale } from '../composables/useCrewTranslate'
 import { CREW_STATUSES, CREW_STATUS_LABELS } from '../../utils/status'
 import type { CrewInviteDto, CrewStatus, CrewStatusEmails, Translated } from '../../../types'
 import { $fetch, computed, emptyCell, errorMessage, h, reactive, ref, resolveComponent, tableUi, useAction, useCopyToClipboard, useCrewActions, useCrewLinks, useCrewTranslate, useFetch, useFormat, useModuleT, useRequestURL, useRuntimeConfig, useTableQuery, useTableSort, watch } from '#imports'
@@ -17,6 +19,7 @@ const props = defineProps<{ operation?: { id: string, slug?: string } }>()
 
 const t = useModuleT('crew')
 const tr = useCrewTranslate()
+const locale = useCrewLocale()
 const format = useFormat()
 const links = useCrewLinks()
 const actions = useCrewActions()
@@ -121,6 +124,14 @@ const TableIdentity = resolveComponent('TableIdentity')
 const StatusBadge = resolveComponent('StatusBadge')
 const UIcon = resolveComponent('UIcon')
 
+// The person's own media choices, next to their name: for whoever takes photos or posts.
+const mediaBadges = (member: StaffCrewMember) => [
+  member.photoOptOut ? h(StatusBadge, { status: 'noPhotos', colors: { nophotos: 'warning' }, icon: 'i-lucide-camera-off', size: 'sm', label: t('admin.media.noPhotos', 'No photos') }) : null,
+  member.tagOptOut ? h(StatusBadge, { status: 'noTagging', colors: { notagging: 'warning' }, icon: 'i-lucide-tag', size: 'sm', label: t('admin.media.noTagging', 'No tagging') }) : null,
+].filter(Boolean)
+// The CSV of everyone taking part who opted out (`crew:pii`), with team names in the page's language.
+const mediaExportUrl = computed(() => `${crewApi.admin.mediaOptOuts(operationId.value)}?locale=${encodeURIComponent(locale.value)}`)
+
 const columns = computed<TableColumn<StaffCrewMember>[]>(() => [
   {
     id: 'select',
@@ -140,7 +151,11 @@ const columns = computed<TableColumn<StaffCrewMember>[]>(() => [
   {
     id: 'name',
     header: header('name', t('admin.name', 'Name')),
-    cell: ({ row }) => h(TableIdentity, { title: row.original.name ?? `#${row.original.userId}`, description: row.original.email ?? null, avatar: row.original.avatar ? { src: row.original.avatar } : undefined }),
+    cell: ({ row }) => h(TableIdentity, {
+      title: row.original.name ? userDisplayName(row.original) : `#${row.original.userId}`,
+      description: row.original.email ?? null,
+      avatar: row.original.avatar ? { src: row.original.avatar } : undefined,
+    }, { badges: () => mediaBadges(row.original) }),
   },
   {
     id: 'crewStatus',
@@ -395,6 +410,19 @@ function jumpToSettings() {
               variant="outline"
               :label="t('admin.approveSelected', 'Approve {count} selected', { count: selectedIds.length })"
               @click="approveSelected"
+            />
+            <UButton
+              v-if="pii"
+              icon="i-lucide-camera-off"
+              size="sm"
+              color="neutral"
+              variant="outline"
+              :to="mediaExportUrl"
+              external
+              download
+              :label="t('admin.exportMediaOptOuts', 'Export photo opt-outs')"
+              :title="t('admin.exportMediaOptOutsHelp', 'A spreadsheet of everyone taking part who does not want to be photographed or tagged.')"
+              data-crew-export-media
             />
             <UButton
               icon="i-lucide-user-plus"
