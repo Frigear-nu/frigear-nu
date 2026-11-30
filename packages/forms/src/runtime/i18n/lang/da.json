@@ -43,6 +43,13 @@
       "help": "Mere om dette felt",
       "helpFor": "Mere om {label}"
     },
+    "draft": {
+      "restored": "Vi har gendannet dine svar",
+      "restoredHint": "De blev gemt i denne browser. Tjek dem, før du sender.",
+      "clear": "Ryd svar",
+      "clearTitle": "Ryd dine svar?",
+      "clearBody": "Alt, du har udfyldt, fjernes fra formularen og fra denne browser."
+    },
     "value": {
       "yes": "Ja",
       "no": "Nej"
@@ -218,6 +225,8 @@
       "storeHint": "Gem besvarelser i databasen, så de kan ses under Besvarelser.",
       "filesWarning": "Formularen har filupload-felter, som kræver gemte besvarelser. Fjern dem, eller fortsæt med at gemme.",
       "lostWarning": "Besvarelser hverken gemmes eller sendes på mail. Tilføj modtagere eller fortsæt med at gemme, ellers går svarene tabt, medmindre noget håndterer forms:submitted.",
+      "draftsTitle": "Gem udfyldning",
+      "draftsHint": "Gem svar, der ikke er sendt, i den besøgendes browser, så de ikke går tabt ved en genindlæsning. Filer gemmes aldrig.",
       "emailTitle": "E-mailnotifikation",
       "recipients": "Modtagere",
       "recipientsHint": "Tryk Enter efter hver adresse. Lad feltet stå tomt for at slå e-mail fra.",

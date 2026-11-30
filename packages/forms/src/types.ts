@@ -128,6 +128,11 @@ export type FormSubmitSettings = {
   redirect?: string
   /** Offers "send another" after submit; these field keys stay filled in. */
   allowResubmit?: { keep: string[] }
+  /**
+   * Keeps unsent answers in the visitor's browser (localStorage), so a reload or a closed tab does not lose them.
+   * Files and captcha answers are never kept. On unless set to `false`.
+   */
+  drafts?: boolean
 }
 
 /** `web`: public page and API. `api`: API only, the public page does not exist. */

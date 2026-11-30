@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changeMode, collapseTranslated, emailFieldKeys, patchEmailDelivery, routableFields, setEmailRecipients, setRoute, setRouteField, setStorage, storageWarnings, createField, pruneReferences, createStep, insertField, insertStep, dropIndex, expandTranslated, duplicateField, formDefinitionSchema, resolveAccess, setAccess, moveField, moveStep, removeField, removeStep, renameFieldKey, uniqueFieldKey, writeTranslated,
+  changeMode, collapseTranslated, emailFieldKeys, patchEmailDelivery, routableFields, setEmailRecipients, setRoute, setRouteField, setStorage, setDrafts, storageWarnings, createField, pruneReferences, createStep, insertField, insertStep, dropIndex, expandTranslated, duplicateField, formDefinitionSchema, resolveAccess, setAccess, moveField, moveStep, removeField, removeStep, renameFieldKey, uniqueFieldKey, writeTranslated,
 } from '../../src/runtime/utils'
 import type { FormDefinition } from '../../src/types'
 
@@ -164,6 +164,15 @@ describe('storage settings', () => {
     expect(storageWarnings(none)).toEqual({ files: true, lost: true })
     expect(storageWarnings(setEmailRecipients(none, ['a@x.test']))).toEqual({ files: true, lost: false })
     expect(setStorage(files, 'db')).toBe(files)
+  })
+
+  it('turns saved progress off and back on, leaving the default out', () => {
+    const form: FormDefinition = { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [] }], submit: { label: 'Send' } }
+    const off = setDrafts(form, false)
+    expect(off.submit).toEqual({ label: 'Send', drafts: false })
+    expect(formDefinitionSchema.safeParse(off).success).toBe(true)
+    expect(setDrafts(off, true).submit).toEqual({ label: 'Send' })
+    expect(setDrafts(setDrafts({ ...form, submit: undefined }, false), true).submit).toBeUndefined()
   })
 })
 
