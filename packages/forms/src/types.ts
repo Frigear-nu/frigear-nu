@@ -72,10 +72,10 @@ export type PhoneConfig = {
 export type FieldLookupType = 'company'
 
 /** Countries whose company register a lookup can ask (ISO 3166-1 alpha-2). */
-export type CompanyLookupCountry = 'DK'
+export type CompanyLookupCountry = 'DK' | 'NO'
 
 /**
- * Looks the field's answer up in a country's company register (Denmark: CVR) and fills other fields from the result.
+ * Looks the field's answer up in a country's company register (Denmark: CVR, Norway: Enhetsregisteret) and fills other fields from the result.
  * Needs a driver for the country in the module option `companyLookup.drivers`; without one the field is a plain text
  * field. A lookup never blocks submitting.
  */
@@ -238,11 +238,29 @@ export type ModuleOptions = {
 }
 
 /**
- * The driver of each country. `custom`: only the `forms:company:lookup` hook answers (a host's own register, tests).
- * Denmark: `apicvr` is the free apicvr.dk API (no key).
+ * The driver of each country: a built-in name, `custom`, or a path (from the app's root) to your own driver module,
+ * whose default export is a `CompanyLookupDriver` (`defineCompanyLookupDriver`). `custom` has no driver: only the
+ * `forms:company:lookup` hook answers. `false` or no entry: no lookups for the country.
+ * - Denmark: `apicvr` is the free apicvr.dk API (no key).
+ * - Norway: `brreg` is the free API of Brønnøysundregistrene's Enhetsregisteret (no key).
  */
 export type CompanyLookupDrivers = {
-  DK?: 'apicvr' | 'custom' | false
+  DK?: 'apicvr' | CompanyLookupDriverOption
+  NO?: 'brreg' | CompanyLookupDriverOption
+}
+
+/** `custom`, `false`, or a path to a driver module. */
+type CompanyLookupDriverOption = 'custom' | false | (string & {})
+
+/**
+ * A company register for one country. Answers are cached for 24 hours (empty answers are not), and a thrown error
+ * becomes a `502 company_register_unavailable`, so a driver only maps the register's answer.
+ */
+export type CompanyLookupDriver = {
+  /** The company with this number, normalized and checked by `isValidCompanyNumber`; `null` when there is none. */
+  lookup: (number: string) => Promise<Company | null | undefined>
+  /** Companies matching the start of a name, at most ten; `[]` when there are none or the register cannot search. */
+  search: (name: string) => Promise<Company[]>
 }
 
 export type SeedForm = {
@@ -258,7 +276,7 @@ export type FormsRuntimeConfig = {
   seed: { enabled: boolean, forms: SeedForm[] }
   captcha: Record<CaptchaProvider, { secretKey: string }>
   encryptionKey: string
-  /** Driver name by country; only countries with a driver. */
+  /** Driver name or path by country; only countries with lookups. */
   companyLookup: { drivers: Partial<Record<CompanyLookupCountry, string>>, rateLimit: number }
 }
 
@@ -332,7 +350,7 @@ export type CaptchaVerifyContext = {
 /** A company found in a country's company register. */
 export type Company = {
   country: CompanyLookupCountry
-  /** The register's number, normalized (Denmark: the 8-digit CVR number). */
+  /** The register's number, normalized (Denmark: the 8-digit CVR number; Norway: the 9-digit organisasjonsnummer). */
   number: string
   name: string
   /** Street, house number, floor and door on one line. */
@@ -355,7 +373,7 @@ export type CompanyQuery
 export type CompanyLookupContext = {
   event: H3Event
   query: CompanyQuery
-  /** The answer of the country's configured driver (`[]` for `custom`). Cached for 24 hours. */
+  /** The answer of the country's driver (`[]` for `custom`). Cached for 24 hours. */
   driver: () => Promise<Company[]>
   results: Company[] | undefined
 }

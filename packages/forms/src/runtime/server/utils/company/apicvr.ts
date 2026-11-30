@@ -1,4 +1,4 @@
-import type { Company } from '../../../../types'
+import type { Company, CompanyLookupDriver } from '../../../../types'
 
 // apicvr.dk: a free, keyless JSON API over the Danish company register (CVR); the built-in driver for `DK` (docs: https://apicvr.dk/api-dokumentation/).
 
@@ -39,14 +39,14 @@ export function mapApicvrCompany(company: ApicvrCompany): Company {
   }
 }
 
-/** One company by its 8-digit CVR number; `[]` when the register has none. */
-export async function apicvrLookup(number: string): Promise<Company[]> {
+/** One company by its 8-digit CVR number; `null` when the register has none. */
+export async function apicvrLookup(number: string): Promise<Company | null> {
   try {
     const company = await $fetch<ApicvrCompany>(`${BASE_URL}/${encodeURIComponent(number)}`, { timeout: TIMEOUT })
-    return company?.vat ? [mapApicvrCompany(company)] : []
+    return company?.vat ? mapApicvrCompany(company) : null
   }
   catch (error) {
-    if (statusOf(error) === 404) return []
+    if (statusOf(error) === 404) return null
     throw error
   }
 }
@@ -65,3 +65,5 @@ export async function apicvrSearch(name: string): Promise<Company[]> {
     throw error
   }
 }
+
+export const apicvrDriver: CompanyLookupDriver = { lookup: apicvrLookup, search: apicvrSearch }

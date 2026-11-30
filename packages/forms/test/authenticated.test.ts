@@ -680,6 +680,21 @@ describe('forms (authenticated, database-backed)', async () => {
       expect(await ok(await lookup('country=DK&name=Nothing'))).toEqual([])
     })
 
+    it('asks a driver module set by path, and caches what it finds', async () => {
+      const company = { country: 'NO', number: '987654325', name: 'Eksempel Holding AS', address: 'Eksempelveien 50', postalCode: '4035', city: 'Stavanger', active: true }
+      expect(await ok(await lookup(`country=NO&number=${encodeURIComponent('NO 987 654 325 MVA')}`))).toEqual([company])
+      expect(await ok(await lookup('country=NO&number=987654325'))).toEqual([company])
+      expect(await ok(await lookup('country=NO&name=eksempel'))).toEqual([company])
+      expect((await lookup('country=NO&number=987654326')).status).toBe(400)
+      const calls = await $fetch<string[]>('/api/test/company-calls')
+      expect(calls.filter(call => call === 'NO:987654325')).toHaveLength(1)
+      expect(calls).not.toContain('NO:987654326')
+    })
+
+    it('answers 502 when the register cannot be reached', async () => {
+      expect((await lookup('country=NO&number=987654333')).status).toBe(502)
+    })
+
     it('rejects a lookup on a non-text field or a fill target that does not exist', async () => {
       const bad = (fields: FormDefinition['steps'][number]['fields']) =>
         json(staff.cookie, 'POST', formsApi.admin.forms, { slug: slug('cvr-bad'), name: 'Bad', definition: { mode: 'single', storage: 'db', steps: [{ id: 'main', fields }] } })
