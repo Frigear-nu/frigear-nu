@@ -402,6 +402,8 @@ export default defineNuxtConfig({
       enabled: false,
       forms: [projectApplicationForm, boardMemberApplicationForm, contactForm],
     },
+    // Danish CVR lookups (fields with `lookup: { type: 'company', country: 'DK' }`) through the free apicvr.dk API.
+    companyLookup: { drivers: { DK: 'apicvr' } },
   },
   helpCenter: {
     // Public area `/help`, signed-in area `/account/help` (the defaults), staff pages under `/admin/help-center`.

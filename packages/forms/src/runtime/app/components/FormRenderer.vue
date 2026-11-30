@@ -111,6 +111,13 @@ async function onSubmit() {
   }
 }
 
+/** Answers a lookup found for other fields; fills only empty ones unless the visitor picked the result. */
+function fill(values: Record<string, string>, overwrite: boolean) {
+  for (const [key, value] of Object.entries(values)) {
+    if (overwrite || state[key] === undefined || state[key] === null || state[key] === '') state[key] = value
+  }
+}
+
 function sendAnother() {
   const keep = new Set(submitSettings.value?.allowResubmit?.keep ?? [])
   const fresh = emptyAnswers(definition.value)
@@ -196,6 +203,7 @@ function sendAnother() {
         :locale="locale"
         :preview="preview"
         :captcha-reset-key="captchaResetKey"
+        @fill="fill"
       />
     </template>
 

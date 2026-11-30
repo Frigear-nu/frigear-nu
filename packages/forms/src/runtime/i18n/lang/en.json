@@ -50,6 +50,20 @@
       "clearTitle": "Clear your answers?",
       "clearBody": "Everything you filled in is removed from the form and from this browser."
     },
+    "companyLookup": {
+      "invalid": "This does not look like a {number}. You can still send the form.",
+      "notFound": "We could not find a company with this number. Check the number; you can still send the form.",
+      "inactive": "This company is registered as no longer active. Check the number; you can still send the form.",
+      "unavailable": "The company register could not be checked right now. You can still send the form.",
+      "search": "Find the company by name",
+      "searchHint": "Search the company register by name and fill in the number",
+      "searchPlaceholder": "Company name",
+      "ceased": "Not active",
+      "noMatches": "No companies found.",
+      "numberName": {
+        "DK": "CVR number (8 digits)"
+      }
+    },
     "value": {
       "yes": "Yes",
       "no": "No"

@@ -50,6 +50,20 @@
       "clearTitle": "Ryd dine svar?",
       "clearBody": "Alt, du har udfyldt, fjernes fra formularen og fra denne browser."
     },
+    "companyLookup": {
+      "invalid": "Det ligner ikke et {number}. Du kan stadig sende formularen.",
+      "notFound": "Vi kunne ikke finde en virksomhed med dette nummer. Tjek nummeret; du kan stadig sende formularen.",
+      "inactive": "Virksomheden er registreret som ophørt. Tjek nummeret; du kan stadig sende formularen.",
+      "unavailable": "Virksomhedsregistret kunne ikke slås op lige nu. Du kan stadig sende formularen.",
+      "search": "Find virksomheden ud fra navnet",
+      "searchHint": "Søg i virksomhedsregistret efter navn og udfyld nummeret",
+      "searchPlaceholder": "Virksomhedens navn",
+      "ceased": "Ophørt",
+      "noMatches": "Ingen virksomheder fundet.",
+      "numberName": {
+        "DK": "CVR-nummer (8 cifre)"
+      }
+    },
     "value": {
       "yes": "Ja",
       "no": "Nej"

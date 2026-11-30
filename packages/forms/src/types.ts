@@ -68,6 +68,24 @@ export type PhoneConfig = {
   defaultCountry?: string
 }
 
+/** Lookups a field can run. */
+export type FieldLookupType = 'company'
+
+/** Countries whose company register a lookup can ask (ISO 3166-1 alpha-2). */
+export type CompanyLookupCountry = 'DK'
+
+/**
+ * Looks the field's answer up in a country's company register (Denmark: CVR) and fills other fields from the result.
+ * Needs a driver for the country in the module option `companyLookup.drivers`; without one the field is a plain text
+ * field. A lookup never blocks submitting.
+ */
+export type FieldLookup = {
+  type: FieldLookupType
+  country: CompanyLookupCountry
+  /** Keys of other `text`/`textarea` fields to fill from the company found. Filled only while they are empty. */
+  fill?: { name?: string, address?: string, postalCode?: string, city?: string }
+}
+
 export type FormField = {
   /** Unique across the whole form; the key of the answer. */
   key: string
@@ -93,6 +111,8 @@ export type FormField = {
   captcha?: CaptchaConfig
   /** `false` keeps the answer out of saved progress (`submit.drafts`), e.g. for bank details. On by default. */
   draft?: boolean
+  /** `text` fields only: a company register lookup on this field. */
+  lookup?: FieldLookup
   showIf?: Condition
 }
 
@@ -206,6 +226,23 @@ export type ModuleOptions = {
    * derived from `NUXT_APP_SECRET`. Changing the key in use makes stored secrets unreadable.
    */
   encryptionKey?: string
+  /**
+   * Company register lookups for fields with `lookup: { type: 'company' }`, per country. Off by default; a country
+   * without a driver has no lookups.
+   */
+  companyLookup?: {
+    drivers?: CompanyLookupDrivers
+    /** Lookups allowed per client within `settings.rateLimitWindowSeconds`. Defaults to `30`. `0` disables. */
+    rateLimit?: number
+  }
+}
+
+/**
+ * The driver of each country. `custom`: only the `forms:company:lookup` hook answers (a host's own register, tests).
+ * Denmark: `apicvr` is the free apicvr.dk API (no key).
+ */
+export type CompanyLookupDrivers = {
+  DK?: 'apicvr' | 'custom' | false
 }
 
 export type SeedForm = {
@@ -221,6 +258,8 @@ export type FormsRuntimeConfig = {
   seed: { enabled: boolean, forms: SeedForm[] }
   captcha: Record<CaptchaProvider, { secretKey: string }>
   encryptionKey: string
+  /** Driver name by country; only countries with a driver. */
+  companyLookup: { drivers: Partial<Record<CompanyLookupCountry, string>>, rateLimit: number }
 }
 
 export type PublicModuleOptions = {
@@ -232,6 +271,8 @@ export type PublicModuleOptions = {
     adminSubmission?: string
   }
   captcha: Record<CaptchaProvider, { siteKey: string }> & { defaultProvider: CaptchaProvider }
+  /** Countries with a company lookup driver; a field's `lookup` runs only for these. */
+  companyLookup: { countries: CompanyLookupCountry[] }
 }
 
 export type SubmittedFile = {
@@ -286,6 +327,37 @@ export type CaptchaVerifyContext = {
   secretSource?: SecretSource
   /** Set by a handler to decide the outcome; left `undefined` the provider's siteverify endpoint is asked. */
   valid: boolean | undefined
+}
+
+/** A company found in a country's company register. */
+export type Company = {
+  country: CompanyLookupCountry
+  /** The register's number, normalized (Denmark: the 8-digit CVR number). */
+  number: string
+  name: string
+  /** Street, house number, floor and door on one line. */
+  address: string
+  postalCode: string
+  city: string
+  /** False once the company has ceased, is being dissolved or is bankrupt. */
+  active: boolean
+}
+
+/** What a lookup asks for: one company by number, or companies whose name starts with `name`. */
+export type CompanyQuery
+  = | { country: CompanyLookupCountry, number: string, name?: undefined }
+    | { country: CompanyLookupCountry, name: string, number?: undefined }
+
+/**
+ * Context of the `forms:company:lookup` hook, called before the configured driver. Set `ctx.results` to answer (override);
+ * call `ctx.driver()` for the built-in driver's (cached) answer to enrich it. Left `undefined` the driver answers.
+ */
+export type CompanyLookupContext = {
+  event: H3Event
+  query: CompanyQuery
+  /** The answer of the country's configured driver (`[]` for `custom`). Cached for 24 hours. */
+  driver: () => Promise<Company[]>
+  results: Company[] | undefined
 }
 
 export type DeliveredContext = {

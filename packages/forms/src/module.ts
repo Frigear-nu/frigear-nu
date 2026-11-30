@@ -27,6 +27,8 @@ import { formsAccess } from './runtime/access'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import type {
   CaptchaVerifyContext,
+  CompanyLookupContext,
+  CompanyLookupCountry,
   DeliveredContext,
   FormsListFilterContext,
   FormsRuntimeConfig,
@@ -63,6 +65,12 @@ declare module 'nitropack' {
      * siteverify endpoint is called with the configured secret key. Lets hosts and tests replace the network call.
      */
     'forms:captcha:verify': (ctx: CaptchaVerifyContext) => void | Promise<void>
+    /**
+     * A company register lookup runs (`ctx.query.country` says which register). Set `ctx.results` to answer it yourself
+     * (a host's own register, tests); `await ctx.driver()` gives the configured driver's answer to enrich. Left
+     * `undefined` the driver answers.
+     */
+    'forms:company:lookup': (ctx: CompanyLookupContext) => void | Promise<void>
     /**
      * Narrow the staff lists of forms: push conditions on `schema.forms` to `ctx.where`. Mirror here any policy a host
      * adds on `forms:manage`, since lists check without a record and so run no record policy.
@@ -113,6 +121,10 @@ export default defineNuxtModule<ModuleOptions>({
     const adminSubmissionsPath = adminPage(settings.pages?.adminSubmissions, ':id', 'submissions')
     const adminSubmissionPath = adminPage(settings.pages?.adminSubmission, ':id', 'submissions', ':submissionId')
 
+    // Only countries with a driver; `false` or a missing entry leaves the country without lookups.
+    const companyLookupDrivers = Object.fromEntries(Object.entries(options.companyLookup?.drivers ?? {})
+      .filter(([, driver]) => !!driver)) as Partial<Record<CompanyLookupCountry, string>>
+
     nuxt.options.runtimeConfig.forms = {
       rateLimit: settings.rateLimit ?? 10,
       rateLimitWindowSeconds: settings.rateLimitWindowSeconds ?? 600,
@@ -123,6 +135,7 @@ export default defineNuxtModule<ModuleOptions>({
         hcaptcha: { secretKey: options.captcha?.hcaptcha?.secretKey ?? '' },
       },
       encryptionKey: options.encryptionKey ?? '',
+      companyLookup: { drivers: companyLookupDrivers, rateLimit: options.companyLookup?.rateLimit ?? 30 },
     }
     // A deprecated fallback encryption key, kept so secrets encrypted with it stay readable (new apps rely on the key
     // derived from NUXT_APP_SECRET). nuxt-auth-utils 0.6 no longer declares `session.password`, and Nuxt only lets
@@ -144,6 +157,7 @@ export default defineNuxtModule<ModuleOptions>({
         hcaptcha: { siteKey: options.captcha?.hcaptcha?.siteKey ?? '' },
         defaultProvider: options.captcha?.defaultProvider ?? 'turnstile',
       },
+      companyLookup: { countries: Object.keys(companyLookupDrivers) as CompanyLookupCountry[] },
     }
 
     // --- Database -------------------------------------------------------------------------
@@ -177,8 +191,9 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'put', path: ':id/secrets/:key', file: 'admin/form-secret.put' },
       { method: 'delete', path: ':id/secrets/:key', file: 'admin/form-secret.delete' },
     ], { base: '/api/admin/forms' })
-    // Public routes.
+    // Public routes. The static `lookup` segment wins over `:slug` in h3's radix router.
     addModuleRoutes(resolver, [
+      { method: 'get', path: 'lookup/company', file: 'public/lookup-company.get' },
       { method: 'get', path: ':slug', file: 'public/form.get' },
       { method: 'get', path: ':slug/access', file: 'public/access.get' },
       { method: 'post', path: ':slug/submit', file: 'public/submit.post' },

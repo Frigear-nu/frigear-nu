@@ -648,6 +648,47 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('company lookup', () => {
+    // The fixture's `custom` driver answers through `forms:company:lookup` (`server/plugins/company-register.ts`), so
+    // no network is used.
+    const lookup = (query: string) => json(undefined, 'GET', `${formsApi.lookupCompany}?${query}`)
+
+    it('finds a company by number, in any common notation', async () => {
+      expect(await ok(await lookup('country=DK&number=12345674'))).toEqual([
+        { country: 'DK', number: '12345674', name: 'Example Holding ApS', address: 'Eksempelvej 12', postalCode: '0800', city: 'Høje Taastrup', active: true },
+      ])
+      expect(await ok(await lookup(`country=DK&number=${encodeURIComponent('DK 12 34 56 74')}`))).toHaveLength(1)
+      expect((await ok(await lookup('country=DK&number=22222228')))[0]).toMatchObject({ number: '22222228', active: false })
+    })
+
+    it('answers an empty list for a valid number the register does not know', async () => {
+      expect(await ok(await lookup('country=DK&number=33333331'))).toEqual([])
+    })
+
+    it('checks the country and the number format before looking anything up', async () => {
+      const bad = ['country=DK&number=12345675', 'country=DK&number=1234', 'country=DK&number=1234567a', 'country=DK', '',
+        'country=DK&number=12345674&name=Example', 'country=DK&name=E', 'number=12345674', 'country=XX&number=12345674']
+      for (const query of bad) expect((await lookup(query)).status, query).toBe(400)
+      const calls = await $fetch<string[]>('/api/test/company-calls')
+      expect(calls).not.toContain('DK:12345675')
+      expect(calls).not.toContain('DK:1234')
+    })
+
+    it('searches companies by the start of their name', async () => {
+      const found = await ok(await lookup('country=DK&name=Example'))
+      expect(found.map((company: Json) => company.number)).toEqual(['12345674', '22222228'])
+      expect(await ok(await lookup('country=DK&name=Nothing'))).toEqual([])
+    })
+
+    it('rejects a lookup on a non-text field or a fill target that does not exist', async () => {
+      const bad = (fields: FormDefinition['steps'][number]['fields']) =>
+        json(staff.cookie, 'POST', formsApi.admin.forms, { slug: slug('cvr-bad'), name: 'Bad', definition: { mode: 'single', storage: 'db', steps: [{ id: 'main', fields }] } })
+      expect((await bad([{ key: 'cvr', type: 'text', lookup: { type: 'company', country: 'DK', fill: { name: 'missing' } } }])).status).toBe(400)
+      expect((await bad([{ key: 'cvr', type: 'number', lookup: { type: 'company', country: 'DK' } }])).status).toBe(400)
+      expect((await bad([{ key: 'cvr', type: 'text', lookup: { type: 'company', country: 'DK', fill: { name: 'company' } } }, { key: 'company', type: 'text' }])).status).toBe(201)
+    })
+  })
+
   describe('delivery', () => {
     const single = (storage: 'db' | 'none'): FormDefinition => ({
       mode: 'single',
