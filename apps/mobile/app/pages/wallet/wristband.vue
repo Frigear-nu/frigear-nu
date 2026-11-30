@@ -4,10 +4,11 @@ import { OPERATION_WRISTBAND_NUMBER_MAX_LENGTH, type OperationWristbandRegisterO
 import { translate } from '@frigear-nu/ui/translated'
 import type { WristbandOutcome } from '~/composables/useWristbandRegister'
 
-// Adds the user's own festival wristband: the operation (chosen for them when there is only one), the number printed on
-// the band (scanned from its barcode or typed), and, on a phone with NFC, the band's chip (its UID). The website
-// refuses a second band at an operation and a band that is someone else's: staff sort those out. `?operation=<id>`
-// picks the operation.
+// Adds the user's own festival wristband: (1) the operation (chosen for them when there is only one), (2) the band's
+// chip, read by holding the band to the phone (required: a typed number alone cannot claim a band), (3) the number
+// written on the back of the band, (4) submit. A phone that cannot read NFC chips gets no form: staff add the band. The
+// website refuses a second band at an operation and a band that is someone else's: staff sort those out.
+// `?operation=<id>` picks the operation.
 definePageMeta({
   mobile: { title: 'Add wristband', titleKey: 'app.wallet.wristband.title', largeTitle: false, pullToRefresh: false },
 })
@@ -19,7 +20,6 @@ const route = useRoute()
 const native = useNative()
 const nfc = useNfc()
 const register = useWristbandRegister()
-const showError = useErrorToast()
 
 const { data, error, refresh } = await useFetch<OperationWristbandRegisterOption[]>(operationsApi.me.wristbandRegister, {
   key: 'wallet-wristband-register',
@@ -45,47 +45,20 @@ watch(open, (list) => {
   operationId.value = list.find(option => option.operation.id === requested)?.operation.id ?? (list.length === 1 ? list[0]!.operation.id : undefined)
 }, { immediate: true })
 
-const number = ref('')
-const chip = ref<string | null>(null)
-const outcome = ref<WristbandOutcome | null>(null)
-const busy = ref(false)
-
-// The chip step shows only on a phone that reads NFC tags.
-const nfcSupported = ref(false)
+// Whether this phone reads NFC chips: `null` while checking (a skeleton shows).
+const nfcSupported = ref<boolean | null>(null)
 onMounted(async () => {
   nfcSupported.value = await nfc.isSupported()
 })
-const reading = ref<AbortController | null>(null)
-const { isAndroid } = useCapacitor()
 
-async function readChip() {
-  if (reading.value) return
-  const controller = new AbortController()
-  reading.value = controller
-  try {
-    const id = await nfc.readTagId({ alertMessage: t('app.wallet.wristband.nfc.alert'), signal: controller.signal, timeout: 60_000 })
-    if (id) {
-      chip.value = id
-      void native.haptic('success')
-    }
-  }
-  catch (cause) {
-    showError(cause, nfc.isNfcError(cause) ? t(`app.wallet.wristband.nfc.errors.${cause.code}`) : t('app.wallet.wristband.nfc.errors.failed'))
-  }
-  finally {
-    reading.value = null
-  }
-}
-onBeforeUnmount(() => reading.value?.abort())
-
-function onScan(code: string) {
-  number.value = code.trim()
-  void native.haptic('selection')
-}
+const chip = ref<string | null>(null)
+const number = ref('')
+const outcome = ref<WristbandOutcome | null>(null)
+const busy = ref(false)
 
 async function submit() {
   const id = operationId.value
-  if (!id || !number.value.trim() || busy.value) return
+  if (!id || !chip.value || !number.value.trim() || busy.value) return
   busy.value = true
   try {
     outcome.value = await register({ operationId: id, number: number.value, nfcUid: chip.value })
@@ -139,6 +112,24 @@ async function submit() {
         block
       />
 
+      <div
+        v-else-if="nfcSupported === null"
+        class="flex flex-col gap-3"
+      >
+        <USkeleton class="h-5 w-2/3" />
+        <USkeleton class="h-12 w-full" />
+        <USkeleton class="h-12 w-full" />
+      </div>
+
+      <UEmpty
+        v-else-if="!nfcSupported"
+        icon="i-lucide-nfc"
+        :title="t('app.wallet.wristband.noNfc.title')"
+        :description="t('app.wallet.wristband.noNfc.description')"
+        :actions="[{ label: t('app.wallet.wristband.back'), to: localePath('/wallet'), color: 'neutral', variant: 'outline' }]"
+        data-wristband-no-nfc
+      />
+
       <form
         v-else
         class="flex flex-col gap-5"
@@ -166,88 +157,30 @@ async function submit() {
         </p>
 
         <UFormField
+          :label="t('app.wallet.wristband.chip')"
+          :description="t('app.wallet.wristband.chipHint')"
+          required
+        >
+          <WalletWristbandChip
+            v-model="chip"
+            :disabled="busy"
+          />
+        </UFormField>
+
+        <UFormField
           :label="t('app.wallet.wristband.number')"
           :description="t('app.wallet.wristband.numberHint')"
           required
         >
-          <div class="flex flex-col gap-2">
-            <UInput
-              v-model="number"
-              :placeholder="t('app.wallet.wristband.numberPlaceholder')"
-              :maxlength="OPERATION_WRISTBAND_NUMBER_MAX_LENGTH"
-              autocomplete="off"
-              autocapitalize="off"
-              size="xl"
-              class="w-full"
-              data-wristband-number
-            />
-            <WalletScanCamera
-              hint="any"
-              :paused="busy"
-              :label="t('app.wallet.wristband.scanNumber')"
-              :instructions="t('app.wallet.wristband.scanInstructions')"
-              @detect="onScan"
-            />
-          </div>
-        </UFormField>
-
-        <UFormField
-          v-if="nfcSupported"
-          :label="t('app.wallet.wristband.chip')"
-          :description="t('app.wallet.wristband.chipHint')"
-          data-wristband-chip
-        >
-          <div
-            v-if="chip"
-            class="flex items-center gap-2"
-          >
-            <UBadge
-              color="success"
-              variant="subtle"
-              icon="i-lucide-nfc"
-              size="lg"
-              :label="t('app.wallet.wristband.chipLast4', { last4: chip.slice(-4) })"
-            />
-            <TooltipButton
-              :label="t('app.wallet.wristband.removeChip')"
-              :tooltip="t('app.wallet.wristband.removeChipTooltip')"
-              icon="i-lucide-x"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              @click="chip = null"
-            />
-          </div>
-          <div
-            v-else-if="reading && isAndroid"
-            class="flex items-center gap-3 rounded-md bg-elevated p-3"
-          >
-            <UIcon
-              name="i-lucide-nfc"
-              class="size-6 shrink-0 animate-pulse text-primary"
-            />
-            <p class="flex-1 text-sm">
-              {{ t('app.wallet.wristband.nfc.androidHint') }}
-            </p>
-            <UButton
-              :label="t('app.wallet.wristband.nfc.cancel')"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              @click="reading?.abort()"
-            />
-          </div>
-          <TooltipButton
-            v-else
-            :label="t('app.wallet.wristband.readChip')"
-            :tooltip="t('app.wallet.wristband.readChipTooltip')"
-            icon="i-lucide-nfc"
-            color="neutral"
-            variant="outline"
-            size="lg"
-            block
-            :loading="!!reading"
-            @click="readChip"
+          <UInput
+            v-model="number"
+            :placeholder="t('app.wallet.wristband.numberPlaceholder')"
+            :maxlength="OPERATION_WRISTBAND_NUMBER_MAX_LENGTH"
+            autocomplete="off"
+            autocapitalize="off"
+            size="xl"
+            class="w-full"
+            data-wristband-number
           />
         </UFormField>
 
@@ -259,7 +192,7 @@ async function submit() {
           size="xl"
           block
           :loading="busy"
-          :disabled="!operationId || !number.trim()"
+          :disabled="!operationId || !chip || !number.trim()"
           data-wristband-submit
         />
       </form>

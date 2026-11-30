@@ -26,7 +26,7 @@ export const operationWristbands = pgTable('operation_wristbands', {
   /** `active | lost | revoked`. One active band per person per operation. */
   status: text().notNull().default('active'),
   note: text(),
-  /** `manual | import | self` (the person registered it themselves). */
+  /** `manual | import | self` (the person registered it themselves) `| station` (staff paired it in the app). */
   source: text().notNull().default('manual'),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
   /** The user who added it: staff, or the person themselves for `self`. */

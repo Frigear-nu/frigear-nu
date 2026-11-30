@@ -45,7 +45,9 @@ const columns = computed<TableColumn<UserOperationWristbandDto>[]>(() => [
       h('span', { class: 'font-mono tabular-nums' }, row.original.number),
       row.original.source === 'self'
         ? h(UBadge, { color: 'info', variant: 'subtle', size: 'sm', icon: 'i-lucide-smartphone', label: t('wristbands.sources.self', OPERATION_WRISTBAND_SOURCE_LABELS.self) })
-        : null,
+        : row.original.source === 'station'
+          ? h(UBadge, { color: 'neutral', variant: 'subtle', size: 'sm', icon: 'i-lucide-scan-line', label: t('wristbands.sources.station', OPERATION_WRISTBAND_SOURCE_LABELS.station) })
+          : null,
     ]),
   },
   { id: 'nfcUid', header: t('wristbands.nfcUid', 'NFC UID'), cell: ({ row }) => row.original.nfcUid ? h('span', { class: 'text-muted font-mono text-xs' }, row.original.nfcUid) : emptyCell() },

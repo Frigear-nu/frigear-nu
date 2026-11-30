@@ -3,10 +3,7 @@
 // QR code and closes, opened with the button (again for the next code). In a browser (`pnpm dev`) the camera stream of
 // @frigear-nu/shifts' ShiftQrScanner (`vue-qrcode-reader`), which keeps reading while the page shows each result.
 // Emits `detect` with each code read; the page ignores repeats and pauses while it checks one (`paused`).
-// `hint: 'any'` reads barcodes too (a wristband's printed number): on a device every format, in a browser no camera
-// (the browser scanner reads QR codes only), so the page's typed entry is the way there. `label` and `instructions`
-// replace the button's and the scanner's text.
-const props = withDefaults(defineProps<{ paused?: boolean, hint?: 'qr' | 'any', label?: string, instructions?: string }>(), { hint: 'qr' })
+const props = defineProps<{ paused?: boolean }>()
 const emit = defineEmits<{ detect: [code: string] }>()
 
 const { t } = useI18n()
@@ -23,8 +20,8 @@ async function scan() {
   try {
     const { CapacitorBarcodeScanner, CapacitorBarcodeScannerTypeHint } = await import('@capacitor/barcode-scanner')
     const result = await CapacitorBarcodeScanner.scanBarcode({
-      hint: props.hint === 'any' ? CapacitorBarcodeScannerTypeHint.ALL : CapacitorBarcodeScannerTypeHint.QR_CODE,
-      scanInstructions: props.instructions ?? t('app.wallet.scan.instructions'),
+      hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
+      scanInstructions: t('app.wallet.scan.instructions'),
       cancelButtonAccessibilityLabel: t('app.wallet.scan.cancel'),
       torchButtonOnAccessibilityLabel: t('app.wallet.scan.torchOff'),
       torchButtonOffAccessibilityLabel: t('app.wallet.scan.torchOn'),
@@ -48,7 +45,7 @@ defineExpose({ scan })
 <template>
   <UButton
     v-if="isNative"
-    :label="label ?? t('app.wallet.scan.scanCode')"
+    :label="t('app.wallet.scan.scanCode')"
     icon="i-lucide-scan-line"
     size="xl"
     block
@@ -57,7 +54,7 @@ defineExpose({ scan })
     @click="scan"
   />
   <ShiftQrScanner
-    v-else-if="hint === 'qr'"
+    v-else
     :paused="paused"
     @detect="code => emit('detect', code)"
   />

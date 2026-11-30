@@ -248,7 +248,8 @@
       "sources": {
         "manual": "Tilføjet af personalet",
         "import": "Importeret",
-        "self": "Selvregistreret"
+        "self": "Selvregistreret",
+        "station": "Parret ved en station"
       },
       "errors": {
         "wristband_active_exists": "Du har allerede et armbånd til denne operation. Kontakt personalet for at få det skiftet.",

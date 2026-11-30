@@ -248,7 +248,8 @@
       "sources": {
         "manual": "Added by staff",
         "import": "Imported",
-        "self": "Self-registered"
+        "self": "Self-registered",
+        "station": "Paired at a station"
       },
       "errors": {
         "wristband_active_exists": "You already have a wristband for this operation. Contact staff to replace it.",

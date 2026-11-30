@@ -28,15 +28,16 @@ export const devPort = 3001
  * `notifications`; the rest are permissions of the modules' self-service (profile, dashboard layouts, shift swaps,
  * "Your apps", forms). The Wallet tab shows the user's Frigear ID (`frigear-id:read`) and its scanner checks Frigear
  * IDs (`frigear-id:verify`, crew), tickets (`events:manage`, event managers) and shift passes (`shifts:checkin`, bar
- * managers): a staff scope the user does not hold is left out of the token, so asking for it is harmless. `wristbands`
- * reads and adds the user's own wristbands.
+ * managers), and pairs festival wristbands at a station (`operation-wristbands:pii`, wristband staff; sensitive, so it
+ * is asked for by name): a staff scope the user does not hold is left out of the token, so asking for it is harmless.
+ * `wristbands` reads and adds the user's own wristbands.
  */
 export const scopes = [
   'openid', 'profile', 'email',
   'crew', 'crew:apply', 'shifts', 'shifts:swap', 'shifts:attend', 'shifts:lead', 'perks', 'help-center', 'teams',
   'operations', 'wristbands', 'tickets', 'notifications', 'dashboard:layouts', 'profile:read', 'profile:write',
   'oauth:read', 'forms',
-  'frigear-id:read', 'frigear-id:verify', 'events:manage', 'shifts:checkin',
+  'frigear-id:read', 'frigear-id:verify', 'events:manage', 'shifts:checkin', 'operation-wristbands:pii',
 ]
 
 /** The redirect URI of the iOS and Android app, `<scheme>:<callbackPath>`. Register it at the issuer. */

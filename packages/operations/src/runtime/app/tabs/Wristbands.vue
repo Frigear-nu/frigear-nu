@@ -71,7 +71,9 @@ const columns = computed<TableColumn<OperationWristbandDto>[]>(() => [
       h('span', { class: 'text-highlighted font-mono tabular-nums' }, row.original.number),
       row.original.source === 'self'
         ? h(UBadge, { 'color': 'info', 'variant': 'subtle', 'size': 'sm', 'icon': 'i-lucide-smartphone', 'label': sourceLabel('self'), 'data-wristband-self': '' })
-        : null,
+        : row.original.source === 'station'
+          ? h(UBadge, { 'color': 'neutral', 'variant': 'subtle', 'size': 'sm', 'icon': 'i-lucide-scan-line', 'label': sourceLabel('station'), 'data-wristband-station': '' })
+          : null,
     ]),
   },
   {

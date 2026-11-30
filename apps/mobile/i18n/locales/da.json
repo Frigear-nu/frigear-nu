@@ -90,12 +90,14 @@
         "modes": {
           "frigear-id": "Frigear ID",
           "ticket": "Billet",
-          "shift": "Vagt"
+          "shift": "Vagt",
+          "wristband": "Armbånd"
         },
         "hints": {
           "frigear-id": "Scan en persons Frigear ID for at se, hvem de er, deres medlemskab og deres crewhold.",
           "ticket": "Scan en billet ved indgangen for at tjekke den ind.",
-          "shift": "Scan en frivilligs vagtpas for at tjekke dem ind på deres vagt."
+          "shift": "Scan en frivilligs vagtpas for at tjekke dem ind på deres vagt.",
+          "wristband": "Par et festivalarmbånd med en person: scan deres Frigear ID, hold deres armbånd op mod telefonen, og skriv nummeret fra bagsiden."
         },
         "manual": {
           "label": "Kode",
@@ -176,7 +178,7 @@
         "title": "Mine armbånd",
         "empty": "Du har ikke tilføjet et armbånd endnu.",
         "add": "Tilføj armbånd",
-        "addTooltip": "Knyt det festivalarmbånd, du bærer, til din konto.",
+        "addTooltip": "Hold det festivalarmbånd, du bærer, op mod telefonen for at knytte det til din konto.",
         "number": "Nr. {number}",
         "error": "Dine armbånd kunne ikke indlæses.",
         "retry": "Prøv igen",
@@ -190,17 +192,15 @@
         "operation": "Operation",
         "operationHint": "Festivalen eller arrangementet, du bærer armbåndet til.",
         "number": "Armbåndsnummer",
-        "numberHint": "Nummeret, der er trykt på armbåndet. Scan stregkoden, eller skriv det.",
+        "numberHint": "Nummeret, der står skrevet på bagsiden af armbåndet.",
         "numberPlaceholder": "fx 123456",
-        "scanNumber": "Scan armbåndsnummer",
-        "scanInstructions": "Ret kameraet mod stregkoden på armbåndet",
         "chip": "Chip",
-        "chipHint": "Valgfrit: hold armbåndet op mod telefonen for også at tilføje chippen.",
+        "chipHint": "Hold armbåndet op mod telefonen for at læse chippen.",
         "chipLast4": "Chip …{last4}",
-        "readChip": "Læs armbåndets chip",
+        "readChip": "Hold dit armbånd mod telefonen",
         "readChipTooltip": "Læser chippen i armbåndet, når du holder det op mod telefonen.",
-        "removeChip": "Fjern chip",
-        "removeChipTooltip": "Tilføjer armbåndet uden chippen.",
+        "readAgain": "Læs chippen igen",
+        "readAgainTooltip": "Læser chippen igen, fx hvis du holdt et andet armbånd op mod telefonen.",
         "submit": "Tilføj armbånd",
         "submitTooltip": "Knytter armbåndet til din konto. Crew-ledelsen kan se og rette det.",
         "back": "Tilbage til Wallet",
@@ -213,16 +213,20 @@
           "title": "Dit armbånd er tilføjet",
           "description": "Du har et armbånd til {operations}. Kontakt crew-ledelsen for at skifte det."
         },
+        "noNfc": {
+          "title": "Telefonen kan ikke læse armbåndet",
+          "description": "For at tilføje et armbånd skal telefonen kunne læse chippen (NFC). Vis dit Frigear ID til crew-ledelsen, så tilføjer de armbåndet for dig."
+        },
         "nfc": {
           "alert": "Hold dit armbånd tæt på toppen af telefonen.",
           "androidHint": "Hold dit armbånd op mod bagsiden af telefonen.",
           "cancel": "Stop læsning af chip",
           "errors": {
-            "unsupported": "Telefonen kan ikke læse NFC-chips. Tilføj armbåndet med nummeret.",
+            "unsupported": "Telefonen kan ikke læse NFC-chips. Crew-ledelsen kan tilføje armbåndet for dig.",
             "disabled": "NFC er slået fra. Slå det til i telefonens indstillinger, og prøv igen.",
-            "denied": "Telefonen tillod ikke at læse chippen. Tilføj armbåndet med nummeret.",
-            "unreadable": "Chippen kunne ikke læses. Prøv igen, eller tilføj armbåndet med nummeret.",
-            "failed": "Chippen kunne ikke læses. Prøv igen, eller tilføj armbåndet med nummeret."
+            "denied": "Telefonen tillod ikke at læse chippen. Prøv igen, eller bed crew-ledelsen om at tilføje armbåndet.",
+            "unreadable": "Chippen kunne ikke læses. Hold armbåndet stille tæt på telefonen, og prøv igen.",
+            "failed": "Chippen kunne ikke læses. Hold armbåndet stille tæt på telefonen, og prøv igen."
           }
         },
         "result": {
@@ -233,9 +237,48 @@
           "notParticipating": "Du kan kun tilføje et armbånd til en aktuel operation, du deltager i.",
           "rateLimited": "For mange forsøg. Vent lidt, og prøv igen.",
           "notConfigured": "Armbånd kan ikke tilføjes endnu. Kontakt crew-ledelsen.",
-          "invalid": "Tjek armbåndsnummeret, og prøv igen.",
+          "invalid": "Tjek armbåndsnummeret og chippen, og prøv igen.",
           "forbidden": "Du har ikke lov til at tilføje et armbånd. Log ind igen, og prøv en gang til.",
           "failed": "Armbåndet kunne ikke tilføjes."
+        }
+      },
+      "pairing": {
+        "person": "Person",
+        "loadError": "Operationerne kunne ikke indlæses.",
+        "none": {
+          "title": "Ingen aktuel operation",
+          "description": "Armbånd parres til en operation, der er planlagt eller i gang og ikke slut endnu."
+        },
+        "pickOperation": "Vælg operationen",
+        "at": "Til {operation}",
+        "scanPerson": "Scan personens Frigear ID",
+        "otherPerson": "Scan en anden person",
+        "otherPersonTooltip": "Starter forfra med den næste person uden at parre et armbånd.",
+        "chipHint": "Hold personens armbånd op mod telefonen for at læse chippen.",
+        "noNfc": "Telefonen kan ikke læse chips: armbåndet parres kun med nummeret.",
+        "numberHint": "Nummeret, der står skrevet på bagsiden af armbåndet.",
+        "submit": "Par armbånd",
+        "submitTooltip": "Knytter armbåndet til {name} på operationen.",
+        "replace": {
+          "title": "Skift armbåndet for {name}?",
+          "description": "Deres nuværende armbånd til operationen markeres som mistet, og dette parres i stedet.",
+          "confirm": "Skift armbånd",
+          "tooltip": "Markerer personens nuværende armbånd som mistet og parrer dette."
+        },
+        "result": {
+          "paired": "Armbånd parret",
+          "replaced": "Armbånd skiftet",
+          "activeExists": "{name} har allerede et armbånd",
+          "replaceHint": "Skift det, hvis de har mistet det eller fået et nyt.",
+          "numberTaken": "Nummeret er en anden persons armbånd",
+          "nfcTaken": "Chippen er en anden persons armbånd",
+          "takenHint": "Tjek armbåndet. Crew-ledelsen kan slå armbåndet op under operationens fane Armbånd.",
+          "userGone": "Personens konto findes ikke længere",
+          "notConfigured": "Armbånd er ikke sat op på hjemmesiden endnu.",
+          "invalid": "Tjek armbåndsnummeret, og prøv igen.",
+          "operationGone": "Operationen findes ikke længere",
+          "forbidden": "Du må ikke parre armbånd. Log ind igen, og prøv en gang til.",
+          "failed": "Armbåndet kunne ikke parres."
         }
       }
     }

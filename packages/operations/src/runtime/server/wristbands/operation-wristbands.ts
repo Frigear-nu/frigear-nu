@@ -67,6 +67,8 @@ export const operationWristbandCreateSchema = z.object({
   note: operationWristbandNoteField.optional(),
   /** The person's active band becomes `lost` instead of a 409 `wristband_active_exists`. */
   replace: z.boolean().optional(),
+  /** `station` when staff paired the band in the app (scanned the person's Frigear ID); `manual` by default. */
+  source: z.enum(['manual', 'station']).optional(),
 })
 
 export const operationWristbandPatchSchema = z.object({
@@ -89,11 +91,14 @@ export const operationWristbandParams = z.object({
   wristbandId: z.string().trim().min(1),
 })
 
-/** What a person sends to register their own band: the printed number is required, the chip optional. */
+/**
+ * What a person sends to register their own band: the number written on the band and the chip's UID, both required
+ * (the phone reads the chip, so a typed number alone cannot claim someone else's band). Staff add a band by number only.
+ */
 export const operationWristbandRegisterSchema = z.object({
   operationId: z.string().trim().min(1),
   number: operationWristbandNumberField,
-  nfcUid: operationWristbandNfcField.optional(),
+  nfcUid: operationWristbandNfcField.refine(value => value !== null, 'Tap your wristband to read its chip.'),
 })
 
 // --- Sealing ------------------------------------------------------------------------------------------------------------

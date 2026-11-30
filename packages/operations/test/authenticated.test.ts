@@ -805,8 +805,10 @@ describe('operations (authenticated, database-backed)', async () => {
       expect(second).toMatchObject({ number: '1002', status: 'active' })
       // Numbers are stored encrypted: the list sorts by when bands were added, not by number.
       const bands = await listBands(operation.id, '?sort=createdAt&order=asc')
-      expect(bands.items.map(band => [band.number, band.status])).toEqual([['1001', 'lost'], ['1002', 'active']])
-      expect(bands.items[0]!.revokedAt).toBeTruthy()
+      // Both were added within the same second: the order between them is not fixed.
+      expect(bands.items.map(band => [band.number, band.status])).toEqual(expect.arrayContaining([['1001', 'lost'], ['1002', 'active']]))
+      expect(bands.items).toHaveLength(2)
+      expect(bands.items.find(band => band.number === '1001')!.revokedAt).toBeTruthy()
       expect((await json(staff.cookie, 'GET', `${operationsApi.admin.wristbands(operation.id)}?sort=number`)).status).toBe(400)
 
       // The same person may wear a band at another operation.
@@ -963,10 +965,14 @@ describe('operations (authenticated, database-backed)', async () => {
 
         // Not taking part: no options, and 403.
         expect(await options(me.cookie)).toEqual([])
-        await expectApiError(register(me.cookie, { operationId: operation.id, number: 'S-7001' }), 403, 'not_participating')
+        await expectApiError(register(me.cookie, { operationId: operation.id, number: 'S-7001', nfcUid: '04aabbcc' }), 403, 'not_participating')
         await participate(me.cookie, operation.id)
         expect(await options(me.cookie)).toEqual([{ operation: expect.objectContaining({ id: operation.id, status: 'planning' }), myWristband: null }])
-        expect((await register(me.cookie, { operationId: operation.id, number: '' })).status).toBe(400)
+        expect((await register(me.cookie, { operationId: operation.id, number: '', nfcUid: '04aabbcc' })).status).toBe(400)
+        // The chip is required: a typed number alone (or an empty UID) is 400.
+        expect((await register(me.cookie, { operationId: operation.id, number: 'S-7001' })).status).toBe(400)
+        expect((await register(me.cookie, { operationId: operation.id, number: 'S-7001', nfcUid: null })).status).toBe(400)
+        expect((await register(me.cookie, { operationId: operation.id, number: 'S-7001', nfcUid: '' })).status).toBe(400)
 
         const band = await ok(await register(me.cookie, { operationId: operation.id, number: ' S-7001 ', nfcUid: '04:aa:bb:cc' }))
         expect(band).toEqual({
@@ -1003,15 +1009,15 @@ describe('operations (authenticated, database-backed)', async () => {
         await participate(me.cookie, operation.id)
         await participate(other.cookie, operation.id)
         await ok(await register(me.cookie, { operationId: operation.id, number: 'S-8001', nfcUid: '04112233' }))
-        await expectApiError(register(me.cookie, { operationId: operation.id, number: 'S-8002' }), 409, 'wristband_active_exists')
+        await expectApiError(register(me.cookie, { operationId: operation.id, number: 'S-8002', nfcUid: '04112244' }), 409, 'wristband_active_exists')
 
         // Taken by someone else: the same 409 for the number and for the chip, without saying which.
-        await expectApiError(register(other.cookie, { operationId: operation.id, number: 'S-8001' }), 409, 'wristband_taken')
+        await expectApiError(register(other.cookie, { operationId: operation.id, number: 'S-8001', nfcUid: '04998877' }), 409, 'wristband_taken')
         await expectApiError(register(other.cookie, { operationId: operation.id, number: 'S-8003', nfcUid: '04-11-22-33' }), 409, 'wristband_taken')
         // A lost band keeps its number.
         const staffBand = await ok(await addBand(operation.id, { userId: other.id, number: 'S-8004' }))
         await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, staffBand.id), { status: 'lost' }))
-        expect((await register(other.cookie, { operationId: operation.id, number: 'S-8005' })).status).toBe(201)
+        expect((await register(other.cookie, { operationId: operation.id, number: 'S-8005', nfcUid: '04556677' })).status).toBe(201)
 
         // An operation that is wrapped up is not current any more.
         const over = await createOperation()
@@ -1019,7 +1025,7 @@ describe('operations (authenticated, database-backed)', async () => {
         expect((await setStatus(over.id, 'active')).status).toBe(200)
         expect((await setStatus(over.id, 'wrapped_up')).status).toBe(200)
         expect((await options(me.cookie)).map(option => option.operation.id)).not.toContain(over.id)
-        await expectApiError(register(me.cookie, { operationId: over.id, number: 'S-8101' }), 403, 'not_participating')
+        await expectApiError(register(me.cookie, { operationId: over.id, number: 'S-8101', nfcUid: '04556688' }), 403, 'not_participating')
       })
 
       it('works with a token of the wristbands scope, not with the operations scope alone', async () => {
@@ -1028,11 +1034,52 @@ describe('operations (authenticated, database-backed)', async () => {
         await participate(me.cookie, operation.id)
         const withScope = apiClient({ bearer: await createToken(me.cookie, ['wristbands']) })
         expect(await withScope.json<Json[]>('GET', operationsApi.me.wristbandRegister)).toHaveLength(1)
-        expect(await withScope.json<Json>('POST', operationsApi.me.wristbands, { operationId: operation.id, number: 'S-9001' })).toMatchObject({ number: 'S-9001' })
+        expect(await withScope.json<Json>('POST', operationsApi.me.wristbands, { operationId: operation.id, number: 'S-9001', nfcUid: '04CAFE01' })).toMatchObject({ number: 'S-9001' })
         expect(await withScope.json<Json[]>('GET', operationsApi.me.wristbands)).toEqual([expect.objectContaining({ number: 'S-9001' })])
         const operationsOnly = apiClient({ bearer: await createToken(me.cookie, ['operations']) })
         await expectApiError(operationsOnly.json('GET', operationsApi.me.wristbandRegister), 403, 'insufficient_scope')
       })
+    })
+
+    it('pairs a band at a station: lists the current operations for staff, source station, conflicts name the field', async () => {
+      const operation = await createOperation({ name: 'Station festival' })
+      const over = await createOperation()
+      expect((await setStatus(over.id, 'active')).status).toBe(200)
+      expect((await setStatus(over.id, 'wrapped_up')).status).toBe(200)
+      const route = operationsApi.admin.wristbandOperations
+      expect((await json(undefined, 'GET', route)).status).toBe(401)
+      const nobody = await user('Stationless')
+      await expectApiError(json(nobody.cookie, 'GET', route), 403, 'forbidden')
+      const wild = await registerUser('Wildstation', `wildstation${++counter}@wild.test`)
+      await expectApiError(json(wild.cookie, 'GET', route), 403, 'forbidden')
+
+      // A staff token with only `operation-wristbands:pii` (what the app asks for) lists them and pairs.
+      const station = apiClient({ bearer: await createToken(staff.cookie, [wristbandsPii]) })
+      const listed = await station.json<Json[]>('GET', route)
+      const ids = listed.map(option => option.id)
+      expect(ids).toContain(operation.id)
+      expect(ids).not.toContain(over.id)
+      expect(listed.find(option => option.id === operation.id)).toEqual({
+        id: operation.id,
+        slug: expect.any(String),
+        name: 'Station festival',
+        status: 'planning',
+        startsAt: expect.any(String),
+        endsAt: expect.any(String),
+      })
+
+      const [wearer, other] = [await user('Stationwearer'), await user('Stationother')]
+      const list = operationsApi.admin.wristbands(operation.id)
+      const band = await station.json<Json>('POST', list, { userId: wearer.id, number: 'ST-1', nfcUid: '04ab0001', source: 'station' })
+      expect(band).toMatchObject({ userId: wearer.id, number: 'ST-1', nfcUid: '04AB0001', source: 'station', status: 'active' })
+      expect((await listBands(operation.id, '?wristbandSource=station')).items.map(item => item.id)).toEqual([band.id])
+      // Staff may not claim another source.
+      expect((await json(staff.cookie, 'POST', list, { userId: other.id, number: 'ST-2', source: 'self' })).status).toBe(400)
+      // Conflicts say which field clashed, and a second band offers replace.
+      await expectApiError(station.json('POST', list, { userId: other.id, number: 'ST-1', source: 'station' }), 409, 'wristband_number_taken')
+      await expectApiError(station.json('POST', list, { userId: other.id, number: 'ST-3', nfcUid: '04AB0001', source: 'station' }), 409, 'wristband_nfc_taken')
+      await expectApiError(station.json('POST', list, { userId: wearer.id, number: 'ST-4', source: 'station' }), 409, 'wristband_active_exists')
+      expect(await station.json<Json>('POST', list, { userId: wearer.id, number: 'ST-4', source: 'station', replace: true })).toMatchObject({ number: 'ST-4', source: 'station' })
     })
 
     it('seals bands stored in plain text before encryption on first access', async () => {
@@ -1065,7 +1112,7 @@ describe('operations (authenticated, database-backed)', async () => {
       await ok(await addBand(operation.id, { userId: wearer.id, number: 'TAB-7001', nfcUid: '04ABCDEF' }))
       const selfie = await user('Tabselfie')
       await participate(selfie.cookie, operation.id)
-      await ok(await json(selfie.cookie, 'POST', operationsApi.me.wristbands, { operationId: operation.id, number: 'TAB-7002' }))
+      await ok(await json(selfie.cookie, 'POST', operationsApi.me.wristbands, { operationId: operation.id, number: 'TAB-7002', nfcUid: '04CAFE02' }))
       const html = await (await fetch(`/admin/operations/${operation.id}?tab=wristbands`, { headers: { cookie: staff.cookie } })).text()
       expect(html).toContain('TAB-7001')
       expect(html).toContain('04ABCDEF')

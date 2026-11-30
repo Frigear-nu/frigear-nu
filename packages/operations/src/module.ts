@@ -263,6 +263,8 @@ async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminO
     { method: 'get', path: 'me/wristbands/register', file: 'me/wristbands-register.get' },
   ], { base: '/api/operations' })
   addModuleRoutes(resolver, [
+    // Static, so it wins over `:id` (`GET /api/admin/operations/:id`).
+    { method: 'get', path: 'wristband-operations', file: 'admin/wristbands/operations.get' },
     { method: 'get', path: ':id/wristbands', file: 'admin/wristbands/list.get' },
     { method: 'post', path: ':id/wristbands', file: 'admin/wristbands/create.post' },
     { method: 'post', path: ':id/wristbands/import', file: 'admin/wristbands/import.post' },

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { FRIGEAR_ID_PREFIX, type ScanMode } from '~/composables/useScanModes'
+import { FRIGEAR_ID_PREFIX, type ScanCheckMode, type ScanMode } from '~/composables/useScanModes'
 import type { ScanOutcome } from '~/composables/useScanCheck'
 
 // The scanner of the Wallet tab, one page for every kind of code: Frigear IDs (crew), tickets at the door (event
 // managers) and shift passes (bar managers). The mode switch shows the modes the user may use; a Frigear ID code is
 // always checked as one, whatever the mode. Each code read is checked with the website and the result stays on screen
 // until the next one; a repeat of the same code within a few seconds is ignored. The code can be typed too.
+// The `wristband` mode (wristband staff) is a station of its own, `WalletWristbandPairing`: it pairs a festival
+// wristband with the person whose Frigear ID it scans.
 definePageMeta({
   mobile: { title: 'Scan', titleKey: 'app.wallet.scan.title', largeTitle: false, pullToRefresh: false },
 })
@@ -37,10 +39,10 @@ let last: { code: string, at: number } | null = null
 
 async function scan(value: string, typed = false) {
   const code = value.trim()
-  if (!code || busy.value || !mode.value) return
+  if (!code || busy.value || !mode.value || mode.value === 'wristband') return
   if (!typed && last && last.code === code && Date.now() - last.at < REPEAT_MS) return
   last = { code, at: Date.now() }
-  const target: ScanMode = code.startsWith(FRIGEAR_ID_PREFIX) && modes.value.some(item => item.id === 'frigear-id') ? 'frigear-id' : mode.value
+  const target: ScanCheckMode = code.startsWith(FRIGEAR_ID_PREFIX) && modes.value.some(item => item.id === 'frigear-id') ? 'frigear-id' : mode.value
   mode.value = target
   busy.value = true
   try {
@@ -81,37 +83,41 @@ watch(mode, () => {
         {{ t(`app.wallet.scan.hints.${mode}`) }}
       </p>
 
-      <WalletScanResult
-        v-if="outcome"
-        :outcome="outcome"
-      />
+      <WalletWristbandPairing v-if="mode === 'wristband'" />
 
-      <WalletScanCamera
-        :paused="busy"
-        @detect="scan"
-      />
+      <template v-else>
+        <WalletScanResult
+          v-if="outcome"
+          :outcome="outcome"
+        />
 
-      <form
-        class="flex gap-2"
-        @submit.prevent="scan(manual, true)"
-      >
-        <UInput
-          v-model="manual"
-          :placeholder="t('app.wallet.scan.manual.placeholder')"
-          :aria-label="t('app.wallet.scan.manual.label')"
-          autocomplete="off"
-          autocapitalize="off"
-          class="flex-1"
+        <WalletScanCamera
+          :paused="busy"
+          @detect="scan"
         />
-        <UButton
-          type="submit"
-          color="neutral"
-          variant="outline"
-          :loading="busy"
-          :disabled="!manual.trim()"
-          :label="t('app.wallet.scan.manual.submit')"
-        />
-      </form>
+
+        <form
+          class="flex gap-2"
+          @submit.prevent="scan(manual, true)"
+        >
+          <UInput
+            v-model="manual"
+            :placeholder="t('app.wallet.scan.manual.placeholder')"
+            :aria-label="t('app.wallet.scan.manual.label')"
+            autocomplete="off"
+            autocapitalize="off"
+            class="flex-1"
+          />
+          <UButton
+            type="submit"
+            color="neutral"
+            variant="outline"
+            :loading="busy"
+            :disabled="!manual.trim()"
+            :label="t('app.wallet.scan.manual.submit')"
+          />
+        </form>
+      </template>
     </template>
   </div>
 </template>

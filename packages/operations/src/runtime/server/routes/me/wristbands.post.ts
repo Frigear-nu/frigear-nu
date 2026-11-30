@@ -5,8 +5,8 @@ import type { MyOperationWristbandDto } from '../../../../types'
 /** Self-registrations one person may try in a window: room for typos, not for guessing numbers. */
 const SELF_REGISTER_LIMIT = { max: 10, windowSeconds: 15 * 60 }
 
-// The caller links their own wristband (`source: 'self'`): the printed number, and the chip's UID when the phone read
-// it. Only at a current operation they take part in (403 `not_participating`), one active band per person and
+// The caller links their own wristband (`source: 'self'`): the number written on the band and the chip's UID the phone
+// read, both required (400 without `nfcUid`). Only at a current operation they take part in (403 `not_participating`), one active band per person and
 // operation (409 `wristband_active_exists`: staff replace it), and a number or UID that is another band's is 409
 // `wristband_taken`, without saying which. Counted per person (429 `rate_limited`, with the auth rate limits on).
 export default defineEventHandler(async (event): Promise<MyOperationWristbandDto> => {

@@ -19,18 +19,18 @@ const codeOf = (error: unknown): string | undefined => {
 }
 
 /**
- * Links the user's own wristband (`POST /api/operations/me/wristbands` on the website): the printed number, and the
- * chip's UID when the phone read it. Resolves the outcome for the result card, also when the website refuses it (never
+ * Links the user's own wristband (`POST /api/operations/me/wristbands` on the website): the number written on the band
+ * and the chip's UID the phone read (both required). Resolves the outcome for the result card, also when the website refuses it (never
  * throws). A band that is someone else's, or a second band at the operation, is for staff to sort out.
  */
 export function useWristbandRegister() {
   const { t, locale } = useI18n()
 
-  return async (input: { operationId: string, number: string, nfcUid?: string | null }): Promise<WristbandOutcome> => {
+  return async (input: { operationId: string, number: string, nfcUid: string }): Promise<WristbandOutcome> => {
     try {
       const wristband = await $fetch<MyOperationWristbandDto>(operationsApi.me.wristbands, {
         method: 'POST',
-        body: { operationId: input.operationId, number: input.number.trim(), ...(input.nfcUid ? { nfcUid: input.nfcUid } : {}) },
+        body: { operationId: input.operationId, number: input.number.trim(), nfcUid: input.nfcUid },
       })
       const details = [
         { label: t('app.wallet.wristband.operation'), value: translate(wristband.operation.name, locale.value) },

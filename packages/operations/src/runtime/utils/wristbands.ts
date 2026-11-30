@@ -13,13 +13,14 @@ export const OPERATION_WRISTBAND_STATUS_LABELS: Readonly<Record<OperationWristba
 }
 
 /** Every way a band is added. */
-export const OPERATION_WRISTBAND_SOURCES = ['manual', 'import', 'self'] as const satisfies readonly OperationWristbandSource[]
+export const OPERATION_WRISTBAND_SOURCES = ['manual', 'import', 'self', 'station'] as const satisfies readonly OperationWristbandSource[]
 
 /** The English label of each source: the fallback of `operations.wristbands.sources.<source>`. */
 export const OPERATION_WRISTBAND_SOURCE_LABELS: Readonly<Record<OperationWristbandSource, string>> = {
   manual: 'Added by staff',
   import: 'Imported',
   self: 'Self-registered',
+  station: 'Paired at a station',
 }
 
 /** Every import row action, in the order the preview counts them. */

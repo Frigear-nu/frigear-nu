@@ -4,7 +4,7 @@ import { shiftsApi } from '@frigear-nu/shifts/api'
 import type { ShiftCheckInDto } from '@frigear-nu/shifts/utils'
 import { translate } from '@frigear-nu/ui/translated'
 import type { FrigearIdVerification } from '#shared/types/frigear-id'
-import type { ScanMode } from './useScanModes'
+import type { ScanCheckMode, ScanMode } from './useScanModes'
 
 /** Green: in (valid ID with a membership, ticket or person checked in). Amber: look again. Red: not valid. */
 export type ScanTone = 'success' | 'warning' | 'error'
@@ -128,6 +128,6 @@ export function useScanCheck() {
     }
   }
 
-  const checks: Record<ScanMode, (code: string) => Promise<ScanOutcome>> = { 'frigear-id': frigearId, ticket, shift }
-  return (mode: ScanMode, code: string) => checks[mode](code)
+  const checks: Record<ScanCheckMode, (code: string) => Promise<ScanOutcome>> = { 'frigear-id': frigearId, ticket, shift }
+  return (mode: ScanCheckMode, code: string) => checks[mode](code)
 }

@@ -147,8 +147,11 @@ export type OperationGrant = { kind: 'operation', operationId: string }
 /** A wristband's state: `active` (worn), `lost` (reported lost or replaced by a new band) or `revoked` (taken back). */
 export type OperationWristbandStatus = 'active' | 'lost' | 'revoked'
 
-/** How a wristband was added: by staff by hand, by a CSV import, or by the person themselves (`self`). */
-export type OperationWristbandSource = 'manual' | 'import' | 'self'
+/**
+ * How a wristband was added: by staff by hand (`manual`), by a CSV import, by the person themselves (`self`), or by
+ * staff at a pairing station who scanned the person's Frigear ID and tapped the band (`station`).
+ */
+export type OperationWristbandSource = 'manual' | 'import' | 'self' | 'station'
 
 /** The person wearing a band, as staff see it (`operation-wristbands:pii`). */
 export type OperationWristbandPerson = {
@@ -203,6 +206,12 @@ export type OperationWristbandRegisterOption = {
   /** The caller's active band at the operation, `null` without one: only its last 4 characters. */
   myWristband: { id: string, numberLast4: string, nfcUidLast4: string | null } | null
 }
+
+/**
+ * A current operation staff hand out wristbands at (`GET /api/admin/operations/wristband-operations`): the station
+ * pairing of the mobile app picks one of these.
+ */
+export type OperationWristbandOperationDto = OperationWristbandRegisterOption['operation']
 
 /**
  * What one CSV row of a wristband import does: `create` (a first band for the person), `replace` (the person's active
