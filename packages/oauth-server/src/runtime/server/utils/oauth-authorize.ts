@@ -19,6 +19,13 @@ export const authorizeRequestSchema = z.object({
   ui_locales: z.string().max(256).optional().catch(undefined),
   // RFC 8707: the resource the tokens are for (`/mcp` of this site, for MCP clients). One per request.
   resource: z.string().max(2048).optional(),
+  // OIDC: `none` (no page may be shown), `login` (sign in again, even with a session) and `consent`, space-separated.
+  // Values this server does not know (`select_account`) are ignored, as OIDC allows.
+  prompt: z.string().max(256).optional(),
+  // OIDC: the most seconds since the user last signed in; an older sign-in has to be done again (`0` = always).
+  max_age: z.union([z.number().int().min(0), z.string().regex(/^\d{1,10}$/).transform(Number)]).optional(),
+  // This server's re-authentication marker (`createOAuthReauthMarker`), added on the way to the login page.
+  reauth: z.string().max(256).optional(),
 })
 
 export type AuthorizeRequest = z.infer<typeof authorizeRequestSchema>
@@ -122,6 +129,43 @@ export function authorizeRequestErrorRedirect(event: H3Event, validated: Pick<Va
   if (validated.unknown.length) return invalidScopeRedirect(validated.request, validated.unknown, issuer)
   if (validated.invalidTarget) return authorizeErrorRedirect(validated.request, 'invalid_target', validated.invalidTarget, issuer)
   return null
+}
+
+/** The OIDC `prompt` values of a request (`none`, `login`, `consent`, ...), each once. */
+export function authorizePromptValues(request: Pick<AuthorizeRequest, 'prompt'>): Set<string> {
+  return new Set((request.prompt ?? '').split(' ').filter(Boolean))
+}
+
+/**
+ * Why the request cannot use the current sign-in (OIDC re-authentication): `prompt=login`, or a sign-in older than
+ * `max_age` seconds (`max_age=0` always). `signedInAt` is the session's sign-in time (epoch milliseconds, stamped by
+ * `@frigear-nu/auth`); a session without it counts as too old. `reauthAt` is the time in the request's verified
+ * re-authentication marker (`reauth`, `verifyOAuthReauthMarker`): a sign-in since then meets both, so the request
+ * continues after that sign-in instead of asking again. `null` when the sign-in is good for the request.
+ */
+export function authorizeReauthenticationReason(request: Pick<AuthorizeRequest, 'prompt' | 'max_age'>, signedInAt: unknown, reauthAt: number | null = null, now = Date.now()): 'prompt_login' | 'max_age' | null {
+  const login = authorizePromptValues(request).has('login')
+  if (!login && request.max_age === undefined) return null
+  if (reauthAt !== null && typeof signedInAt === 'number' && signedInAt >= reauthAt) return null
+  if (login) return 'prompt_login'
+  if (typeof signedInAt !== 'number' || now - signedInAt > (request.max_age ?? 0) * 1000) return 'max_age'
+  return null
+}
+
+/** The query of an authorization request (a URL's `search`) with its re-authentication `marker` set. */
+export function authorizeReauthQuery(search: string, marker: string): string {
+  const params = new URLSearchParams(search)
+  params.set('reauth', marker)
+  return `?${params}`
+}
+
+/** The authorization endpoint's query for a request (the parameters it was sent with, as strings). */
+export function authorizeRequestQuery(request: AuthorizeRequest): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(request)) {
+    if (value !== undefined && value !== null) params.set(key, String(value))
+  }
+  return `?${params}`
 }
 
 /** Counts an authorization request per client IP (`rateLimit.authorize`); `429` past it. */

@@ -111,8 +111,15 @@ export function createNativeNavigationController(options: NativeNavigationContro
   let shown: { tabs: NativeNavigationTabLike[], selectedId?: string } | undefined
   let softHidden = false
   let latest: { state: ChromeState, colors: { foreground: string } } | undefined
-  /** The tab last tapped in the native bar, which already shows it selected. */
-  let nativeSelected: string | undefined
+  /**
+   * The tab the native bar shows selected, as far as known: the last selection sent, or the tab tapped since.
+   * `undefined` when unknown (hidden, a failed call, or a tap while a `setTabbar` ran: the call may land after the
+   * tap and select its own tab again).
+   */
+  let nativeShows: string | undefined
+  /** `setTabbar` calls running, and whether the user tapped a tab meanwhile. */
+  let tabbarCalls = 0
+  let tappedDuringCall = false
   /** The visible tab bar last sent, without its selection. */
   let lastTabsKey: string | undefined
   let queue: Promise<void> = Promise.resolve()
@@ -127,6 +134,18 @@ export function createNativeNavigationController(options: NativeNavigationContro
         timeout: options.pullToRefreshTimeout,
       })
     : undefined
+
+  const sendTabbar = async (tabbar: NativeNavigationTabbarLike) => {
+    tabbarCalls++
+    nativeShows = undefined
+    try {
+      await plugin.setTabbar(tabbar)
+      if (!tappedDuringCall && !tabbar.hidden) nativeShows = tabbar.selectedId
+    }
+    finally {
+      if (--tabbarCalls === 0) tappedDuringCall = false
+    }
+  }
 
   const run = (task: () => Promise<void>) => {
     queue = queue.then(task, task)
@@ -149,7 +168,7 @@ export function createNativeNavigationController(options: NativeNavigationContro
     const tabbarKey = JSON.stringify(visible ?? { hidden: true })
     const navbarKey = JSON.stringify(navbar)
     if (!visible && tabbarKey !== lastTabbar) {
-      await plugin.setTabbar(tabbar)
+      await sendTabbar(tabbar)
       lastTabbar = tabbarKey
       softHidden = !!shown
     }
@@ -159,10 +178,12 @@ export function createNativeNavigationController(options: NativeNavigationContro
     }
     if (visible && tabbarKey !== lastTabbar) {
       const tabsKey = JSON.stringify({ ...visible, selectedId: undefined })
-      // Only the selection moved, to the tab the user just tapped: UIKit already shows it, and sending every item
-      // again redraws the bar.
-      const alreadyShown = !softHidden && tabsKey === lastTabsKey && visible.selectedId === nativeSelected
-      if (!alreadyShown) await plugin.setTabbar(softHidden ? { ...visible, animated: true } : visible)
+      // Only the selection moved, to the tab the native bar already shows (the user just tapped it): sending every
+      // item again redraws the bar. Only when nothing was sent since the tap: a `setTabbar` with the old selection
+      // (a queued update, new labels, tabs that appear on sign-in) selected the old tab again, and the bar has to be
+      // sent, or it stays on the old tab.
+      const alreadyShown = !softHidden && tabsKey === lastTabsKey && nativeShows !== undefined && visible.selectedId === nativeShows
+      if (!alreadyShown) await sendTabbar(softHidden ? { ...visible, animated: true } : visible)
       lastTabbar = tabbarKey
       lastTabsKey = tabsKey
       shown = { tabs: visible.tabs, selectedId: visible.selectedId }
@@ -193,11 +214,12 @@ export function createNativeNavigationController(options: NativeNavigationContro
       await options.onSelectTab(tab)
     }
     finally {
-      // The native bar selected the tapped tab on its own. When the navigation did not land on it (a guard, a
-      // redirect), the chrome state may not have changed: send the tab bar again so it shows the route's tab.
-      if (latest && latest.state.activeTab?.id !== tab.id) void update(latest.state, latest.colors, true).catch(() => {})
       await queue.catch(() => {})
-      nativeSelected = undefined
+      // The native bar selected the tapped tab on its own. When it does not show the route's tab now (the navigation
+      // did not land on it: a guard, a redirect; or an update sent meanwhile selected another), send it again.
+      if (latest?.state.tabBar.visible && nativeShows !== latest.state.activeTab?.id) {
+        await update(latest.state, latest.colors, true).catch(() => {})
+      }
       // Never leave the snapshot up, whatever happened to the navigation.
       if (transition) await plugin.finishTransition?.({ id: transition.id, direction: 'tab', duration }).catch(() => {})
     }
@@ -215,7 +237,6 @@ export function createNativeNavigationController(options: NativeNavigationContro
       while (requested) {
         const next: MobileTab = requested
         requested = undefined
-        nativeSelected = next.id
         await selectTab(next).catch(() => {})
       }
     }
@@ -228,6 +249,9 @@ export function createNativeNavigationController(options: NativeNavigationContro
     async start() {
       await plugin.configure({ contentInsetMode: 'css' })
       listeners.push(await plugin.addListener('tabSelect', ({ id }) => {
+        // The native bar now shows the tapped tab, unless a `setTabbar` running now lands after the tap.
+        if (tabbarCalls) tappedDuringCall = true
+        else nativeShows = id
         const tab = tabs.find(candidate => candidate.id === id)
         if (tab) void requestTab(tab)
       }))
