@@ -179,6 +179,45 @@ describe('native navigation controller', () => {
       expect(ctx.calls.at(-1)).toEqual(['setTabbar', expect.objectContaining({ selectedId: 'home' })])
     })
 
+    it('selects the tapped tab again when a tab bar update with the old selection ran after the tap', async () => {
+      const app: { controller?: Awaited<ReturnType<typeof started>>['controller'] } = {}
+      let release!: () => void
+      const navigated = new Promise<void>(resolve => (release = resolve))
+      const relabelled = normalizeTabs(tabs.map(tab => ({ ...tab, label: `${tab.label}!` }))).tabs
+      const ctx = await started(async () => {
+        await navigated
+        await app.controller!.apply(chrome({ tabs: relabelled, path: '/bills' }), colors)
+      })
+      app.controller = ctx.controller
+      ctx.listeners.tabSelect!({ id: 'bills' })
+      // The labels change (i18n ready) before the route does: the bar is sent with home selected.
+      await ctx.controller.apply(chrome({ tabs: relabelled }), colors)
+      expect(ctx.calls.at(-1)).toEqual(['setTabbar', expect.objectContaining({ selectedId: 'home' })])
+      release()
+      await vi.waitFor(() => expect(ctx.calls.at(-1)?.[0]).toBe('finishTransition'))
+      expect(ctx.calls.filter(([name]) => name === 'setTabbar').at(-1)).toEqual(['setTabbar', expect.objectContaining({ selectedId: 'bills' })])
+    })
+
+    it('selects the tapped tab again when the tap came while a tab bar update ran', async () => {
+      const app: { controller?: Awaited<ReturnType<typeof started>>['controller'] } = {}
+      const ctx = await started(() => app.controller!.apply(chrome({ path: '/bills' }), colors))
+      app.controller = ctx.controller
+      await ctx.controller.apply(chrome({ overlays: 1 }), colors)
+      let land!: () => void
+      vi.mocked(ctx.plugin.setTabbar).mockImplementationOnce(async (options) => {
+        ctx.calls.push(['setTabbar', options])
+        await new Promise<void>(resolve => (land = resolve))
+      })
+      // An overlay closes: the bar comes back with home selected, and the user taps bills before that call lands.
+      const update = ctx.controller.apply(chrome(), colors)
+      await vi.waitFor(() => expect(ctx.calls.filter(([name]) => name === 'setTabbar')).toHaveLength(2))
+      ctx.listeners.tabSelect!({ id: 'bills' })
+      land()
+      await update
+      await vi.waitFor(() => expect(ctx.calls.at(-1)?.[0]).toBe('finishTransition'))
+      expect(ctx.calls.filter(([name]) => name === 'setTabbar').at(-1)).toEqual(['setTabbar', expect.objectContaining({ selectedId: 'bills' })])
+    })
+
     it('removes the snapshot and resyncs the tab bar when the navigation fails', async () => {
       const ctx = await started(() => Promise.reject(new Error('guard')))
       ctx.listeners.tabSelect!({ id: 'bills' })
