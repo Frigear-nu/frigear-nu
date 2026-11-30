@@ -321,7 +321,8 @@ async function sendMessageDelivery(ctx: CampaignContext, delivery: CampaignDeliv
       const result = await notifyUser(userId, {
         topic: CAMPAIGNS_TOPICS.message,
         ...(email ? { email: { subject: email.subject, body: email.body, text: email.text, headers: email.headers, template: email.template, meta: email.meta } } : {}),
-        ...(channel === 'sms' ? { sms: { body: buildCampaignsSms(input) } } : {}),
+        // With SMS: the From number, `source` and `ref` over what notifyUser sets (`source`, `topic`).
+        ...(channel === 'sms' ? { sms: { body: buildCampaignsSms(input), ...(useRuntimeConfig().public.campaigns.sms ? { meta: campaignSmsMeta(ctx, delivery, input.meta) } : {}) } } : {}),
         ...(channel === 'push' ? { push: buildCampaignsPush(input) } : {}),
       })
       return campaignNotifyOutcome(result, channel)

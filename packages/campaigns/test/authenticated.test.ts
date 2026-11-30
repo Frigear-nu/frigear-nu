@@ -607,6 +607,17 @@ describe('campaigns (authenticated, database-backed)', async () => {
       expect(second?.meta).toMatchObject({ source: 'campaigns', ref: expect.stringMatching(/^cmd_/) })
       expect(second?.meta).not.toHaveProperty('from')
       await as(admin).fetch('DELETE', campaignsApi.admin.list(texts.id))
+
+      // To people, following their choices: through notifyUser, whose `source` and `topic` the campaign meta overrides.
+      const texter = await registerUser('Texter')
+      await as(texter).json('PATCH', '/api/users/me', { phone: '+4520304098' })
+      await as(texter).json('PATCH', '/api/preferences/notifications', { topics: { 'campaigns.message': { sms: true } } })
+      const people = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Text people', channels: ['sms'], audience: { userIds: [String(texter.id)] }, content: { sms: { body: 'Gate B tonight', from: 'twilio:+4520000001' } } })
+      await as(admin).json('POST', campaignsApi.admin.send(people.id))
+      expect((await deliverAll(people.id)).counts.sms).toMatchObject({ total: 1, sent: 1 })
+      const toPerson = (await getMessages()).texts.find(entry => entry.to === '+4520304098')
+      const personDelivery = (await getDeliveries()).deliveries.find(row => row.campaignId === people.id)!
+      expect(toPerson?.meta).toMatchObject({ from: 'twilio:+4520000001', source: 'campaigns', ref: personDelivery.id, topic: 'campaigns.message' })
     })
 
     it('refuses a message whose audience lists nobody', async () => {
