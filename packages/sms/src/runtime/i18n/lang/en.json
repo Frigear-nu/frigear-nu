@@ -187,6 +187,8 @@
         "createTitle": "Add phone",
         "editDescription": "What this phone does for the server.",
         "inboxSmsHint": "Texts it receives become inbox threads, and replies go out from it.",
+        "iosNumber": "Phone number",
+        "iosNumberHint": "iOS cannot tell its own number: type it to give the phone its line (it sends from its default line). Empty keeps the current one.",
         "name": "Name",
         "nameHint": "Where it is or who carries it, e.g. “Info tent phone”.",
         "nameRequired": "Name the phone.",
@@ -194,7 +196,10 @@
         "operation": "Operation",
         "operationHint": "The operation id the phone serves; push notifications for it reach the phone.",
         "pushHint": "Push notifications for its operation reach the phone itself.",
-        "save": "Save phone"
+        "save": "Save phone",
+        "wakeEmail": "Wake-up email",
+        "wakeEmailHint": "An address the iPhone gets mail on. When messages wait, an email goes here, and the phone's Shortcuts automation sends them.",
+        "wakeEmailInvalid": "An email address."
       },
       "lastSeen": "Seen {when}",
       "lines": "Lines",

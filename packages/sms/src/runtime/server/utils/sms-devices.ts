@@ -26,6 +26,8 @@ type DeviceRow = {
   channels: SmsDeviceChannels
   secretHash: string | null
   pushDeviceId: string | null
+  wakeEmail: string | null
+  wakeEmailedAt: Date | null
   online: boolean
   lastSeenAt: Date | null
   pairedById: number | null
@@ -45,6 +47,7 @@ export function toSmsDeviceDto(row: DeviceRow): SmsDeviceDto {
     lastSeenAt: isoDate(row.lastSeenAt),
     pairedById: row.pairedById,
     pushDeviceId: row.pushDeviceId,
+    wakeEmail: row.wakeEmail ?? null,
     createdAt: isoDate(row.createdAt),
     revokedAt: isoDate(row.revokedAt),
   }
@@ -86,6 +89,8 @@ export async function smsCreateDevice(input: SmsDeviceInput, createdById: number
     channels: channelsOf(input.channels),
     secretHash: null,
     pushDeviceId: null,
+    wakeEmail: input.wakeEmail?.trim().toLowerCase() || null,
+    wakeEmailedAt: null,
     online: false,
     lastSeenAt: null,
     pairedById: createdById,
@@ -103,8 +108,32 @@ export async function smsUpdateDevice(id: string, patch: Partial<SmsDeviceInput>
   if (patch.name !== undefined) changes.name = patch.name
   if (patch.operationId !== undefined) changes.operationId = patch.operationId
   if (patch.channels !== undefined) changes.channels = channelsOf(patch.channels, { ...DEFAULT_CHANNELS, ...row.channels })
+  if (patch.wakeEmail !== undefined) changes.wakeEmail = patch.wakeEmail?.trim().toLowerCase() || null
   const [updated] = await db.update(schema.smsDevices).set(changes).where(eq(schema.smsDevices.id, id)).returning()
+  if (patch.number !== undefined) await smsSetIosLine(id, patch.number)
   return toSmsDeviceDto(updated as DeviceRow)
+}
+
+/** The subscription id an iPhone's one line is stored under: iOS reports no SIM lines and sends from its default line. */
+export const SMS_IOS_LINE_SUBSCRIPTION_ID = 0
+
+/**
+ * Sets an iPhone's number (an admin types it: iOS cannot read it). The phone gets one line, created disabled like any
+ * new line, for the admin to enable; a cleared number keeps the line without one.
+ */
+async function smsSetIosLine(deviceId: string, number: string | null) {
+  const normalized = number ? normalizeSmsNumber(number) : null
+  if (number && !normalized) throw badRequest('The number must be in international format, e.g. +4512345678.', { field: 'number' })
+  const { db, schema } = useSmsDb()
+  const [existing] = await db.select().from(schema.smsNumbers)
+    .where(and(eq(schema.smsNumbers.deviceId, deviceId), eq(schema.smsNumbers.simSubscriptionId, SMS_IOS_LINE_SUBSCRIPTION_ID))).limit(1)
+  if (existing) {
+    if (existing.number === normalized) return
+    await db.update(schema.smsNumbers).set({ number: normalized, updatedAt: new Date() }).where(eq(schema.smsNumbers.id, existing.id))
+    return
+  }
+  if (!normalized) return
+  await smsSyncLines(deviceId, [{ subscriptionId: SMS_IOS_LINE_SUBSCRIPTION_ID, number: normalized, carrier: 'iPhone', slot: null }])
 }
 
 /** Forgets the phone's push registration (there is no foreign key into push). */
@@ -347,6 +376,9 @@ export async function smsDeviceResult(event: H3Event, deviceId: string, id: stri
     .from(schema.smsOutbox).innerJoin(schema.smsNumbers, eq(schema.smsNumbers.id, schema.smsOutbox.numberId))
     .where(eq(schema.smsOutbox.id, id)).limit(1)
   if (!row || row.deviceId !== deviceId) throw notFound('No such message for this phone.')
+  // An iPhone sends through Shortcuts' Send Message, which knows nothing of delivery: its results stop at `sent`.
+  const platform = (await smsFindDevice(deviceId))?.platform
+  if (platform === 'ios' && result.status === 'delivered') result = { status: 'sent' }
   if (result.status === 'failed') {
     if (row.status === 'claimed' || row.status === 'queued') await smsFailover(id, result.error?.slice(0, 500) || 'device_failed', event)
     return
