@@ -91,6 +91,8 @@ export type FormField = {
   phone?: PhoneConfig
   /** `captcha` fields only. */
   captcha?: CaptchaConfig
+  /** `false` keeps the answer out of saved progress (`submit.drafts`), e.g. for bank details. On by default. */
+  draft?: boolean
   showIf?: Condition
 }
 

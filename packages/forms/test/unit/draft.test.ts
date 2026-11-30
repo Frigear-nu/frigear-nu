@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FormDefinition } from '../../src/types'
 import { applyFormDraft, formDraftAnswers, formDraftKey, parseFormDraft } from '../../src/runtime/utils/draft'
+import { formDefinitionSchema } from '../../src/runtime/utils/definition'
 
 // The composable needs only `ref` and the scope hooks; outside a component there is no scope.
 vi.mock('#imports', () => ({
@@ -33,6 +34,7 @@ const definition = {
       { key: 'cv', type: 'file' },
       { key: 'human', type: 'captcha' },
       { key: 'notes', type: 'textarea' },
+      { key: 'account', type: 'text', draft: false },
     ],
   }],
 } satisfies Pick<FormDefinition, 'steps'>
@@ -46,6 +48,14 @@ describe('draft helpers', () => {
     const file = new File(['x'], 'cv.pdf')
     const answers = formDraftAnswers(definition, { name: 'Ada', agree: true, cv: [file], human: 'token', notes: '', stray: 'x' })
     expect(answers).toEqual({ name: 'Ada', agree: true })
+  })
+
+  it('neither saves nor restores a field that opts out', () => {
+    expect(formDraftAnswers(definition, { name: 'Ada', account: '1234 5678' })).toEqual({ name: 'Ada' })
+    const state: Record<string, unknown> = { name: undefined, account: undefined }
+    expect(applyFormDraft(definition, state, { name: 'Ada', account: '1234 5678' })).toBe(1)
+    expect(state.account).toBeUndefined()
+    expect(formDefinitionSchema.safeParse({ mode: 'single', steps: definition.steps }).success).toBe(true)
   })
 
   it('treats malformed storage as no draft', () => {
@@ -95,7 +105,7 @@ describe('useFormDraft', () => {
 
   it('never stores files', () => {
     const draft = useFormDraft('board', 1)
-    draft.write(definition, { name: 'Ada', cv: [new File(['x'], 'cv.pdf')] })
+    draft.write(definition, { name: 'Ada', cv: [new File(['x'], 'cv.pdf')], account: '1234' })
     expect(JSON.parse(items.get('forms:draft:board:1')!).answers).toEqual({ name: 'Ada' })
   })
 

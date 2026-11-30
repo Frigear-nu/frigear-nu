@@ -8,8 +8,11 @@ export function formDraftKey(slug: string, version: number | string): string {
 /** What a draft holds: the answers, and when they were saved (ISO). */
 export type FormDraft = { savedAt: string, answers: Record<string, unknown> }
 
-/** Files cannot be kept in localStorage; captcha tokens are single use; markdown fields hold no answer. */
-const draftable = (field: FormField) => field.type !== 'file' && field.type !== 'captcha' && field.type !== 'markdown'
+/** Whether a field type can be kept in a draft: files do not fit in localStorage, captcha tokens are single use, markdown holds no answer. */
+export const draftableType = (type: FormField['type']) => type !== 'file' && type !== 'captcha' && type !== 'markdown'
+
+/** Draftable types, unless the field opts out (`draft: false`, for sensitive answers such as bank details). */
+const draftable = (field: FormField) => draftableType(field.type) && field.draft !== false
 
 /** The same check as `submitAnswers`: an answer made of `File`s goes in a multipart part, never in JSON. */
 const isFileList = (value: unknown) => Array.isArray(value) && value.length > 0 && value.every(item => typeof File !== 'undefined' && item instanceof File)

@@ -144,6 +144,7 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                     :condition-fields="conditionFields(selection.at.step, selection.at.index)"
                     :form-id="formId"
                     :secrets="secrets"
+                    :drafts="definition.submit?.drafts !== false"
                     @patch="patchField"
                     @rename="renameKey"
                     @move-to-step="moveToStep"

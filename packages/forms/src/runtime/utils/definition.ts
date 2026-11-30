@@ -54,6 +54,7 @@ const field = z.object({
     theme: z.enum(['auto', 'light', 'dark']).optional(),
     size: z.enum(['normal', 'compact']).optional(),
   }).optional(),
+  draft: z.boolean().optional(),
   showIf: condition.optional(),
 })
 

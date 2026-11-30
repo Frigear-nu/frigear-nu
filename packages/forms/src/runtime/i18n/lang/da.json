@@ -325,6 +325,8 @@
       "placeholder": "Pladsholder",
       "required": "Påkrævet",
       "multiple": "Tillad flere filer",
+      "draft": "Gem i udfyldningen",
+      "draftHint": "Slå fra for følsomme svar som bankoplysninger eller CPR-numre; de gemmes så aldrig i browseren.",
       "phoneMode": "Telefonindtastning",
       "phoneSimple": "Ét felt",
       "phoneCountry": "Landekode + nummer",

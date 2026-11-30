@@ -298,6 +298,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'regNr',
             type: 'text',
             required: true,
+            draft: false,
             label: {
               da: 'Reg. Nr.',
               en: 'Reg. Nr.',
@@ -311,6 +312,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'accountNumber',
             type: 'text',
             required: true,
+            draft: false,
             label: {
               da: 'Kontonummer',
               en: 'Account number',
