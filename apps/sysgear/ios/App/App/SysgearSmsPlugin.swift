@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Capacitor
 import Foundation
 import MessageUI
@@ -6,7 +7,7 @@ import MessageUI
 /// without the user, so this only does assisted send: the compose sheet, filled in, for the holder to tap Send.
 /// Receiving is a Shortcuts automation (the app's setup screen). The gateway methods do nothing here.
 @objc(SysgearSmsPlugin)
-public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeViewControllerDelegate {
+public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeViewControllerDelegate, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "SysgearSmsPlugin"
     public let jsName = "SysgearSms"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -18,9 +19,55 @@ public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeView
         CAPPluginMethod(name: "wake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "compose", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "authOpen", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "authClose", returnType: CAPPluginReturnPromise),
     ]
 
     private var pendingCompose: CAPPluginCall?
+    private var authSession: ASWebAuthenticationSession?
+
+    /// "Sign in as admin" in an ephemeral ASWebAuthenticationSession: no cookies are shared or kept, so an admin's
+    /// website session never stays on the shared phone. The redirect is handed to the app like a deep link
+    /// (`@capacitor/app`'s `appUrlOpen`), where `@frigear-nu/auth` completes the sign-in. Used through
+    /// `app/utils/ephemeral-browser.ts`, which stands in for `@capacitor/browser`.
+    @objc func authOpen(_ call: CAPPluginCall) {
+        guard let value = call.getString("url"), let url = URL(string: value), let scheme = call.getString("callbackScheme") else {
+            call.reject("url and callbackScheme are required")
+            return
+        }
+        DispatchQueue.main.async {
+            self.authSession?.cancel()
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, _ in
+                self.authSession = nil
+                if let callback = callback {
+                    _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: callback, options: [:])
+                } else {
+                    self.notifyListeners("browserFinished", data: [:])
+                }
+            }
+            session.prefersEphemeralWebBrowserSession = true
+            session.presentationContextProvider = self
+            self.authSession = session
+            if session.start() {
+                call.resolve()
+            } else {
+                self.authSession = nil
+                call.reject("The sign-in could not start")
+            }
+        }
+    }
+
+    @objc func authClose(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.authSession?.cancel()
+            self.authSession = nil
+            call.resolve()
+        }
+    }
+
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
 
     private func permissionResult() -> [String: Any] {
         // Nothing to ask for: the compose sheet needs no permission.

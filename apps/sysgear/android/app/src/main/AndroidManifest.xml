@@ -45,6 +45,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- "Sign in as admin" where the browser has no ephemeral Custom Tabs: cookies cleared before and after. -->
+        <activity
+            android:name=".AuthWebViewActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar" />
+
         <receiver
             android:name=".SmsResultReceiver"
             android:exported="false" />

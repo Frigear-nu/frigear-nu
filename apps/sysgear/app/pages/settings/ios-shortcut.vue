@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { smsApi } from '@frigear-nu/sms/api'
+import { SMS_WAKE_EMAIL_SUBJECT } from '~/utils/shortcuts'
 
-// iOS cannot hand an app the texts it receives. A Shortcuts personal automation can: "When I get a message" runs
-// without asking (iOS 17 and later) and posts each text to this phone's inbound URL with its device token. This page
-// walks the holder through it; copying the token needs an admin's unlock, as the token is the phone's credential.
+// iPhones: no app may send or read texts on its own, but Shortcuts personal automations can (iOS 17 and later, "Run
+// Immediately"). Two are built by hand on each phone:
+// - Send: "When I get an email" (the server's wake-up email) → claim the outbox → Send Message for each → report.
+// - Receive: "When I get a message" → post it to the inbound URL.
+// Both call the server with the phone's device token. It stays hidden until tapped, and needs an admin's unlock.
 definePageMeta({ mobile: { titleKey: 'app.shortcut.title', largeTitle: false, back: true, tab: 'settings' } })
 
 const { t } = useI18n()
@@ -12,15 +15,25 @@ const showError = useErrorToast()
 const device = useDevice()
 const unlock = useUnlock()
 
-const url = computed(() => `${device.state.value.server ?? ''}${smsApi.device.inbound}`)
+const server = computed(() => device.state.value.server ?? '')
+const urls = computed(() => ({
+  claim: `${server.value}${smsApi.device.claim}`,
+  result: `${server.value}${smsApi.device.result('ID').replace('ID', `‹${t('app.shortcut.vars.itemId')}›`)}`,
+  inbound: `${server.value}${smsApi.device.inbound}`,
+}))
 const lineNumber = computed(() => device.state.value.numbers.find(line => line.canReceive && line.number)?.number ?? '+45…')
 
-const body = computed(() => JSON.stringify({
+const inboundBody = computed(() => JSON.stringify({
   from: `‹${t('app.shortcut.vars.sender')}›`,
   body: `‹${t('app.shortcut.vars.content')}›`,
   to: lineNumber.value,
   externalId: `‹${t('app.shortcut.vars.date')}› ‹${t('app.shortcut.vars.sender')}›`,
 }, null, 2))
+
+const sendSteps = computed(() => (['trigger', 'claim', 'repeat', 'message', 'result', 'test'] as const)
+  .map(key => ({ title: t(`app.shortcut.send.steps.${key}.title`), text: t(`app.shortcut.send.steps.${key}.text`, { subject: SMS_WAKE_EMAIL_SUBJECT }) })))
+const receiveSteps = computed(() => (['trigger', 'action', 'body', 'test'] as const)
+  .map(key => ({ title: t(`app.shortcut.receive.steps.${key}.title`), text: t(`app.shortcut.receive.steps.${key}.text`) })))
 
 async function copy(text: string, title: string) {
   try {
@@ -32,30 +45,41 @@ async function copy(text: string, title: string) {
   }
 }
 
-const copying = ref(false)
+// The token: hidden until tapped, and only after an admin unlocked the settings (it is the phone's credential).
+const shownToken = ref<string | null>(null)
+const revealing = ref(false)
+async function toggleToken() {
+  if (shownToken.value) {
+    shownToken.value = null
+    return
+  }
+  revealing.value = true
+  try {
+    await unlock.verify()
+    shownToken.value = device.revealToken()
+  }
+  catch (error) {
+    showError(error, t('app.shortcut.tokenFailed'))
+  }
+  finally {
+    revealing.value = false
+  }
+}
 async function copyToken() {
-  copying.value = true
+  revealing.value = true
   try {
     await unlock.verify()
     const token = device.revealToken()
     if (token) await copy(`Bearer ${token}`, t('app.shortcut.tokenCopied'))
   }
   catch (error) {
-    showError(error, t('app.shortcut.copyFailed'))
+    showError(error, t('app.shortcut.tokenFailed'))
   }
   finally {
-    copying.value = false
+    revealing.value = false
   }
 }
-
-const steps = computed(() => [
-  { title: t('app.shortcut.steps.automation.title'), text: t('app.shortcut.steps.automation.text') },
-  { title: t('app.shortcut.steps.trigger.title'), text: t('app.shortcut.steps.trigger.text') },
-  { title: t('app.shortcut.steps.action.title'), text: t('app.shortcut.steps.action.text') },
-  { title: t('app.shortcut.steps.headers.title'), text: t('app.shortcut.steps.headers.text') },
-  { title: t('app.shortcut.steps.body.title'), text: t('app.shortcut.steps.body.text') },
-  { title: t('app.shortcut.steps.test.title'), text: t('app.shortcut.steps.test.text') },
-])
+onBeforeUnmount(() => (shownToken.value = null))
 </script>
 
 <template>
@@ -68,54 +92,33 @@ const steps = computed(() => [
       :description="t('app.shortcut.limits')"
     />
 
-    <ol class="flex flex-col gap-3">
-      <li
-        v-for="(step, index) in steps"
-        :key="step.title"
-        class="flex gap-3"
-      >
-        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-          {{ index + 1 }}
-        </span>
-        <div class="min-w-0 pt-0.5">
-          <p class="font-medium">
-            {{ step.title }}
-          </p>
-          <p class="text-sm text-muted">
-            {{ step.text }}
-          </p>
-        </div>
-      </li>
-    </ol>
-
-    <UCard :ui="{ body: 'flex flex-col gap-3' }">
-      <UFormField :label="t('app.shortcut.url')">
-        <div class="flex gap-2">
-          <UInput
-            :model-value="url"
-            readonly
-            class="w-full font-mono"
-          />
-          <TooltipButton
-            icon="i-lucide-copy"
-            color="neutral"
-            variant="outline"
-            :aria-label="t('app.shortcut.copyUrl')"
-            :tooltip="t('app.shortcut.copyUrl')"
-            @click="copy(url, t('app.shortcut.urlCopied'))"
-          />
-        </div>
-      </UFormField>
-      <UFormField
-        :label="t('app.shortcut.json')"
-        :description="t('app.shortcut.jsonHint')"
-      >
-        <pre class="overflow-x-auto rounded-md bg-elevated p-3 text-xs">{{ body }}</pre>
-      </UFormField>
-      <UFormField
-        :label="t('app.shortcut.token')"
-        :description="unlock.unlocked.value ? t('app.shortcut.tokenHint') : t('app.shortcut.tokenLocked')"
-      >
+    <UCard
+      :ui="{ body: 'flex flex-col gap-3' }"
+      data-shortcut-token
+    >
+      <div>
+        <h2 class="font-semibold">
+          {{ t('app.shortcut.token') }}
+        </h2>
+        <p class="text-sm text-muted">
+          {{ unlock.unlocked.value ? t('app.shortcut.tokenHint') : t('app.shortcut.tokenLocked') }}
+        </p>
+      </div>
+      <code
+        class="block rounded-md bg-elevated p-3 font-mono text-xs break-all"
+        :class="shownToken ? '' : 'text-muted'"
+      >Bearer {{ shownToken ?? '••••••••••••••••••••••••••••••••••••••••' }}</code>
+      <div class="grid grid-cols-2 gap-2">
+        <UButton
+          :label="shownToken ? t('app.shortcut.hideToken') : t('app.shortcut.showToken')"
+          :icon="shownToken ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+          color="neutral"
+          variant="outline"
+          block
+          :disabled="!unlock.unlocked.value"
+          :loading="revealing"
+          @click="toggleToken"
+        />
         <TooltipButton
           :label="t('app.shortcut.copyToken')"
           :tooltip="t('app.shortcut.copyTokenTooltip')"
@@ -124,10 +127,55 @@ const steps = computed(() => [
           variant="outline"
           block
           :disabled="!unlock.unlocked.value"
-          :loading="copying"
+          :loading="revealing"
           @click="copyToken"
         />
-      </UFormField>
+      </div>
     </UCard>
+
+    <ShortcutGuide
+      data-shortcut-send
+      :title="t('app.shortcut.send.title')"
+      :description="t('app.shortcut.send.description')"
+      icon="i-lucide-send"
+      :steps="sendSteps"
+    >
+      <ShortcutUrl
+        :label="t('app.shortcut.send.claimUrl')"
+        :value="urls.claim"
+        @copy="copy(urls.claim, t('app.shortcut.urlCopied'))"
+      />
+      <ShortcutUrl
+        :label="t('app.shortcut.send.resultUrl')"
+        :value="urls.result"
+        @copy="copy(urls.result, t('app.shortcut.urlCopied'))"
+      />
+      <UFormField
+        :label="t('app.shortcut.json')"
+        :description="t('app.shortcut.send.jsonHint')"
+      >
+        <pre class="overflow-x-auto rounded-md bg-elevated p-3 text-xs">{"status": "sent"}</pre>
+      </UFormField>
+    </ShortcutGuide>
+
+    <ShortcutGuide
+      data-shortcut-receive
+      :title="t('app.shortcut.receive.title')"
+      :description="t('app.shortcut.receive.description')"
+      icon="i-lucide-message-square-text"
+      :steps="receiveSteps"
+    >
+      <ShortcutUrl
+        :label="t('app.shortcut.receive.url')"
+        :value="urls.inbound"
+        @copy="copy(urls.inbound, t('app.shortcut.urlCopied'))"
+      />
+      <UFormField
+        :label="t('app.shortcut.json')"
+        :description="t('app.shortcut.jsonHint')"
+      >
+        <pre class="overflow-x-auto rounded-md bg-elevated p-3 text-xs">{{ inboundBody }}</pre>
+      </UFormField>
+    </ShortcutGuide>
   </div>
 </template>

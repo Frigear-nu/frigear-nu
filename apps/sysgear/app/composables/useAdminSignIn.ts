@@ -16,7 +16,7 @@ export function useAdminSignIn() {
     // A stray session (an earlier sign-in that did not finish) goes first: the admin must sign in now, in person.
     if (auth.authenticated.value) await auth.logout({ redirect: false }).catch(() => undefined)
     const query = new URLSearchParams({ ...params, admin: intent }).toString()
-    await auth.login({ returnTo: `${returnTo}?${query}`, params: { prompt: 'login' } })
+    await auth.login({ returnTo: `${returnTo}?${query}` })
   }
 
   /**

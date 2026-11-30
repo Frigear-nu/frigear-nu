@@ -75,9 +75,9 @@
         "description": "Afsendelse og modtagelse kører i appen på telefonen. Her ser du kun status."
       },
       "assisted": {
-        "description": "En iPhone kan ikke sende selv: hver ventende besked åbner udfyldt, og du trykker Send.",
+        "description": "Ventende beskeder sendes af telefonens send-automatisering. Er den ikke sat op, så send dem her: hver åbner udfyldt, og du trykker Send.",
         "tooltip": "Åbner hver ventende besked, så du kan sende den.",
-        "shortcut": "Opsæt modtagelse",
+        "shortcut": "Opsæt afsendelse og modtagelse",
         "failed": "De ventende beskeder kunne ikke hentes"
       },
       "lines": {
@@ -120,7 +120,7 @@
     },
     "settings": {
       "language": "Sprog",
-      "shortcutLink": "Modtagelse på iPhone",
+      "shortcutLink": "Opsætning på iPhone",
       "unlock": {
         "lockedTitle": "Låst",
         "lockedDescription": "Kun en admin kan ændre, hvad telefonen gør.",
@@ -181,51 +181,85 @@
       }
     },
     "shortcut": {
-      "title": "Modtagelse på iPhone",
+      "title": "Opsætning på iPhone",
       "limitsTitle": "Hvad en iPhone kan",
-      "limits": "iOS lader ingen app læse SMS'er eller sende dem selv. En Genveje-automatisering sender modtagne SMS'er videre til serveren, og afsendelse åbner hver besked, så du kan sende den.",
-      "steps": {
-        "automation": {
-          "title": "Åbn Genveje → Automatisering",
-          "text": "Tryk + (Ny automatisering) og vælg Besked."
-        },
-        "trigger": {
-          "title": "Enhver afsender, kør med det samme",
-          "text": "Lad Afsender og Beskeden indeholder være tomme, vælg Kør med det samme og slå Giv besked ved kørsel fra (iOS 17 eller nyere)."
-        },
-        "action": {
-          "title": "Tilføj Hent indhold af URL",
-          "text": "Indsæt URL'en nedenfor, sæt Metode til POST og Anmodningstekst til JSON."
-        },
-        "headers": {
-          "title": "Tilføj Authorization-headeren",
-          "text": "Headeren Authorization med værdien fra Kopiér enhedsnøgle (en admin låser den op)."
-        },
-        "body": {
-          "title": "Udfyld JSON-felterne",
-          "text": "from: Genvejsinput → Afsender. body: Genvejsinput → Indhold. to: telefonens nummer. externalId: Aktuel dato og Afsender sammen, så et nyt forsøg kun gemmes én gang."
-        },
-        "test": {
-          "title": "Send en SMS til telefonen",
-          "text": "Den dukker op i admins beskedlog og i indbakken inden for få sekunder."
+      "limits": "iOS lader ingen app sende eller læse SMS'er selv. To Genveje-automatiseringer gør det i stedet, bygget i hånden på hver telefon (iOS 17 eller nyere). De sender kun fra standardlinjen, kan kræve at telefonen er låst op, og melder ikke om levering.",
+      "token": "Enhedsnøgle",
+      "tokenHint": "Telefonens nøgle til Authorization-headeren i hvert trin nedenfor. Indsæt den kun i genvejene.",
+      "tokenLocked": "Låst: en admin låser indstillingerne op først.",
+      "showToken": "Vis nøgle",
+      "hideToken": "Skjul nøgle",
+      "copyToken": "Kopiér enhedsnøgle",
+      "copyTokenTooltip": "Kopierer \"Bearer …\" til Authorization-headeren.",
+      "tokenCopied": "Enhedsnøgle kopieret",
+      "tokenFailed": "Nøglen kunne ikke vises",
+      "send": {
+        "title": "1. Send: når serveren mailer",
+        "description": "Serveren mailer telefonens vække-adresse, når SMS'er venter. Automatiseringen henter dem og sender hver enkelt.",
+        "claimUrl": "Hente-URL (POST)",
+        "resultUrl": "Resultat-URL (POST, pr. besked)",
+        "jsonHint": "Anmodningstekst i resultat-trinnet.",
+        "steps": {
+          "trigger": {
+            "title": "Automatisering → + → E-mail",
+            "text": "Afsender: adressen serverens mails kommer fra. Emne indeholder: {subject}. Kør med det samme, Giv besked ved kørsel fra."
+          },
+          "claim": {
+            "title": "Hent indhold af URL: hent",
+            "text": "Hente-URL'en, Metode POST, headeren Authorization med enhedsnøglen, Anmodningstekst JSON med limit = 10."
+          },
+          "repeat": {
+            "title": "Gentag med hvert",
+            "text": "Gentag med hvert emne i Indhold af URL."
+          },
+          "message": {
+            "title": "Send besked",
+            "text": "Besked: Gentaget emne → body. Modtagere: Gentaget emne → to. Slå Vis ved kørsel fra."
+          },
+          "result": {
+            "title": "Hent indhold af URL: resultat",
+            "text": "Resultat-URL'en med Gentaget emne → id i stedet for ‹id›, Metode POST, samme header, Anmodningstekst JSON status = sent."
+          },
+          "test": {
+            "title": "Test den",
+            "text": "Send en test-SMS fra telefonens nummer i admin. Den bliver sendt inden for et minut eller to."
+          }
+        }
+      },
+      "receive": {
+        "title": "2. Modtag: når en SMS kommer",
+        "description": "Sender hver SMS, telefonen får, til serveren, hvor den lander i indbakken.",
+        "url": "Modtage-URL (POST)",
+        "steps": {
+          "trigger": {
+            "title": "Automatisering → + → Besked",
+            "text": "Lad Afsender og Beskeden indeholder være tomme, vælg Kør med det samme og slå Giv besked ved kørsel fra."
+          },
+          "action": {
+            "title": "Hent indhold af URL",
+            "text": "Modtage-URL'en, Metode POST, headeren Authorization med enhedsnøglen, Anmodningstekst JSON."
+          },
+          "body": {
+            "title": "Udfyld JSON-felterne",
+            "text": "from: Genvejsinput → Afsender. body: Genvejsinput → Indhold. to: telefonens nummer. externalId: Aktuel dato og Afsender sammen, så et nyt forsøg kun gemmes én gang."
+          },
+          "test": {
+            "title": "Send en SMS til telefonen",
+            "text": "Den dukker op i admins beskedlog og i indbakken inden for få sekunder."
+          }
         }
       },
       "vars": {
         "sender": "Afsender",
         "content": "Indhold",
-        "date": "Aktuel dato"
+        "date": "Aktuel dato",
+        "itemId": "id"
       },
       "url": "URL",
       "copyUrl": "Kopiér URL",
       "urlCopied": "URL kopieret",
       "json": "Anmodningstekst (JSON)",
       "jsonHint": "‹…› er variabler i Genveje.",
-      "token": "Authorization",
-      "tokenHint": "Telefonens nøgle: indsæt den kun i genvejen.",
-      "tokenLocked": "Låst: en admin låser indstillingerne op først.",
-      "copyToken": "Kopiér enhedsnøgle",
-      "copyTokenTooltip": "Kopierer telefonens nøgle til Authorization-headeren.",
-      "tokenCopied": "Enhedsnøgle kopieret",
       "copyFailed": "Kunne ikke kopiere"
     }
   }

@@ -75,9 +75,9 @@
         "description": "Sending and receiving runs in the app on the phone. Here you only see the status."
       },
       "assisted": {
-        "description": "iPhones cannot send on their own: each waiting message opens filled in, and you tap Send.",
+        "description": "Waiting messages go out through the phone's send automation. If it is not set up, send them here: each opens filled in, and you tap Send.",
         "tooltip": "Opens each waiting message for you to send.",
-        "shortcut": "Set up receiving",
+        "shortcut": "Set up sending and receiving",
         "failed": "The waiting messages could not be fetched"
       },
       "lines": {
@@ -120,7 +120,7 @@
     },
     "settings": {
       "language": "Language",
-      "shortcutLink": "Receiving on iPhone",
+      "shortcutLink": "iPhone setup",
       "unlock": {
         "lockedTitle": "Locked",
         "lockedDescription": "Only an admin can change what this phone does.",
@@ -181,51 +181,85 @@
       }
     },
     "shortcut": {
-      "title": "Receiving on iPhone",
+      "title": "iPhone setup",
       "limitsTitle": "What an iPhone can do",
-      "limits": "iOS lets no app read texts or send them on its own. A Shortcuts automation forwards incoming texts to the server, and sending opens each message for you to send.",
-      "steps": {
-        "automation": {
-          "title": "Open Shortcuts → Automation",
-          "text": "Tap + (New Automation) and choose Message."
-        },
-        "trigger": {
-          "title": "Any sender, run immediately",
-          "text": "Leave Sender and Message Contains empty, choose Run Immediately and turn off Notify When Run (iOS 17 or later)."
-        },
-        "action": {
-          "title": "Add Get Contents of URL",
-          "text": "Paste the URL below, set Method to POST and Request Body to JSON."
-        },
-        "headers": {
-          "title": "Add the Authorization header",
-          "text": "Header Authorization with the value from Copy device token (an admin unlocks it)."
-        },
-        "body": {
-          "title": "Fill in the JSON fields",
-          "text": "from: Shortcut Input → Sender. body: Shortcut Input → Content. to: this phone's number. externalId: Current Date and Sender together, so a retry is stored once."
-        },
-        "test": {
-          "title": "Send a text to the phone",
-          "text": "It shows in the admin's message log and the inbox within seconds."
+      "limits": "iOS lets no app send or read texts on its own. Two Shortcuts automations do it instead, built by hand on each phone (iOS 17 or later). They send from the default line only, may need the phone unlocked, and report no delivery.",
+      "token": "Device token",
+      "tokenHint": "The phone's key, for the Authorization header of every step below. Paste it into the shortcuts only.",
+      "tokenLocked": "Locked: an admin unlocks the settings first.",
+      "showToken": "Show token",
+      "hideToken": "Hide token",
+      "copyToken": "Copy device token",
+      "copyTokenTooltip": "Copies \"Bearer …\" for the Authorization header.",
+      "tokenCopied": "Device token copied",
+      "tokenFailed": "The token could not be shown",
+      "send": {
+        "title": "1. Send: when the server emails",
+        "description": "The server emails the phone's wake-up address when texts wait. The automation fetches them and sends each one.",
+        "claimUrl": "Claim URL (POST)",
+        "resultUrl": "Result URL (POST, per message)",
+        "jsonHint": "Request body of the result step.",
+        "steps": {
+          "trigger": {
+            "title": "Automation → + → Email",
+            "text": "Sender: the address the server's emails come from. Subject contains: {subject}. Run Immediately, Notify When Run off."
+          },
+          "claim": {
+            "title": "Get Contents of URL: claim",
+            "text": "The claim URL, Method POST, header Authorization with the device token, Request Body JSON with limit = 10."
+          },
+          "repeat": {
+            "title": "Repeat with Each",
+            "text": "Repeat with each item in Contents of URL."
+          },
+          "message": {
+            "title": "Send Message",
+            "text": "Message: Repeat Item → body. Recipients: Repeat Item → to. Turn Show When Run off."
+          },
+          "result": {
+            "title": "Get Contents of URL: result",
+            "text": "The result URL with Repeat Item → id in place of ‹id›, Method POST, the same header, Request Body JSON status = sent."
+          },
+          "test": {
+            "title": "Test it",
+            "text": "In the admin, send a test text from this phone's number. It goes out within a minute or two."
+          }
+        }
+      },
+      "receive": {
+        "title": "2. Receive: when a text arrives",
+        "description": "Posts each text the phone gets to the server, where it lands in the inbox.",
+        "url": "Inbound URL (POST)",
+        "steps": {
+          "trigger": {
+            "title": "Automation → + → Message",
+            "text": "Leave Sender and Message Contains empty, choose Run Immediately and turn off Notify When Run."
+          },
+          "action": {
+            "title": "Get Contents of URL",
+            "text": "The inbound URL, Method POST, header Authorization with the device token, Request Body JSON."
+          },
+          "body": {
+            "title": "Fill in the JSON fields",
+            "text": "from: Shortcut Input → Sender. body: Shortcut Input → Content. to: this phone's number. externalId: Current Date and Sender together, so a retry is stored once."
+          },
+          "test": {
+            "title": "Send a text to the phone",
+            "text": "It shows in the admin's message log and the inbox within seconds."
+          }
         }
       },
       "vars": {
         "sender": "Sender",
         "content": "Content",
-        "date": "Current Date"
+        "date": "Current Date",
+        "itemId": "id"
       },
       "url": "URL",
       "copyUrl": "Copy URL",
       "urlCopied": "URL copied",
       "json": "Request body (JSON)",
       "jsonHint": "‹…› are Shortcuts variables.",
-      "token": "Authorization",
-      "tokenHint": "The phone's key: paste it into the shortcut only.",
-      "tokenLocked": "Locked: an admin unlocks the settings first.",
-      "copyToken": "Copy device token",
-      "copyTokenTooltip": "Copies the phone's key for the Authorization header.",
-      "tokenCopied": "Device token copied",
       "copyFailed": "Could not copy"
     }
   }

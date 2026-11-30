@@ -3,6 +3,7 @@
 // credential, its device token (`smd_…`, secure storage); an admin signs in (`@frigear-nu/auth` client mode, PKCE) only
 // to pair it or unlock its settings, and is signed out again right after. Android sends and receives on its own (a
 // local Kotlin plugin, `android/app/src/main/java/nu/frigear/sysgear/`); iOS can only assist (see AGENTS.md).
+import { fileURLToPath } from 'node:url'
 import { appId, appName, callbackPath, clientId, scopes } from './identity'
 
 export default defineNuxtConfig({
@@ -20,13 +21,26 @@ export default defineNuxtConfig({
     },
   },
 
+  alias: {
+    '@capacitor/browser': fileURLToPath(new URL('./app/utils/ephemeral-browser.ts', import.meta.url)),
+  },
+
   compatibilityDate: '2026-06-30',
 
   // Only for "Sign in as admin". No guards: the app's own middleware (`middleware/paired.global.ts`) sends an unpaired
   // phone to /pair. The issuer and API come from NUXT_PUBLIC_AUTHENTICATION_CLIENT_ISSUER / _API_BASE in `.env`.
+  // `prompt=login` and `max_age=0`: the admin signs in now, in person, never through an earlier session (an OAuth server
+  // without support for them ignores them). The sign-in opens in a private browser session that keeps no cookies:
+  // `@capacitor/browser` is replaced by the app's own (`app/utils/ephemeral-browser.ts`, see `alias`).
   authentication: {
     mode: 'client',
-    client: { clientId, scopes, callbackPath, redirect: { login: '/pair', afterLogout: '/' } },
+    client: {
+      clientId,
+      scopes,
+      callbackPath,
+      redirect: { login: '/pair', afterLogout: '/' },
+      authorizationParams: { prompt: 'login', max_age: '0' },
+    },
     settings: { pages: { login: false } },
   },
 
