@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { scheduleSchema } from '@frigear-nu/module-kit/schedule'
 import { isPhoneCountry } from './phone'
+import { COMPANY_LOOKUP_COUNTRIES } from './company'
 import type { FormAccess, FormDefinition } from '../../types'
 
 const translated = z.union([z.string(), z.record(z.string(), z.string())])
@@ -55,6 +56,16 @@ const field = z.object({
     size: z.enum(['normal', 'compact']).optional(),
   }).optional(),
   draft: z.boolean().optional(),
+  lookup: z.object({
+    type: z.enum(['company']),
+    country: z.enum(COMPANY_LOOKUP_COUNTRIES),
+    fill: z.object({
+      name: z.string().optional(),
+      address: z.string().optional(),
+      postalCode: z.string().optional(),
+      city: z.string().optional(),
+    }).optional(),
+  }).optional(),
   showIf: condition.optional(),
 })
 
@@ -159,6 +170,19 @@ export const formDefinitionSchema = z.object({
   if (emailDelivery?.replyToField && keys.get(emailDelivery.replyToField) !== 'email') {
     fail('Reply-to must be an email field.', ['delivery', 'email', 'replyToField'])
   }
+
+  // A lookup sits on a text field and fills other text fields of the form.
+  definition.steps.forEach((s, stepIndex) => s.fields.forEach((f, fieldIndex) => {
+    if (!f.lookup) return
+    const path = ['steps', stepIndex, 'fields', fieldIndex, 'lookup']
+    if (f.type !== 'text') fail('Lookups need a text field.', [...path, 'type'])
+    Object.entries(f.lookup.fill ?? {}).forEach(([target, key]) => {
+      if (key === undefined) return
+      const type = keys.get(key)
+      if (!type || key === f.key) fail(`Unknown field "${key}".`, [...path, 'fill', target])
+      else if (type !== 'text' && type !== 'textarea') fail('Lookups fill only text fields.', [...path, 'fill', target])
+    })
+  }))
 
   definition.submit?.allowResubmit?.keep.forEach((key, index) => {
     if (!keys.has(key)) fail(`Unknown field "${key}".`, ['submit', 'allowResubmit', 'keep', index])

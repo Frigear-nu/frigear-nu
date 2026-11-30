@@ -120,6 +120,8 @@ Options go under the `forms` key.
 | `captcha.<provider>.secretKey` | `string` | `''` | The secret key, used only on the server. |
 | `captcha.defaultProvider` | `CaptchaProvider` | `'turnstile'` | The provider of a captcha field that names none. |
 | `encryptionKey` | `string` | `''` | The key that encrypts [per-form secrets](/modules/features/forms/server#per-form-secrets). |
+| `companyLookup.drivers.<country>` | `string \| false` | none | Turns on [company lookups](/modules/features/forms/definition#company-lookup) for a country. |
+| `companyLookup.rateLimit` | `number` | `30` | Company lookups per client in one `settings.rateLimitWindowSeconds` window. `0` turns the limit off. |
 
 **`settings.pages.*`** paths keep the parameters of the default, such as `:slug`. Admin pages need Admin.
 
@@ -127,6 +129,18 @@ Options go under the `forms` key.
 off.
 
 **`captcha.<provider>`** is `turnstile`, `recaptcha` or `hcaptcha`.
+
+**`companyLookup.drivers`** names a driver per country (ISO code). `custom` asks no register: only your
+[`forms:company:lookup`](/modules/features/forms/reference#hooks) listener answers, so a host can add its own register.
+The drivers are set at build time, because the browser needs to know which countries have lookups.
+
+| Country | Register | Built-in drivers |
+| --- | --- | --- |
+| `DK` | CVR | `apicvr`: [apicvr.dk](https://apicvr.dk), a free register API that needs no key. |
+
+```ts
+forms: { companyLookup: { drivers: { DK: 'apicvr' } } }
+```
 
 **`encryptionKey`** falls back to a key derived from `NUXT_APP_SECRET` (see [Secrets](/get-started/configuration#secrets)).
 `NUXT_ENCRYPTION_KEY` and `NUXT_SESSION_PASSWORD` come before it, in that order, but are deprecated: they only keep

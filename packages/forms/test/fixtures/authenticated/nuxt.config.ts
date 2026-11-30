@@ -41,6 +41,8 @@ export default defineNuxtConfig({
     },
     // Only recaptcha has an environment secret, so tests can tell it apart from a per-form one.
     captcha: { recaptcha: { secretKey: 'env-recaptcha-secret' } },
+    // Lookups answered only by the test register in `server/plugins/company-register.ts`.
+    companyLookup: { drivers: { DK: 'custom' } },
   },
   notify: {
     email: { driver: './server/utils/mail-driver' },

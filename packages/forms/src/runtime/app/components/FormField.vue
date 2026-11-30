@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormField } from '../../../types'
 import { isCountryPhone, renderMarkdown, translate } from '../../utils'
-import { computed, useModuleT } from '#imports'
+import { computed, useModuleT, useRuntimeConfig } from '#imports'
 
 const props = defineProps<{
   field: FormField
@@ -12,6 +12,10 @@ const props = defineProps<{
   captchaResetKey?: number
 }>()
 const model = defineModel<unknown>()
+const emit = defineEmits<{
+  /** A lookup found answers for other fields (see `FormCompanyLookup`). */
+  fill: [values: Record<string, string>, overwrite: boolean]
+}>()
 
 const t = useModuleT('forms')
 
@@ -33,6 +37,12 @@ const descriptionHtml = computed(() => inline(props.field.description))
 const helpHtml = computed(() => inline(props.field.help))
 // The info icon sits right after the label (and its required star) instead of at the far end of the row.
 const fieldUi = computed(() => helpHtml.value ? { labelWrapper: 'justify-start gap-1.5' } : undefined)
+
+// A company lookup runs only when the host configured a driver for its country; otherwise the field is a plain text input.
+const lookupCountries = (useRuntimeConfig().public.forms as { companyLookup?: { countries?: string[] } } | undefined)?.companyLookup?.countries ?? []
+const companyLookup = computed(() => props.field.type === 'text' && props.field.lookup?.type === 'company' && lookupCountries.includes(props.field.lookup.country)
+  ? props.field.lookup
+  : undefined)
 
 // Checkboxes carry their label next to the box instead of above it.
 const isCheckbox = computed(() => props.field.type === 'checkbox')
@@ -159,6 +169,13 @@ const isCheckbox = computed(() => props.field.type === 'checkbox')
       :multiple="field.multiple"
       :accept="field.validation?.accept?.join(',')"
       class="w-full"
+    />
+    <FormCompanyLookup
+      v-else-if="companyLookup"
+      v-model="model as string | undefined"
+      :lookup="companyLookup"
+      :placeholder="text(field.placeholder)"
+      @fill="(values, overwrite) => emit('fill', values, overwrite)"
     />
     <FormPhoneInput
       v-else-if="isCountryPhone(field)"
