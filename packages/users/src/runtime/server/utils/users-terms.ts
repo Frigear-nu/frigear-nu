@@ -65,7 +65,7 @@ export async function usersIpHash(event: H3Event): Promise<string | null> {
 }
 
 /** The signed-in user's terms: the current version, their latest acceptance and whether it is the current one. */
-export async function usersTermsStatus(event: H3Event, userId: number): Promise<UserTermsStatusDto> {
+export async function usersTermsStatus(event: H3Event | undefined, userId: number): Promise<UserTermsStatusDto> {
   const config = usersTermsConfig(event)
   if (!config) throw notConfigured('Terms are not tracked here (`users.terms`).')
   const { users } = termsSchema()
@@ -77,18 +77,20 @@ export async function usersTermsStatus(event: H3Event, userId: number): Promise<
 
 /**
  * Records that `userId` accepted the current terms in `locale` (one of the files, else the fallback): a history row with
- * the file's hash, the time, a keyed hash of the IP address and the User-Agent, then the latest on the user. Fires
+ * the file's hash, the time, a keyed hash of the IP address and the User-Agent (without `event`: none), then the latest
+ * on the user. Fires
  * `users:terms:accepted`. The server sets everything but the locale.
  */
 export async function usersRecordTermsAcceptance(
   event: H3Event | undefined,
   userId: number,
-  input: { locale?: string | null, source: UsersTermsSource },
+  input: { locale?: string | null, source: UsersTermsSource, acceptedAt?: number },
 ): Promise<UsersTermsAcceptedContext> {
   const config = usersTermsConfig(event)
   if (!config) throw notConfigured('Terms are not tracked here (`users.terms`).')
   const locale = usersTermsLocale(config, input.locale)
-  const acceptedAt = Date.now()
+  // `acceptedAt` only for an acceptance given elsewhere (`source: 'oauth'`, the time of the `terms` claim).
+  const acceptedAt = input.acceptedAt ?? Date.now()
   const userAgent = event ? getRequestHeader(event, 'user-agent')?.slice(0, USERS_TERMS_USER_AGENT_MAX_LENGTH) || null : null
   const ipHash = event ? await usersIpHash(event) : null
   const { users, userTermsAcceptances } = termsSchema()

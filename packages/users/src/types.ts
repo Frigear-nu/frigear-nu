@@ -31,8 +31,11 @@ export type UsersPublicTerms = {
   privacyUrl?: string
 }
 
-/** Where an acceptance was given: the registration form, or the prompt a signed-in user gets for new terms. */
-export type UsersTermsSource = 'sign-up' | 'prompt'
+/**
+ * Where an acceptance was given: the registration form, the prompt a signed-in user gets for new terms, or another app
+ * with the same terms, handed over at a frigear.nu login (the `terms` claim).
+ */
+export type UsersTermsSource = 'sign-up' | 'prompt' | 'oauth'
 
 /** The server's terms config (`runtimeConfig.users.terms`): the public part plus the hash of every locale's file. */
 export type UsersTermsRuntimeConfig = UsersPublicTerms & {

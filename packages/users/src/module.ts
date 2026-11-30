@@ -202,8 +202,13 @@ export default defineNuxtModule<ModuleOptions>({
         { method: 'get', path: 'me/terms', file: 'me/terms.get' },
         { method: 'post', path: 'me/terms', file: 'me/terms.post' },
       )
-      // Records the acceptance of the registration form and removes a deleted user's history.
+      // Records the acceptance of the registration form and the `terms` claim of a frigear.nu login, and removes a
+      // deleted user's history.
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/terms'))
+      // Applications that sign in here get the latest acceptance as the `terms` claim (profile scope).
+      if (hasNuxtModule('@frigear-nu/oauth-server', nuxt)) {
+        addNitroPlugin(resolver.resolve('./runtime/server/plugins/terms-claims'))
+      }
 
       nuxt.hook('modules:done', () => {
         // The prompt for terms a signed-in user has not accepted (a modal through `@nuxt/ui`'s overlays).
