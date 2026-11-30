@@ -72,6 +72,22 @@ export const teamVisibilityInput = z.object({ showPublicly: z.boolean() })
 /** The router params of `/api/teams/me/:teamId/...`. */
 export const teamMeParams = z.object({ teamId: z.string().trim().min(1).max(64) })
 
+/** The body of `POST /api/admin/teams/:id/contributions`: the team that works on this one, and what it does there. */
+export const teamContributionInput = z.object({
+  teamId: z.string().trim().min(1).max(64),
+  note: teamsTranslated.nullish(),
+  sort: z.number().int().min(-100_000).max(100_000).optional(),
+})
+
+/** The body of `PATCH /api/admin/teams/:id/contributions/:contributionId`: the note and the order. */
+export const teamContributionPatchSchema = teamContributionInput.omit({ teamId: true }).partial()
+
+/** The router params of `/api/admin/teams/:id/contributions/:contributionId`. */
+export const teamContributionParams = z.object({
+  id: z.string().trim().min(1).max(64),
+  contributionId: z.string().trim().min(1).max(64),
+})
+
 /** The query of `GET /api/teams/public`: `section` keeps the teams of one public section. */
 export const teamPublicListQuery = z.object({ section: z.string().regex(TEAM_SLUG_PATTERN).max(64).optional() })
 

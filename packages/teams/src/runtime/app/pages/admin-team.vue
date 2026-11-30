@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import TeamLadderSlideover from '../components/TeamLadderSlideover.vue'
-import type { StaffTeam, StaffTeamLadder, StaffTeamMapping, StaffTeamMember } from '../utils/admin-team'
+import type { StaffTeam, StaffTeamContribution, StaffTeamContributions, StaffTeamLadder, StaffTeamMapping, StaffTeamMember } from '../utils/admin-team'
 import { teamOwnerText, teamRoleLabel } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { teamSectionOf } from '../../utils/sections'
-import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useTeamActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate, useUserSession } from '#imports'
+import { DEFAULT_TEAM_SECTION, teamSectionOf } from '../../utils/sections'
+import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useTeamActions, useTeamContributionActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate, useUserSession } from '#imports'
 
 defineOptions({ name: 'TeamsAdminTeamPage' })
 
@@ -36,14 +36,26 @@ const { data: mappings, status: mappingsStatus, refresh: refreshMappings } = awa
   default: () => [],
 })
 
+// The teams working on this one (a project, say), and the teams this one works on.
+const { data: contributions, status: contributionsStatus, refresh: refreshContributions } = await useFetch<StaffTeamContributions>(() => teamsApi.admin.contributions(id.value), {
+  default: () => ({ contributors: [], workingOn: [] }),
+})
+
 const owner = computed(() => team.value ? { ownerType: team.value.ownerType, ownerId: team.value.ownerId } : { ownerType: 'platform', ownerId: null })
 const memberActions = useTeamMemberActions(() => team.value!, () => ladders.value)
 const mappingActions = useTeamMappingActions(() => ({ owner: owner.value, ladders: ladders.value, team: team.value ?? undefined }))
 const ladder = computed(() => ladders.value.find(item => item.kind === team.value?.kind))
 const roleLabel = (role: string) => teamRoleLabel(ladders.value, team.value?.kind ?? '', role, tr)
 const refreshAll = async () => {
-  await Promise.all([refresh(), refreshMembers(), refreshMappings()])
+  await Promise.all([refresh(), refreshMembers(), refreshMappings(), refreshContributions()])
 }
+const contributionActions = useTeamContributionActions(() => team.value!, () => contributions.value.contributors.map(item => item.teamId))
+
+// The section only words the list: "Teams on this project" in a section of its own, "Related teams" in the default one.
+const section = computed(() => teamSectionOf(ladder.value))
+const contributorsTitle = computed(() => section.value.path === DEFAULT_TEAM_SECTION.path
+  ? t('admin.relatedTeams', 'Related teams')
+  : t('admin.teamsOnThis', 'Teams on this {item}', { item: (tr(section.value.itemLabel ?? section.value.label) || section.value.path).toLocaleLowerCase() }))
 
 const publicPageText = computed(() => {
   if (!team.value?.public) return t('admin.publicOff', 'Not shown')
@@ -174,6 +186,47 @@ const mappingColumns = computed<TableColumn<StaffTeamMapping>[]>(() => [
   },
 ])
 
+// A linked team's name and kind (the row opens its staff page), the note, and whether it is shown on the public pages.
+const contributionColumns = (side: 'team' | 'project') => computed<TableColumn<StaffTeamContribution>[]>(() => [
+  {
+    id: 'team',
+    header: side === 'team' ? t('admin.contributionTeam', 'Team') : t('admin.workingOnTeam', 'Works on'),
+    cell: ({ row }) => h(TableIdentity, {
+      title: tr(row.original[side].name),
+      description: tr.kindLabel(ladders.value, row.original[side].kind),
+    }),
+  },
+  {
+    id: 'note',
+    header: t('admin.contributionNote', 'Note'),
+    cell: ({ row }) => tr(row.original.note) || emptyCell(),
+  },
+  {
+    id: 'public',
+    header: t('admin.visibility', 'Public page'),
+    cell: ({ row }) => {
+      const shown = row.original[side].public && !!row.original[side].slug
+      return h(StatusBadge, {
+        status: shown ? 'shown' : 'hidden',
+        label: shown ? t('admin.visibilityShown', 'Shown') : t('admin.visibilityHidden', 'Hidden'),
+        colors: { shown: 'success', hidden: 'neutral' },
+      })
+    },
+  },
+  ...(side === 'team'
+    ? [{
+        id: 'actions',
+        meta: { class: { th: 'w-0', td: 'w-0' } },
+        cell: ({ row }: { row: { original: StaffTeamContribution } }) => h(RowMenu, { items: contributionActions.menu(row.original, { onChanged: refreshContributions }), subject: tr(row.original.team.name) }),
+      }]
+    : []),
+])
+const contributorColumns = contributionColumns('team')
+const workingOnColumns = contributionColumns('project')
+
+async function addContribution() {
+  if (await contributionActions.add()) await refreshContributions()
+}
 async function addMember() {
   if (await memberActions.add()) await refreshAll()
 }
@@ -271,6 +324,53 @@ async function editLadder() {
             />
           </template>
         </UTable>
+      </TableCard>
+
+      <TableCard
+        :title="contributorsTitle"
+        :description="t('admin.contributorsDescription', 'Teams that work on {name}. Public teams are listed on its public page, and it on theirs.', { name: tr(team.name) })"
+        :loading="contributionsStatus === 'pending' && !contributions.contributors.length"
+      >
+        <template #actions>
+          <TooltipButton
+            icon="i-lucide-plus"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :label="t('admin.addContribution', 'Add team')"
+            :tooltip="t('admin.addContributionHint', 'Link a team that works on this one, with a note on what it does')"
+            @click="addContribution"
+          />
+        </template>
+        <UTable
+          :data="contributions.contributors"
+          :columns="contributorColumns"
+          :ui="tableUi()"
+          @select="(_: Event, row: { original: StaffTeamContribution }) => navigateTo(links.adminTeam(row.original.teamId))"
+        >
+          <template #empty>
+            <UEmpty
+              variant="naked"
+              icon="i-lucide-link"
+              :title="t('admin.noContributions', 'No teams linked')"
+              :description="t('admin.noContributionsDescription', 'Link the teams that work on this one, such as the bar and the build crew of a project.')"
+              :actions="[{ label: t('admin.addContribution', 'Add team'), icon: 'i-lucide-plus', onClick: addContribution }]"
+            />
+          </template>
+        </UTable>
+      </TableCard>
+
+      <TableCard
+        v-if="contributions.workingOn.length"
+        :title="t('admin.workingOn', 'Working on')"
+        :description="t('admin.workingOnDescription', 'Teams this one works on. Change the links on the pages of those teams.')"
+      >
+        <UTable
+          :data="contributions.workingOn"
+          :columns="workingOnColumns"
+          :ui="tableUi()"
+          @select="(_: Event, row: { original: StaffTeamContribution }) => navigateTo(links.adminTeam(row.original.projectTeamId))"
+        />
       </TableCard>
 
       <SectionCard

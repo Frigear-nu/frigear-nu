@@ -39,7 +39,7 @@
       "edit": "Rediger",
       "open": "Åbn",
       "deleteTitle": "Slet {name}?",
-      "deleteDescription": "Dets {count} medlemmer mister deres rolle på det, og reglerne for dette hold slettes også.",
+      "deleteDescription": "Dets {count} medlemmer mister deres rolle på det, reglerne for dette hold slettes også, og det samme gør dets tilknytninger til andre hold.",
       "deleteAction": "Slet hold",
       "deleted": "{name} er slettet",
       "deleteFailed": "Holdet kunne ikke slettes",
@@ -197,7 +197,32 @@
       "saveMember": "Gem medlem",
       "memberSaved": "Gemte {name}",
       "titleWithSections": "Hold og projekter",
-      "allKinds": "Alle typer"
+      "allKinds": "Alle typer",
+      "relatedTeams": "Relaterede hold",
+      "teamsOnThis": "Hold på dette {item}",
+      "contributorsDescription": "Hold der arbejder på {name}. Offentlige hold vises på dets offentlige side, og det på deres.",
+      "addContribution": "Tilføj hold",
+      "addContributionHint": "Knyt et hold der arbejder på dette, med en note om hvad det laver",
+      "noContributions": "Ingen hold knyttet",
+      "noContributionsDescription": "Knyt de hold der arbejder på dette, fx baren og byggeholdet på et projekt.",
+      "workingOn": "Arbejder på",
+      "workingOnTeam": "Arbejder på",
+      "workingOnDescription": "Hold som dette arbejder på. Ret tilknytningerne på de holds sider.",
+      "contributionTeam": "Hold",
+      "contributionTeamRequired": "Vælg et hold.",
+      "contributionNote": "Note",
+      "contributionNoteHelp": "Hvad holdet laver der. Vises på begge offentlige sider.",
+      "contributionHelp": "Et hold der arbejder på {name}. De offentlige sider linker til hinanden, når begge hold er offentlige.",
+      "contributionAdded": "Tilføjede {name}",
+      "contributionSaved": "Noten er gemt",
+      "saveContribution": "Gem note",
+      "editContributionNote": "Ret note",
+      "openTeam": "Åbn hold",
+      "removeContributionTitle": "Fjern {name}?",
+      "removeContributionDescription": "{name} vises ikke længere på {target}, og {target} ikke længere på {name}. Begge hold og deres medlemmer bliver.",
+      "removeContributionAction": "Fjern hold",
+      "contributionRemoved": "Fjernede {name}",
+      "removeContributionFailed": "Holdet kunne ikke fjernes"
     },
     "dashboard": {
       "mapped": "Via rolle",
@@ -230,7 +255,10 @@
       "contact": "Kontakt",
       "when": "Hvornår?",
       "members": "{item}medlemmer",
-      "unnamed": "Et medlem"
+      "unnamed": "Et medlem",
+      "relatedTeams": "Relaterede hold",
+      "teamsOnThis": "Hold på dette {item}",
+      "workingOn": "Arbejder på"
     }
   }
 }

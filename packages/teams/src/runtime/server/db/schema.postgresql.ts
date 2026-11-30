@@ -102,3 +102,25 @@ export const teamRoleMappings = pgTable('team_role_mappings', {
 }, t => [
   index('team_mapping_owner_idx').on(t.ownerType, t.ownerId),
 ])
+
+/**
+ * Teams working on a project (or on any other team): one row per pair. The section of `projectTeamId`'s kind only
+ * drives the wording ("Teams on this project"); any team may be linked to any other, never to itself (checked in code).
+ */
+export const teamContributions = pgTable('team_contributions', {
+  /** `tcb_` + random id. */
+  id: text().primaryKey(),
+  /** The team (a project, say) being worked on. */
+  projectTeamId: text().notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  /** The team that works on it. */
+  teamId: text().notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  /** What the team does there, shown on both public pages. */
+  note: jsonb().$type<Translated>(),
+  /** Lower first on the project. */
+  sort: integer().notNull().default(0),
+  createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
+  updatedAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+}, t => [
+  uniqueIndex('team_contribution_unique').on(t.projectTeamId, t.teamId),
+  index('team_contribution_team_idx').on(t.teamId),
+])
