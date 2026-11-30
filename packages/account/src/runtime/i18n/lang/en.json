@@ -79,6 +79,7 @@
         "upload": "Upload photo",
         "change": "Change photo",
         "remove": "Remove photo",
+        "removeHint": "Your initials are shown instead, for everyone",
         "removeConfirm": {
           "title": "Remove your photo?",
           "description": "Your photo is removed for everyone. Your initials are shown instead."
@@ -164,6 +165,7 @@
       "passkeys": {
         "title": "Passkeys",
         "add": "Add passkey",
+        "addHint": "Register this device so you can sign in without a password",
         "description": "Sign in with your fingerprint, face or device PIN instead of a password.",
         "unnamed": "Passkey",
         "created": "Added {date}",
@@ -198,6 +200,7 @@
         "signedOut": "Signed out.",
         "signOutError": "Could not sign out of the application.",
         "signOutAll": "Sign out of all apps",
+        "signOutAllHint": "Every app listed here has to ask you to sign in again",
         "signOutAllConfirm": {
           "title": "Sign out of every app?",
           "description": "Every application listed here, on every device, has to ask you to sign in again. You stay signed in on this website."
@@ -216,11 +219,12 @@
       "copy": "Copy token",
       "copied": "Token copied.",
       "copiedSnippet": "Copied.",
-      "copySnippet": "Copy command",
+      "copySnippetHint": "Copy this command to your clipboard",
       "create": {
         "title": "Create API token",
         "description": "Tokens let scripts and tools such as MCP clients act as you. Give each one only the scopes it needs.",
-        "submit": "Create API token"
+        "submit": "Create API token",
+        "submitHint": "Make a token for scripts and tools; it is shown only once"
       },
       "createError": "Could not create the token.",
       "created": "Token created",

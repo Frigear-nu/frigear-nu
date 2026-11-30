@@ -24,10 +24,13 @@
   },
   "translated": {
     "translate": "Oversæt",
+    "translateHint": "Skriv en separat tekst til hvert sprog",
     "filled": "Oversat",
     "missing": "Mangler, viser reserve-sproget",
     "addLanguage": "Tilføj sprog, f.eks. de",
-    "singleLanguage": "Samme tekst på alle sprog"
+    "addLanguageHint": "Tilføj en række til den sprogkode, du har skrevet",
+    "singleLanguage": "Samme tekst på alle sprog",
+    "singleLanguageHint": "Behold teksten på {locale} og fjern de andre sprog"
   },
   "markdown": {
     "write": "Skriv",

@@ -65,10 +65,11 @@ async function create() {
       v-if="hasOwner"
       #actions
     >
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         size="sm"
         :label="t('admin.create', 'Add team')"
+        :tooltip="t('admin.createHint', 'Set up a new team, then add its members')"
         @click="create"
       />
     </template>

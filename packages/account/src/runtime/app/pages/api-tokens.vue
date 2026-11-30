@@ -93,9 +93,10 @@ const activeTab = computed(() => connectTabs.value.find(tab => tab.value === act
   <div class="flex flex-col gap-4">
     <AccountHeader>
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('create.submit', 'Create API token')"
+          :tooltip="t('create.submitHint', 'Make a token for scripts and tools; it is shown only once')"
           @click="onCreate"
         />
       </template>
@@ -219,13 +220,13 @@ const activeTab = computed(() => connectTabs.value.find(tab => tab.value === act
           </p>
           <div class="relative min-w-0">
             <pre class="max-w-full whitespace-pre-wrap break-all rounded-md bg-elevated p-3 pr-12 text-sm"><code>{{ activeTab.code }}</code></pre>
-            <UButton
+            <TooltipButton
               class="absolute right-2 top-2"
               color="neutral"
               variant="ghost"
               size="xs"
               icon="i-lucide-copy"
-              :aria-label="t('copySnippet', 'Copy command')"
+              :tooltip="t('copySnippetHint', 'Copy this command to your clipboard')"
               @click="copy(activeTab.code, t('copiedSnippet', 'Copied.'))"
             />
           </div>
@@ -235,13 +236,13 @@ const activeTab = computed(() => connectTabs.value.find(tab => tab.value === act
             </p>
             <div class="relative min-w-0">
               <pre class="max-w-full whitespace-pre-wrap break-all rounded-md bg-elevated p-3 pr-12 text-sm"><code>{{ activeTab.extraCode }}</code></pre>
-              <UButton
+              <TooltipButton
                 class="absolute right-2 top-2"
                 color="neutral"
                 variant="ghost"
                 size="xs"
                 icon="i-lucide-copy"
-                :aria-label="t('copySnippet', 'Copy command')"
+                :tooltip="t('copySnippetHint', 'Copy this command to your clipboard')"
                 @click="copy(activeTab.extraCode, t('copiedSnippet', 'Copied.'))"
               />
             </div>

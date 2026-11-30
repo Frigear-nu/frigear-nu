@@ -32,12 +32,13 @@ const ariaLabel = computed(() => props.label
       :items="items"
       :content="{ align: 'end' }"
     >
-      <UButton
+      <TooltipButton
         icon="i-lucide-ellipsis"
         color="neutral"
         :variant="variant"
         :size="size"
         :aria-label="ariaLabel"
+        :tooltip="ariaLabel"
       />
     </UDropdownMenu>
   </div>

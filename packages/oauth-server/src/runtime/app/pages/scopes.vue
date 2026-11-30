@@ -27,9 +27,10 @@ const columns = computed<TableColumn<AdminOAuthScopeDto>[]>(() => [
         v-if="!forbidden"
         #actions
       >
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('scopes.new', 'Add scope')"
+          :tooltip="t('scopes.newHint', 'Group permissions under one name that applications can ask for')"
           @click="actions.create()"
         />
       </template>

@@ -76,38 +76,42 @@ async function save() {
             :placeholder="t('admin.roleKey', 'Key')"
             class="flex-1"
           />
-          <UButton
+          <TooltipButton
             icon="i-lucide-arrow-up"
             color="neutral"
             variant="ghost"
             :disabled="index === 0"
-            :aria-label="t('admin.moveUp', 'Move up')"
+            :tooltip="t('admin.moveUpHint', 'Move up the list, so the role ranks lower')"
             @click="move(index, -1)"
           />
-          <UButton
+          <TooltipButton
             icon="i-lucide-arrow-down"
             color="neutral"
             variant="ghost"
             :disabled="index === state.roles.length - 1"
-            :aria-label="t('admin.moveDown', 'Move down')"
+            :tooltip="t('admin.moveDownHint', 'Move down the list, so the role ranks higher')"
             @click="move(index, 1)"
           />
-          <UButton
+          <TooltipButton
             icon="i-lucide-trash-2"
             color="error"
             variant="ghost"
             :disabled="state.roles.length === 1"
             :aria-label="t('admin.removeRole', 'Remove role')"
+            :tooltip="state.roles.length === 1
+              ? t('admin.removeRoleOnlyHint', 'A ladder needs at least one role')
+              : t('admin.removeRoleHint', 'Saving fails while a member or a rule still uses this role')"
             @click="state.roles.splice(index, 1)"
           />
         </div>
         <TranslatedInput v-model="role.label" />
       </div>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         color="neutral"
         variant="outline"
         :label="t('admin.addRole', 'Add role')"
+        :tooltip="t('admin.addRoleHint', 'Add a new role at the top of the ladder')"
         class="self-start"
         @click="state.roles.push({ key: '', label: undefined })"
       />

@@ -64,12 +64,13 @@ const catalog = useEventCatalogActions({ onChanged: () => emit('refresh') })
       </p>
     </div>
     <div>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         color="neutral"
         variant="outline"
         size="xs"
         :label="t('admin.addGroup', 'Add add-on group')"
+        :tooltip="t('admin.addGroupHint', 'Give buyers a set of extras to choose from with this ticket')"
         @click="catalog.openGroup(ticketType)"
       />
     </div>

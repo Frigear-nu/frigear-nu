@@ -454,18 +454,20 @@ useHead({ title: () => t('shift.title', 'My shift') })
                   v-if="offer.status === 'offered' && swap.status === 'offered' && canAccept(offer)"
                   class="flex gap-2"
                 >
-                  <UButton
+                  <TooltipButton
                     color="neutral"
                     variant="outline"
                     size="sm"
                     :loading="busy"
                     :label="t('shift.rejectOffer', 'Turn down offer')"
+                    :tooltip="t('shift.rejectOfferHint', 'You keep the shift; other offers stay open')"
                     @click="decide(offer, false)"
                   />
-                  <UButton
+                  <TooltipButton
                     size="sm"
                     :loading="busy"
                     :label="t('shift.acceptOffer', 'Accept offer')"
+                    :tooltip="t('shift.acceptOfferHint', 'The shift goes to them, after a lead approves if needed')"
                     @click="decide(offer, true)"
                   />
                 </div>
@@ -489,29 +491,32 @@ useHead({ title: () => t('shift.title', 'My shift') })
             #footer
           >
             <div class="flex flex-wrap justify-end gap-2">
-              <UButton
+              <TooltipButton
                 v-if="swap && swap.status !== 'accepted'"
                 color="neutral"
                 variant="outline"
                 :loading="busy"
                 :label="t('shift.withdrawSwap', 'Withdraw swap')"
+                :tooltip="t('shift.withdrawSwapHint', 'You keep the shift and the offers you got are turned down')"
                 @click="withdrawSwap"
               />
               <template v-else-if="canOpenSwap">
-                <UButton
+                <TooltipButton
                   v-if="kinds.includes('release')"
                   :color="kinds.includes('trade') ? 'neutral' : 'primary'"
                   :variant="kinds.includes('trade') ? 'outline' : 'solid'"
                   icon="i-lucide-hand"
                   :loading="busy"
                   :label="t('shift.openRelease', 'Give shift away')"
+                  :tooltip="t('shift.openReleaseHint', 'Others on your team can offer to take it over')"
                   @click="openSwap('release')"
                 />
-                <UButton
+                <TooltipButton
                   v-if="kinds.includes('trade')"
                   icon="i-lucide-arrow-left-right"
                   :loading="busy"
                   :label="t('shift.openTrade', 'Offer shift for a trade')"
+                  :tooltip="t('shift.openTradeHint', 'Others on your team can offer one of their shifts for it')"
                   @click="openSwap('trade')"
                 />
               </template>

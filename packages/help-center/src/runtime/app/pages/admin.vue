@@ -35,12 +35,13 @@ const tabs = computed(() => [
       :description="t('admin.listDescription', 'Articles in categories, onboarding checklists and who has read what.')"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           v-if="!forbidden"
           variant="outline"
           color="neutral"
           icon="i-lucide-mail"
           :label="t('admin.sendTitle', 'Send articles')"
+          :tooltip="t('admin.sendTitleHint', 'Email or text people links to articles they may read')"
           @click="articleActions.send()"
         />
       </template>

@@ -76,9 +76,10 @@ const columns = computed<TableColumn<StaffOperationSummary>[]>(() => [
       :description="t('admin.listDescription', 'The occasions your organisation works at, whether or not it hosts them.')"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.create', 'Add operation')"
+          :tooltip="t('admin.createHint', 'Start a new operation; it begins in planning')"
           @click="actions.create()"
         />
       </template>

@@ -88,9 +88,10 @@ async function create() {
     :loading="loading"
   >
     <template #actions>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         :label="t('admin.createCategory', 'Add category')"
+        :tooltip="t('admin.createCategoryHint', 'Start a new group of articles in the help center')"
         @click="create"
       />
     </template>

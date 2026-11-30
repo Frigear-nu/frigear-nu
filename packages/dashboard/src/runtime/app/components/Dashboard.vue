@@ -101,11 +101,12 @@ async function resetLayout() {
         >
           {{ t('edit.sessionOnly', 'Changes last until you reload the page.') }}
         </p>
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="outline"
           icon="i-lucide-rotate-ccw"
           :label="t('reset.button', 'Reset layout')"
+          :tooltip="t('reset.buttonHint', 'Restore the default order and sizes and show every hidden item')"
           :disabled="saving"
           @click="resetLayout"
         />
@@ -115,20 +116,16 @@ async function resetLayout() {
           @click="editing = false"
         />
       </template>
-      <UTooltip
+      <TooltipButton
         v-else
-        :text="t('edit.start', 'Customise dashboard')"
-      >
-        <UButton
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          icon="i-lucide-settings-2"
-          :aria-label="t('edit.start', 'Customise dashboard')"
-          data-dashboard-edit
-          @click="start"
-        />
-      </UTooltip>
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        icon="i-lucide-settings-2"
+        :tooltip="t('edit.start', 'Customise dashboard')"
+        data-dashboard-edit
+        @click="start"
+      />
     </div>
 
     <DashboardGrid

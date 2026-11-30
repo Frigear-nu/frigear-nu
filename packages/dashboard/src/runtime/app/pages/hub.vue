@@ -34,16 +34,14 @@ const firstName = computed(() => {
         v-if="dashboard?.canEdit && !editing"
         #actions
       >
-        <UTooltip :text="t('edit.start', 'Customise dashboard')">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-settings-2"
-            :aria-label="t('edit.start', 'Customise dashboard')"
-            data-dashboard-edit
-            @click="editing = true"
-          />
-        </UTooltip>
+        <TooltipButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-settings-2"
+          :tooltip="t('edit.start', 'Customise dashboard')"
+          data-dashboard-edit
+          @click="editing = true"
+        />
       </template>
     </PageHeading>
 

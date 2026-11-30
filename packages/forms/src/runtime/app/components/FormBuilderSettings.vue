@@ -175,13 +175,14 @@ const routeFieldItems = computed(() => [
                   {{ t('delivery.bodyPreview', 'Preview with sample answers') }}
                 </p>
                 <pre class="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-default bg-elevated/50 p-2 text-xs">{{ preview }}</pre>
-                <UButton
+                <TooltipButton
                   type="button"
                   color="neutral"
                   variant="link"
                   size="xs"
                   icon="i-lucide-rotate-ccw"
                   :label="t('delivery.bodyReset', 'Reset to the default body')"
+                  :tooltip="t('delivery.bodyResetHint', 'Throw away your text; the email lists the answers instead')"
                   @click="definition = patchEmailDelivery(definition, { body: undefined })"
                 />
               </div>

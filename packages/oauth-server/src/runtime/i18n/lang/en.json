@@ -22,6 +22,7 @@
     },
     "admin": {
       "new": "Add application",
+      "newHint": "Register an app that lets people sign in with this site",
       "forbiddenTitle": "You are not allowed to manage OAuth applications",
       "forbiddenDescription": "Ask an administrator for access.",
       "loadFailed": "OAuth applications could not be loaded",
@@ -205,6 +206,7 @@
     },
     "scopes": {
       "new": "Add scope",
+      "newHint": "Group permissions under one name that applications can ask for",
       "scope": "Scope",
       "permissions": "Permissions",
       "forbiddenTitle": "You are not allowed to manage OAuth scopes",

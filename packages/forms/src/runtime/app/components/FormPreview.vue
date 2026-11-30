@@ -95,20 +95,22 @@ const copy = () => copyText(json.value, t('preview.copied', 'Copied to clipboard
         />
       </UFieldGroup>
       <div class="flex items-center gap-1">
-        <UButton
+        <TooltipButton
           size="xs"
           color="neutral"
           variant="ghost"
           icon="i-lucide-rotate-ccw"
           :label="t('preview.reset', 'Reset')"
+          :tooltip="t('preview.resetHint', 'Clear the answers and start the preview over')"
           @click="resetKey++"
         />
-        <UButton
+        <TooltipButton
           size="xs"
           color="neutral"
           variant="outline"
           icon="i-lucide-maximize-2"
           :label="t('preview.tryIt', 'Try it')"
+          :tooltip="t('preview.tryItHint', 'Fill in the form and see what would be sent, without sending')"
           :disabled="!definition"
           @click="open = true"
         />
@@ -242,11 +244,12 @@ const copy = () => copyText(json.value, t('preview.copied', 'Copied to clipboard
         </div>
       </template>
       <template #footer>
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="ghost"
           icon="i-lucide-rotate-ccw"
           :label="t('preview.reset', 'Reset')"
+          :tooltip="t('preview.resetHint', 'Clear the answers and start the preview over')"
           @click="tryAgain"
         />
       </template>

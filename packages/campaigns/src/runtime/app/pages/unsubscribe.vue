@@ -88,11 +88,12 @@ async function unsubscribe() {
           </p>
           <template #footer>
             <div class="flex justify-end gap-2">
-              <UButton
+              <TooltipButton
                 :loading="busy"
                 color="error"
                 icon="i-lucide-bell-off"
                 :label="t('unsubscribe.action', 'Unsubscribe')"
+                :tooltip="t('unsubscribe.actionHint', 'Stop getting messages from this list at this address or number')"
                 @click="unsubscribe"
               />
             </div>

@@ -715,12 +715,13 @@ const setLabel = (value: Translated | null | undefined) => selected.value && upd
           {{ t('editor.planeSize', 'The plan covers {size}.', { size: planeSize }) }}
         </p>
         <div class="flex flex-wrap justify-end gap-2">
-          <UButton
+          <TooltipButton
             v-if="georeference && !props.disabled"
             color="error"
             variant="outline"
             icon="i-lucide-trash-2"
             :label="t('editor.unplaceAction', 'Remove placement')"
+            :tooltip="t('editor.unplaceActionHint', 'The layout stops showing on the map; features stay on the plane')"
             @click="removePlacement"
           />
           <UButton
@@ -789,12 +790,13 @@ const setLabel = (value: Translated | null | undefined) => selected.value && upd
           </p>
         </fieldset>
         <div class="flex flex-wrap justify-end gap-2">
-          <UButton
+          <TooltipButton
             v-if="!props.disabled"
             color="error"
             variant="outline"
             icon="i-lucide-trash-2"
             :label="t('editor.deleteAction', 'Delete feature')"
+            :tooltip="t('editor.deleteActionHint', 'It leaves the layout when you save')"
             @click="removeFeature(selected.id)"
           />
           <UButton
@@ -858,22 +860,24 @@ const setLabel = (value: Translated | null | undefined) => selected.value && upd
               : t('editor.unplacedHelp', 'Place the plan on the map to show it over the site map and to draw on the map tiles.') }}
           </p>
           <div class="flex flex-wrap gap-2">
-            <UButton
+            <TooltipButton
               size="sm"
               color="neutral"
               variant="outline"
               icon="i-lucide-move"
               :label="georeference ? t('editor.adjustPlacement', 'Adjust placement') : t('editor.placeAction', 'Place on map')"
+              :tooltip="georeference ? t('editor.adjustPlacementHint', 'Move, turn or scale the layout on the map') : t('editor.placeActionHint', 'Pin the plan to the map so it shows over the site map')"
               data-testid="maps-place"
               @click="startPlacing"
             />
-            <UButton
+            <TooltipButton
               v-if="georeference && props.allowGeo"
               size="sm"
               color="neutral"
               variant="ghost"
               icon="i-lucide-map"
               :label="t('editor.convertAction', 'Convert to a map layout')"
+              :tooltip="t('editor.convertActionHint', 'Features move onto the map for good; the plane is dropped')"
               @click="convertToGeo"
             />
           </div>
@@ -952,22 +956,24 @@ const setLabel = (value: Translated | null | undefined) => selected.value && upd
             @change="onFile"
           >
           <div class="flex flex-wrap gap-2">
-            <UButton
+            <TooltipButton
               size="sm"
               color="neutral"
               variant="outline"
               icon="i-lucide-image-up"
               :loading="busy"
               :label="model.underlay ? t('editor.replaceUnderlay', 'Replace underlay') : t('editor.uploadUnderlay', 'Upload underlay')"
+              :tooltip="model.underlay ? t('editor.replaceUnderlayHint', 'Show another image under the layout') : t('editor.uploadUnderlayHint', 'Show a floor plan image under the layout')"
               @click="fileInput?.click()"
             />
-            <UButton
+            <TooltipButton
               v-if="model.underlay"
               size="sm"
               color="error"
               variant="ghost"
               icon="i-lucide-trash-2"
               :label="t('editor.removeUnderlayAction', 'Remove underlay')"
+              :tooltip="t('editor.removeUnderlayActionHint', 'The image stops showing; drawn features stay where they are')"
               @click="removeUnderlay"
             />
           </div>

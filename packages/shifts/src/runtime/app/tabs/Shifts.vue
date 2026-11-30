@@ -239,32 +239,36 @@ async function reject(swap: ShiftSwapDto) {
           />
         </div>
         <div class="flex flex-wrap gap-2">
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             icon="i-lucide-pencil"
             :label="t('admin.editSchedule', 'Edit schedule')"
+            :tooltip="t('admin.editScheduleHint', 'Change the name and the limits per shift and day')"
             @click="edit"
           />
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             icon="i-lucide-copy"
             :label="t('admin.copyShort', 'Copy shifts')"
+            :tooltip="t('admin.copyShortHint', 'Copy the roles and shifts of another schedule into this one')"
             @click="copy"
           />
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             icon="i-lucide-calendar-plus"
             :label="t('admin.bulkTitle', 'Create shifts')"
+            :tooltip="t('admin.bulkTitleHint', 'Make shifts for one team over a range of days')"
             :disabled="!teams.length"
             @click="bulk"
           />
-          <UButton
+          <TooltipButton
             v-if="selected?.status === 'draft'"
             icon="i-lucide-send"
             :label="t('admin.publishAction', 'Publish schedule')"
+            :tooltip="t('admin.publishActionHint', 'Volunteers see their shifts; it cannot go back to draft')"
             @click="publish"
           />
         </div>
@@ -355,9 +359,10 @@ async function reject(swap: ShiftSwapDto) {
         :description="t('admin.rolesDescription', 'Roles such as team lead or bartender, with the lowest team role that may hold them.')"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             :label="t('admin.createRole', 'Add shift role')"
+            :tooltip="t('admin.createRoleHint', 'Add a role such as team lead that people hold on a shift')"
             :disabled="!teams.length"
             @click="addRole"
           />
@@ -449,15 +454,17 @@ async function reject(swap: ShiftSwapDto) {
               >
                 {{ t('swaps.noLongerAllowed', 'No longer allowed by the schedule\'s settings: reject it.') }}
               </span>
-              <UButton
+              <TooltipButton
                 color="neutral"
                 variant="outline"
                 :label="t('swaps.rejectAction', 'Reject swap')"
+                :tooltip="t('swaps.rejectActionHint', 'Both keep their shifts; the shift is open for offers again')"
                 @click="reject(swap)"
               />
-              <UButton
+              <TooltipButton
                 v-if="actions.swapAllowed(swap)"
                 :label="t('swaps.approveAction', 'Approve swap')"
+                :tooltip="t('swaps.approveActionHint', 'The shifts change hands as the two agreed')"
                 @click="approve(swap)"
               />
             </div>
@@ -473,9 +480,10 @@ async function reject(swap: ShiftSwapDto) {
         :loading="schedulesStatus === 'pending' && !schedules.length"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             :label="t('admin.newSchedule', 'New schedule')"
+            :tooltip="t('admin.newScheduleHint', 'Start a draft schedule; volunteers see it once published')"
             :disabled="!hasOperation"
             @click="newSchedule"
           />

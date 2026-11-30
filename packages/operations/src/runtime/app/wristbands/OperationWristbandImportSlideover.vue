@@ -151,12 +151,13 @@ const columns = computed<TableColumn<OperationWristbandImportRow>[]>(() => [
         />
       </UFormField>
       <div class="flex items-center gap-2">
-        <UButton
+        <TooltipButton
           as="label"
           icon="i-lucide-upload"
           color="neutral"
           variant="outline"
           size="sm"
+          :tooltip="t('wristbands.importUploadHint', 'Fill the box from a file; nothing is imported until you check it')"
         >
           <!-- The default slot replaces `label`, so the text goes here next to the hidden input. -->
           {{ t('wristbands.importUpload', 'Upload CSV file') }}
@@ -166,7 +167,7 @@ const columns = computed<TableColumn<OperationWristbandImportRow>[]>(() => [
             class="sr-only"
             @change="readFile"
           >
-        </UButton>
+        </TooltipButton>
         <span
           v-if="fileName"
           class="text-muted truncate text-sm"

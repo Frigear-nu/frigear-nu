@@ -82,9 +82,10 @@ const create = () => actions.create(ownerFixed.value ? { owner: { ownerType: fil
       :description="t('admin.listDescription', 'Teams of the platform and of each operation, with their members and role mapping rules.')"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.create', 'Add team')"
+          :tooltip="t('admin.createHint', 'Set up a new team, then add its members')"
           @click="create()"
         />
       </template>

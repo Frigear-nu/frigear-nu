@@ -157,9 +157,10 @@ const columns = computed<TableColumn<ShortLinkDto>[]>(() => [
       :description="t('admin.description', 'Short links made by hand and the ones modules made, with their clicks.')"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.create', 'Create short link')"
+          :tooltip="t('admin.createHint', 'Make a short address that sends people on to a longer link')"
           @click="create"
         />
       </template>

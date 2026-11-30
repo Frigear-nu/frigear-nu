@@ -402,16 +402,17 @@ function jumpToSettings() {
           :refreshing="refreshing"
         >
           <template #actions>
-            <UButton
+            <TooltipButton
               v-if="selectedIds.length"
               icon="i-lucide-user-check"
               size="sm"
               color="neutral"
               variant="outline"
               :label="t('admin.approveSelected', 'Approve {count} selected', { count: selectedIds.length })"
+              :tooltip="t('admin.approveSelectedHint', 'Approve them right away; anyone who cannot be is skipped')"
               @click="approveSelected"
             />
-            <UButton
+            <TooltipButton
               v-if="pii"
               icon="i-lucide-camera-off"
               size="sm"
@@ -421,13 +422,14 @@ function jumpToSettings() {
               external
               download
               :label="t('admin.exportMediaOptOuts', 'Export photo opt-outs')"
-              :title="t('admin.exportMediaOptOutsHelp', 'A spreadsheet of everyone taking part who does not want to be photographed or tagged.')"
+              :tooltip="t('admin.exportMediaOptOutsHelp', 'A spreadsheet of everyone taking part who does not want to be photographed or tagged.')"
               data-crew-export-media
             />
-            <UButton
+            <TooltipButton
               icon="i-lucide-user-plus"
               size="sm"
               :label="t('admin.addMember', 'Add crew member')"
+              :tooltip="t('admin.addMemberHint', 'Put someone on the crew, approved, without an application')"
               data-crew-add-member
               @click="addMember"
             />
@@ -484,10 +486,11 @@ function jumpToSettings() {
         :loading="invitesStatus === 'pending' && !invites.length"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             size="sm"
             :label="t('admin.createInvite', 'Create invite')"
+            :tooltip="teams.length ? t('admin.createInviteHint', 'Make a link that puts whoever opens it on a team') : t('admin.noInviteTeams', 'Save the settings once to create the first team.')"
             :disabled="!teams.length"
             @click="createInvite"
           />

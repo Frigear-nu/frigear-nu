@@ -76,9 +76,10 @@ const columns = computed<TableColumn<CampaignListDto>[]>(() => [
   <div class="flex flex-col gap-4">
     <CampaignsAdminHeading>
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.create', 'Create list')"
+          :tooltip="t('admin.createHint', 'Add a list people can sign up to')"
           @click="create"
         />
       </template>

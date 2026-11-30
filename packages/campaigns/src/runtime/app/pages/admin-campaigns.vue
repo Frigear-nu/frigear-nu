@@ -144,9 +144,10 @@ function open(campaign: CampaignDto) {
         v-if="can.manage"
         #actions
       >
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('campaign.create', 'Create campaign')"
+          :tooltip="t('campaign.createHint', 'Start a draft; nothing goes out until you send or schedule it')"
           @click="actions.create()"
         />
       </template>

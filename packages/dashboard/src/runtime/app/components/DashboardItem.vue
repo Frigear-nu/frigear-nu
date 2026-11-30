@@ -169,48 +169,52 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
         data-dashboard-item-toolbar
       >
         <template v-if="resizableWidth">
-          <UButton
+          <TooltipButton
             icon="i-lucide-fold-horizontal"
             size="xs"
             color="neutral"
             variant="ghost"
             :disabled="shownCols <= size.minCols || disabled"
             :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
+            :tooltip="t('item.narrowerHint', 'Take up one column less')"
             data-dashboard-narrower
             @click="resize({ cols: shownCols - 1 })"
           />
-          <UButton
+          <TooltipButton
             icon="i-lucide-unfold-horizontal"
             size="xs"
             color="neutral"
             variant="ghost"
             :disabled="shownCols >= size.maxCols || disabled"
             :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
+            :tooltip="t('item.widerHint', 'Take up one column more')"
             data-dashboard-wider
             @click="resize({ cols: shownCols + 1 })"
           />
         </template>
-        <UButton
+        <TooltipButton
           icon="i-lucide-fold-vertical"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="size.rows <= 1 || disabled"
           :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
+          :tooltip="t('item.shorterHint', 'Take up one row less')"
           data-dashboard-shorter
           @click="resize({ rows: size.rows - 1 })"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-unfold-vertical"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
           :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
+          :tooltip="t('item.tallerHint', 'Take up one row more')"
           data-dashboard-taller
           @click="resize({ rows: size.rows + 1 })"
         />
-        <UButton
+        <TooltipButton
           v-if="item.customSize"
           icon="i-lucide-undo-2"
           size="xs"
@@ -218,6 +222,7 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           variant="ghost"
           :disabled="disabled"
           :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
+          :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
           data-dashboard-reset-size
           @click="emit('resize', null)"
         />
@@ -225,31 +230,34 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           orientation="vertical"
           class="h-4"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-arrow-up"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="first || disabled"
           :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
+          :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
           @click="emit('moveUp')"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-arrow-down"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="last || disabled"
           :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
+          :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
           @click="emit('moveDown')"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-eye-off"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="disabled"
           :aria-label="t('item.hide', 'Hide {title}', { title: label })"
+          :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
           @click="emit('hide')"
         />
       </div>

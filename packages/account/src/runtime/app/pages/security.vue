@@ -177,9 +177,10 @@ const passkeyMenu = (passkey: Passkey): DropdownMenuItem[][] => [[
       flush
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('passkeys.add', 'Add passkey')"
+          :tooltip="t('passkeys.addHint', 'Register this device so you can sign in without a password')"
           @click="onAddPasskey"
         />
       </template>

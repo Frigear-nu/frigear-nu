@@ -177,12 +177,13 @@ const columns = computed<TableColumn<ShiftStationDto>[]>(() => [
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="text-highlighted text-sm font-semibold">{{ teamName(item.teamId) }}</span>
-                <UButton
+                <TooltipButton
                   icon="i-lucide-x"
                   color="neutral"
                   variant="ghost"
                   size="sm"
                   :aria-label="t('checkIn.removeOverride', 'Remove the override of {team}', { team: teamName(item.teamId) })"
+                  :tooltip="t('checkIn.removeOverrideHint', 'Once saved, the team checks in like everyone else')"
                   @click="overrides.splice(index, 1)"
                 />
               </div>
@@ -212,10 +213,11 @@ const columns = computed<TableColumn<ShiftStationDto>[]>(() => [
       </div>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             :label="t('checkIn.reset', 'Discard changes')"
+            :tooltip="t('checkIn.resetHint', 'Throw away your unsaved changes')"
             @click="reset"
           />
           <UButton
@@ -233,9 +235,10 @@ const columns = computed<TableColumn<ShiftStationDto>[]>(() => [
       :loading="status === 'pending' && !stations.length"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('stations.create', 'Add station')"
+          :tooltip="t('stations.createHint', 'Set up a QR screen where a team checks in')"
           :disabled="!teams.length"
           @click="addStation"
         />

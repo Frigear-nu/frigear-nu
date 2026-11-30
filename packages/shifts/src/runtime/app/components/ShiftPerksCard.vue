@@ -49,9 +49,10 @@ const columns = computed<TableColumn<ShiftPerkDto>[]>(() => [
     :loading="status === 'pending' && !perks.length"
   >
     <template #actions>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         :label="t('perks.create', 'Add perk')"
+        :tooltip="t('perks.createHint', 'Volunteers earn it for every shift they attend')"
         @click="add"
       />
     </template>

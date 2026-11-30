@@ -111,7 +111,7 @@ async function onRemove() {
         :label="avatar ? t('change', 'Change photo') : t('upload', 'Upload photo')"
         @click="fileInput?.click()"
       />
-      <UButton
+      <TooltipButton
         v-if="avatar"
         type="button"
         icon="i-lucide-trash-2"
@@ -120,6 +120,7 @@ async function onRemove() {
         :loading="removeAction.busy.value"
         :disabled="busy"
         :label="t('remove', 'Remove photo')"
+        :tooltip="t('removeHint', 'Your initials are shown instead, for everyone')"
         @click="onRemove"
       />
     </div>

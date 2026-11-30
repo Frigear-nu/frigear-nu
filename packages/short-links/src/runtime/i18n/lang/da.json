@@ -15,6 +15,7 @@
       "title": "Korte links",
       "description": "Korte links lavet i hånden og dem, moduler har lavet, med deres klik.",
       "create": "Opret kort link",
+      "createHint": "Lav en kort adresse, der sender folk videre til et længere link",
       "createAction": "Opret kort link",
       "createDescription": "En kort adresse, der sender folk videre til en længere.",
       "editTitle": "Rediger kort link",

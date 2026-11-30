@@ -153,9 +153,10 @@ async function editLadder() {
         :breadcrumb="[{ label: t('admin.title', 'Teams'), to: links.admin() }, { label: tr(team.name) }]"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-user-plus"
             :label="t('admin.addMember', 'Add member')"
+            :tooltip="t('admin.addMemberHint', 'Pick a person and give them a role in this team')"
             @click="addMember"
           />
           <RowMenu
@@ -203,12 +204,13 @@ async function editLadder() {
         :loading="mappingsStatus === 'pending' && !mappings.length"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             color="neutral"
             variant="outline"
             size="sm"
             :label="t('admin.addMapping', 'Add mapping rule')"
+            :tooltip="t('admin.addMappingHint', 'People who meet the rule get a role here without being added')"
             @click="addMapping"
           />
         </template>

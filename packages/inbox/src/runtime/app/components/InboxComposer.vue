@@ -69,20 +69,22 @@ async function send(status?: 'pending' | 'closed') {
       :description="t('composer.shortenLinksHint', 'Send {count} link(s) as short links, so clicks are counted and the target can be changed later.', { count: links.length })"
     />
     <div class="flex flex-wrap justify-end gap-2">
-      <UButton
+      <TooltipButton
         v-if="mode === 'reply'"
         color="neutral"
         variant="outline"
         :disabled="disabled || !body.trim()"
         :loading="busy"
         :label="t('composer.sendAndClose', 'Send and close')"
+        :tooltip="t('composer.sendAndCloseHint', 'Send the reply by {channel} and close the thread', { channel: channelLabel })"
         @click="send('closed')"
       />
-      <UButton
+      <TooltipButton
         :icon="mode === 'reply' ? 'i-lucide-send' : 'i-lucide-sticky-note'"
         :disabled="disabled || !body.trim()"
         :loading="busy"
         :label="mode === 'reply' ? t('composer.send', 'Send reply') : t('composer.addNote', 'Add note')"
+        :tooltip="mode === 'reply' ? t('composer.sendHint', 'Goes out to them by {channel}', { channel: channelLabel }) : t('composer.addNoteHint', 'Only the team sees it; it is never sent')"
         @click="send()"
       />
     </div>

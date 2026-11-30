@@ -54,31 +54,34 @@ const locale = useFormsLocale()
       size="sm"
       :label="t('builder.conditionalBadge', 'Conditional')"
     />
-    <UButton
+    <TooltipButton
       color="neutral"
       variant="ghost"
       size="xs"
       icon="i-lucide-chevron-up"
       :disabled="isFirst"
-      :aria-label="t('builder.moveUp', 'Move up')"
+      :tooltip="t('builder.moveStepUpHint', 'Move this step up')"
       @click.stop="emit('up')"
     />
-    <UButton
+    <TooltipButton
       color="neutral"
       variant="ghost"
       size="xs"
       icon="i-lucide-chevron-down"
       :disabled="isLast"
-      :aria-label="t('builder.moveDown', 'Move down')"
+      :tooltip="t('builder.moveStepDownHint', 'Move this step down')"
       @click.stop="emit('down')"
     />
-    <UButton
+    <TooltipButton
       color="error"
       variant="ghost"
       size="xs"
       icon="i-lucide-trash-2"
       :disabled="isOnly"
       :aria-label="t('builder.deleteStep', 'Delete step')"
+      :tooltip="isOnly
+        ? t('builder.deleteStepOnlyHint', 'A form needs at least one step')
+        : t('builder.deleteStepHint', 'Remove this step; its fields move to the step next to it')"
       @click.stop="emit('remove')"
     />
   </header>
