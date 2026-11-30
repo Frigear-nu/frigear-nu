@@ -27,6 +27,7 @@
     "./translated": "./src/runtime/translated.ts",
     "./markdown": "./src/runtime/markdown.ts",
     "./money": "./src/runtime/shared/money.ts",
+    "./phone": "./src/runtime/shared/phone.ts",
     "./utils": "./src/runtime/utils/index.ts",
     "./types": "./src/runtime/types.ts"
   },
@@ -43,6 +44,7 @@
       "./translated": "./dist/runtime/translated.js",
       "./markdown": "./dist/runtime/markdown.js",
       "./money": "./dist/runtime/shared/money.js",
+      "./phone": "./dist/runtime/shared/phone.js",
       "./utils": "./dist/runtime/utils/index.js",
       "./types": "./dist/runtime/types.js"
     },

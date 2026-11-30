@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usersApi } from '../../utils/api'
 import { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '../../utils/phone'
+import { phoneIssue } from '@frigear-nu/ui/phone'
 import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH } from '../../utils/profile'
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
@@ -27,8 +28,10 @@ const schema = z.object({
   nickname: z.string().trim().max(USER_NICKNAME_MAX_LENGTH, t('admin.nicknameTooLong', 'Use at most {max} characters.', { max: USER_NICKNAME_MAX_LENGTH })),
   email: z.string().trim().email(t('admin.emailInvalid', 'Enter a valid email address.')),
   emailVerified: z.boolean(),
-  // The server's rule (`phoneField`): digits, spaces and `+-().`; empty clears it.
-  phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('admin.phoneInvalid', 'Enter a phone number of digits, spaces and + - ( ).')),
+  // The server's rule (`phoneField`) and a full international number (`PhoneInput` writes `+4512345678`); empty
+  // clears it. A number stored before the country selector passes until it is changed.
+  phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('admin.phoneInvalid', 'Enter a valid phone number.'))
+    .refine(value => !value || value === (props.user.phone ?? '') || !phoneIssue(value), t('admin.phoneInvalid', 'Enter a valid phone number.')),
   // The server's rule (`peopleNumberField`): at most 64 characters; empty clears it.
   peopleNumber: z.string().trim().max(USER_PEOPLE_NUMBER_MAX_LENGTH, t('admin.peopleNumberTooLong', 'Use at most {max} characters.', { max: USER_PEOPLE_NUMBER_MAX_LENGTH })),
 })
@@ -164,12 +167,12 @@ async function save(event: FormSubmitEvent<Schema>) {
             :label="t('admin.phone', 'Phone')"
             :description="t('admin.detail.phoneHelp', 'Used for text messages. Leave it empty to remove it.')"
           >
-            <UInput
-              v-model="form.phone"
-              type="tel"
-              autocomplete="off"
-              class="w-full sm:max-w-sm"
+            <PhoneInput
+              :model-value="form.phone"
+              :country-label="t('admin.phoneCountry', 'Country')"
+              class="sm:max-w-sm"
               :disabled="!user.can.pii"
+              @update:model-value="form.phone = $event ?? ''"
             />
           </FormRow>
           <FormRow

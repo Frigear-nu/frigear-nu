@@ -82,7 +82,8 @@
       "phone": {
         "label": "Phone",
         "description": "For text messages. Only staff who need it can see it.",
-        "invalid": "Enter a phone number of digits, spaces and + - ( )."
+        "invalid": "Enter a valid phone number.",
+        "country": "Country"
       },
       "locale": {
         "label": "Language",

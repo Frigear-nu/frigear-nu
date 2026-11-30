@@ -13,6 +13,8 @@ export default defineAppConfig({
     // The app's one time zone: `useFormat()` renders dates in it on the server and the client alike, so hydration
     // never disagrees, and shift times are entered, shown and emailed in it.
     timeZone: 'Europe/Copenhagen',
+    // The country preselected in phone number inputs (`PhoneInput`): profile, admin users.
+    phoneCountry: 'DK',
   },
   // The help-center categories (slugs) whose FAQ cards a page shows (`::page-faq-section{page="board"}`). Staff write
   // them at /admin/help-center/faq as public categories shown as question cards (`cards`: a card per question, with

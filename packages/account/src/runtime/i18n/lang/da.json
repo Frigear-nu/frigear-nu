@@ -82,7 +82,8 @@
       "phone": {
         "label": "Telefon",
         "description": "Til sms'er. Kun personale, der har brug for det, kan se det.",
-        "invalid": "Angiv et telefonnummer med cifre, mellemrum og + - ( )."
+        "invalid": "Angiv et gyldigt telefonnummer.",
+        "country": "Land"
       },
       "locale": {
         "label": "Sprog",
