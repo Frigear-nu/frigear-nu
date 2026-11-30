@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/crew",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Crew for the frigear ecosystem: applications, approvals and invites that turn people into an operation's crew, built on teams.",
   "keywords": [
     "frigear-module",
