@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { resolveComponent, useModuleT, useRuntimeConfig } from '#imports'
+import { HOME_TAB_DEFAULTS } from '../../shared/home-tab'
 
 // The Home tab of `@frigear-nu/mobile` (option `dashboard.homeTab`). The navbar title is the tab's label. It draws the
 // dashboard (only `homeTab.items` when set), then the `dashboard.home` widget area, where the app adds its own
@@ -8,7 +9,8 @@ defineOptions({ name: 'DashboardHomePage' })
 
 const t = useModuleT('dashboard')
 const config = useRuntimeConfig().public.dashboard as { home?: string, homeItems?: string[] } | undefined
-const name = config?.home || 'crew.home'
+// Set by the module with the page (`resolveHomeTab`).
+const name = config?.home || HOME_TAB_DEFAULTS.dashboard
 const items = config?.homeItems?.length ? config.homeItems : undefined
 const context = { homeTab: true }
 

@@ -431,9 +431,11 @@ export default defineNuxtModule<ModuleOptions>({
 
     // "Your apps" on the hub's dashboard (or `settings.dashboard`), the applications the user can open from there.
     if (settings.dashboard !== false && hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard, resolveHubDashboardName } = await import('@frigear-nu/dashboard/utils')
-      const dashboard = settings.dashboard ?? (hub ? resolveHubDashboardName(nuxt) : undefined)
-      if (dashboard) extendDashboard(nuxt, dashboard, oauthDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = oauthDashboardItems(path => resolver.resolve(path))
+      if (settings.dashboard) extendDashboard(nuxt, settings.dashboard, dashboardItems)
+      // Only with the applications page in the hub (`hub`), so the item and the page it links to go together.
+      else if (hub) extendHubDashboard(nuxt, dashboardItems)
     }
   },
 })

@@ -28,7 +28,7 @@ import { addPolicies, guardPages, registerAccess } from '@frigear-nu/auth/utils'
 import { crewAccess } from './runtime/access'
 import { crewMobileTab } from './mobile-tab'
 import { CREW_DEFAULT_PAGES, CREW_HOME_TAB, CREW_HOME_TABS, crewHomeTab, resolveCrewHomePath } from './runtime/utils/links'
-import { extendDashboard } from '@frigear-nu/dashboard/utils'
+import { extendDashboard, extendHubDashboard } from '@frigear-nu/dashboard/utils'
 import { CREW_DASHBOARD, crewDashboardItems } from './runtime/dashboard'
 import { extendNotificationTopics } from '@frigear-nu/notify/utils'
 import { crewNotificationTopics } from './runtime/notifications'
@@ -257,8 +257,10 @@ export default defineNuxtModule<ModuleOptions>({
     // The `crew.status` topic of notify's `notifyUser`, which the status message (`crew-send.ts`) goes through.
     extendNotificationTopics(nuxt, crewNotificationTopics)
 
-    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`).
-    extendDashboard(nuxt, CREW_DASHBOARD, crewDashboardItems(path => resolver.resolve(path)))
+    // Dashboard: this module's items on `crew.home` (`runtime/dashboard.ts`), and on the hub's dashboard when there is a hub.
+    const dashboardItems = crewDashboardItems(path => resolver.resolve(path))
+    extendDashboard(nuxt, CREW_DASHBOARD, dashboardItems)
+    extendHubDashboard(nuxt, dashboardItems, { except: CREW_DASHBOARD })
 
     // The Crew area of the hub's `dashboard` menu.
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'dashboard' })

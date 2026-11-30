@@ -4,6 +4,8 @@ import { paymentsApi } from '../../utils'
 import { computed, useFormat, useLazyFetch, useModuleT } from '#imports'
 
 defineOptions({ name: 'PaymentsRevenueStat' })
+// `framed`: on the admin dashboard of `@frigear-nu/dashboard`, whose frame shows the title, so the card shows none.
+defineProps<{ framed?: boolean }>()
 
 // Stat card for the `admin.dashboard.top` area: what was paid in the last 30 days (the busiest currency).
 const t = useModuleT('payments.admin')
@@ -14,7 +16,7 @@ const main = computed(() => data.value?.revenue[0])
 
 <template>
   <StatCard
-    :label="t('revenue', 'Revenue, 30 days')"
+    :label="framed ? undefined : t('revenue', 'Revenue, 30 days')"
     icon="i-lucide-circle-dollar-sign"
     :value="main ? format.money(main.amount, main.currency) : undefined"
     :hint="main ? t('transactions', '{count} transactions', { count: main.count }) : undefined"

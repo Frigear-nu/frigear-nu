@@ -23,7 +23,7 @@ import {
   joinPagePath,
   resolveDashboardHubPath,
 } from '@frigear-nu/module-kit/utils'
-import { adminRoute } from '@frigear-nu/admin/utils'
+import { adminRoute, extendAdminDashboard } from '@frigear-nu/admin/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { eventsAccess } from './runtime/access'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
@@ -235,11 +235,25 @@ export default defineNuxtModule<ModuleOptions>({
       ])
     }
 
-    // Upcoming events as a stat card and a list on the admin dashboard (`admin.dashboard.*` areas of `@frigear-nu/admin`).
+    // Upcoming events as a stat card and a list on the admin dashboard (`extendAdminDashboard`: the dashboard `admin` with
+    // @frigear-nu/dashboard installed, else the `admin.dashboard.*` areas).
     if (adminPath && hasNuxtModule('@frigear-nu/widget')) {
-      const { extendWidgets } = await import('@frigear-nu/widget/utils')
-      extendWidgets(nuxt, 'admin.dashboard.top', { id: 'events-upcoming-stat', component: resolver.resolve('./runtime/app/widgets/UpcomingEventsStat.vue'), order: 20 })
-      extendWidgets(nuxt, 'admin.dashboard.side', { id: 'events-upcoming', component: resolver.resolve('./runtime/app/widgets/UpcomingEvents.vue'), order: 10 })
+      extendAdminDashboard(nuxt, {
+        id: 'events-upcoming-stat',
+        component: resolver.resolve('./runtime/app/widgets/UpcomingEventsStat.vue'),
+        title: 'Upcoming events',
+        titleKey: 'events.admin.dashboard.upcomingStat',
+        order: 11,
+        size: { cols: 1, maxCols: 2 },
+      }, 'top')
+      extendAdminDashboard(nuxt, {
+        id: 'events-upcoming',
+        component: resolver.resolve('./runtime/app/widgets/UpcomingEvents.vue'),
+        title: 'Next events',
+        titleKey: 'events.admin.dashboard.upcoming',
+        order: 30,
+        size: { cols: 2, minCols: 1 },
+      }, 'side')
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })

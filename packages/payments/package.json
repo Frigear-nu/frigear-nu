@@ -95,11 +95,15 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "@frigear-nu/admin": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:"
   },
   "peerDependenciesMeta": {
+    "@frigear-nu/admin": {
+      "optional": true
+    },
     "@frigear-nu/widget": {
       "optional": true
     },
@@ -108,6 +112,7 @@
     }
   },
   "devDependencies": {
+    "@frigear-nu/admin": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/devtools": "catalog:",
     "@nuxt/eslint-config": "catalog:",

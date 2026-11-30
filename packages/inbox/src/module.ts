@@ -11,7 +11,6 @@ import {
   getNitroVersion,
   hasNuxtModule,
 } from '@nuxt/kit'
-import type { Nuxt } from '@nuxt/schema'
 import {
   addModulePages,
   addModuleRoutes,
@@ -28,6 +27,7 @@ import {
 import { addPolicies, registerAccess } from '@frigear-nu/auth/utils'
 import { extendNotificationTopics } from '@frigear-nu/notify/utils'
 import { inboxAccess } from './runtime/access'
+import { INBOX_DASHBOARD, inboxDashboardItems } from './runtime/dashboard'
 import { buildInboxEmailDrivers, buildInboxRegistry } from './runtime/utils/registry'
 import { CLOUDFLARE_AUTHSERV_IDS } from './runtime/utils/email-inbound'
 import type { BuiltInboxRegistry } from './runtime/utils/registry'
@@ -482,34 +482,15 @@ declare module '#inbox/blob' {
       { name: 'inbox-admin-settings', path: adminSettingsPath, file: './runtime/app/pages/admin-settings.vue' },
     ])
 
-    const dashboard = settings.dashboard === undefined ? 'crew.home' : settings.dashboard
-    if (dashboard && adminThreadPath && hasNuxtModule('@frigear-nu/dashboard')) await addDashboardItems(nuxt, dashboard, resolver.resolve)
+    // "Unassigned" and "Assigned to me" (`runtime/dashboard.ts`): on `settings.dashboard`, by default on `crew.home` and
+    // the hub's dashboard.
+    if (settings.dashboard !== false && adminThreadPath && hasNuxtModule('@frigear-nu/dashboard')) {
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = inboxDashboardItems(path => resolver.resolve(path))
+      extendDashboard(nuxt, settings.dashboard || INBOX_DASHBOARD, dashboardItems)
+      if (settings.dashboard === undefined) extendHubDashboard(nuxt, dashboardItems, { except: INBOX_DASHBOARD })
+    }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'admin.nav' })
   },
 })
-
-/** "Unassigned" and "Assigned to me" for staff who answer the inbox; they render nothing for anyone without a mailbox. */
-async function addDashboardItems(nuxt: Nuxt, name: string, resolve: (path: string) => string) {
-  const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-  extendDashboard(nuxt, name, [
-    {
-      id: 'inbox.unassigned',
-      component: resolve('./runtime/app/dashboard/InboxUnassigned.vue'),
-      title: 'Unassigned messages',
-      titleKey: 'inbox.dashboard.unassigned',
-      order: 70,
-      platforms: ['web'],
-      permission: inboxAccess.permissions.read,
-    },
-    {
-      id: 'inbox.mine',
-      component: resolve('./runtime/app/dashboard/InboxMine.vue'),
-      title: 'Assigned to me',
-      titleKey: 'inbox.dashboard.mine',
-      order: 71,
-      platforms: ['web'],
-      permission: inboxAccess.permissions.read,
-    },
-  ])
-}

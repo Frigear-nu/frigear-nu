@@ -4,6 +4,8 @@ import { eventsApi } from '../../utils/api'
 import { useEventLinks, useEventsTranslate, useFormat, useLazyFetch, useModuleT } from '#imports'
 
 defineOptions({ name: 'EventsUpcomingList' })
+// `framed`: on the admin dashboard of `@frigear-nu/dashboard`, whose frame shows the title, so the card shows none.
+defineProps<{ framed?: boolean }>()
 
 // List card for the `admin.dashboard.side` area: the next published events.
 
@@ -16,7 +18,7 @@ const { data, status } = useLazyFetch<UpcomingEventsDto>(eventsApi.admin.upcomin
 
 <template>
   <ListCard
-    :title="t('admin.upcoming.title', 'Upcoming events')"
+    :title="framed ? undefined : t('admin.upcoming.title', 'Upcoming events')"
     :loading="status === 'pending' && !data"
     :is-empty="!data?.items.length"
     :empty="t('admin.upcoming.empty', 'No upcoming events.')"

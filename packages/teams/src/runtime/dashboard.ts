@@ -1,11 +1,11 @@
 import type { DashboardItem } from '@frigear-nu/dashboard/types'
 import { teamsAccess } from './access'
 
-/** The dashboard teams adds its items to when `@frigear-nu/dashboard` is installed. */
+/** The dashboard teams adds its items to when `@frigear-nu/dashboard` is installed (and the hub's, `extendHubDashboard`). */
 export const TEAMS_DASHBOARD = 'crew.home'
 
 /**
- * The items teams adds to `crew.home`. `resolve` turns a path relative to `module.ts` into an absolute one. Kept apart
+ * The items teams adds to `crew.home` and the hub. `resolve` turns a path relative to `module.ts` into an absolute one. Kept apart
  * from the module so a test can register them without a Nuxt build.
  */
 export function teamsDashboardItems(resolve: (path: string) => string): DashboardItem[] {
@@ -16,6 +16,8 @@ export function teamsDashboardItems(resolve: (path: string) => string): Dashboar
       title: 'My teams',
       titleKey: 'teams.dashboard.mine',
       order: 60,
+      // A row per team with its role badges.
+      size: { cols: 2, minCols: 1 },
       permission: teamsAccess.permissions.read,
     },
   ]

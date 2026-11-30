@@ -4,10 +4,11 @@ import { resolveComponent } from '#imports'
 
 /**
  * A number with a label (and an optional tinted icon and hint). Links to the list it summarises when `to` is set.
- * The default slot replaces `value`; `empty` shows when there is neither.
+ * The default slot replaces `value`; `empty` shows when there is neither. Without `label` the card shows no heading, for
+ * a frame that shows the title itself (a dashboard item).
  */
 defineProps<{
-  label: string
+  label?: string
   value?: string | number
   hint?: string
   icon?: string
@@ -35,7 +36,10 @@ const NuxtLink = resolveComponent('NuxtLink')
       />
     </span>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-      <h2 class="text-muted text-xs font-normal uppercase">
+      <h2
+        v-if="label"
+        class="text-muted text-xs font-normal uppercase"
+      >
         {{ label }}
       </h2>
       <div

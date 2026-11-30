@@ -20,8 +20,8 @@ import {
   registerTailwindSource,
 } from '@frigear-nu/module-kit/utils'
 import type { RegisteredWidget } from '@frigear-nu/widget/utils'
-import type { DashboardPublicConfig, DashboardRegistryEntry, ModuleOptions } from './types'
-import { getDashboardItems } from './runtime/utils/dashboard'
+import type { DashboardExtendContext, DashboardItem, DashboardPublicConfig, DashboardRegistryEntry, ModuleOptions } from './types'
+import { extendDashboard, getDashboardItems } from './runtime/utils/dashboard'
 import { dashboardOfArea, dashboardRegistryTemplate, isModuleConditionMet, resolveDashboardRegistry } from './runtime/shared/registry'
 import { resolveHomeTab } from './runtime/shared/home-tab'
 import { resolveHub } from './runtime/shared/hub'
@@ -35,6 +35,16 @@ declare module 'nuxt/schema' {
 
   interface PublicRuntimeConfig {
     dashboard: DashboardPublicConfig
+  }
+
+  interface NuxtHooks {
+    /**
+     * Once every module is set up, before the dashboards are read: `extend(name, items)` adds items like
+     * `extendDashboard`. For a module that cannot import `@frigear-nu/dashboard` (Admin: the dependency would close a
+     * workspace cycle) and so adds its items only when Dashboard is installed, and for items that depend on what is only
+     * known then: `context.hub` is the hub's dashboard (`extendHubDashboard`).
+     */
+    'dashboard:extend': (extend: (name: string, items: DashboardItem | DashboardItem[]) => void, context: DashboardExtendContext) => void | Promise<void>
   }
 }
 
@@ -121,6 +131,13 @@ export default defineNuxtModule<ModuleOptions>({
         fallbackType: `undefined | (() => { isNative: boolean })`,
       },
     ])
+
+    // Items of modules that do not import this package, and hub items (`dashboard:extend`). Registered before the registry
+    // below, so this `modules:done` handler runs first. Whether there is a hub is only known now (Auth may come in later).
+    nuxt.hook('modules:done', () => {
+      const hub = resolveHub(options.settings, { auth: hasNuxtModule('@frigear-nu/auth', nuxt) })
+      return nuxt.callHook('dashboard:extend', (name, items) => extendDashboard(nuxt, name, items), { hub: hub?.dashboard })
+    })
 
     // `when.module` is decided now: the registry only ships items whose module is installed.
     const hasModule = (name: string) => hasNuxtModule(name, nuxt)

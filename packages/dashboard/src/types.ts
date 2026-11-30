@@ -110,6 +110,12 @@ export interface ModuleOptions {
   homeTab?: DashboardHomeTabOptions | false
 }
 
+/** What the `dashboard:extend` hook tells its handlers, besides the `extend` function. */
+export interface DashboardExtendContext {
+  /** The dashboard the signed-in hub renders (`settings.home.dashboard`, `home` by default), unset without a hub. */
+  hub?: string
+}
+
 export interface DashboardPublicConfig {
   /** The dashboard the Home tab page renders, `''` without one. */
   home: string
