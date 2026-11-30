@@ -1,10 +1,12 @@
 # AGENTS.md - `apps/sysgear`
 
-**Frigear Sysgear**: the app of a shared "BA phone" (one per location, passed between crew). It is an SMS gateway for
-`@frigear-nu/sms` (its `device` provider): it sends the website's queued texts from its SIM cards and posts the texts it
-receives. A static Nuxt 4 SPA on `@frigear-nu/mobile` in Capacitor; Android is the full gateway, iOS can only assist.
+**Frigear Sysgear**: the app of the shared "BA phone" (one per location, passed between crew during a shift), the
+crew's tool on that phone. Its first feature is SMS: it is the phone's side of `@frigear-nu/sms` (its `device` provider),
+sending the website's queued texts from its SIM cards and posting the texts it receives. More is planned (MDM guided
+access, a sign-in to unlock the phone), so keep pairing, the device token and admin unlock usable beyond SMS. A static
+Nuxt 4 SPA on `@frigear-nu/mobile` in Capacitor; for SMS, Android is the full gateway and iOS can only assist.
 Run every command from the repository root (`pnpm --filter ./apps/sysgear <command>`, or the root `sysgear:*` scripts).
-Docs: `apps/docs/content/3.modules/7.interface/5.mobile/` (Sysgear page).
+Docs: `apps/docs/content/3.modules/6.communication/7.sms.md` (phones and the Sysgear app).
 
 ## Layout
 
