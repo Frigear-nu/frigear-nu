@@ -24,6 +24,15 @@ const items = computed(() => (props.field.options ?? []).map(option => ({
   label: translate(option.label, props.locale) || option.value,
 })))
 const html = computed(() => renderMarkdown(translate(props.field.content, props.locale)))
+/** `description` and `help` are inline Markdown: bold, italic and safe links, no paragraphs. */
+const inline = (value: FormField['description']) => {
+  const source = translate(value, props.locale)
+  return source ? renderMarkdown(source, { inline: true }) : undefined
+}
+const descriptionHtml = computed(() => inline(props.field.description))
+const helpHtml = computed(() => inline(props.field.help))
+// The info icon sits right after the label (and its required star) instead of at the far end of the row.
+const fieldUi = computed(() => helpHtml.value ? { labelWrapper: 'justify-start gap-1.5' } : undefined)
 
 // Checkboxes carry their label next to the box instead of above it.
 const isCheckbox = computed(() => props.field.type === 'checkbox')
@@ -41,8 +50,24 @@ const isCheckbox = computed(() => props.field.type === 'checkbox')
     v-else-if="field.type === 'captcha'"
     :name="field.key"
     :label="text(field.label)"
-    :description="text(field.description)"
+    :description="descriptionHtml"
+    :ui="fieldUi"
   >
+    <template
+      v-if="descriptionHtml"
+      #description
+    >
+      <span v-html="descriptionHtml" />
+    </template>
+    <template
+      v-if="helpHtml && text(field.label)"
+      #hint
+    >
+      <FormFieldHelp
+        :html="helpHtml"
+        :label="text(field.label)"
+      />
+    </template>
     <ClientOnly>
       <FormCaptcha
         v-model="model as string | undefined"
@@ -60,9 +85,25 @@ const isCheckbox = computed(() => props.field.type === 'checkbox')
     v-else
     :name="field.key"
     :label="isCheckbox ? undefined : text(field.label)"
-    :description="isCheckbox ? undefined : text(field.description)"
+    :description="isCheckbox ? undefined : descriptionHtml"
     :required="field.required"
+    :ui="fieldUi"
   >
+    <template
+      v-if="!isCheckbox && descriptionHtml"
+      #description
+    >
+      <span v-html="descriptionHtml" />
+    </template>
+    <template
+      v-if="!isCheckbox && helpHtml && text(field.label)"
+      #hint
+    >
+      <FormFieldHelp
+        :html="helpHtml"
+        :label="text(field.label)"
+      />
+    </template>
     <UTextarea
       v-if="field.type === 'textarea'"
       v-model="model as string"
@@ -86,8 +127,26 @@ const isCheckbox = computed(() => props.field.type === 'checkbox')
       v-else-if="field.type === 'checkbox'"
       v-model="model as boolean"
       :label="text(field.label)"
-      :description="text(field.description)"
-    />
+      :description="descriptionHtml"
+    >
+      <template
+        v-if="helpHtml"
+        #label="{ label }"
+      >
+        {{ label }}
+        <FormFieldHelp
+          :html="helpHtml"
+          :label="label"
+          class="ms-1"
+        />
+      </template>
+      <template
+        v-if="descriptionHtml"
+        #description
+      >
+        <span v-html="descriptionHtml" />
+      </template>
+    </UCheckbox>
     <UInputNumber
       v-else-if="field.type === 'number'"
       v-model="model as number"

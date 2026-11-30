@@ -26,6 +26,7 @@ const field = z.object({
   content: translated.optional(),
   label: translated.optional(),
   description: translated.optional(),
+  help: translated.optional(),
   placeholder: translated.optional(),
   required: z.boolean().optional(),
   options: z.array(z.object({ value: z.string().min(1), label: translated })).optional(),

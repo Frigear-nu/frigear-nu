@@ -143,6 +143,14 @@ describe('formDefinitionSchema', () => {
   }
   const single = (fields: unknown[], extra: Record<string, unknown> = {}) => ({ mode: 'single', steps: [{ id: 's', fields }], ...extra })
 
+  it('keeps a translated help text on fields', () => {
+    const help = { en: 'See [the guide](https://a.dk).', da: 'Se [guiden](https://a.dk).' }
+    const parsed = formDefinitionSchema.parse(single([{ key: 'a', type: 'text', help }, { key: 'b', type: 'checkbox', help: 'Plain' }]))
+    expect(parsed.steps[0]!.fields[0]!.help).toEqual(help)
+    expect(parsed.steps[0]!.fields[1]!.help).toBe('Plain')
+    expect(issues(single([{ key: 'a', type: 'text', help: 42 }]))).not.toEqual([])
+  })
+
   it('rejects structural mistakes', () => {
     expect(issues(single([{ key: 'a', type: 'text' }, { key: 'a', type: 'text' }]))).toContain('Duplicate field key "a".')
     expect(issues(single([{ key: 'a', type: 'select' }]))).toContain('Select and radio fields need options.')
@@ -197,6 +205,11 @@ describe('renderMarkdown', () => {
     expect(html).toContain('<strong>bold</strong>')
     expect(html).toContain('href="https://a.dk"')
     expect(html).not.toContain('href="javascript:')
+  })
+
+  it('renders field text inline, without paragraphs', () => {
+    const html = renderMarkdown('Read **this** and [the terms](/terms)\n\n<b>x</b>', { inline: true })
+    expect(html).toBe('Read <strong>this</strong> and <a href="/terms" target="_blank" rel="noopener" class="underline">the terms</a><br><br>&lt;b&gt;x&lt;/b&gt;')
   })
 })
 
