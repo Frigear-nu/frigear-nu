@@ -20,7 +20,14 @@ export type AuthorizationGrant = {
   scopeVersions: Record<string, number> | null
   nonce: string | null
   authTime: Date
+  /** RFC 8707: the resource the grant's tokens are for (`null`: none). */
+  resource: string | null
 }
+
+/** Why a code exchange or refresh failed; `invalid_target` when the request named another resource than the grant's. */
+export type GrantError = { error: string, code?: 'invalid_grant' | 'invalid_target' }
+
+const wrongResource = (): GrantError => ({ error: 'The resource does not match the authorization.', code: 'invalid_target' })
 
 /** Stores a single-use authorization code (only its hash) and returns the plain code for the redirect. */
 export async function createAuthorizationCode(input: {
@@ -31,6 +38,7 @@ export async function createAuthorizationCode(input: {
   scopeVersions?: Record<string, number> | null
   codeChallenge: string
   nonce?: string | null
+  resource?: string | null
 }): Promise<string> {
   const code = generateSecret()
   await db.delete(schema.oauthAuthorizationCodes).where(lt(schema.oauthAuthorizationCodes.expiresAt, new Date()))
@@ -43,6 +51,7 @@ export async function createAuthorizationCode(input: {
     scopeVersions: input.scopeVersions ?? null,
     codeChallenge: input.codeChallenge,
     nonce: input.nonce ?? null,
+    resource: input.resource ?? null,
     expiresAt: new Date(Date.now() + useOAuthConfig().codeTtl * 1000),
   })
   return code
@@ -51,14 +60,15 @@ export async function createAuthorizationCode(input: {
 /**
  * Redeems a code. It is consumed even when validation fails afterwards (a code is only ever valid for
  * one attempt). Returns a human readable `error` instead of throwing so the token endpoint can answer
- * with an OAuth error body.
+ * with an OAuth error body. A `resource` (RFC 8707) must be the one of the authorization.
  */
 export async function exchangeAuthorizationCode(input: {
   code: string
   application: Pick<ApplicationRow, 'id'>
   redirectUri: string
   codeVerifier: string
-}): Promise<{ grant: AuthorizationGrant } | { error: string }> {
+  resource?: string | null
+}): Promise<{ grant: AuthorizationGrant } | GrantError> {
   const [row] = await db.delete(schema.oauthAuthorizationCodes)
     .where(eq(schema.oauthAuthorizationCodes.codeHash, await sha256Hex(input.code)))
     .returning()
@@ -67,7 +77,8 @@ export async function exchangeAuthorizationCode(input: {
   if (row.expiresAt.getTime() < Date.now()) return { error: 'The authorization code has expired.' }
   if (row.redirectUri !== input.redirectUri) return { error: 'The redirect_uri does not match the authorization request.' }
   if (!(await verifyCodeChallenge(input.codeVerifier, row.codeChallenge))) return { error: 'The code_verifier does not match the code_challenge.' }
-  return { grant: { userId: row.userId, scope: row.scope.split(' ').filter(Boolean), scopeVersions: row.scopeVersions ?? null, nonce: row.nonce, authTime: row.authTime } }
+  if (input.resource !== undefined && input.resource !== row.resource) return wrongResource()
+  return { grant: { userId: row.userId, scope: row.scope.split(' ').filter(Boolean), scopeVersions: row.scopeVersions ?? null, nonce: row.nonce, authTime: row.authTime, resource: row.resource ?? null } }
 }
 
 /**
@@ -83,6 +94,7 @@ export async function createRefreshToken(input: {
   authTime: Date
   familyId?: string
   expiresAt?: Date
+  resource?: string | null
 }): Promise<{ token: string, id: string, familyId: string, expiresAt: Date }> {
   const token = generateSecret(48)
   const id = newId('rt')
@@ -98,6 +110,7 @@ export async function createRefreshToken(input: {
     familyId,
     authTime: input.authTime,
     expiresAt,
+    resource: input.resource ?? null,
   })
   return { token, id, familyId, expiresAt }
 }
@@ -111,13 +124,15 @@ export async function revokeOAuthFamily(familyId: string): Promise<boolean> {
 }
 
 /**
- * Exchanges a refresh token for a new one (rotation). Presenting a token that was already rotated or
- * revoked is treated as theft: the whole family is revoked.
+ * Exchanges a refresh token for a new one (rotation), keeping its resource. Presenting a token that was already rotated
+ * or revoked is treated as theft: the whole family is revoked. A `resource` other than the grant's is refused before
+ * anything rotates, so the client keeps its token.
  */
 export async function rotateRefreshToken(input: {
   token: string
   application: RefreshPolicySource
-}): Promise<{ grant: AuthorizationGrant, token: string, expiresAt: Date } | { error: string }> {
+  resource?: string | null
+}): Promise<{ grant: AuthorizationGrant, token: string, expiresAt: Date } | GrantError> {
   const [row] = await db.select().from(schema.oauthRefreshTokens)
     .where(eq(schema.oauthRefreshTokens.tokenHash, await sha256Hex(input.token))).limit(1)
   if (!row || row.applicationId !== input.application.id) return { error: 'The refresh token is invalid.' }
@@ -128,6 +143,7 @@ export async function rotateRefreshToken(input: {
     return { error: 'The refresh token was already used or revoked.' }
   }
   if (row.expiresAt.getTime() < Date.now()) return { error: 'The refresh token has expired.' }
+  if (input.resource !== undefined && input.resource !== row.resource) return wrongResource()
 
   // The policy may have changed since this token was issued: a sign-in past its (new) `maxAge` ends here.
   const expiresAt = refreshTokenExpiresAt(getApplicationRefreshPolicy(input.application), row.authTime)
@@ -135,7 +151,7 @@ export async function rotateRefreshToken(input: {
 
   const scope = row.scope.split(' ').filter(Boolean)
   const scopeVersions = row.scopeVersions ?? null
-  const next = await createRefreshToken({ application: input.application, userId: row.userId, scope, scopeVersions, authTime: row.authTime, familyId: row.familyId, expiresAt })
+  const next = await createRefreshToken({ application: input.application, userId: row.userId, scope, scopeVersions, authTime: row.authTime, familyId: row.familyId, expiresAt, resource: row.resource })
   // Only one concurrent request may win the rotation; the loser is a reuse.
   const claimed = await db.update(schema.oauthRefreshTokens)
     .set({ replacedBy: next.id, revokedAt: new Date() })
@@ -145,7 +161,7 @@ export async function rotateRefreshToken(input: {
     await revokeOAuthFamily(row.familyId)
     return { error: 'The refresh token was already used or revoked.' }
   }
-  return { grant: { userId: row.userId, scope, scopeVersions, nonce: null, authTime: row.authTime }, token: next.token, expiresAt: next.expiresAt }
+  return { grant: { userId: row.userId, scope, scopeVersions, nonce: null, authTime: row.authTime, resource: row.resource ?? null }, token: next.token, expiresAt: next.expiresAt }
 }
 
 /** Revokes the family of a refresh token (RFC 7009). Unknown tokens are ignored. */

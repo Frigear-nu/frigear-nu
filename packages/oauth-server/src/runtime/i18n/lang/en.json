@@ -59,7 +59,18 @@
       "search": "Search name or client ID...",
       "noMatches": "No applications match",
       "clearSearch": "Clear search",
-      "unlisted": "Unlisted"
+      "unlisted": "Unlisted",
+      "open": "Open application",
+      "source": "Source",
+      "clearFilters": "Clear filters",
+      "sources": {
+        "all": "All sources",
+        "admin": "Added here",
+        "config": "nuxt.config",
+        "dynamic": "Registered themselves",
+        "cimd": "Client metadata document",
+        "dcr": "Self-registered (DCR)"
+      }
     },
     "form": {
       "createTitle": "Add application",
@@ -181,7 +192,12 @@
       "unavailable": "Not available to your account",
       "unavailableHint": "The application will not get these.",
       "showAll": "Show all {count}",
-      "showFewer": "Show fewer"
+      "showFewer": "Show fewer",
+      "unverifiedTitle": "Unverified application",
+      "unverifiedDescription": "{name} registered itself with this site; nobody has checked it. Only continue if you are connecting it yourself, right now. You will be sent back to {host}.",
+      "loopbackTitle": "An app on this computer",
+      "loopbackDescription": "The sign-in goes to a program running on your own computer. Only allow it if you just started that program.",
+      "chooseScopes": "Untick anything you do not want to share."
     },
     "permissions": {
       "read": "See which applications you can sign in to",
@@ -236,6 +252,22 @@
     },
     "dashboard": {
       "apps": "Your apps"
+    },
+    "dynamic": {
+      "description": "This application registered itself. Its details come from the application and cannot be edited here.",
+      "noticeTitle": "Registered by the application",
+      "noticeDescription": "Clients such as Claude, ChatGPT or VS Code register themselves when someone connects them. Disable or delete it from the row menu; unused ones are deleted automatically.",
+      "source": "Registered through",
+      "clientId": "Client ID",
+      "metadataUrl": "Metadata document",
+      "redirectUris": "Redirect URIs",
+      "clientUri": "Website",
+      "status": "Status",
+      "active": "Active",
+      "createdAt": "Registered",
+      "lastUsedAt": "Last used",
+      "none": "None",
+      "close": "Close"
     }
   }
 }

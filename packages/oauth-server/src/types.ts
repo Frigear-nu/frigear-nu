@@ -11,6 +11,63 @@ export type ClientType = 'confidential' | 'public'
  */
 export type OAuthClientKind = 'confidential' | 'browser' | 'native'
 
+/**
+ * Where an application comes from: `admin` (created in the admin UI), `config` (`oauthServer.clients`), `dcr` (registered
+ * by the client itself, RFC 7591 `POST /oauth/register`) or `cimd` (a Client ID Metadata Document: the `client_id` is an
+ * https URL serving the client's metadata). `dcr` and `cimd` are the dynamic clients: public, unlisted, read-only.
+ */
+export type OAuthApplicationSource = 'admin' | 'config' | 'dcr' | 'cimd'
+
+/** The sources of dynamic clients (registered by the clients themselves, not by staff or config). */
+export type OAuthDynamicSource = 'dcr' | 'cimd'
+
+/**
+ * Remote clients that register themselves (MCP clients such as Claude, ChatGPT, VS Code and Cursor): Client ID Metadata
+ * Documents (`cimd`) and Dynamic Client Registration (`dcr`). Such clients are always public (PKCE, no secret), unlisted
+ * and limited to a registered resource (`oauthServer.resources`), so their tokens never reach the rest of the API.
+ */
+export type OAuthDynamicClientsOptions = {
+  /** RFC 7591 `POST /oauth/register`. Defaults to `true`. */
+  dcr?: boolean
+  /** Client ID Metadata Documents (a `client_id` that is an https URL). Defaults to `true`. */
+  cimd?: boolean
+  /**
+   * Who may register: hosts of CIMD documents and of DCR redirect URIs. A host (`claude.ai`), a subdomain wildcard
+   * (`*.example.com`), a loopback host (`localhost`, `127.0.0.1`, `[::1]`: http redirects on any port, never a document)
+   * or a custom scheme (`cursor://`, DCR redirects only). `'*'` allows any https host. Defaults to
+   * `DEFAULT_DYNAMIC_CLIENT_HOSTS` (Claude, ChatGPT, VS Code, loopback, Cursor). `NUXT_OAUTH_SERVER_DYNAMIC_CLIENTS_ALLOWED_HOSTS`
+   * takes a comma separated list.
+   */
+  allowedHosts?: string[]
+  /**
+   * The resource a dynamic client's tokens are for when its authorization request names none. Defaults to the first of
+   * `oauthServer.resources`; with no resource registered, dynamic clients are refused.
+   */
+  defaultResource?: string
+  /** New registrations per client IP: `{ max, windowSeconds }`. Defaults to 10 an hour; `max: 0` turns it off. */
+  registerRateLimit?: { max?: number, windowSeconds?: number }
+  /** New DCR clients per day, for everyone together (registrations returning an existing client do not count). Defaults to 500. */
+  dailyCeiling?: number
+  /** A dynamic client that never got a code or token is deleted this long after it was created, in seconds. Defaults to 24 hours. */
+  unusedTtl?: number
+  /** A dynamic client without a live sign-in is deleted this long after it was last used, in seconds. Defaults to 90 days. */
+  idleTtl?: number
+  /** Cron expression of the cleanup task (`oauth-server:clear-dynamic-clients`), or `false` to schedule nothing. Defaults to daily at 03:30. */
+  cleanup?: string | false
+}
+
+/** Requests per client IP and window on the OAuth endpoints (on with `@frigear-nu/auth`'s limits: NuxtHub KV, not in `nuxt dev`). */
+export type OAuthRateLimitOptions = {
+  /** The window in seconds. Defaults to `60`. */
+  windowSeconds?: number
+  /** `GET` and `POST /oauth/authorize`. Defaults to `60`; `0` turns it off. */
+  authorize?: number
+  /** `POST /oauth/token`. Defaults to `120` (room for refresh bursts); `0` turns it off. */
+  token?: number
+  /** Client ID Metadata Documents fetched (not served from the cache). Defaults to `20`; `0` turns it off. */
+  metadataFetch?: number
+}
+
 /** How long refresh tokens live, in seconds. */
 export type RefreshTokenPolicy = {
   /** How long a refresh token lives unused. Every refresh starts a new window. */
@@ -194,6 +251,17 @@ export type ModuleOptions = {
    * them, but not edit or delete them. `NUXT_OAUTH_SERVER_CLIENTS` (JSON) replaces the list at runtime.
    */
   clients?: OAuthConfiguredClient[]
+  /**
+   * RFC 8707 resources tokens may be issued for (the `resource` parameter): absolute URLs or paths of this site, resolved
+   * against the issuer (`/mcp`). A token for a resource has it as `aud` and is only accepted on requests under its path.
+   * Modules add theirs with `addOAuthResource` (`@frigear-nu/oauth-server/build`). `NUXT_OAUTH_SERVER_RESOURCES` takes a
+   * comma separated list.
+   */
+  resources?: string[]
+  /** Self-registering clients (CIMD and DCR); `false` turns both off. See `OAuthDynamicClientsOptions`. */
+  dynamicClients?: OAuthDynamicClientsOptions | false
+  /** Per-IP limits on the authorization and token endpoints; `false` turns them off. */
+  rateLimit?: OAuthRateLimitOptions | false
   settings?: {
     // Expose this module's MCP tools, resources and prompts on the MCP endpoint. Defaults to `false`.
     mcp?: boolean
@@ -328,8 +396,28 @@ export type OAuthServerRuntimeConfig = {
   clients: OAuthConfiguredClient[] | string
   authorizePath: string
   signInPath?: string
+  /** `resources` as given: absolute URLs or site paths (`NUXT_OAUTH_SERVER_RESOURCES` takes a comma separated list). */
+  resources: string[] | string
+  /** The dynamic clients' settings, defaults filled in. */
+  dynamicClients: OAuthDynamicClientsRuntimeConfig
+  /** The per-IP limits, defaults filled in (all `0` when turned off). */
+  rateLimit: Required<OAuthRateLimitOptions>
   /** How the app's i18n puts locales in paths (filled at `modules:done`); `null` without i18n. Used for `ui_locales`. */
   i18n?: LocaleRouting | null
+}
+
+/** `dynamicClients` with its defaults (`NUXT_OAUTH_SERVER_DYNAMIC_CLIENTS_*` override each). */
+export type OAuthDynamicClientsRuntimeConfig = {
+  dcr: boolean
+  cimd: boolean
+  /** A list, or a comma separated string from env. */
+  allowedHosts: string[] | string
+  /** `''` = the first resource. */
+  defaultResource: string
+  registerRateLimit: { max: number, windowSeconds: number }
+  dailyCeiling: number
+  unusedTtl: number
+  idleTtl: number
 }
 
 export type PublicModuleOptions = {
@@ -375,6 +463,16 @@ export type OAuthApplication = {
   refreshIdleTtl: number | null
   /** A sign-in lives this long in total, in seconds. `null` = the configured client's value or the global one. */
   refreshMaxAge: number | null
+  /** Where it comes from: the admin UI, config, or the client itself (`dcr`, `cimd`). */
+  source: OAuthApplicationSource
+  /** DCR: the SHA-256 of the normalised metadata, so an identical registration returns this client. */
+  metadataHash: string | null
+  /** CIMD: the metadata document's URL (the `client_id`). */
+  metadataUrl: string | null
+  /** CIMD: when the metadata document was last read. */
+  metadataFetchedAt: Date | null
+  /** When the application last exchanged a code or refreshed (updated at most once an hour). */
+  lastUsedAt: Date | null
   createdAt: Date
   updatedAt: Date
 }
@@ -436,6 +534,8 @@ export type TokenIssuedContext = {
   userId: number
   applicationId: string
   scope: string[]
+  /** The RFC 8707 resource the access token is for (its `aud`), if any. */
+  resource?: string | null
   grant: 'authorization_code' | 'refresh_token'
 }
 
@@ -451,9 +551,13 @@ export type TokenRevokedContext = {
 }
 
 /** What the admin API returns (dates are ISO strings over the wire). */
-export type AdminApplicationDto = Omit<OAuthApplication, 'createdAt' | 'updatedAt'> & {
+export type AdminApplicationDto = Omit<OAuthApplication, 'createdAt' | 'updatedAt' | 'metadataHash' | 'metadataFetchedAt' | 'lastUsedAt'> & {
   createdAt: string
   updatedAt: string
+  metadataFetchedAt: string | null
+  lastUsedAt: string | null
+  /** Registered by the client itself (`dcr`, `cimd`): read-only here, it can only be disabled or deleted (409 `dynamic_client`). */
+  dynamic: boolean
   /** Refresh tokens that are still valid, i.e. users currently signed in. */
   activeGrants?: number
   /** The redirect URI the application has to accept; `null` without a website URL. */
@@ -502,6 +606,19 @@ export type ConsentDto = {
   /** `scopes` grouped by `service`, this server's own scopes (`service: null`) first. */
   groups?: OAuthScopeGroup[]
   user: { name: string, email: string, avatar: string | null }
+  /**
+   * Set for a client that registered itself (`dcr`, `cimd`): nobody vetted it, so the consent screen says so, names where
+   * the sign-in goes and lets the user untick scopes.
+   */
+  dynamic?: {
+    source: OAuthDynamicSource
+    /** The host of the redirect URI the sign-in returns to (`claude.ai`, `localhost`). */
+    redirectHost: string
+    /** Every redirect URI of the client is on this computer (loopback): only an app the user started can receive it. */
+    loopbackOnly: boolean
+    /** CIMD: the URL that published the client's metadata. */
+    metadataUrl: string | null
+  }
 }
 
 /** The scopes of one service on the consent screen. */
@@ -527,4 +644,28 @@ export type OAuthSessionDto = {
   expiresAt: string
   /** How many live sign-ins (devices, browsers or app installs) the application has. */
   sessions: number
+}
+
+/** The answer of `POST /oauth/register` (RFC 7591 §3.2.1): always a public client using PKCE. */
+export type OAuthClientRegistrationDto = {
+  client_id: string
+  /** Seconds since the epoch, of when the client was first registered (an identical registration returns the same). */
+  client_id_issued_at: number
+  client_name: string
+  redirect_uris: string[]
+  grant_types: ['authorization_code', 'refresh_token']
+  response_types: ['code']
+  token_endpoint_auth_method: 'none'
+  client_uri?: string
+  logo_uri?: string
+}
+
+/** A Client ID Metadata Document after validation: what the server keeps of it. */
+export type OAuthClientMetadata = {
+  /** The document's URL, which is the `client_id`. */
+  clientId: string
+  name: string
+  redirectUris: string[]
+  clientUri: string | null
+  logoUri: string | null
 }

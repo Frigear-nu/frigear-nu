@@ -26,12 +26,19 @@ const retired = generateKeyPairSync('rsa', {
 })
 process.env.NUXT_OAUTH_SERVER_PREVIOUS_PUBLIC_KEYS = JSON.stringify({ 'key-0': retired.publicKey })
 
+// The rate limits are off under `nuxt dev`; on here (in the fixture's KV), with room for everything but the client
+// registration limit the dynamic client tests reach. The fixture sets the OAuth endpoints' limits out of reach too.
+process.env.NUXT_AUTHENTICATION_RATE_LIMIT_ENABLED = 'true'
+process.env.NUXT_AUTHENTICATION_RATE_LIMIT_REQUESTS = '100000'
+process.env.NUXT_AUTHENTICATION_RATE_LIMIT_LOGIN = '100000'
+process.env.NUXT_AUTHENTICATION_RATE_LIMIT_LOGIN_IP = '100000'
+
 let counter = 0
 
-async function mcpRpc(cookie: string | undefined, method: string, params: Json = {}) {
+async function mcpRpc(cookie: string | undefined, method: string, params: Json = {}, headers: Record<string, string> = {}) {
   const response = await fetch('/mcp', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream', ...(cookie ? { cookie } : {}) },
+    headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream', ...(cookie ? { cookie } : {}), ...headers },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   })
   const text = await response.text()
@@ -1640,6 +1647,230 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       const result = await mcpRpc(user.cookie, 'tools/call', { name: 'my-oauth-applications', arguments: {} })
       expect(result.result?.isError, JSON.stringify(result)).toBeFalsy()
       expect(JSON.stringify(result)).not.toMatch(/secret|redirectUris/i)
+    })
+  })
+
+  // Remote MCP clients (Claude, ChatGPT, VS Code, Cursor): Client ID Metadata Documents, RFC 7591 registration, RFC 8707
+  // resources and RFC 9207 `iss`. Last in the suite: it uses up the registration limit.
+  describe('dynamic clients (CIMD, DCR) and resources', () => {
+    const ISSUER = 'https://id.example.test'
+    const MCP = `${ISSUER}/mcp`
+    const CLAUDE = 'https://claude.ai/api/mcp/auth_callback'
+    const CIMD = 'https://cimd.example.test/client.json'
+    const register = (body: unknown, contentType = 'application/json') => fetch(oidc.register, {
+      method: 'POST',
+      headers: { 'content-type': contentType },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    })
+    const registerOk = async (body: Json) => {
+      const response = await register(body)
+      expect(response.status, await response.clone().text()).toBe(201)
+      return response.json() as Promise<Json>
+    }
+    const adminList = async (source: string) => (await ok(await json(staff.cookie, 'GET', `${oauthServerApi.admin.applications}?source=${source}&pageSize=100`))).items as Json[]
+
+    /** GET authorize (signed in) → consent data → approval; returns the redirect URL and the consent data. */
+    async function consentFlow(session: Session, clientId: string, challenge: string, extra: Record<string, string>, scopes?: string[]) {
+      const query = authorizeQuery(clientId, challenge, extra)
+      const entry = await fetch(`${oidc.authorize}?${query}`, { headers: { cookie: session.cookie }, redirect: 'manual' })
+      expect(entry.status, await entry.clone().text()).toBe(302)
+      expect(entry.headers.get('location')).toBe(`/authorize?${query}`)
+      const consent = await ok(await fetch(`${oauthServerApi.consent}?${query}`, { headers: { cookie: session.cookie } }))
+      const decision = await ok(await json(session.cookie, 'POST', oidc.authorize, { ...Object.fromEntries(query), approved: true, ...(scopes ? { scopes } : {}) }))
+      return { consent, redirect: new URL(decision.redirectUrl) }
+    }
+
+    let flowClient: Json
+    let flowUser: Session
+    let cimdUser: Session
+
+    it('announces registration, metadata documents and iss, also where the MCP toolkit answers 404', async () => {
+      for (const path of [oidc.configuration, oidc.authorizationServer, `${oidc.authorizationServer}/mcp`, `${oidc.configuration}/mcp`]) {
+        const response = await fetch(path)
+        expect(response.status, path).toBe(200)
+        const metadata = await response.json() as Json
+        expect(metadata).toMatchObject({
+          issuer: ISSUER,
+          registration_endpoint: `${ISSUER}/oauth/register`,
+          client_id_metadata_document_supported: true,
+          authorization_response_iss_parameter_supported: true,
+          code_challenge_methods_supported: ['S256'],
+        })
+        expect(metadata.token_endpoint_auth_methods_supported).toContain('none')
+      }
+    })
+
+    it('registers a public client once per metadata (DCR)', async () => {
+      const first = await registerOk({ client_name: 'Claude', redirect_uris: [CLAUDE], token_endpoint_auth_method: 'client_secret_basic', grant_types: ['client_credentials'] })
+      expect(first).toMatchObject({
+        client_name: 'Claude',
+        redirect_uris: [CLAUDE],
+        grant_types: ['authorization_code', 'refresh_token'],
+        response_types: ['code'],
+        token_endpoint_auth_method: 'none',
+      })
+      expect(first.client_id).toMatch(/^dcr_/)
+      expect(first.client_secret).toBeUndefined()
+      // The same metadata (padding and duplicates aside) is the same client, with its first registration time.
+      const again = await registerOk({ client_name: ' Claude ', redirect_uris: [CLAUDE, CLAUDE] })
+      expect(again.client_id).toBe(first.client_id)
+      expect(again.client_id_issued_at).toBe(first.client_id_issued_at)
+      const other = await registerOk({ client_name: 'Claude', redirect_uris: [CLAUDE, 'http://localhost/callback'] })
+      expect(other.client_id).not.toBe(first.client_id)
+      flowClient = first
+    })
+
+    it('refuses redirect URIs off the allowlist and registrations that are not JSON', async () => {
+      const refused = await register({ client_name: 'Evil', redirect_uris: ['https://evil.example.com/callback'] })
+      expect(refused.status).toBe(400)
+      expect(await refused.json()).toMatchObject({ error: 'invalid_redirect_uri' })
+      const formBody = await register('redirect_uris=https%3A%2F%2Fclaude.ai%2Fcb', 'application/x-www-form-urlencoded')
+      expect(formBody.status).toBe(400)
+      expect(await formBody.json()).toMatchObject({ error: 'invalid_client_metadata' })
+    })
+
+    it('runs the code flow for a resource: aud is the resource, iss in the redirect, scopes the user kept', async () => {
+      flowUser = await user('Mcp')
+      const { verifier, challenge } = pkce()
+      const extra = { redirect_uri: CLAUDE, scope: 'openid profile oauth:read', resource: MCP }
+      const { consent, redirect } = await consentFlow(flowUser, flowClient.client_id, challenge, extra, ['openid', 'oauth:read'])
+      expect(consent.dynamic).toEqual({ source: 'dcr', redirectHost: 'claude.ai', loopbackOnly: false, metadataUrl: null })
+      expect(consent.application.name).toBe('Claude')
+      expect(`${redirect.origin}${redirect.pathname}`).toBe(CLAUDE)
+      expect(redirect.searchParams.get('iss')).toBe(ISSUER)
+      const code = redirect.searchParams.get('code')!
+
+      const tokens = await ok(await form(oidc.token, { grant_type: 'authorization_code', code, redirect_uri: CLAUDE, code_verifier: verifier, client_id: flowClient.client_id, resource: MCP }))
+      expect(tokens.scope).toBe('openid oauth:read')
+      expect(decodeJwt(tokens.access_token).aud).toBe(MCP)
+      // Only on the MCP route: anywhere else the token is refused.
+      expect((await fetch('/api/test/whoami', { headers: { authorization: `Bearer ${tokens.access_token}` } })).status).toBe(401)
+      const tools = await mcpRpc(undefined, 'tools/list', {}, { authorization: `Bearer ${tokens.access_token}` })
+      expect(tools.result?.tools.map((tool: Json) => tool.name)).toEqual(['my-oauth-applications'])
+
+      // Refreshing keeps the resource; another resource is refused before anything rotates.
+      const wrong = await form(oidc.token, { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: flowClient.client_id, resource: `${ISSUER}/api` })
+      expect(wrong.status).toBe(400)
+      expect(await wrong.json()).toMatchObject({ error: 'invalid_target' })
+      const refreshed = await ok(await form(oidc.token, { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: flowClient.client_id }))
+      expect(decodeJwt(refreshed.access_token).aud).toBe(MCP)
+      const dead = await form(oidc.token, { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: flowClient.client_id })
+      expect(await dead.json()).toMatchObject({ error: 'invalid_grant' })
+    })
+
+    it('answers a resource it does not serve with invalid_target and iss, and a code for another resource too', async () => {
+      const { verifier, challenge } = pkce()
+      const query = authorizeQuery(flowClient.client_id, challenge, { redirect_uri: CLAUDE, resource: 'https://elsewhere.example.com/mcp' })
+      const entry = await fetch(`${oidc.authorize}?${query}`, { headers: { cookie: flowUser.cookie }, redirect: 'manual' })
+      expect(entry.status).toBe(302)
+      const location = new URL(entry.headers.get('location')!)
+      expect(location.searchParams.get('error')).toBe('invalid_target')
+      expect(location.searchParams.get('iss')).toBe(ISSUER)
+
+      const { redirect } = await consentFlow(flowUser, flowClient.client_id, challenge, { redirect_uri: CLAUDE })
+      const exchange = await form(oidc.token, { grant_type: 'authorization_code', code: redirect.searchParams.get('code')!, redirect_uri: CLAUDE, code_verifier: verifier, client_id: flowClient.client_id, resource: `${ISSUER}/other` })
+      expect(await exchange.json()).toMatchObject({ error: 'invalid_target' })
+    })
+
+    it('reads a Client ID Metadata Document, and writes the client only when a user consents', async () => {
+      const { verifier, challenge } = pkce()
+      // Claude Code: a port-less `http://localhost/callback` in the document, any port on the request.
+      const extra = { redirect_uri: 'http://localhost:4567/callback', scope: 'openid' }
+      // Anonymous: off to the sign-in page, nothing written.
+      const anonymous = await fetch(`${oidc.authorize}?${authorizeQuery(CIMD, challenge, extra)}`, { redirect: 'manual' })
+      expect(anonymous.status, await anonymous.clone().text()).toBe(302)
+      expect(anonymous.headers.get('location')).toMatch(/^\/login\?redirect=/)
+      staff ??= await user('Staff', 'staff.test')
+      expect((await adminList('cimd')).map(app => app.id)).not.toContain(CIMD)
+
+      cimdUser = await user('Cimd')
+      const query = authorizeQuery(CIMD, challenge, extra)
+      const entry = await fetch(`${oidc.authorize}?${query}`, { headers: { cookie: cimdUser.cookie }, redirect: 'manual' })
+      expect(entry.status).toBe(302)
+      const consent = await ok(await fetch(`${oauthServerApi.consent}?${query}`, { headers: { cookie: cimdUser.cookie } }))
+      expect(consent.application.name).toBe('CIMD Test Client')
+      expect(consent.dynamic).toEqual({ source: 'cimd', redirectHost: 'localhost', loopbackOnly: true, metadataUrl: CIMD })
+      expect((await adminList('cimd')).map(app => app.id)).not.toContain(CIMD)
+      // Fetched once: the rest came from the cache.
+      const { fetches } = await $fetch<Json>('/api/test/cimd-fetches')
+      expect(fetches.filter((url: string) => url === CIMD)).toHaveLength(1)
+
+      const decision = await ok(await json(cimdUser.cookie, 'POST', oidc.authorize, { ...Object.fromEntries(query), approved: true }))
+      const redirect = new URL(decision.redirectUrl)
+      expect(redirect.origin).toBe('http://localhost:4567')
+      expect(redirect.searchParams.get('iss')).toBe(ISSUER)
+      const row = (await adminList('cimd')).find(app => app.id === CIMD)
+      expect(row).toMatchObject({ source: 'cimd', dynamic: true, isListed: false, clientType: 'public', metadataUrl: CIMD, name: 'CIMD Test Client' })
+
+      // No resource requested: a dynamic client gets the MCP endpoint anyway.
+      const tokens = await ok(await form(oidc.token, { grant_type: 'authorization_code', code: redirect.searchParams.get('code')!, redirect_uri: extra.redirect_uri, code_verifier: verifier, client_id: CIMD }))
+      expect(decodeJwt(tokens.access_token).aud).toBe(MCP)
+      // The user sees it under Signed-in apps, where it can be signed out of.
+      const sessions = await ok(await fetch(oauthServerApi.me.sessions, { headers: { cookie: cimdUser.cookie } })) as unknown as Json[]
+      expect(sessions.map(session => session.id)).toContain(CIMD)
+    })
+
+    it('refuses documents that name another client, redirect, are too large or not JSON, hosts off the list and unlisted redirects', async () => {
+      const { challenge } = pkce()
+      const session = cimdUser
+      const attempt = (clientId: string, redirectUri = 'http://localhost:4567/callback') =>
+        fetch(`${oidc.authorize}?${authorizeQuery(clientId, challenge, { redirect_uri: redirectUri })}`, { headers: { cookie: session.cookie }, redirect: 'manual' })
+      for (const path of ['mismatch.json', 'redirect.json', 'big.json', 'html.json', 'missing.json']) {
+        expect((await attempt(`https://cimd.example.test/${path}`)).status, path).toBe(400)
+      }
+      expect((await attempt('https://evil.example.com/client.json')).status).toBe(400)
+      expect((await attempt(CIMD, 'http://localhost:4567/elsewhere')).status).toBe(400)
+      expect((await attempt(CIMD, 'https://evil.example.com/callback')).status).toBe(400)
+    })
+
+    it('keeps dynamic clients read-only for staff: a source filter, disable and delete', async () => {
+      staff ??= await user('Staff', 'staff.test')
+      const client = await registerOk({ client_name: 'Cursor', redirect_uris: ['cursor://anysphere.cursor-mcp/oauth/callback'] })
+      const listed = (await adminList('dynamic')).find(app => app.id === client.client_id)
+      expect(listed).toMatchObject({ source: 'dcr', dynamic: true, isListed: false, clientType: 'public', wildcardScopes: false, ownerId: null })
+      expect((await adminList('admin')).map(app => app.id)).not.toContain(client.client_id)
+      expect((await adminList('config')).map(app => app.id)).toContain('test-mobile')
+
+      await expectApiError(apiClient({ cookie: staff.cookie }).json('PATCH', oauthServerApi.admin.application(client.client_id), { name: 'Renamed' }), 409, 'dynamic_client')
+      await ok(await json(staff.cookie, 'PATCH', oauthServerApi.admin.application(client.client_id), { isActive: false }))
+      // Registering the same metadata does not bring a disabled client back.
+      const again = await register({ client_name: 'Cursor', redirect_uris: ['cursor://anysphere.cursor-mcp/oauth/callback'] })
+      expect(again.status).toBe(400)
+      expect(await again.json()).toMatchObject({ error: 'invalid_client_metadata' })
+      await ok(await json(staff.cookie, 'DELETE', oauthServerApi.admin.application(client.client_id)))
+    })
+
+    it('cleans up dynamic clients that were never used or are idle, nothing else', async () => {
+      const fresh = await registerOk({ client_name: 'Fresh', redirect_uris: [CLAUDE] })
+      const stale = await registerOk({ client_name: 'Stale', redirect_uris: [CLAUDE] })
+      // The flow client has no live sign-in left (replaying its rotated refresh token revoked them); the CIMD client has one.
+      const longAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+      const result = await $fetch<Json>('/api/test/dynamic-clients', {
+        method: 'POST',
+        body: {
+          backdate: [
+            { id: stale.client_id, createdAt: longAgo(2) },
+            { id: flowClient.client_id, createdAt: longAgo(200), lastUsedAt: longAgo(100) },
+            { id: CIMD, createdAt: longAgo(200), lastUsedAt: longAgo(100) },
+          ],
+        },
+      })
+      expect(result.remaining).not.toContain(stale.client_id)
+      expect(result.remaining).not.toContain(flowClient.client_id)
+      expect(result.remaining).toEqual(expect.arrayContaining([fresh.client_id, CIMD, 'test-mobile']))
+      expect(result.unused).toBeGreaterThanOrEqual(1)
+      expect(result.idle).toBeGreaterThanOrEqual(1)
+    })
+
+    it('limits registrations per client IP', async () => {
+      let response: Response | undefined
+      for (let attempt = 0; attempt < 15; attempt++) {
+        response = await register({ client_name: `Burst ${attempt}`, redirect_uris: [CLAUDE] })
+        if (response.status === 429) break
+        expect(response.status).toBe(201)
+      }
+      expect(response!.status).toBe(429)
+      expect(Number(response!.headers.get('retry-after'))).toBeGreaterThan(0)
     })
   })
 })
