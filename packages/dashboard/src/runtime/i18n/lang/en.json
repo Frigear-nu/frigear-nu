@@ -10,6 +10,7 @@
     },
     "reset": {
       "button": "Reset layout",
+      "buttonHint": "Restore the default order and sizes and show every hidden item",
       "title": "Reset layout?",
       "description": "Restores the default order and sizes and shows every hidden item. Collapsed items open again.",
       "confirm": "Reset layout"
@@ -18,16 +19,24 @@
       "expand": "Expand {title}",
       "collapse": "Collapse {title}",
       "moveUp": "Move {title} up",
+      "moveUpHint": "Show this item earlier on the dashboard",
       "moveDown": "Move {title} down",
+      "moveDownHint": "Show this item later on the dashboard",
       "hide": "Hide {title}",
+      "hideHint": "Move it to Hidden items, where you can show it again",
       "error": "{title} could not be loaded.",
       "errorHint": "Something went wrong. Try again in a moment.",
       "retry": "Try again",
       "narrower": "Make {title} narrower",
+      "narrowerHint": "Take up one column less",
       "wider": "Make {title} wider",
+      "widerHint": "Take up one column more",
       "shorter": "Make {title} shorter",
+      "shorterHint": "Take up one row less",
       "taller": "Make {title} taller",
-      "resetSize": "Reset the size of {title}"
+      "tallerHint": "Take up one row more",
+      "resetSize": "Reset the size of {title}",
+      "resetSizeHint": "Go back to the default size of this item"
     },
     "hidden": {
       "title": "Hidden items",

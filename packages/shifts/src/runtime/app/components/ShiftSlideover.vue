@@ -292,12 +292,13 @@ const capacityLabel = computed(() => current.value.effectiveCapacity === null
                 />
               </div>
             </div>
-            <UButton
+            <TooltipButton
               size="sm"
               color="neutral"
               variant="outline"
               :disabled="!candidate.eligible"
               :label="t('admin.assignAction', 'Assign {name}', { name: candidate.name ?? '' })"
+              :tooltip="t('admin.assignActionHint', 'Puts them on this shift at once')"
               @click="assign(candidate)"
             />
           </li>

@@ -103,12 +103,13 @@ const keyMissing = computed(() => !captchaSiteKey(props.field))
           :disabled="!secrets.value.trim()"
           :label="t('captcha.secretSave', 'Save secret')"
         />
-        <UButton
+        <TooltipButton
           v-if="secrets.source === 'form'"
           type="button"
           color="error"
           variant="outline"
           :label="t('captcha.secretRemove', 'Remove')"
+          :tooltip="t('captcha.secretRemoveHint', 'Delete the stored key; an environment key is used if one is set')"
           @click="secrets.remove()"
         />
       </form>

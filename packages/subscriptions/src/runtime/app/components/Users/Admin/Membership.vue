@@ -104,13 +104,14 @@ async function sendLink() {
         </template>
       </DescriptionList>
       <div v-if="current.source === 'manual'">
-        <UButton
+        <TooltipButton
           color="error"
           variant="soft"
           size="sm"
           icon="i-lucide-user-x"
           :loading="revokeAction.busy.value"
           :label="t('revoke', 'Revoke free membership')"
+          :tooltip="t('revokeHint', 'They lose the benefits at once; a paid subscription is untouched')"
           @click="revoke"
         />
       </div>
@@ -154,23 +155,25 @@ async function sendLink() {
             type="date"
           />
         </UFormField>
-        <UButton
+        <TooltipButton
           icon="i-lucide-gift"
           :disabled="!planKey"
           :loading="grantAction.busy.value"
           :label="t('grant', 'Grant free')"
+          :tooltip="t('grantHint', 'Give them the chosen plan for free, until the end date if set')"
           @click="grant"
         />
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="outline"
           icon="i-lucide-link"
           :disabled="!planKey"
           :loading="linkAction.busy.value"
           :label="t('sendLink', 'Send payment link')"
+          :tooltip="t('sendLinkHint', 'Make a checkout link for this plan; emailed only if ticked')"
           @click="sendLink"
         />
         <UCheckbox

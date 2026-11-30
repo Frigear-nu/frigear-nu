@@ -22,6 +22,7 @@
     },
     "admin": {
       "new": "Tilføj applikation",
+      "newHint": "Registrér en app, hvor folk kan logge ind med denne side",
       "forbiddenTitle": "Du har ikke adgang til at administrere OAuth-applikationer",
       "forbiddenDescription": "Bed en administrator om adgang.",
       "loadFailed": "OAuth-applikationer kunne ikke indlæses",
@@ -205,6 +206,7 @@
     },
     "scopes": {
       "new": "Tilføj scope",
+      "newHint": "Saml tilladelser under ét navn, som applikationer kan bede om",
       "scope": "Scope",
       "permissions": "Tilladelser",
       "forbiddenTitle": "Du må ikke administrere OAuth-scopes",

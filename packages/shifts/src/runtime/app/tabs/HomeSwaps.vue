@@ -177,10 +177,11 @@ async function withdraw(swap: ShiftSwapDto) {
               class="w-full"
             />
           </UFormField>
-          <UButton
+          <TooltipButton
             :loading="busy"
             :disabled="!giving[swap.id] && !swap.wantedAssignmentId"
             :label="t('swaps.tradeAction', 'Offer a trade')"
+            :tooltip="t('swaps.tradeActionHint', 'The owner decides whether to take your shift for theirs')"
             @click="offer(swap)"
           />
         </div>
@@ -188,9 +189,10 @@ async function withdraw(swap: ShiftSwapDto) {
           v-else-if="!swap.myOffer"
           class="flex justify-end"
         >
-          <UButton
+          <TooltipButton
             :loading="busy"
             :label="t('swaps.offerAction', 'Take the shift over')"
+            :tooltip="t('swaps.offerActionHint', 'The owner decides whether to give you the shift')"
             @click="offer(swap)"
           />
         </div>
@@ -203,12 +205,13 @@ async function withdraw(swap: ShiftSwapDto) {
               ? t('swaps.youGive', 'You give {team}, {when}', { team: tr(swap.myOffer.offeredShift.teamName), when: format.range(swap.myOffer.offeredShift.startsAt, swap.myOffer.offeredShift.endsAt) })
               : t('swaps.youTake', 'You take the shift over') }}
           </span>
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             size="sm"
             :loading="busy"
             :label="t('swaps.withdrawOffer', 'Withdraw offer')"
+            :tooltip="t('swaps.withdrawOfferHint', 'Your offer is taken back and you keep your own shifts')"
             @click="withdraw(swap)"
           />
         </div>

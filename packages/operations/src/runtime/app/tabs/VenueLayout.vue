@@ -149,17 +149,19 @@ const siteLocations = computed(() => location.value ? [{ id: props.operation.id,
       </MapPlaneEditor>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             :disabled="!dirty || busy"
             :label="t('admin.discardVenue', 'Discard changes')"
+            :tooltip="t('admin.discardVenueHint', 'Throw away your unsaved changes to the layout')"
             @click="discard"
           />
-          <UButton
+          <TooltipButton
             :loading="busy"
             :disabled="!dirty"
             :label="t('admin.saveVenue', 'Save venue layout')"
+            :tooltip="t('admin.saveVenueHint', 'Store the layout and where it sits on the map')"
             data-testid="operations-venue-save"
             @click="save"
           />

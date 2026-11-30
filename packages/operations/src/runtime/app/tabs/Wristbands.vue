@@ -138,19 +138,21 @@ async function open(band: OperationWristbandDto) {
       :refreshing="refreshing"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-upload"
           size="sm"
           color="neutral"
           variant="outline"
           :label="t('wristbands.importTitle', 'Import wristbands')"
+          :tooltip="t('wristbands.importTitleHint', 'Add or replace many bands at once from a CSV file')"
           data-wristband-import
           @click="importCsv"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           size="sm"
           :label="t('wristbands.addTitle', 'Add wristband')"
+          :tooltip="t('wristbands.addTitleHint', 'Register a wristband for this operation')"
           data-wristband-add
           @click="add"
         />

@@ -97,11 +97,12 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
         :description="team ? tr(team.operationName) : t('lead.description', 'Your team\'s shifts, attendance and swaps.')"
       >
         <template #links>
-          <UButton
+          <TooltipButton
             icon="i-lucide-megaphone"
             color="neutral"
             variant="outline"
             :label="t('broadcast.leadAction', 'Message team')"
+            :tooltip="t('broadcast.leadActionHint', 'Send a message to everyone on this team')"
             @click="actions.broadcastToTeam(teamId, team ? tr(team.teamName) : '')"
           />
           <UButton
@@ -147,15 +148,17 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
                   >
                     {{ t('swaps.noLongerAllowed', 'No longer allowed by the schedule\'s settings: reject it.') }}
                   </span>
-                  <UButton
+                  <TooltipButton
                     color="neutral"
                     variant="outline"
                     :label="t('swaps.rejectAction', 'Reject swap')"
+                    :tooltip="t('swaps.rejectActionHint', 'Both keep their shifts; the shift is open for offers again')"
                     @click="reject(swap)"
                   />
-                  <UButton
+                  <TooltipButton
                     v-if="actions.swapAllowed(swap)"
                     :label="t('swaps.approveAction', 'Approve swap')"
+                    :tooltip="t('swaps.approveActionHint', 'The shifts change hands as the two agreed')"
                     @click="approve(swap)"
                   />
                 </div>
@@ -219,20 +222,22 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
                       variant="subtle"
                       :label="exceptionLabel(item)"
                     />
-                    <UButton
+                    <TooltipButton
                       v-if="item.assignment.status !== 'attended'"
                       size="xs"
                       color="neutral"
                       variant="outline"
                       :label="t('admin.markAttended', 'Mark attended')"
+                      :tooltip="t('admin.markAttendedHint', 'Record that they worked this shift')"
                       @click="mark(item.assignment, 'attended')"
                     />
-                    <UButton
+                    <TooltipButton
                       v-if="item.assignment.status === 'assigned'"
                       size="xs"
                       color="neutral"
                       variant="ghost"
                       :label="t('admin.markNoShow', 'Mark no-show')"
+                      :tooltip="t('admin.markNoShowHint', 'Record that they did not turn up for this shift')"
                       @click="mark(item.assignment, 'no_show')"
                     />
                   </div>
@@ -286,20 +291,22 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
                         :label="statusLabel(assignee.status)"
                         :colors="{ assigned: 'info', attended: 'success', no_show: 'error' }"
                       />
-                      <UButton
+                      <TooltipButton
                         v-if="assignee.status !== 'attended'"
                         size="xs"
                         color="neutral"
                         variant="outline"
                         :label="t('admin.markAttended', 'Mark attended')"
+                        :tooltip="t('admin.markAttendedHint', 'Record that they worked this shift')"
                         @click="mark(assignee, 'attended')"
                       />
-                      <UButton
+                      <TooltipButton
                         v-if="assignee.status !== 'no_show'"
                         size="xs"
                         color="neutral"
                         variant="ghost"
                         :label="t('admin.markNoShow', 'Mark no-show')"
+                        :tooltip="t('admin.markNoShowHint', 'Record that they did not turn up for this shift')"
                         @click="mark(assignee, 'no_show')"
                       />
                     </div>

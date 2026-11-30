@@ -79,12 +79,12 @@ async function save(event: FormSubmitEvent<State>) {
           :ui="{ trailing: 'pe-1' }"
         >
           <template #trailing>
-            <UButton
+            <TooltipButton
               icon="i-lucide-copy"
               color="neutral"
               variant="link"
               size="sm"
-              :aria-label="t('admin.copyLink', 'Copy link')"
+              :tooltip="t('admin.copyLinkHint', 'Copy the invite link to your clipboard')"
               @click="copy(link)"
             />
           </template>

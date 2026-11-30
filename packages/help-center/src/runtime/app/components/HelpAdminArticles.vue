@@ -147,10 +147,13 @@ async function create() {
       :refreshing="refreshing"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.createArticle', 'Add article')"
           :disabled="!categories.length"
+          :tooltip="categories.length
+            ? t('admin.createArticleHint', 'Write a new article; it stays a draft until you publish it')
+            : t('admin.createArticleNoCategoryHint', 'Add a category first: every article belongs to one')"
           @click="create"
         />
       </template>

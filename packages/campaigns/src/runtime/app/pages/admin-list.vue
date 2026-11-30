@@ -368,11 +368,12 @@ const contentSnippet = computed(() => list.value ? `::list-signup{list="${list.v
         :refreshing="sentRefreshing"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             color="neutral"
             variant="outline"
             :label="t('campaign.create', 'Create campaign')"
+            :tooltip="t('campaign.createHint', 'Start a draft; nothing goes out until you send or schedule it')"
             @click="createForList"
           />
         </template>
@@ -418,12 +419,13 @@ const contentSnippet = computed(() => list.value ? `::list-signup{list="${list.v
         :refreshing="subscribersRefreshing"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             v-if="list.signupMode === 'auto'"
             icon="i-lucide-user-plus"
             color="neutral"
             variant="outline"
             :label="t('admin.addAccountsAction', 'Add all current accounts')"
+            :tooltip="t('admin.addAccountsActionHint', 'Subscribe every account by email, except those who unsubscribed')"
             data-list-add-accounts
             @click="addAccounts"
           />

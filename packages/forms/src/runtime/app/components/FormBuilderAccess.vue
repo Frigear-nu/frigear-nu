@@ -274,11 +274,12 @@ const snippet = computed(() => {
             :placeholder="t('access.tokenName', 'Token name, e.g. Mobile app')"
             class="flex-1 sm:max-w-sm"
           />
-          <UButton
+          <TooltipButton
             type="submit"
             :loading="creating"
             :disabled="!tokenName.trim()"
             :label="t('access.createToken', 'Create token')"
+            :tooltip="t('access.createTokenHint', 'Make a new token; you see it only once')"
           />
         </form>
 
@@ -336,12 +337,13 @@ const snippet = computed(() => {
                   : t('access.neverUsed', 'Never used') }}
               </p>
             </div>
-            <UButton
+            <TooltipButton
               v-if="!token.revokedAt"
               color="error"
               variant="outline"
               size="xs"
               :label="t('access.revoke', 'Revoke')"
+              :tooltip="t('access.revokeHint', 'Requests with this token are refused from now on')"
               @click="revoke(token)"
             />
           </li>
@@ -384,12 +386,13 @@ const snippet = computed(() => {
               :disabled="password.length < 6"
               :label="passwordStatus?.set ? t('access.changePassword', 'Change') : t('access.savePassword', 'Set password')"
             />
-            <UButton
+            <TooltipButton
               v-if="passwordStatus?.set"
               type="button"
               color="error"
               variant="outline"
               :label="t('access.clearPassword', 'Clear')"
+              :tooltip="t('access.clearPasswordHint', 'Remove the password; with password access nobody can open the form')"
               @click="clearPassword"
             />
           </form>

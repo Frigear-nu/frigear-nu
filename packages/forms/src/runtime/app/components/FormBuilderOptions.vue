@@ -47,40 +47,41 @@ function moveOption(index: number, delta: -1 | 1) {
         @update:model-value="setOption(optionIndex, { value: String($event) })"
       />
       <div class="flex justify-end">
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="ghost"
           size="xs"
           icon="i-lucide-chevron-up"
           :disabled="optionIndex === 0"
-          :aria-label="t('builder.moveUp', 'Move up')"
+          :tooltip="t('builder.moveOptionUpHint', 'Move this option up')"
           @click="moveOption(optionIndex, -1)"
         />
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="ghost"
           size="xs"
           icon="i-lucide-chevron-down"
           :disabled="optionIndex === (options?.length ?? 0) - 1"
-          :aria-label="t('builder.moveDown', 'Move down')"
+          :tooltip="t('builder.moveOptionDownHint', 'Move this option down')"
           @click="moveOption(optionIndex, 1)"
         />
-        <UButton
+        <TooltipButton
           color="error"
           variant="ghost"
           size="xs"
           icon="i-lucide-x"
-          :aria-label="t('builder.delete', 'Delete')"
+          :tooltip="t('builder.deleteOptionHint', 'Remove this option from the list')"
           @click="emit('update:options', options?.filter((_, i) => i !== optionIndex))"
         />
       </div>
     </div>
-    <UButton
+    <TooltipButton
       color="neutral"
       variant="outline"
       size="xs"
       icon="i-lucide-plus"
       :label="t('builder.addOption', 'Add option')"
+      :tooltip="t('builder.addOptionHint', 'Add a new choice at the end of the list')"
       @click="addOption"
     />
   </div>

@@ -81,22 +81,22 @@ function drop(to: number) {
         :label="article.status === 'published' ? t('admin.statusPublished', 'Published') : t('admin.statusDraft', 'Draft')"
       />
       <div class="flex shrink-0 items-center gap-1">
-        <UButton
+        <TooltipButton
           icon="i-lucide-chevron-up"
           variant="ghost"
           color="neutral"
           size="xs"
           :disabled="index === 0 || busy"
-          :aria-label="t('admin.moveUp', 'Move up')"
+          :tooltip="t('admin.moveUpHint', 'Show this article earlier in the category')"
           @click="move(index, index - 1)"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-chevron-down"
           variant="ghost"
           color="neutral"
           size="xs"
           :disabled="index === ordered.length - 1 || busy"
-          :aria-label="t('admin.moveDown', 'Move down')"
+          :tooltip="t('admin.moveDownHint', 'Show this article later in the category')"
           @click="move(index, index + 1)"
         />
       </div>

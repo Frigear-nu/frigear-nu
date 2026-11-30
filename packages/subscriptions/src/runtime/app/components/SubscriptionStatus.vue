@@ -145,28 +145,31 @@ const manage = () => openPortal().catch(() => undefined)
         :pending="pending"
       >
         <div class="flex flex-wrap justify-end gap-2">
-          <UButton
+          <TooltipButton
             v-if="!cancelsAt"
             color="error"
             variant="outline"
             icon="i-lucide-x"
             :loading="pending"
             :label="t('cancel', 'Cancel membership')"
+            :tooltip="t('cancelHint', 'Opens the billing portal, where you can end your membership')"
             @click="manage"
           />
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             icon="i-lucide-credit-card"
             :loading="pending"
             :label="t('changePaymentMethod', 'Change payment method')"
+            :tooltip="t('changePaymentMethodHint', 'Opens the billing portal to update how you pay')"
             @click="manage"
           />
-          <UButton
+          <TooltipButton
             v-if="cancelsAt"
             icon="i-lucide-rotate-ccw"
             :loading="pending"
             :label="t('resubscribe', 'Resubscribe')"
+            :tooltip="t('resubscribeHint', 'Keep your membership going instead of letting it end')"
             @click="resubscribe"
           />
         </div>

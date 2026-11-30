@@ -24,10 +24,13 @@
   },
   "translated": {
     "translate": "Translate",
+    "translateHint": "Write a separate text for each language",
     "filled": "Translated",
     "missing": "Missing, shows the fallback language",
     "addLanguage": "Add language, e.g. de",
-    "singleLanguage": "Same text in every language"
+    "addLanguageHint": "Add a row for the language code you typed",
+    "singleLanguage": "Same text in every language",
+    "singleLanguageHint": "Keep the {locale} text and drop the other languages"
   },
   "markdown": {
     "write": "Write",

@@ -61,9 +61,10 @@ watch(() => route.query.application, openFromQuery)
         v-if="!forbidden"
         #actions
       >
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.new', 'Add application')"
+          :tooltip="t('admin.newHint', 'Register an app that lets people sign in with this site')"
           @click="actions.create()"
         />
       </template>

@@ -79,6 +79,7 @@
         "upload": "Upload billede",
         "change": "Skift billede",
         "remove": "Fjern billede",
+        "removeHint": "Dine initialer vises i stedet, for alle",
         "removeConfirm": {
           "title": "Fjern dit billede?",
           "description": "Dit billede fjernes for alle. Dine initialer vises i stedet."
@@ -164,6 +165,7 @@
       "passkeys": {
         "title": "Passkeys",
         "add": "Tilføj passkey",
+        "addHint": "Registrér denne enhed, så du kan logge ind uden adgangskode",
         "description": "Log ind med fingeraftryk, ansigt eller enhedens pinkode i stedet for et password.",
         "unnamed": "Passkey",
         "created": "Tilføjet {date}",
@@ -198,6 +200,7 @@
         "signedOut": "Logget ud.",
         "signOutError": "Kunne ikke logge ud af applikationen.",
         "signOutAll": "Log ud af alle apps",
+        "signOutAllHint": "Alle apps på listen skal bede dig logge ind igen",
         "signOutAllConfirm": {
           "title": "Log ud af alle apps?",
           "description": "Alle applikationer på listen, på alle enheder, skal bede dig logge ind igen. Du forbliver logget ind på dette website."
@@ -216,11 +219,12 @@
       "copy": "Kopiér nøgle",
       "copied": "Nøglen er kopieret.",
       "copiedSnippet": "Kopieret.",
-      "copySnippet": "Kopiér kommando",
+      "copySnippetHint": "Kopiér kommandoen til udklipsholderen",
       "create": {
         "title": "Opret API-nøgle",
         "description": "Nøgler lader scripts og værktøjer som MCP-klienter handle på dine vegne. Giv hver nøgle kun de rettigheder, den har brug for.",
-        "submit": "Opret API-nøgle"
+        "submit": "Opret API-nøgle",
+        "submitHint": "Lav en nøgle til scripts og værktøjer; den vises kun én gang"
       },
       "createError": "Kunne ikke oprette nøglen.",
       "created": "Nøglen er oprettet",

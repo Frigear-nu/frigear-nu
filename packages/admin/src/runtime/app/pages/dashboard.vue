@@ -28,16 +28,14 @@ const dashboard = ref<{ canEdit: boolean } | null>(null)
         v-if="dashboard?.canEdit && !editing"
         #actions
       >
-        <UTooltip :text="td('edit.start', 'Customise dashboard')">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-settings-2"
-            :aria-label="td('edit.start', 'Customise dashboard')"
-            data-dashboard-edit
-            @click="editing = true"
-          />
-        </UTooltip>
+        <TooltipButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-settings-2"
+          :tooltip="td('edit.start', 'Customise dashboard')"
+          data-dashboard-edit
+          @click="editing = true"
+        />
       </template>
     </PageHeading>
 

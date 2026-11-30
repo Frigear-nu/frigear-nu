@@ -77,10 +77,18 @@ const menu = [[{ label: 'Open', icon: 'i-lucide-arrow-right' }, { label: 'Edit',
         </template>
         <span>{{ format.date(new Date()) }}</span>
         <template #actions>
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="outline"
             label="View public page"
+            tooltip="See the event as visitors see it"
+          />
+          <TooltipButton
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="ghost"
+            disabled
+            tooltip="Published events cannot be deleted"
           />
           <RowMenu
             :items="menu"

@@ -53,13 +53,14 @@ const facts = computed(() => operation.value
           />
         </template>
         <template #actions>
-          <UButton
+          <TooltipButton
             v-if="operation.public && hasPublicPage"
             :to="links.operation(operation.slug)"
             variant="outline"
             color="neutral"
             icon="i-lucide-external-link"
             :label="t('admin.viewPublic', 'View public page')"
+            :tooltip="t('admin.viewPublicHint', 'See the operation as visitors see it')"
           />
           <RowMenu
             variant="outline"

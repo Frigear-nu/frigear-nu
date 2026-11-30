@@ -112,10 +112,11 @@ const accountColumns = computed<TableColumn<InboxChannelAccountDto>[]>(() => [
       :loading="mailboxStatus === 'pending' && !mailboxes?.length"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           size="sm"
           :label="t('settings.addMailbox', 'Add mailbox')"
+          :tooltip="t('settings.addMailboxHint', 'Set up a shared mailbox, such as Support, to answer from')"
           @click="addMailbox"
         />
       </template>
@@ -159,12 +160,13 @@ const accountColumns = computed<TableColumn<InboxChannelAccountDto>[]>(() => [
       :loading="accountStatus === 'pending' && !accounts?.length"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           v-if="!accountError"
           icon="i-lucide-plus"
           size="sm"
           :disabled="!mailboxes?.length"
           :label="t('settings.addChannel', 'Connect channel')"
+          :tooltip="mailboxes?.length ? t('settings.addChannelHint', 'Route an email address or chat channel into a mailbox') : t('settings.addChannelNoMailbox', 'Add a mailbox first; every channel goes to one')"
           @click="addChannel"
         />
       </template>

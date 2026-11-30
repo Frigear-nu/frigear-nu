@@ -96,12 +96,12 @@ async function copy(value: string) {
             :ui="{ trailing: 'pe-1' }"
           >
             <template #trailing>
-              <UButton
+              <TooltipButton
                 color="neutral"
                 variant="link"
                 size="sm"
                 icon="i-lucide-copy"
-                :aria-label="t('feed.copy', 'Copy link')"
+                :tooltip="t('feed.copyHint', 'Copy the link to the clipboard')"
                 @click="copy(minted.webcalUrl)"
               />
             </template>
@@ -118,12 +118,12 @@ async function copy(value: string) {
             :ui="{ trailing: 'pe-1' }"
           >
             <template #trailing>
-              <UButton
+              <TooltipButton
                 color="neutral"
                 variant="link"
                 size="sm"
                 icon="i-lucide-copy"
-                :aria-label="t('feed.copy', 'Copy link')"
+                :tooltip="t('feed.copyHint', 'Copy the link to the clipboard')"
                 @click="copy(minted.url)"
               />
             </template>
@@ -155,21 +155,23 @@ async function copy(value: string) {
       </p>
 
       <div class="flex flex-wrap gap-2">
-        <UButton
+        <TooltipButton
           :loading="busy"
           :color="minted ? 'neutral' : 'primary'"
           :variant="minted ? 'outline' : 'solid'"
           :icon="status.active ? 'i-lucide-refresh-cw' : 'i-lucide-link'"
           :label="status.active ? t('feed.replace', 'Replace link') : t('feed.create', 'Create calendar link')"
+          :tooltip="status.active ? t('feed.replaceHint', 'The old link stops working; calendars must subscribe again') : t('feed.createHint', 'Get a private link your calendar app can subscribe to')"
           @click="mint"
         />
-        <UButton
+        <TooltipButton
           v-if="status.active"
           :disabled="busy"
           color="error"
           variant="outline"
           icon="i-lucide-trash-2"
           :label="t('feed.revoke', 'Revoke link')"
+          :tooltip="t('feed.revokeHint', 'The link stops working at once and calendars stop updating')"
           @click="revoke"
         />
       </div>

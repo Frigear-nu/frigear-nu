@@ -132,9 +132,10 @@ const addUser = () => actions.create()
   <div class="flex flex-col gap-4">
     <PageHeading :title="t('admin.title', 'Users')">
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.create', 'Add user')"
+          :tooltip="t('admin.createButtonHint', 'Create an account, with a welcome email if you choose')"
           @click="addUser"
         />
       </template>

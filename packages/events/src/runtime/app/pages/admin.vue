@@ -71,9 +71,10 @@ const columns = computed<TableColumn<StaffEventSummary>[]>(() => [
       :description="t('admin.listDescription', 'Events, their ticket types and attendees.')"
     >
       <template #actions>
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.create', 'New event')"
+          :tooltip="t('admin.createHint', 'Create a draft event; it stays hidden until you publish it')"
           @click="actions.create()"
         />
       </template>

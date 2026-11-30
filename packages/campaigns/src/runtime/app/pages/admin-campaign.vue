@@ -292,38 +292,42 @@ const deliveryColumns = computed<TableColumn<CampaignDeliveryDto>[]>(() => [
           />
         </template>
         <template #actions>
-          <UButton
+          <TooltipButton
             v-if="may?.edit"
             color="neutral"
             variant="outline"
             icon="i-lucide-pencil"
             :label="t('campaign.edit', 'Edit campaign')"
+            :tooltip="t('campaign.editHint', 'Change the texts, audience or settings before it goes out')"
             @click="actions.edit(campaign).then(changed)"
           />
-          <UButton
+          <TooltipButton
             v-if="may?.schedule"
             color="neutral"
             variant="outline"
             icon="i-lucide-calendar-clock"
             :disabled="!ready"
             :label="t('campaign.scheduleAction', 'Schedule campaign')"
+            :tooltip="t('campaign.scheduleActionHint', 'Pick a time for it to go out on its own')"
             data-campaign-schedule
             @click="actions.schedule(campaign).then(changed)"
           />
-          <UButton
+          <TooltipButton
             v-if="may?.send"
             icon="i-lucide-send"
             :disabled="!ready"
             :label="t('campaign.sendAction', 'Send campaign')"
+            :tooltip="t('campaign.sendActionHint', 'Send it to its audience right away, after you confirm')"
             data-campaign-send
             @click="actions.send(campaign).then(changed)"
           />
-          <UButton
+          <TooltipButton
             v-if="may?.cancel"
             color="error"
             variant="outline"
             icon="i-lucide-circle-stop"
             :label="t('campaign.cancelCampaignAction', 'Cancel campaign')"
+            :tooltip="t('campaign.cancelCampaignActionHint', 'Stop it going out; anything already sent stays sent')"
             data-campaign-cancel
             @click="actions.cancel(campaign).then(changed)"
           />

@@ -42,10 +42,11 @@ async function createCategory() {
           :to="paths.admin()"
           :label="t('admin.faq.openHelpCenter', 'Open help center')"
         />
-        <UButton
+        <TooltipButton
           v-if="!forbidden"
           icon="i-lucide-plus"
           :label="t('admin.faq.createCategory', 'Add FAQ category')"
+          :tooltip="t('admin.faq.createCategoryHint', 'Start a new group of questions')"
           @click="createCategory"
         />
       </template>

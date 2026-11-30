@@ -163,6 +163,9 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
 - **One `use<Entity>Actions()` composable per entity** owns create/edit/remove, toasts, refresh and `menu(record)`.
   `RowMenu` order: Open, edits, then the destructive action in its own red group (icon `trash-2`). No loose icon buttons
   in rows.
+- **Actions explain themselves.** Buttons that create, delete or do something destructive, icon-only buttons and
+  buttons on crowded action screens are `TooltipButton` (`@frigear-nu/ui`, every `UButton` prop plus `tooltip`/`#tooltip`)
+  with one short translated sentence about the result, not the label again.
 - **Destructive actions confirm** with `useConfirmDialog({ destructive: true })` and say what else is affected; never
   `window.confirm`.
 - **Loading.** Pages `await` their data (`useCachedFetch` for data that should survive navigation); `useLazyFetch`

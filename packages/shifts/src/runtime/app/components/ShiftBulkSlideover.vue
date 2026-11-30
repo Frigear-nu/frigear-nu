@@ -133,21 +133,23 @@ async function save(event: FormSubmitEvent<State>) {
               type="time"
               :aria-label="t('admin.slotEnd', 'Ends')"
             />
-            <UButton
+            <TooltipButton
               v-if="state.slots.length > 1"
               icon="i-lucide-x"
               color="neutral"
               variant="ghost"
               :aria-label="t('admin.removeSlot', 'Remove time slot')"
+              :tooltip="t('admin.removeSlotHint', 'No shifts are made for this time slot')"
               @click="state.slots.splice(index, 1)"
             />
           </div>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             color="neutral"
             variant="outline"
             class="self-start"
             :label="t('admin.addSlot', 'Add time slot')"
+            :tooltip="t('admin.addSlotHint', 'Make shifts at another time of day too')"
             @click="addSlot"
           />
         </div>

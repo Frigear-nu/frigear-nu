@@ -140,27 +140,28 @@ const columns = computed<TableColumn<HelpProgressRow>[]>(() => [
                 v-model="item.required"
                 :label="t('admin.required', 'Required')"
               />
-              <UButton
+              <TooltipButton
                 variant="ghost"
                 color="neutral"
                 icon="i-lucide-arrow-up"
                 :disabled="index === 0"
-                :aria-label="t('admin.moveUp', 'Move up')"
+                :tooltip="t('admin.moveUpChecklistHint', 'Move this article up the list')"
                 @click="items = moveItem(items, index, index - 1)"
               />
-              <UButton
+              <TooltipButton
                 variant="ghost"
                 color="neutral"
                 icon="i-lucide-arrow-down"
                 :disabled="index === items.length - 1"
-                :aria-label="t('admin.moveDown', 'Move down')"
+                :tooltip="t('admin.moveDownChecklistHint', 'Move this article down the list')"
                 @click="items = moveItem(items, index, index + 1)"
               />
-              <UButton
+              <TooltipButton
                 variant="ghost"
                 color="neutral"
                 icon="i-lucide-trash-2"
                 :aria-label="t('admin.removeFromChecklist', 'Remove from the checklist')"
+                :tooltip="t('admin.removeFromChecklistHint', 'Takes the article off the list once you save')"
                 @click="items.splice(index, 1)"
               />
             </li>
@@ -227,11 +228,11 @@ const columns = computed<TableColumn<HelpProgressRow>[]>(() => [
           :refreshing="progressRefreshing"
         >
           <template #actions>
-            <UButton
+            <TooltipButton
               variant="ghost"
               color="neutral"
               icon="i-lucide-refresh-cw"
-              :aria-label="t('tryAgain', 'Try again')"
+              :tooltip="t('admin.refreshProgressHint', 'Load the reading progress again')"
               @click="() => refreshProgress()"
             />
           </template>
