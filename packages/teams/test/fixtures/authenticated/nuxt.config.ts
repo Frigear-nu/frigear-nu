@@ -38,6 +38,14 @@ export default defineNuxtConfig({
   },
   teams: {
     settings: { pages: { admin: true, adminTeam: true } },
+    // Seeded on the first request (fixture-only data): one public project and one team that stays private.
+    seed: {
+      enabled: true,
+      teams: [
+        { slug: 'seeded-project', kind: 'project', name: { en: 'Seeded project' }, public: true, contactEmail: 'projects@example.test' },
+        { slug: 'seeded-hidden', name: 'Seeded hidden team' },
+      ],
+    },
     // The app's own kinds next to the shipped `default` ladder: a `bar` ladder led from `lead`, and a kind nobody leads.
     ladders: {
       bar: {

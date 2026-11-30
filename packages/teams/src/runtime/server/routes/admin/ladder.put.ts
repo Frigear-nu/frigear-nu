@@ -41,5 +41,6 @@ export default defineEventHandler(async (event): Promise<TeamLadderDto> => {
     .onConflictDoUpdate({ target: schema.teamRoleLadders.kind, set: { ...values, updatedAt: new Date() } })
   forgetTeamLadders(event)
   forgetTeamRoles(event)
-  return { kind, ...values, source: 'stored' }
+  // The kind's label and description come from the module option, not the body.
+  return (await loadTeamLadders(event))[kind] ?? { kind, ...values, source: 'stored' }
 })

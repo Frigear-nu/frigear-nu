@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { StaffTeam, StaffTeamsPage } from '../utils/admin-team'
+import type { StaffTeam, StaffTeamLadder, StaffTeamsPage } from '../utils/admin-team'
 import { TEAM_OWNER_TYPES, teamOwnerText } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useLazyFetch, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamsAdminPage' })
 
@@ -27,6 +27,8 @@ const apiQuery = computed(() => {
 const { data, status, error, refresh } = await useFetch<StaffTeamsPage>(teamsApi.admin.teams, { query: apiQuery })
 
 const rows = computed(() => data.value?.items ?? [])
+// For the kinds' labels; until it loads a kind shows its key title-cased.
+const { data: ladders } = useLazyFetch<StaffTeamLadder[]>(teamsApi.admin.ladders, { key: 'teams:admin:ladders', default: () => [] })
 const pending = computed(() => status.value === 'pending')
 const loading = computed(() => pending.value && !data.value)
 const refreshing = computed(() => pending.value && !!data.value)
@@ -51,6 +53,7 @@ const columns = computed<TableColumn<StaffTeam>[]>(() => [
   {
     accessorKey: 'kind',
     header: header('kind', t('admin.kind', 'Kind')),
+    cell: ({ row }) => tr.kindLabel(ladders.value, row.original.kind),
   },
   {
     id: 'owner',

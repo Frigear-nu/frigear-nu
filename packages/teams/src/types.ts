@@ -63,6 +63,10 @@ export type TeamLadderRole = {
 
 /** The roles of a team kind, lowest first, and the lowest role that leads the team (`teams:lead`). */
 export type TeamLadder = {
+  /** The kind's name in the admin selects and on the public pages. Unset: the key, title-cased (`first-aid` -> `First aid`). */
+  label?: Translated
+  /** One line about the kind, shown under it in the kind selects. */
+  description?: Translated
   roles: TeamLadderRole[]
   /** The lowest role that counts as a lead of the team. Unset: nobody leads a team of this kind. */
   leadFrom?: string | null
@@ -82,8 +86,28 @@ export type ModuleOptions = {
    * (`PUT /api/admin/teams/ladders/:kind`). A new kind is still stored on the next start.
    */
   ladders?: Record<string, TeamLadder>
+  /**
+   * Image uploads in the staff team form, stored in NuxtHub Blob (`teams/<teamId>/`) and served publicly by
+   * `GET /api/teams/images/:teamId/:file`. Off by default; turns NuxtHub Blob on.
+   */
+  imageUpload?: boolean
+  /** The largest image upload in bytes (2 MB by default). */
+  maxImageBytes?: number
+  /**
+   * Teams to create when their slug does not exist yet (never updated afterwards, so staff edits are safe). Only runs
+   * when `enabled` is true, e.g. through `NUXT_TEAMS_SEED_ENABLED=true`. The package ships no teams.
+   */
+  seed?: {
+    enabled?: boolean
+    teams?: TeamSeed[]
+  }
   settings?: {
     pages?: {
+      /**
+       * The public team list; the team page is `<path>/:slug`. On by default (`/teams`, `/teams/:slug`); `false` turns
+       * both off. Only teams that are `public` and have a slug are shown.
+       */
+      public?: string | boolean
       /** Staff team list (needs `teams:manage`). `true` = `/admin/teams`. Off by default. */
       admin?: string | boolean
       /** Staff team page (members, mapping rules, ladder); must contain an `:id` param. `true` = `/admin/teams/:id`. Off by default. */
@@ -98,7 +122,28 @@ export type ModuleOptions = {
 }
 
 export type PublicModuleOptions = {
-  pages: { admin?: string, adminTeam?: string }
+  pages: { admin?: string, adminTeam?: string, public?: string, publicTeam?: string }
+  /** `teams.imageUpload`: the staff form offers an image upload. */
+  imageUpload: boolean
+  /** `@frigear-nu/forms` is installed: the staff form offers a form picker and the public page an "Apply" link. */
+  forms: boolean
+}
+
+/** One team of the `teams.seed` option, created when no team has its slug. Platform-owned unless `ownerType` says otherwise. */
+export type TeamSeed = {
+  slug: string
+  kind?: string
+  ownerType?: OwnerType
+  ownerId?: string | null
+  name: Translated
+  description?: Translated | null
+  public?: boolean
+  contactEmail?: string | null
+  /** A form id or slug of `@frigear-nu/forms`. */
+  formRef?: string | null
+  /** ISO dates. */
+  startsAt?: string | null
+  endsAt?: string | null
 }
 
 /** Where a team (or a mapping rule) belongs: `ownerId` is `null` for the platform. */
@@ -116,6 +161,51 @@ export type TeamDto = TeamOwner & {
   description: Translated | null
   capacity: number | null
   sort: number
+  /** The URL name of the public page; `null` without one. */
+  slug: string | null
+  /** Listed on the public pages (when it has a slug). */
+  public: boolean
+  /** The URL of the uploaded image (`/api/teams/images/<id>/<file>`), or `null`. */
+  image: string | null
+  contactEmail: string | null
+  /** A form id or slug of `@frigear-nu/forms`, or `null`. */
+  formRef: string | null
+  startsAt: string | null
+  endsAt: string | null
+}
+
+/** A team on the public pages (`GET /api/teams/public`): an allowlist, no ids of people, no owner. */
+export type PublicTeamSummaryDto = {
+  slug: string
+  kind: string
+  /** The kind's label (`TeamLadder.label`), or the key title-cased. */
+  kindLabel: Translated
+  name: Translated
+  description: Translated | null
+  image: string | null
+  startsAt: string | null
+  endsAt: string | null
+}
+
+/** A member listed on a public team page: only members who turned `showPublicly` on. */
+export type PublicTeamMemberDto = {
+  name: string | null
+  avatar: string | null
+  roleLabel: Translated
+}
+
+/** A published form people apply to the team with. */
+export type PublicTeamFormDto = {
+  slug: string
+  name: string
+}
+
+/** One public team (`GET /api/teams/public/:slug`). */
+export type PublicTeamDto = PublicTeamSummaryDto & {
+  contactEmail: string | null
+  /** Only when `@frigear-nu/forms` is installed and the linked form is published. */
+  form: PublicTeamFormDto | null
+  members: PublicTeamMemberDto[]
 }
 
 /** The staff view (`/api/admin/teams`): the same fields plus the audit dates, the owner's label and the member count. */
@@ -148,11 +238,28 @@ export type TeamMemberDto = {
   source: 'explicit' | 'mapped'
   /** When the membership was added; `null` for a mapped member. */
   addedAt: string | null
+  /** Listed on the team's public page. Always `false` for a mapped member. */
+  showPublicly: boolean
+  /** Who last set `showPublicly` (the member, or staff), and when; `null` while nobody has. */
+  showPubliclySetBy: TeamVisibilitySetter | null
+  showPubliclySetAt: string | null
+}
+
+/** Who set a member's public visibility. `self`: the member themselves. */
+export type TeamVisibilitySetter = {
+  userId: number
+  name: string | null
+  self: boolean
 }
 
 /** My team roles (`GET /api/teams/me`): the grant plus the team's name. */
 export type MyTeamDto = TeamRoleGrant & {
   name: Translated
+  /** The team is on the public pages (public, with a slug). */
+  public: boolean
+  slug: string | null
+  /** For an explicit membership: whether the caller is listed on the public page. `null` for a mapped role. */
+  showPublicly: boolean | null
   /** The role's label on the team kind's ladder; the role key when the ladder does not have it. */
   roleLabel: Translated
 }

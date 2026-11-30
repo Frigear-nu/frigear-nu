@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { pageQuery } from '@frigear-nu/module-kit/server'
 import { TEAM_KEY_PATTERN, teamLadderIssues } from '../../utils/ladders'
+import { TEAM_SLUG_PATTERN, isReservedTeamSlug } from '../../utils/slug'
 
 // One text for every language, or a locale -> text map. Empty entries are dropped and a map needs at least one text.
 export const teamsTranslated = z.union([
@@ -19,8 +20,15 @@ const ownerFields = {
   ownerId: z.string().trim().min(1).max(128).nullish(),
 }
 
-/** The body of `POST /api/admin/teams`. The owner and kind are fixed once created. */
-export const teamInput = z.object({
+// A strict instant: an ISO datetime with an offset. Offset-free strings would be read in the server's time zone.
+const teamsDate = z.iso.datetime({ offset: true }).transform(value => new Date(value))
+
+/** The URL name of a team's public page. `me`, `public` and `images` are static segments of `/api/teams/...`. */
+export const teamSlug = z.string().trim().min(1).max(128)
+  .regex(TEAM_SLUG_PATTERN, 'Use lowercase letters, numbers and dashes.')
+  .refine(slug => !isReservedTeamSlug(slug), 'This URL name is reserved.')
+
+const teamFields = z.object({
   ...ownerFields,
   kind: teamsKey,
   name: teamsTranslated,
@@ -28,10 +36,25 @@ export const teamInput = z.object({
   parentId: z.string().trim().min(1).max(64).nullish(),
   capacity: z.number().int().min(0).max(100_000).nullish(),
   sort: z.number().int().min(-100_000).max(100_000).optional(),
+  slug: teamSlug.nullish(),
+  public: z.boolean().optional(),
+  contactEmail: z.email().max(320).nullish(),
+  // A form id or slug of `@frigear-nu/forms`; only shown on the public page while that form is published.
+  formRef: z.string().trim().min(1).max(128).nullish(),
+  startsAt: teamsDate.nullish(),
+  endsAt: teamsDate.nullish(),
 })
 
-/** The body of `PATCH /api/admin/teams/:id`: the texts, parent, capacity and sort. */
-export const teamPatchSchema = teamInput.pick({ name: true, description: true, parentId: true, capacity: true, sort: true }).partial()
+const teamEndsAfterStart = (value: { startsAt?: Date | null, endsAt?: Date | null }) =>
+  !value.startsAt || !value.endsAt || value.endsAt >= value.startsAt
+const endsAfterStartIssue = { message: 'The end cannot be before the start.', path: ['endsAt'] }
+
+/** The body of `POST /api/admin/teams`. The owner and kind are fixed once created. */
+export const teamInput = teamFields.refine(teamEndsAfterStart, endsAfterStartIssue)
+
+/** The body of `PATCH /api/admin/teams/:id`: everything but the owner and the kind. */
+export const teamPatchSchema = teamFields.omit({ ownerType: true, ownerId: true, kind: true }).partial()
+  .refine(teamEndsAfterStart, endsAfterStartIssue)
 
 /** The body of `POST /api/admin/teams/:id/members`. */
 export const teamMemberInput = z.object({
@@ -40,8 +63,17 @@ export const teamMemberInput = z.object({
   status: z.string().trim().min(1).max(64).nullish(),
 })
 
-/** The body of `PATCH /api/admin/teams/:id/members/:userId`. */
-export const teamMemberPatchSchema = teamMemberInput.pick({ role: true, status: true }).partial()
+/** The body of `PATCH /api/admin/teams/:id/members/:userId`: the role, status and public visibility (recorded as set by staff). */
+export const teamMemberPatchSchema = teamMemberInput.pick({ role: true, status: true }).extend({ showPublicly: z.boolean() }).partial()
+
+/** The body of `PUT /api/teams/me/:teamId/visibility`: the caller's own visibility on the team's public page. */
+export const teamVisibilityInput = z.object({ showPublicly: z.boolean() })
+
+/** The router params of `/api/teams/me/:teamId/...`. */
+export const teamMeParams = z.object({ teamId: z.string().trim().min(1).max(64) })
+
+/** The router params of `GET /api/teams/public/:slug`: anything else than a slug is a 404, never a 400. */
+export const teamPublicParams = z.object({ slug: z.string().regex(TEAM_SLUG_PATTERN).max(128) })
 
 /** What a rule matches: exactly one of `role` (a global role) or `plan` (a subscription plan key). Unknown keys fail. */
 export const teamRoleMatchSchema = z.union([

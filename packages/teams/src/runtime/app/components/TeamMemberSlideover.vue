@@ -12,7 +12,8 @@ defineOptions({ name: 'TeamMemberSlideover' })
 // Adds a member to a team (the shared `UserPicker` of `@frigear-nu/users` on the teams lookup, which matches emails with
 // `teams:pii`, and offers "Create user" with `users:create`; and a role of the kind's ladder), or changes the role of
 // an explicit member (`member`). Opened by `useTeamMemberActions()`; closes with the saved member, or `false`.
-// Assigning a role to a mapped member (`member.source === 'mapped'`) makes the membership explicit.
+// Assigning a role to a mapped member (`member.source === 'mapped'`) makes the membership explicit. For an explicit
+// member, staff can also list them on the team's public page (or hide them); that is recorded as set by staff.
 const props = defineProps<{ team: StaffTeam, ladders: StaffTeamLadder[], member?: StaffTeamMember }>()
 const emit = defineEmits<{ close: [saved: StaffTeamMember | false] }>()
 
@@ -29,21 +30,23 @@ const picked = ref<UserPickerOption | null>(null)
 const schema = z.object({
   userId: z.number({ error: t('admin.userRequired', 'Choose a person.') }).int().positive(),
   role: z.string().min(1, t('admin.roleRequired', 'Choose a role.')),
+  showPublicly: z.boolean(),
 })
-type State = { userId: number | undefined, role: string }
+type State = { userId: number | undefined, role: string, showPublicly: boolean }
 
 const lowest = () => roleOptions.value.at(-1)?.value ?? ''
-const state = reactive<State>({ userId: props.member?.userId, role: props.member?.role ?? lowest() })
+const state = reactive<State>({ userId: props.member?.userId, role: props.member?.role ?? lowest(), showPublicly: props.member?.showPublicly ?? false })
 
 async function save(event: FormSubmitEvent<z.output<typeof schema>>) {
-  const { userId, role } = event.data
+  const { userId, role, showPublicly } = event.data
+  const patch = { role, ...(showPublicly !== (props.member?.showPublicly ?? false) ? { showPublicly } : {}) }
   const name = props.member?.name ?? (picked.value?.id === userId ? (picked.value.name || picked.value.email) : null) ?? `#${userId}`
   const saved = await run(
     () => editing.value
-      ? $fetch<StaffTeamMember>(teamsApi.admin.member(props.team.id, userId), { method: 'PATCH', body: { role } })
+      ? $fetch<StaffTeamMember>(teamsApi.admin.member(props.team.id, userId), { method: 'PATCH', body: patch })
       : $fetch<StaffTeamMember>(teamsApi.admin.members(props.team.id), { method: 'POST', body: { userId, role } }),
     { success: editing.value
-      ? t('admin.memberRoleChanged', 'Changed the role of {name}', { name })
+      ? t('admin.memberSaved', 'Saved {name}', { name })
       : t('admin.memberAdded', 'Added {name} to {team}', { name, team: tr(props.team.name) }) },
   )
   if (saved) emit('close', saved)
@@ -53,9 +56,9 @@ async function save(event: FormSubmitEvent<z.output<typeof schema>>) {
 <template>
   <FormSlideover
     form-id="team-member-form"
-    :title="member ? t('admin.changeRoleTitle', 'Change role of {name}', { name: member.name ?? '' }) : t('admin.addMember', 'Add member')"
+    :title="editing ? t('admin.editMemberTitle', 'Edit {name}', { name: member?.name ?? '' }) : member ? t('admin.changeRoleTitle', 'Change role of {name}', { name: member.name ?? '' }) : t('admin.addMember', 'Add member')"
     :description="member?.source === 'mapped' ? t('admin.mappedToExplicit', 'A mapping rule gives them their role now. Saving makes the membership explicit, so it no longer follows the rule.') : undefined"
-    :submit-label="editing ? t('admin.saveRole', 'Save role') : t('admin.addMemberAction', 'Add member')"
+    :submit-label="editing ? t('admin.saveMember', 'Save member') : t('admin.addMemberAction', 'Add member')"
     :loading="busy"
     @close="emit('close', false)"
   >
@@ -89,6 +92,16 @@ async function save(event: FormSubmitEvent<z.output<typeof schema>>) {
           v-model="state.role"
           :items="roleOptions"
           class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        v-if="editing"
+        name="showPublicly"
+        :description="t('admin.showPubliclyStaffHelp', 'Members usually decide this themselves. Changing it here is recorded as set by you.')"
+      >
+        <USwitch
+          v-model="state.showPublicly"
+          :label="t('admin.showPublicly', 'Show on the team\'s public page')"
         />
       </UFormField>
     </UForm>

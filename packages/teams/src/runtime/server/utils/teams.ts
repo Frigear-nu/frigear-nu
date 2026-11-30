@@ -22,6 +22,32 @@ export async function findTeamById(id: string): Promise<TeamRow | undefined> {
   return row
 }
 
+/** The row with this public URL name, or `undefined`. */
+export async function findTeamBySlug(slug: string): Promise<TeamRow | undefined> {
+  const [row] = await db.select().from(schema.teams).where(eq(schema.teams.slug, slug)).limit(1)
+  return row
+}
+
+/** 409 (`conflict`, `field: slug`) when another team already uses `slug`. */
+export async function assertTeamSlugFree(slug: string | null | undefined, exceptId?: string): Promise<void> {
+  if (!slug) return
+  const taken = await findTeamBySlug(slug)
+  if (taken && taken.id !== exceptId) throw conflict('A team with this URL name already exists.', { field: 'slug' })
+}
+
+/** Two requests can pass the slug pre-check together: the unique index decides, and the loser gets the same 409. */
+function rethrowTeamSlugConflict(error: unknown): never {
+  if (isUniqueViolation(error)) throw conflict('A team with this URL name already exists.', { field: 'slug' })
+  throw error
+}
+
+/** 400 on `endsAt` when the end is before the start (after a partial update merged both). */
+function assertTeamDates(startsAt: Date | null | undefined, endsAt: Date | null | undefined): void {
+  if (startsAt && endsAt && endsAt < startsAt) {
+    throw validationError([{ path: ['endsAt'], message: 'The end cannot be before the start.' }], 'Invalid dates')
+  }
+}
+
 /** The row with this id, or a 404. */
 export async function getTeamOr404(id: string): Promise<TeamRow> {
   const row = await findTeamById(id)
@@ -130,6 +156,7 @@ export async function createTeamRow(event: H3Event, input: TeamInput): Promise<T
   await assertTeamsOwner(event, owner)
   await getTeamLadderOr400(event, input.kind)
   await assertTeamParent(input.parentId, owner)
+  await assertTeamSlugFree(input.slug)
   const [row] = await db.insert(schema.teams).values({
     id: newId('tem'),
     ownerType: owner.ownerType,
@@ -141,7 +168,13 @@ export async function createTeamRow(event: H3Event, input: TeamInput): Promise<T
     description: input.description ?? null,
     capacity: input.capacity ?? null,
     sort: input.sort ?? 0,
-  }).returning()
+    slug: input.slug ?? null,
+    public: input.public ?? false,
+    contactEmail: input.contactEmail ?? null,
+    formRef: input.formRef ?? null,
+    startsAt: input.startsAt ?? null,
+    endsAt: input.endsAt ?? null,
+  }).returning().catch(rethrowTeamSlugConflict)
   return row!
 }
 
@@ -157,8 +190,21 @@ export async function patchTeamRow(existing: TeamRow, patch: TeamPatch): Promise
   if (patch.parentId !== undefined) values.parentId = patch.parentId
   if (patch.capacity !== undefined) values.capacity = patch.capacity
   if (patch.sort !== undefined) values.sort = patch.sort
+  if (patch.slug !== undefined && (patch.slug ?? null) !== (existing.slug ?? null)) {
+    await assertTeamSlugFree(patch.slug, existing.id)
+    values.slug = patch.slug ?? null
+  }
+  if (patch.public !== undefined) values.public = patch.public
+  if (patch.contactEmail !== undefined) values.contactEmail = patch.contactEmail ?? null
+  if (patch.formRef !== undefined) values.formRef = patch.formRef ?? null
+  if (patch.startsAt !== undefined) values.startsAt = patch.startsAt ?? null
+  if (patch.endsAt !== undefined) values.endsAt = patch.endsAt ?? null
+  assertTeamDates(
+    patch.startsAt !== undefined ? patch.startsAt : existing.startsAt,
+    patch.endsAt !== undefined ? patch.endsAt : existing.endsAt,
+  )
   if (!Object.keys(values).length) return existing
-  const [row] = await db.update(schema.teams).set(values).where(eq(schema.teams.id, existing.id)).returning()
+  const [row] = await db.update(schema.teams).set(values).where(eq(schema.teams.id, existing.id)).returning().catch(rethrowTeamSlugConflict)
   return row!
 }
 
@@ -183,8 +229,8 @@ export async function insertTeamMemberRow(values: { teamId: string, userId: numb
 
 /** The DTO of one membership row, with the user's name and avatar (and email with `pii`). */
 export async function teamMemberDtoOf(row: TeamMemberRow, pii: boolean): Promise<TeamMemberDto> {
-  const user = (await loadUserRefs([row.userId])).get(row.userId)
-  return toTeamMemberDto(row, user, pii)
+  const users = await loadUserRefs([row.userId, row.showPubliclySetBy])
+  return toTeamMemberDto(row, users.get(row.userId), pii, row.showPubliclySetBy ? users.get(row.showPubliclySetBy) : null)
 }
 
 /** The member without the email, for a caller without `teams:pii`. */
