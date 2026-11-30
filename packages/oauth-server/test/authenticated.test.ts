@@ -526,8 +526,26 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       const code = new URL(decision.redirectUrl).searchParams.get('code')!
       expect(code, decision.redirectUrl).toBeTruthy()
       const tokens = await ok(await tokenRequest(app, { grant_type: 'authorization_code', code, redirect_uri: CALLBACK, code_verifier: verifier }))
-      return { ...decodeJwt(tokens.id_token), refreshToken: tokens.refresh_token as string }
+      return { ...decodeJwt(tokens.id_token), refreshToken: tokens.refresh_token as string, refreshExpiresIn: tokens.refresh_token_expires_in as number }
     }
+
+    it('counts the refresh lifetime from the approval, and gives every ID token the sign-in time as auth_time', async () => {
+      const DAY = 24 * 60 * 60
+      const app = await createApp({ refreshIdleTtl: 30 * DAY, refreshMaxAge: DAY })
+      const member = await staffUser()
+      // Signed in to the site two days ago: longer than the application's maxAge.
+      const aged = await age(member.cookie, 2 * DAY)
+      const { verifier, challenge } = pkce()
+      const idToken = await idTokenFor(app, aged, authorizeQuery(app.clientId, challenge, { scope: 'openid' }), verifier)
+      const signedInAt = Math.floor(Date.now() / 1000) - 2 * DAY
+      expect(idToken.auth_time).toBeGreaterThanOrEqual(signedInAt - 5)
+      expect(idToken.auth_time).toBeLessThanOrEqual(signedInAt + 5)
+      expect(idToken.refreshExpiresIn).toBeGreaterThan(DAY - 60)
+
+      const refreshed = await ok(await tokenRequest(app, { grant_type: 'refresh_token', refresh_token: idToken.refreshToken }))
+      expect(refreshed.refresh_token_expires_in).toBeGreaterThan(DAY - 60)
+      expect(decodeJwt(refreshed.id_token).auth_time).toBe(idToken.auth_time)
+    })
 
     it('prompt=login asks for a sign-in, and continues after it without asking again', async () => {
       const app = await createApp()

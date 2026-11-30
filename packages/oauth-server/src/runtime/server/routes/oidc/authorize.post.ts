@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
     codeChallenge: request.code_challenge,
     nonce: request.nonce,
     resource,
-    authTime: typeof signedInAt === 'number' ? new Date(signedInAt) : undefined,
+    signedInAt: typeof signedInAt === 'number' ? new Date(signedInAt) : null,
   })
   redirect.searchParams.set('code', code)
   return { redirectUrl: redirect.toString() }

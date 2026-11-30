@@ -19,7 +19,10 @@ export type AuthorizationGrant = {
   /** The versions of the database scopes in `scope` the user consented to (`null`: none, or before versions were kept). */
   scopeVersions: Record<string, number> | null
   nonce: string | null
+  /** When the user approved the application: the refresh tokens' lifetime (`maxAge`) runs from here. */
   authTime: Date
+  /** When the user signed in to the site, the ID token's `auth_time` (`null`: not kept, use `authTime`). */
+  signedInAt: Date | null
   /** RFC 8707: the resource the grant's tokens are for (`null`: none). */
   resource: string | null
 }
@@ -39,8 +42,8 @@ export async function createAuthorizationCode(input: {
   codeChallenge: string
   nonce?: string | null
   resource?: string | null
-  /** When the user signed in (the session's sign-in), the ID token's `auth_time`. Defaults to now. */
-  authTime?: Date
+  /** When the user signed in to the site (the session's sign-in), the ID token's `auth_time`. */
+  signedInAt?: Date | null
 }): Promise<string> {
   const code = generateSecret()
   await db.delete(schema.oauthAuthorizationCodes).where(lt(schema.oauthAuthorizationCodes.expiresAt, new Date()))
@@ -54,7 +57,7 @@ export async function createAuthorizationCode(input: {
     codeChallenge: input.codeChallenge,
     nonce: input.nonce ?? null,
     resource: input.resource ?? null,
-    ...(input.authTime ? { authTime: input.authTime } : {}),
+    signedInAt: input.signedInAt ?? null,
     expiresAt: new Date(Date.now() + useOAuthConfig().codeTtl * 1000),
   })
   return code
@@ -81,7 +84,7 @@ export async function exchangeAuthorizationCode(input: {
   if (row.redirectUri !== input.redirectUri) return { error: 'The redirect_uri does not match the authorization request.' }
   if (!(await verifyCodeChallenge(input.codeVerifier, row.codeChallenge))) return { error: 'The code_verifier does not match the code_challenge.' }
   if (input.resource !== undefined && input.resource !== row.resource) return wrongResource()
-  return { grant: { userId: row.userId, scope: row.scope.split(' ').filter(Boolean), scopeVersions: row.scopeVersions ?? null, nonce: row.nonce, authTime: row.authTime, resource: row.resource ?? null } }
+  return { grant: { userId: row.userId, scope: row.scope.split(' ').filter(Boolean), scopeVersions: row.scopeVersions ?? null, nonce: row.nonce, authTime: row.authTime, signedInAt: row.signedInAt ?? null, resource: row.resource ?? null } }
 }
 
 /**
@@ -95,6 +98,7 @@ export async function createRefreshToken(input: {
   scope: string[]
   scopeVersions?: Record<string, number> | null
   authTime: Date
+  signedInAt?: Date | null
   familyId?: string
   expiresAt?: Date
   resource?: string | null
@@ -112,6 +116,7 @@ export async function createRefreshToken(input: {
     scopeVersions: input.scopeVersions ?? null,
     familyId,
     authTime: input.authTime,
+    signedInAt: input.signedInAt ?? null,
     expiresAt,
     resource: input.resource ?? null,
   })
@@ -154,7 +159,7 @@ export async function rotateRefreshToken(input: {
 
   const scope = row.scope.split(' ').filter(Boolean)
   const scopeVersions = row.scopeVersions ?? null
-  const next = await createRefreshToken({ application: input.application, userId: row.userId, scope, scopeVersions, authTime: row.authTime, familyId: row.familyId, expiresAt, resource: row.resource })
+  const next = await createRefreshToken({ application: input.application, userId: row.userId, scope, scopeVersions, authTime: row.authTime, signedInAt: row.signedInAt, familyId: row.familyId, expiresAt, resource: row.resource })
   // Only one concurrent request may win the rotation; the loser is a reuse.
   const claimed = await db.update(schema.oauthRefreshTokens)
     .set({ replacedBy: next.id, revokedAt: new Date() })
@@ -164,7 +169,7 @@ export async function rotateRefreshToken(input: {
     await revokeOAuthFamily(row.familyId)
     return { error: 'The refresh token was already used or revoked.' }
   }
-  return { grant: { userId: row.userId, scope, scopeVersions, nonce: null, authTime: row.authTime, resource: row.resource ?? null }, token: next.token, expiresAt: next.expiresAt }
+  return { grant: { userId: row.userId, scope, scopeVersions, nonce: null, authTime: row.authTime, signedInAt: row.signedInAt ?? null, resource: row.resource ?? null }, token: next.token, expiresAt: next.expiresAt }
 }
 
 /** Revokes the family of a refresh token (RFC 7009). Unknown tokens are ignored. */
