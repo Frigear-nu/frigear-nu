@@ -47,7 +47,6 @@
       "emptyDescription": "Alle SMS, der sendes eller modtages gennem en udbyder, vises her.",
       "emptyTitle": "Ingen beskeder endnu",
       "from": "Fra",
-      "fromBy": "Fra {number} · {module}",
       "loadFailed": "Beskederne kunne ikke hentes",
       "noMatches": "Ingen beskeder passer",
       "notPicked": "intet nummer endnu",
@@ -55,6 +54,7 @@
       "search": "Søg nummer eller tekst...",
       "sent": "Sendt",
       "sentBy": "Sendt af",
+      "topic": "Emne: {topic}",
       "sources": {
         "auth": "Login",
         "campaigns": "Kampagner",
@@ -78,7 +78,6 @@
       "statusHeader": "Status",
       "text": "Tekst",
       "to": "Til",
-      "toNumber": "Til {number}",
       "when": "Hvornår"
     },
     "numbers": {

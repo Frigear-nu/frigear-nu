@@ -68,10 +68,13 @@ function statusLabel(value: string) {
   } as Record<string, string>)[value] ?? value
 }
 
+// One fact per column. Sent: From (our number), To, Text, Sent by, Status, When. Received: From, To (our number), Text,
+// Status, When.
 const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
-  { id: 'who', header: filters.direction === 'in' ? t('messages.from', 'From') : t('messages.to', 'To') },
+  { id: 'from', header: t('messages.from', 'From') },
+  { id: 'to', header: t('messages.to', 'To') },
   { accessorKey: 'body', header: t('messages.text', 'Text') },
-  { id: 'sentBy', header: t('messages.sentBy', 'Sent by') },
+  ...(filters.direction === 'in' ? [] : [{ id: 'sentBy', header: t('messages.sentBy', 'Sent by') }]),
   { id: 'status', header: t('messages.statusHeader', 'Status') },
   { id: 'when', header: t('messages.when', 'When') },
 ])
@@ -153,31 +156,34 @@ const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
           :columns="columns"
           :ui="tableUi()"
         >
-          <template #who-cell="{ row }">
-            <TableIdentity
-              :title="row.original.direction === 'in' ? row.original.from : row.original.to"
-              :description="row.original.direction === 'in'
-                ? t('messages.toNumber', 'To {number}', { number: row.original.to })
-                : t('messages.fromBy', 'From {number} · {module}', { number: row.original.from ?? t('messages.notPicked', 'no number yet'), module: sourceLabel(row.original.source) })"
-              :avatar="{ icon: row.original.direction === 'in' ? 'i-lucide-inbox' : 'i-lucide-send' }"
-            />
+          <template #from-cell="{ row }">
+            <span
+              v-if="row.original.from"
+              class="whitespace-nowrap text-sm"
+            >{{ row.original.from }}</span>
+            <span
+              v-else
+              class="text-sm text-muted"
+            >{{ t('messages.notPicked', 'no number yet') }}</span>
+          </template>
+          <template #to-cell="{ row }">
+            <span class="whitespace-nowrap text-sm">{{ row.original.to }}</span>
           </template>
           <template #body-cell="{ row }">
             <span class="line-clamp-2 max-w-md whitespace-normal text-sm">{{ row.original.body }}</span>
           </template>
           <template #sentBy-cell="{ row }">
+            <!-- The module only; its notification topic, when it has one, in a tooltip. -->
+            <UTooltip
+              v-if="row.original.topic"
+              :text="t('messages.topic', 'Topic: {topic}', { topic: row.original.topic })"
+            >
+              <span class="text-sm">{{ sourceLabel(row.original.source) }}</span>
+            </UTooltip>
             <span
-              v-if="row.original.direction === 'out'"
+              v-else
               class="text-sm"
             >{{ sourceLabel(row.original.source) }}</span>
-            <span
-              v-if="row.original.direction === 'out' && row.original.topic"
-              class="block text-xs text-muted"
-            >{{ row.original.topic }}</span>
-            <span
-              v-if="row.original.direction === 'in'"
-              class="text-sm text-muted"
-            >–</span>
           </template>
           <template #status-cell="{ row }">
             <StatusBadge
