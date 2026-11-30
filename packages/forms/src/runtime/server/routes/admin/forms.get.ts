@@ -13,10 +13,13 @@ const querySchema = pageQuery({
     status: z.enum(['draft', 'published', 'archived']).optional(),
     /** `false` hides archived forms (ignored when `status` is set). */
     archived: z.enum(['true', 'false']).optional(),
+    /** Exact matches, to look up one picked form (`FormSelectField` resolves its value with these). */
+    id: z.string().trim().min(1).max(64).optional(),
+    slug: z.string().trim().min(1).max(200).optional(),
   },
 })
 
-// `q` searches name and slug; `status` / `archived` filter.
+// `q` searches name and slug; `status` / `archived` filter; `id` / `slug` match one form exactly.
 export default defineEventHandler(async (event): Promise<FormsPage<FormSummaryDto>> => {
   // A list checks without a record, so no record policy runs: the host narrows it through `forms:list:filter`.
   const principal = await authorize(event, 'forms:manage')
@@ -26,6 +29,8 @@ export default defineEventHandler(async (event): Promise<FormsPage<FormSummaryDt
   if (query.q) conditions.push(or(likeContains(schema.forms.name, query.q), likeContains(schema.forms.slug, query.q)))
   if (query.status) conditions.push(eq(schema.forms.status, query.status))
   else if (query.archived === 'false') conditions.push(ne(schema.forms.status, 'archived'))
+  if (query.id) conditions.push(eq(schema.forms.id, query.id))
+  if (query.slug) conditions.push(eq(schema.forms.slug, query.slug))
   const where = and(...conditions)
 
   const submissionCount = sql`(select count(*) from ${schema.formSubmissions} where ${schema.formSubmissions.formId} = ${schema.forms.id})`

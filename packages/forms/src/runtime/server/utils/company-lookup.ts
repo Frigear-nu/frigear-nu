@@ -1,36 +1,43 @@
 import { apiError } from '@frigear-nu/module-kit/server'
 import type { H3Event } from 'h3'
-import type { Company, CompanyLookupContext, CompanyQuery } from '../../../types'
-import { apicvrLookup, apicvrSearch } from './company/apicvr'
+import drivers from '#forms/company-lookup-drivers'
+import type { Company, CompanyLookupContext, CompanyLookupCountry, CompanyLookupDriver, CompanyQuery } from '../../../types'
 
 const DAY = 60 * 60 * 24
 
-// Register answers change rarely: cache them for a day. Empty answers are not kept, so a company registered today is
-// found on the next lookup.
-const cachedApicvrLookup = cachedFunction(apicvrLookup, {
-  name: 'forms-company-apicvr',
-  getKey: (number: string) => number,
-  maxAge: DAY,
-  validate: entry => !!entry.value?.length,
-})
-const cachedApicvrSearch = cachedFunction(apicvrSearch, {
-  name: 'forms-company-apicvr-search',
-  getKey: (name: string) => name.toLowerCase(),
-  maxAge: DAY,
-  validate: entry => !!entry.value?.length,
-})
+// Register answers change rarely: cache them for a day, per country. Empty answers are not kept, so a company
+// registered today is found on the next lookup.
+const cached = new Map<CompanyLookupCountry, (query: CompanyQuery) => Promise<Company[]>>()
 
-/** Built-in drivers by name. Each answers for one country; the module option types say which. */
-const builtInDrivers: Record<string, (query: CompanyQuery) => Promise<Company[]>> = {
-  apicvr: query => query.number ? cachedApicvrLookup(query.number) : cachedApicvrSearch(query.name!),
+function cachedDriver(country: CompanyLookupCountry, driver: CompanyLookupDriver) {
+  let lookup = cached.get(country)
+  if (!lookup) {
+    lookup = cachedFunction(
+      async (query: CompanyQuery): Promise<Company[]> => {
+        if (query.number) {
+          const company = await driver.lookup(query.number)
+          return company ? [company] : []
+        }
+        return (await driver.search(query.name!) ?? []).slice(0, 10)
+      },
+      {
+        name: `forms-company-${country.toLowerCase()}`,
+        getKey: (query: CompanyQuery) => query.number ?? `name:${query.name!.toLowerCase()}`,
+        maxAge: DAY,
+        validate: entry => !!entry.value?.length,
+      },
+    )
+    cached.set(country, lookup)
+  }
+  return lookup
 }
 
-/** The driver configured for the query's country (`custom` has none: only the `forms:company:lookup` hook answers). */
+/** The answer of the country's driver (`custom` has none: only the `forms:company:lookup` hook answers). */
 async function companyDriverResults(query: CompanyQuery): Promise<Company[]> {
-  const driver = builtInDrivers[useRuntimeConfig().forms.companyLookup.drivers[query.country] ?? '']
+  const driver = drivers[query.country]
   if (!driver) return []
   try {
-    return await driver(query) ?? []
+    return await cachedDriver(query.country, driver)(query)
   }
   catch (cause) {
     console.error(`[forms] Company lookup (${query.country}) failed:`, cause)
@@ -39,7 +46,7 @@ async function companyDriverResults(query: CompanyQuery): Promise<Company[]> {
 }
 
 /**
- * Looks companies up in a country's company register: one by number, or those whose name starts with `query.name`.
+ * Looks companies up in a country's company register: one by number, or up to ten by the start of `query.name`.
  * The `forms:company:lookup` hook runs first and may answer (`ctx.results`) or enrich the driver's answer
  * (`ctx.driver()`).
  */

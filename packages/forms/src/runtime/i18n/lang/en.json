@@ -61,8 +61,17 @@
       "ceased": "Not active",
       "noMatches": "No companies found.",
       "numberName": {
-        "DK": "CVR number (8 digits)"
+        "DK": "CVR number (8 digits)",
+        "NO": "organisation number (9 digits)"
       }
+    },
+    "select": {
+      "placeholder": "Choose a form",
+      "search": "Search forms by name",
+      "loading": "Loading forms…",
+      "noMatches": "No forms match your search.",
+      "open": "Open the form",
+      "openHint": "Open the form in the editor, in a new tab"
     },
     "value": {
       "yes": "Yes",

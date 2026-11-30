@@ -258,7 +258,7 @@ async function createInvite() {
 const NONE = '__none'
 type EmailForm = Record<CrewStatus, { enabled: boolean, subject?: Translated, body?: Translated }>
 const form = reactive({
-  formId: NONE,
+  formId: undefined as string | null | undefined,
   defaultTeamId: NONE,
   capacity: undefined as number | undefined,
   waitlist: true,
@@ -272,7 +272,7 @@ const emailsOpen = ref(false)
 
 function fillForm(value: StaffCrewSettings | null | undefined) {
   if (!value) return
-  form.formId = value.formId ?? NONE
+  form.formId = value.formId ?? undefined
   form.defaultTeamId = value.defaultTeamId ?? NONE
   form.capacity = value.capacity ?? undefined
   form.waitlist = value.waitlist
@@ -288,12 +288,6 @@ function fillForm(value: StaffCrewSettings | null | undefined) {
 }
 watch(settings, fillForm, { immediate: true })
 
-const formOptions = computed(() => {
-  const items = (eligibleForms.value ?? []).map(item => ({ label: item.name, value: item.id }))
-  const current = settings.value?.formId
-  if (current && !items.some(item => item.value === current)) items.push({ label: current, value: current })
-  return [{ label: t('admin.noForm', 'No form (applications closed)'), value: NONE }, ...items]
-})
 const teamSettingOptions = computed(() => [
   { label: t('admin.automaticTeam', 'Automatic (the first team)'), value: NONE },
   ...teams.value.map(team => ({ label: tr(team.name), value: team.id })),
@@ -319,7 +313,7 @@ async function saveSettings() {
     () => $fetch<StaffCrewSettings>(crewApi.admin.settings(operationId.value), {
       method: 'PUT',
       body: {
-        formId: form.formId === NONE ? null : form.formId,
+        formId: form.formId || null,
         defaultTeamId: form.defaultTeamId === NONE ? null : form.defaultTeamId,
         capacity: form.capacity ?? null,
         waitlist: form.waitlist,
@@ -527,9 +521,10 @@ function jumpToSettings() {
             :label="t('admin.form', 'Application form')"
             :description="t('admin.formHelp', 'It must ask people to sign in and store its submissions. An operation uses its own form.')"
           >
-            <USelect
+            <FormSelectField
               v-model="form.formId"
-              :items="formOptions"
+              :items="eligibleForms ?? []"
+              :placeholder="t('admin.noForm', 'No form (applications closed)')"
               class="w-full sm:max-w-sm"
             />
           </FormRow>

@@ -198,6 +198,20 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('FormSelectField', () => {
+    it('renders inside UFormField, with the picked form and a link to it in the admin', async () => {
+      const empty = await $fetch<string>('/select')
+      expect(empty).toContain('data-testid="form-select-field"')
+      expect(empty).toContain('Choose a form')
+      expect(empty).not.toContain('data-testid="form-select-field-open"')
+
+      const picked = await $fetch<string>('/select?id=f-1&slug=picked-form&name=Picked%20form&key=slug&value=picked-form')
+      expect(picked).toContain('Picked form')
+      expect(picked).toContain('data-testid="form-select-field-open"')
+      expect(picked).toContain('href="/admin/forms/f-1"')
+    })
+  })
+
   describe('FormEmbed', () => {
     const embed = (formSlug: string, title = false) => $fetch<string>(`/embed?slug=${formSlug}${title ? '&title=1' : ''}`)
 
@@ -680,6 +694,21 @@ describe('forms (authenticated, database-backed)', async () => {
       expect(await ok(await lookup('country=DK&name=Nothing'))).toEqual([])
     })
 
+    it('asks a driver module set by path, and caches what it finds', async () => {
+      const company = { country: 'NO', number: '987654325', name: 'Eksempel Holding AS', address: 'Eksempelveien 50', postalCode: '4035', city: 'Stavanger', active: true }
+      expect(await ok(await lookup(`country=NO&number=${encodeURIComponent('NO 987 654 325 MVA')}`))).toEqual([company])
+      expect(await ok(await lookup('country=NO&number=987654325'))).toEqual([company])
+      expect(await ok(await lookup('country=NO&name=eksempel'))).toEqual([company])
+      expect((await lookup('country=NO&number=987654326')).status).toBe(400)
+      const calls = await $fetch<string[]>('/api/test/company-calls')
+      expect(calls.filter(call => call === 'NO:987654325')).toHaveLength(1)
+      expect(calls).not.toContain('NO:987654326')
+    })
+
+    it('answers 502 when the register cannot be reached', async () => {
+      expect((await lookup('country=NO&number=987654333')).status).toBe(502)
+    })
+
     it('rejects a lookup on a non-text field or a fill target that does not exist', async () => {
       const bad = (fields: FormDefinition['steps'][number]['fields']) =>
         json(staff.cookie, 'POST', formsApi.admin.forms, { slug: slug('cvr-bad'), name: 'Bad', definition: { mode: 'single', storage: 'db', steps: [{ id: 'main', fields }] } })
@@ -864,6 +893,11 @@ describe('forms (authenticated, database-backed)', async () => {
       const unarchived = (await list('archived=false')).items.map(form => form.id)
       expect(unarchived).toHaveLength(2)
       expect(unarchived).not.toContain(a.id)
+
+      // `id` / `slug` match one form exactly, whatever its status (`FormSelectField` resolves its value with them).
+      expect((await list(`id=${a.id}`)).items.map(form => form.id)).toEqual([a.id])
+      expect((await staffApi.json<FormsList>('GET', `${formsApi.admin.forms}?slug=${c.slug}`)).items.map(form => form.id)).toEqual([c.id])
+      expect((await staffApi.json<FormsList>('GET', `${formsApi.admin.forms}?slug=${c.slug.slice(0, -1)}`)).total).toBe(0)
       await expectApiError(staffApi.json('GET', `${formsApi.admin.forms}?pageSize=101`), 400)
     })
 
