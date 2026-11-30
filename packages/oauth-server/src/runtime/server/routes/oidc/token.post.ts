@@ -63,9 +63,9 @@ export default defineEventHandler(async (event) => {
     const result = await exchangeAuthorizationCode({ code, application, redirectUri, codeVerifier, resource })
     if ('error' in result) return oauthError(event, 400, result.code ?? 'invalid_grant', result.error)
     grant = result.grant
-    // The refresh token's sign-in is this approval: its lifetime (`refreshToken.maxAge`) runs from now, while the ID
-    // token's `auth_time` is when the user signed in to the site.
-    const created = await createRefreshToken({ application, ...grant, authTime: new Date() })
+    // The grant keeps the user's sign-in time: every rotation carries it, so ID tokens from a refresh have the real
+    // `auth_time`, and `refreshToken.maxAge` counts from it.
+    const created = await createRefreshToken({ application, ...grant })
     refreshToken = created.token
     refreshExpiresAt = created.expiresAt
   }

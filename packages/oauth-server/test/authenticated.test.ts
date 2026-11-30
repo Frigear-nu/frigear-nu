@@ -493,7 +493,25 @@ describe('oauth-server (authenticated, database-backed)', async () => {
     }
     const entry = (query: URLSearchParams, cookie?: string) =>
       fetch(`${oidc.authorize}?${query}`, { headers: cookie ? { cookie } : {}, redirect: 'manual' })
-    const loginRedirect = (query: URLSearchParams) => `/login?redirect=${encodeURIComponent(`${oidc.authorize}?${query}`)}`
+    // The request a login redirect continues with: the one sent, plus the re-authentication marker.
+    const continuation = (response: Response, sent: URLSearchParams) => {
+      expect(response.status).toBe(302)
+      const location = new URL(response.headers.get('location')!, 'http://localhost')
+      expect(location.pathname).toBe('/login')
+      const back = new URL(location.searchParams.get('redirect')!, 'http://localhost')
+      expect(back.pathname).toBe(oidc.authorize)
+      const marker = back.searchParams.get('reauth')
+      expect(marker).toMatch(/^\d+\.[0-9a-f]{64}$/)
+      back.searchParams.delete('reauth')
+      expect(Object.fromEntries(back.searchParams)).toEqual(Object.fromEntries(sent))
+      back.searchParams.set('reauth', marker!)
+      return back.searchParams
+    }
+    const consentPage = (response: Response, query: URLSearchParams) => {
+      expect(response.status).toBe(302)
+      expect(response.headers.get('location')).toBe(`/authorize?${query}`)
+    }
+    const signedIn = async (cookie: string) => (await (await fetch('/api/_auth/session', { headers: { cookie } })).json() as Json).user?.id
     const callbackError = (response: Response) => {
       expect(response.status).toBe(302)
       const location = new URL(response.headers.get('location')!)
@@ -508,40 +526,65 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       const code = new URL(decision.redirectUrl).searchParams.get('code')!
       expect(code, decision.redirectUrl).toBeTruthy()
       const tokens = await ok(await tokenRequest(app, { grant_type: 'authorization_code', code, redirect_uri: CALLBACK, code_verifier: verifier }))
-      return decodeJwt(tokens.id_token)
+      return { ...decodeJwt(tokens.id_token), refreshToken: tokens.refresh_token as string }
     }
 
-    it('prompt=login signs a signed-in user out, and continues after the fresh sign-in without asking again', async () => {
+    it('prompt=login asks for a sign-in, and continues after it without asking again', async () => {
       const app = await createApp()
       const member = await staffUser()
       const { verifier, challenge } = pkce()
       const query = authorizeQuery(app.clientId, challenge, { scope: 'openid', prompt: 'login' })
-      const continued = authorizeQuery(app.clientId, challenge, { scope: 'openid' })
 
       const first = await entry(query, member.cookie)
-      expect(first.status).toBe(302)
-      expect(first.headers.get('location')).toBe(loginRedirect(continued))
-      // The session is cleared: the sign-in page asks for a sign-in instead of showing the previous user.
-      expect(first.headers.get('set-cookie')).toMatch(/max-age=0|expires=thu, 01 jan 1970/i)
-
-      // Approving the original request with the old session sends the browser back to the entry point.
-      const stale = await ok(await json(member.cookie, 'POST', oidc.authorize, { ...Object.fromEntries(query), approved: true }))
-      expect(stale.redirectUrl).toMatch(new RegExp(`^${oidc.authorize}\\?.*prompt=login`))
+      const continued = continuation(first, query)
+      // Approving with the session from before the marker sends the browser back to the entry point.
+      for (const sent of [query, continued]) {
+        const stale = await ok(await json(member.cookie, 'POST', oidc.authorize, { ...Object.fromEntries(sent), approved: true }))
+        expect(stale.redirectUrl).toMatch(new RegExp(`^${oidc.authorize}\\?.*prompt=login`))
+      }
 
       const before = Math.floor(Date.now() / 1000)
       const fresh = await login(member.email)
-      const back = await entry(continued, fresh)
-      expect(back.status).toBe(302)
-      expect(back.headers.get('location')).toBe(`/authorize?${continued}`)
+      // The loop guard: the request comes back with its marker, and the sign-in since then meets it.
+      consentPage(await entry(continued, fresh), continued)
       const idToken = await idTokenFor(app, fresh, continued, verifier)
       expect(idToken.auth_time).toBeGreaterThanOrEqual(before)
+
+      // The grant keeps the sign-in time: an ID token from a refresh carries the same auth_time.
+      const refreshed = await ok(await tokenRequest(app, { grant_type: 'refresh_token', refresh_token: idToken.refreshToken }))
+      expect(decodeJwt(refreshed.id_token).auth_time).toBe(idToken.auth_time)
+
+      // A marker that was changed, or belongs to another request, does not count.
+      const forged = new URLSearchParams(continued)
+      forged.set('reauth', continued.get('reauth')!.replace(/^\d+/, '0'))
+      continuation(await entry(forged, fresh), query)
+      const other = new URLSearchParams(continued)
+      other.set('state', 'another-state')
+      continuation(await entry(other, fresh), authorizeQuery(app.clientId, challenge, { scope: 'openid', prompt: 'login', state: 'another-state' }))
+    })
+
+    it('keeps the old session when the re-authentication is cancelled: no app can sign anyone out', async () => {
+      const app = await createApp()
+      const member = await staffUser()
+      const { challenge } = pkce()
+      const query = authorizeQuery(app.clientId, challenge, { prompt: 'login' })
+
+      const first = await entry(query, member.cookie)
+      expect(first.headers.get('set-cookie') ?? '').not.toMatch(/max-age=0|expires=thu, 01 jan 1970/i)
+      const continued = continuation(first, query)
+      // The user went back instead of signing in: still signed in to the site, and the request still asks.
+      expect(await signedIn(member.cookie)).toBe(member.id)
+      continuation(await entry(continued, member.cookie), query)
+      consentPage(await entry(authorizeQuery(app.clientId, challenge), member.cookie), authorizeQuery(app.clientId, challenge))
     })
 
     it('prompt=login without a session goes to the login page once', async () => {
       const app = await createApp()
+      const member = await staffUser()
       const { challenge } = pkce()
-      const response = await entry(authorizeQuery(app.clientId, challenge, { prompt: 'login consent' }))
-      expect(response.headers.get('location')).toBe(loginRedirect(authorizeQuery(app.clientId, challenge, { prompt: 'consent' })))
+      const query = authorizeQuery(app.clientId, challenge, { prompt: 'login consent' })
+      const continued = continuation(await entry(query), query)
+      consentPage(await entry(continued, await login(member.email)), continued)
     })
 
     it('max_age asks again for an older sign-in (max_age=0 always), and auth_time is the sign-in time', async () => {
@@ -551,13 +594,13 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       const { verifier, challenge } = pkce()
 
       for (const maxAge of ['60', '0']) {
-        const response = await entry(authorizeQuery(app.clientId, challenge, { max_age: maxAge }), aged)
-        expect(response.headers.get('location'), maxAge).toBe(loginRedirect(authorizeQuery(app.clientId, challenge)))
+        const sent = authorizeQuery(app.clientId, challenge, { max_age: maxAge })
+        const continued = continuation(await entry(sent, aged), sent)
+        consentPage(await entry(continued, await login(member.email)), continued)
       }
 
       const query = authorizeQuery(app.clientId, challenge, { scope: 'openid', max_age: '600' })
-      const response = await entry(query, aged)
-      expect(response.headers.get('location')).toBe(`/authorize?${query}`)
+      consentPage(await entry(query, aged), query)
       const idToken = await idTokenFor(app, aged, query, verifier)
       const signedInAt = Math.floor(Date.now() / 1000) - 120
       expect(idToken.auth_time).toBeGreaterThanOrEqual(signedInAt - 5)

@@ -1,8 +1,8 @@
 import { getQuery, getRequestURL, sendRedirect } from 'h3'
 import {
-  authorizeContinuationQuery,
   authorizeErrorRedirect,
   authorizePromptValues,
+  authorizeReauthQuery,
   authorizeReauthenticationReason,
   authorizeRequestErrorRedirect,
   enforceOAuthAuthorizeRateLimit,
@@ -15,8 +15,9 @@ import {
 // resource this server does not serve with `invalid_target`. No state is kept on the server: the consent page and the
 // approval re-validate the same parameters. A CIMD client's document is read (and cached) here, but nothing is written.
 //
-// OIDC `prompt` and `max_age`: `prompt=login`, or a sign-in older than `max_age` seconds, signs the user out and sends
-// them to the login page; they come back without both, so the continued request does not ask again. `prompt=none`
+// OIDC `prompt` and `max_age`: `prompt=login`, or a sign-in older than `max_age` seconds, sends the user to the login
+// page with a re-authentication marker (`reauth`, bound to this request). The session they had stays: only a sign-in
+// replaces it, and a sign-in after the marker's time lets the request continue instead of asking again. `prompt=none`
 // shows no page: `login_required` without a usable sign-in, `consent_required` otherwise (consent is always asked).
 export default defineEventHandler(async (event) => {
   await enforceOAuthAuthorizeRateLimit(event)
@@ -38,15 +39,14 @@ export default defineEventHandler(async (event) => {
   const session = await getUserSession(event)
   // A session past its lifetime, or ended elsewhere, is no sign-in (`getAuth` clears it).
   const signedIn = !!session.user && (await getAuth(event))?.kind === 'session'
-  const reauthenticate = signedIn ? authorizeReauthenticationReason(query, session.signedInAt) : null
+  const asksForSignIn = prompt.has('login') || query.max_age !== undefined
+  const reauthAt = asksForSignIn && !silent ? await verifyOAuthReauthMarker(query) : null
+  const reauthenticate = signedIn ? authorizeReauthenticationReason(query, session.signedInAt, reauthAt) : null
   if (!signedIn || reauthenticate) {
     if (silent) return sendRedirect(event, authorizeErrorRedirect(query, 'login_required', 'The user has to sign in.', issuer), 302)
-    // A shared device must not keep the previous user's session behind the sign-in page, and a login page that turns
-    // signed-in visitors away would send them straight back here.
-    if (signedIn) await clearUserSession(event)
-    // The sign-in about to happen meets `prompt=login` and `max_age`: the request continues without them, or it would
-    // ask again after every sign-in.
-    const search = prompt.has('login') || query.max_age !== undefined ? authorizeContinuationQuery(url.search) : url.search
+    // The sign-in about to happen meets `prompt=login` and `max_age`: the marker says so when the request comes back,
+    // or it would ask again after every sign-in.
+    const search = asksForSignIn ? authorizeReauthQuery(url.search, await createOAuthReauthMarker(query)) : url.search
     // The sign-in and consent pages open in the language the application asked for (`ui_locales`), when the app has it.
     return sendRedirect(event, `${localizeAuthorizePath(getSignInPath(), query)}?redirect=${encodeURIComponent(`${url.pathname}${search}`)}`, 302)
   }

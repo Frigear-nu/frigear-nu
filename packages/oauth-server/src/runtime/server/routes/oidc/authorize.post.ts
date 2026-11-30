@@ -11,8 +11,8 @@ const bodySchema = authorizeRequestSchema.extend({
 
 // The consent decision. Responds with the URL the browser has to navigate to (the application's callback with `code`,
 // `state` and `iss` (RFC 9207), or `error=access_denied`). Approving a CIMD client writes its application row.
-// An approval whose sign-in no longer meets `prompt=login` or `max_age` goes back to `/oauth/authorize`, which asks the
-// user to sign in again. The code carries the session's sign-in time, the ID token's `auth_time`.
+// An approval whose sign-in does not meet `prompt=login` or `max_age` (no sign-in since the request's re-authentication
+// marker) goes back to `/oauth/authorize`, which asks the user to sign in. The code carries the session's sign-in time, the ID token's `auth_time`.
 export default defineEventHandler(async (event) => {
   await enforceOAuthAuthorizeRateLimit(event)
   const userId = await requireSessionUserId(event)
@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const { signedInAt } = await getUserSession(event)
-  if (authorizeReauthenticationReason(request, signedInAt)) {
+  if (authorizeReauthenticationReason(request, signedInAt, await verifyOAuthReauthMarker(request))) {
     return { redirectUrl: `${oidc.authorize}${authorizeRequestQuery(request)}` }
   }
 
