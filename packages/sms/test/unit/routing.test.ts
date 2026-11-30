@@ -95,20 +95,21 @@ describe('smsRoute', () => {
 
   it('skips iOS and offline phones for bulk sends, not for one-off messages', () => {
     const numbers = [line('ios', '+4511111111', {}, { platform: 'ios' }), line('offline', '+4522222222', {}, { online: false })]
-    expect(ids(smsRoute(numbers, { source: 'notify' }).candidates)).toEqual([])
+    expect(ids(smsRoute(numbers, { source: 'shifts' }).candidates)).toEqual([])
     expect(ids(smsRoute(numbers, { source: 'inbox' }).candidates)).toEqual(['ios', 'offline'])
   })
 
   it('puts API providers before phones for broadcasts and campaigns', () => {
     const numbers = [line('phone', '+4511111111', { isDefault: true, priority: 0 }), api('twilio', '+4522222222', { priority: 900 })]
-    expect(ids(smsRoute(numbers, { source: 'broadcast' }).candidates)).toEqual(['twilio', 'phone'])
-    expect(ids(smsRoute(numbers, { source: 'notify' }).candidates)).toEqual(['phone', 'twilio'])
+    expect(ids(smsRoute(numbers, { source: 'sms-broadcast' }).candidates)).toEqual(['twilio', 'phone'])
+    expect(ids(smsRoute(numbers, { source: 'campaigns' }).candidates)).toEqual(['twilio', 'phone'])
+    expect(ids(smsRoute(numbers, { source: 'shifts' }).candidates)).toEqual(['phone', 'twilio'])
   })
 
   it('throttles phones at their bulk limit and says so when nothing else can send', () => {
     const busy = line('busy', '+4511111111', { recentBulk: 30 })
-    expect(smsRoute([busy], { source: 'broadcast' })).toMatchObject({ candidates: [], throttled: true })
-    expect(smsRoute([busy, api('twilio', '+4522222222')], { source: 'broadcast' })).toMatchObject({ throttled: false })
+    expect(smsRoute([busy], { source: 'sms-broadcast' })).toMatchObject({ candidates: [], throttled: true })
+    expect(smsRoute([busy, api('twilio', '+4522222222')], { source: 'sms-broadcast' })).toMatchObject({ throttled: false })
     expect(ids(smsRoute([busy], { source: 'inbox' }).candidates)).toEqual(['busy'])
   })
 })

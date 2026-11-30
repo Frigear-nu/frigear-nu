@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { addRole, extendGrants, setRoleProvider } from '@frigear-nu/auth/utils'
-import { setNotifyChoicesStore } from '@frigear-nu/notify/utils'
+import { extendNotificationTopics, setNotifyChoicesStore } from '@frigear-nu/notify/utils'
 import SmsModule from '../../../src/module'
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -23,6 +23,8 @@ export default defineNuxtConfig({
       setRoleProvider(nuxt, { path: here('./server/roles/provider') })
       extendGrants(nuxt, { kind: 'role', label: 'Role', server: here('./grants/role') })
       setNotifyChoicesStore(nuxt, here('./choices-store'))
+      // Another module's topic, so `notifyUser` names its module (`shifts`) on the SMS.
+      extendNotificationTopics(nuxt, [{ id: 'shifts.reminder', label: 'Shift reminders', channels: ['sms'], defaults: { email: false, sms: true, push: false } }])
     },
   ],
   runtimeConfig: {

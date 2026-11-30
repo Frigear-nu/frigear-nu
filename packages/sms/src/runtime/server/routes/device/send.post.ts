@@ -14,5 +14,5 @@ export default defineEventHandler(async (event) => {
     .sort((a, b) => a.priority - b.priority)
   const line = body.from ? lines.find(item => smsNumberMatches(item, body.from!)) : lines[0]
   if (!line) throw apiError(400, 'no_number', 'This phone has no enabled line to send from.')
-  return sendSms({ to: body.to, body: body.body, from: line.id, failover: false, source: 'device', ref: device.deviceId, event })
+  return sendSms({ to: body.to, body: body.body, from: line.id, failover: false, source: 'sms', ref: device.deviceId, event })
 })

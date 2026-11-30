@@ -343,7 +343,7 @@ export async function smsDeviceClaim(deviceId: string, limit = 20): Promise<SmsD
  */
 export async function smsDeviceResult(event: H3Event, deviceId: string, id: string, result: { status: 'sent' | 'delivered' | 'failed', error?: string }): Promise<void> {
   const { db, schema } = useSmsDb()
-  const [row] = await db.select({ id: schema.smsOutbox.id, status: schema.smsOutbox.status, deviceId: schema.smsNumbers.deviceId, to: schema.smsOutbox.to, fromNumber: schema.smsOutbox.fromNumber, source: schema.smsOutbox.source, ref: schema.smsOutbox.ref })
+  const [row] = await db.select({ id: schema.smsOutbox.id, status: schema.smsOutbox.status, deviceId: schema.smsNumbers.deviceId, to: schema.smsOutbox.to, fromNumber: schema.smsOutbox.fromNumber, source: schema.smsOutbox.source, topic: schema.smsOutbox.topic, ref: schema.smsOutbox.ref })
     .from(schema.smsOutbox).innerJoin(schema.smsNumbers, eq(schema.smsNumbers.id, schema.smsOutbox.numberId))
     .where(eq(schema.smsOutbox.id, id)).limit(1)
   if (!row || row.deviceId !== deviceId) throw notFound('No such message for this phone.')
@@ -354,7 +354,7 @@ export async function smsDeviceResult(event: H3Event, deviceId: string, id: stri
   if (row.status === 'claimed' || row.status === 'queued') {
     // The phone has no provider message id: the outbox id stands in, so its delivery report finds the row.
     await db.update(schema.smsOutbox).set({ status: 'sent', externalId: id, error: null, updatedAt: new Date() }).where(eq(schema.smsOutbox.id, id))
-    await smsFireMessageHook('sms:sent', { id, to: row.to, from: row.fromNumber, source: row.source, ref: row.ref, providerId: SMS_DEVICE_PROVIDER_ID })
+    await smsFireMessageHook('sms:sent', { id, to: row.to, from: row.fromNumber, source: row.source, topic: row.topic, ref: row.ref, providerId: SMS_DEVICE_PROVIDER_ID })
   }
   if (result.status === 'delivered') await smsApplyStatus(SMS_DEVICE_PROVIDER_ID, [{ externalId: id, status: 'delivered' }])
 }

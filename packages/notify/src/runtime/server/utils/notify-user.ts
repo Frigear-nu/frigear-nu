@@ -23,6 +23,9 @@ function warnOnce(key: string, message: string) {
 /** The topics modules registered with `extendNotificationTopics`. */
 export const registeredNotificationTopics = (): readonly NotificationTopic[] => topics
 
+/** The module of a topic: its first segment (`shifts` for `shifts.reminder`). */
+export const notificationTopicSource = (topicId: string): string => topicId.split('.')[0] || topicId
+
 export const findNotificationTopic = (id: string): NotificationTopic | undefined => topics.find(topic => topic.id === id)
 
 async function readStoredChoices(userId: number) {
@@ -104,6 +107,8 @@ export async function notifyUser(userId: number, input: NotifyUserInput): Promis
   // A store error rejects the call: sending on the defaults could reach a user on a channel they turned off.
   const [recipient, choices] = await Promise.all([recipientStore.findRecipient(userId), readStoredChoices(userId)])
   const settings = resolveChannelSettings(topic, choices[topic.id])
+  // Who sent it, for drivers that log (the SMS outbox): the topic's module and the topic. The caller's own meta wins.
+  const origin = { source: notificationTopicSource(topic.id), topic: topic.id }
   const locale = recipient?.locale || 'en'
 
   const run = async (channel: NotificationChannel, send: () => Promise<boolean>) => {
@@ -140,20 +145,21 @@ export async function notifyUser(userId: number, input: NotifyUserInput): Promis
       ...(replyTo !== undefined ? { replyTo } : {}),
       ...(headers !== undefined ? { headers } : {}),
       ...(template !== undefined ? { template: template.locale || !recipient.locale ? template : { ...template, locale: recipient.locale } } : {}),
-      ...(meta !== undefined ? { meta } : {}),
+      meta: { topic: topic.id, ...meta },
     })
     return true
   })
 
   await run('sms', async () => {
     if (!recipient?.phone || !input.sms) return false
-    await dispatchSMSNotification({ to: recipient.phone, body: readTranslated(input.sms.body, locale) })
+    await dispatchSMSNotification({ to: recipient.phone, body: readTranslated(input.sms.body, locale), meta: { ...origin, ...input.sms.meta } })
     return true
   })
 
   await run('push', async () => {
     if (!input.push) return false
-    const sent = await dispatchPushNotification({ userIds: [userId], ...input.push })
+    const { meta, ...push } = input.push
+    const sent = await dispatchPushNotification({ userIds: [userId], ...push, meta: { ...origin, ...meta } })
     // A driver that reports nothing (`log`) counts as sent.
     return sent === undefined || sent.sent > 0
   })

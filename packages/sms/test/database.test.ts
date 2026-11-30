@@ -214,7 +214,27 @@ describe('sms with its database', async () => {
     it('is notify\'s SMS driver: every message is an outbox row', async () => {
       await $fetch('/api/test/notify', { method: 'POST', body: { to: '+4587654321', body: 'Shift reminder' } })
       const page = await admin.json<Page<SmsMessageDto>>('GET', `${smsApi.admin.messages}?direction=out&q=Shift%20reminder`)
-      expect(page.items[0]).toMatchObject({ source: 'notify', to: '+4587654321', status: 'sent' })
+      expect(page.items[0]).toMatchObject({ source: 'notify', topic: null, to: '+4587654321', status: 'sent' })
+    })
+
+    it('stores the sending module and topic: from notifyUser, and from a direct dispatch\'s meta', async () => {
+      const person = await registerUser('Volunteer', 'volunteer@example.com')
+      await $fetch('/api/test/phone', { method: 'POST', body: { email: person.email, phone: '+4530000050' } })
+      await $fetch('/api/test/notify-user', { method: 'POST', body: { email: person.email, topic: 'shifts.reminder', body: 'Your shift starts at 18' } })
+      await $fetch('/api/test/notify', { method: 'POST', body: { to: '+4530000051', body: 'Status changed', meta: { source: 'crew', topic: 'crew.status' } } })
+
+      const fromNotifyUser = await admin.json<{ items: SmsMessageDto[], sources: string[] }>('GET', `${smsApi.admin.messages}?direction=out&source=shifts`)
+      expect(fromNotifyUser.items).toHaveLength(1)
+      expect(fromNotifyUser.items[0]).toMatchObject({ source: 'shifts', topic: 'shifts.reminder', to: '+4530000050' })
+      const fromDispatch = await admin.json<{ items: SmsMessageDto[], sources: string[] }>('GET', `${smsApi.admin.messages}?direction=out&source=crew`)
+      expect(fromDispatch.items[0]).toMatchObject({ source: 'crew', topic: 'crew.status', to: '+4530000051' })
+      expect(fromDispatch.sources).toEqual(expect.arrayContaining(['crew', 'inbox', 'notify', 'shifts']))
+      // A caller's `sms.meta` wins over the defaults: a campaign sent to people names itself and its From number.
+      await $fetch('/api/test/notify-user', { method: 'POST', body: { email: person.email, topic: 'shifts.reminder', body: 'From a campaign', meta: { source: 'campaigns', ref: 'cmp_1', from: '+4520000001' } } })
+      const campaign = await admin.json<{ items: SmsMessageDto[] }>('GET', `${smsApi.admin.messages}?direction=out&source=campaigns`)
+      expect(campaign.items[0]).toMatchObject({ source: 'campaigns', topic: 'shifts.reminder', ref: 'cmp_1', from: '+4520000001' })
+      // The hooks carry them too.
+      expect((await hooks()).filter(entry => entry.hook === 'sms:sent').map(entry => [entry.ctx.source, entry.ctx.topic])).toEqual([['shifts', 'shifts.reminder'], ['crew', 'crew.status'], ['campaigns', 'shifts.reminder']])
     })
 
     it('previews and sends a broadcast to grant members with a phone, honouring their choice', async () => {
@@ -233,6 +253,7 @@ describe('sms with its database', async () => {
       const broadcast = await admin.json<SmsBroadcastDto>('POST', smsApi.admin.broadcasts, { audience, body: 'Doors open at 18' })
       expect(broadcast).toMatchObject({ total: 2, queued: 2, sent: 0 })
       expect((await runTask('sms:deliver')).result).toMatchObject({ processed: 2, sent: 2 })
+      expect((await admin.json<{ items: SmsMessageDto[] }>('GET', `${smsApi.admin.messages}?direction=out&source=sms-broadcast`)).items).toHaveLength(2)
       const [listed] = await admin.json<SmsBroadcastDto[]>('GET', smsApi.admin.broadcasts)
       expect(listed).toMatchObject({ id: broadcast.id, sent: 2, failed: 0, queued: 0 })
       // Automatic prefers API providers.

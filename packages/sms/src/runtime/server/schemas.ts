@@ -134,4 +134,6 @@ export const messagesQuerySchema = {
   direction: z.enum(['out', 'in']).default('out'),
   status: z.enum(['queued', 'claimed', 'sent', 'delivered', 'failed']).optional(),
   broadcastId: z.string().trim().max(120).optional(),
+  /** The module that sent it (`sms`, `sms-broadcast`, `inbox`, `shifts`, ...). */
+  source: z.string().trim().max(80).optional(),
 }

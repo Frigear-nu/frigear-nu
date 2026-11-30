@@ -115,7 +115,10 @@ export const smsOutbox = pgTable('sms_outbox', {
   fromNumber: text(),
   to: text().notNull(),
   body: text().notNull(),
+  /** The module that sent it (`sms`, `sms-broadcast`, `inbox`, `shifts`, ...). */
   source: text(),
+  /** The notify topic it was sent for (`shifts.reminder`). */
+  topic: text(),
   ref: text(),
   /** `queued | claimed | sent | delivered | failed`. */
   status: text().notNull(),
@@ -140,6 +143,7 @@ export const smsOutbox = pgTable('sms_outbox', {
   index('sms_outbox_external_idx').on(t.providerId, t.externalId),
   index('sms_outbox_broadcast_idx').on(t.broadcastId),
   index('sms_outbox_created_idx').on(t.createdAt),
+  index('sms_outbox_source_idx').on(t.source),
 ])
 
 /** Every message received, once per provider message id (webhook retries). */

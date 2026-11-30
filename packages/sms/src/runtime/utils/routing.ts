@@ -22,10 +22,16 @@ export type SmsRouteNumber = SmsNumberRuntime & {
   recentBulk?: number
 }
 
-/** Sources that send to many people at once: phones are throttled, and an iOS or offline phone is skipped. */
-export const SMS_BULK_SOURCES: readonly string[] = ['notify', 'broadcast', 'campaign']
+/**
+ * One-off sources: a person answering (`inbox`) or the admin and the phone itself (`sms`). Every other named source
+ * (a module's notifications, broadcasts, campaigns) is bulk: phones are throttled, and an iOS or offline phone is skipped.
+ */
+export const SMS_ONE_OFF_SOURCES: readonly string[] = ['sms', 'inbox']
 /** Bulk sources that prefer API providers and only fall back to phones. */
-export const SMS_API_FIRST_SOURCES: readonly string[] = ['broadcast', 'campaign']
+export const SMS_API_FIRST_SOURCES: readonly string[] = ['sms-broadcast', 'campaigns']
+
+/** Whether a source sends to many people at once (see `SMS_ONE_OFF_SOURCES`). */
+export const smsIsBulkSource = (source: string | null | undefined): boolean => !!source && !SMS_ONE_OFF_SOURCES.includes(source)
 
 export type SmsRouteRequest = {
   from?: string | null
@@ -74,14 +80,14 @@ const compare = (a: SmsRouteNumber, b: SmsRouteNumber) =>
  * - Then automatic routing: the numbers of `operationId`, then those of no operation, then those of other operations;
  *   within each, the default number first, then by priority (lower first) and the provider's priority.
  * - A phone's line is used automatically only when the phone offers notify SMS (`channels.notifySms`).
- * - Bulk sources (`notify`, `broadcast`, `campaign`) skip phones that are iOS or offline, and phones at their bulk limit
- *   (`rateLimit` per 30 minutes). `broadcast` and `campaign` put API providers before phones.
+ * - Bulk sources (every named source but `sms` and `inbox`) skip phones that are iOS or offline, and phones at their
+ *   bulk limit (`rateLimit` per 30 minutes). `sms-broadcast` and campaigns put API providers before phones.
  * - Numbers in `tried` are left out.
  */
 export function smsRoute(numbers: readonly SmsRouteNumber[], request: SmsRouteRequest): SmsRoute {
   const tried = new Set(request.tried ?? [])
   const source = request.source ?? ''
-  const bulk = SMS_BULK_SOURCES.includes(source)
+  const bulk = smsIsBulkSource(source)
   const apiFirst = SMS_API_FIRST_SOURCES.includes(source)
   const failover = request.failover !== false
   let throttled = false

@@ -22,6 +22,7 @@ type Pending = {
   to: string
   body: string
   source: string | null
+  topic: string | null
   ref: string | null
   fromRequested: string | null
   operationId: string | null
@@ -39,6 +40,7 @@ type OutboxRow = {
   to: string
   body: string
   source: string | null
+  topic: string | null
   ref: string | null
   status: string
   providerId: string | null
@@ -63,6 +65,7 @@ export function toSmsOutboxDto(row: OutboxRow): SmsOutboxDto {
     numberId: row.numberId,
     body: row.body,
     source: row.source,
+    topic: row.topic,
     ref: row.ref,
     status: row.status as SmsOutboxStatus,
     providerId: row.providerId,
@@ -151,7 +154,7 @@ async function dispatch(pending: Pending, event?: H3Event): Promise<SendSmsResul
       }
       const externalId = 'externalId' in sent ? sent.externalId ?? null : null
       await updateOutbox(pending.id, { numberId: number.id, fromNumber: number.number, providerId: provider.id, status: 'sent', externalId, queuedAt: now, attempts: pending.attempts, triedNumberIds: pending.triedNumberIds, error: null })
-      await smsFireMessageHook('sms:sent', { id: pending.id, to: pending.to, from: number.number, source: pending.source, ref: pending.ref, providerId: provider.id })
+      await smsFireMessageHook('sms:sent', { id: pending.id, to: pending.to, from: number.number, source: pending.source, topic: pending.topic, ref: pending.ref, providerId: provider.id })
       return resultOf(pending, 'sent', number, { externalId })
     }
     catch (error) {
@@ -168,7 +171,7 @@ async function dispatch(pending: Pending, event?: H3Event): Promise<SendSmsResul
   }
   pending.error ||= route.unknownFrom ? 'unknown_from' : 'no_route'
   await updateOutbox(pending.id, { status: 'failed', error: pending.error, attempts: pending.attempts, triedNumberIds: pending.triedNumberIds })
-  await smsFireMessageHook('sms:failed', { id: pending.id, to: pending.to, from: null, source: pending.source, ref: pending.ref, providerId: null, error: pending.error })
+  await smsFireMessageHook('sms:failed', { id: pending.id, to: pending.to, from: null, source: pending.source, topic: pending.topic, ref: pending.ref, providerId: null, error: pending.error })
   return resultOf(pending, 'failed', null)
 }
 
@@ -177,6 +180,7 @@ const pendingOf = (row: OutboxRow): Pending => ({
   to: row.to,
   body: row.body,
   source: row.source,
+  topic: row.topic,
   ref: row.ref,
   fromRequested: row.fromRequested,
   operationId: row.operationId,
@@ -209,6 +213,7 @@ export async function sendSms(input: SendSmsInput): Promise<SendSmsResult> {
     to,
     body,
     source: input.source ?? null,
+    topic: input.topic ?? null,
     ref: input.ref ?? null,
     fromRequested: input.from?.trim() || null,
     operationId: input.operationId ?? null,
@@ -228,6 +233,7 @@ export async function sendSms(input: SendSmsInput): Promise<SendSmsResult> {
       to,
       body,
       source: pending.source,
+      topic: pending.topic,
       ref: pending.ref,
       status: 'queued',
       providerId: null,
@@ -259,7 +265,7 @@ export async function smsFailover(id: string, error: string, event?: H3Event): P
   pending.error = error
   if (!pending.failover) {
     await updateOutbox(id, { status: 'failed', error })
-    await smsFireMessageHook('sms:failed', { id, to: row.to, from: row.fromNumber, source: row.source, ref: row.ref, providerId: row.providerId, error })
+    await smsFireMessageHook('sms:failed', { id, to: row.to, from: row.fromNumber, source: row.source, topic: row.topic, ref: row.ref, providerId: row.providerId, error })
     return resultOf(pending, 'failed', null)
   }
   await updateOutbox(id, { numberId: null, status: 'queued', claimedAt: null, error })
@@ -299,7 +305,7 @@ export async function smsApplyStatus(providerId: string, updates: Array<{ extern
     if (!row || row.status === update.status || row.status === 'delivered' || (row.status === 'failed' && update.status !== 'delivered')) continue
     await updateOutbox(row.id, { status: update.status, ...(update.error ? { error: update.error.slice(0, 500) } : {}) })
     applied++
-    const ctx: SmsMessageContext = { id: row.id, to: row.to, from: row.fromNumber, source: row.source, ref: row.ref, providerId, ...(update.error ? { error: update.error } : {}) }
+    const ctx: SmsMessageContext = { id: row.id, to: row.to, from: row.fromNumber, source: row.source, topic: row.topic, ref: row.ref, providerId, ...(update.error ? { error: update.error } : {}) }
     await smsFireMessageHook(update.status === 'sent' ? 'sms:sent' : update.status === 'delivered' ? 'sms:delivered' : 'sms:failed', ctx)
   }
   return applied
