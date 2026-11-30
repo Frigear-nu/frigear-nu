@@ -21,12 +21,15 @@
       "numbersHint": "Tryk Enter efter hvert nummer, fx +4512345678.",
       "previewDescription": "{noPhone} uden telefonnummer, {optedOut} har slået SMS fra.",
       "previewTitle": "Når {count} numre",
+      "previewTitleOne": "Når 1 nummer",
       "segments": "{count} tegn, {segments} SMS pr. modtager",
+      "segmentsOne": "1 tegn, {segments} SMS pr. modtager",
       "send": "Send SMS",
       "sendCount": "Send til {count}",
       "sendHint": "Send én tekst til roller, hold eller operationer",
       "started": "SMS er på vej",
       "startedDescription": "{count} modtagere",
+      "startedDescriptionOne": "1 modtager",
       "title": "Send SMS"
     },
     "heading": {
