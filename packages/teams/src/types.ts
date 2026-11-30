@@ -227,12 +227,60 @@ export type PublicTeamFormDto = {
   name: string
 }
 
+/** A public team linked to another one (`team_contributions`), on the other team's public page. */
+export type PublicTeamLinkDto = {
+  slug: string
+  /** The section path of the linked team: build its link from it. */
+  section: string
+  kindLabel: Translated
+  name: Translated
+  image: string | null
+  /** What the team does on the project. */
+  note: Translated | null
+}
+
 /** One public team (`GET /api/teams/public/:slug`). */
 export type PublicTeamDto = PublicTeamSummaryDto & {
   contactEmail: string | null
   /** Only when `@frigear-nu/forms` is installed and the linked form is published. */
   form: PublicTeamFormDto | null
   members: PublicTeamMemberDto[]
+  /** The public teams working on this one (a project). Teams that are not public are never listed. */
+  contributors: PublicTeamLinkDto[]
+  /** The public teams (projects) this one works on. */
+  workingOn: PublicTeamLinkDto[]
+}
+
+/** A team on either side of a contribution, as staff see it. */
+export type TeamContributionTeamDto = {
+  id: string
+  name: Translated
+  kind: string
+  slug: string | null
+  public: boolean
+  /** The public section path of the team's kind. */
+  section: string
+}
+
+/** A team working on a project (`/api/admin/teams/:id/contributions`). */
+export type TeamContributionDto = {
+  id: string
+  projectTeamId: string
+  teamId: string
+  note: Translated | null
+  sort: number
+  /** The team being worked on. */
+  project: TeamContributionTeamDto
+  /** The team that works on it. */
+  team: TeamContributionTeamDto
+  createdAt: string
+  updatedAt: string
+}
+
+/** `GET /api/admin/teams/:id/contributions`: the teams working on this one, and the teams this one works on. */
+export type TeamContributionsDto = {
+  contributors: TeamContributionDto[]
+  workingOn: TeamContributionDto[]
 }
 
 /** The staff view (`/api/admin/teams`): the same fields plus the audit dates, the owner's label and the member count. */

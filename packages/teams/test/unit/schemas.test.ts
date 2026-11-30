@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { teamInput, teamLadderInput, teamMappingInput, teamRoleMatchSchema } from '../../src/runtime/server/utils/teams-schemas'
+import { teamContributionInput, teamContributionPatchSchema, teamInput, teamLadderInput, teamMappingInput, teamRoleMatchSchema } from '../../src/runtime/server/utils/teams-schemas'
 import { isTeamKindGrant, teamGrantSchema } from '../../src/runtime/utils/grants'
 
 describe('schemas', () => {
@@ -26,6 +26,15 @@ describe('schemas', () => {
     expect(teamLadderInput.safeParse({ roles: [{ key: 'a', label: 'A' }], leadFrom: 'a' }).success).toBe(true)
     expect(teamLadderInput.safeParse({ roles: [{ key: 'a', label: 'A' }, { key: 'a', label: 'B' }] }).success).toBe(false)
     expect(teamLadderInput.safeParse({ roles: [{ key: 'a', label: 'A' }], leadFrom: 'b' }).success).toBe(false)
+  })
+
+  it('validates a team working on a project: a team id, an optional note, and a patch without the team', () => {
+    expect(teamContributionInput.safeParse({ teamId: 'tem_1' }).success).toBe(true)
+    expect(teamContributionInput.safeParse({ teamId: 'tem_1', note: { en: 'Runs the bar', da: ' ' } }).data?.note).toEqual({ en: 'Runs the bar' })
+    expect(teamContributionInput.safeParse({ teamId: '' }).success).toBe(false)
+    expect(teamContributionInput.safeParse({ note: 'x' }).success).toBe(false)
+    expect(teamContributionPatchSchema.safeParse({ note: null, sort: 2 }).success).toBe(true)
+    expect(teamContributionPatchSchema.safeParse({ teamId: 'tem_2' }).data).toEqual({})
   })
 })
 

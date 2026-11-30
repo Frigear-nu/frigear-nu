@@ -193,6 +193,10 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: ':id/members', file: 'admin/member.post' },
       { method: 'patch', path: ':id/members/:userId', file: 'admin/member.patch' },
       { method: 'delete', path: ':id/members/:userId', file: 'admin/member.delete' },
+      { method: 'get', path: ':id/contributions', file: 'admin/contributions.get' },
+      { method: 'post', path: ':id/contributions', file: 'admin/contributions.post' },
+      { method: 'patch', path: ':id/contributions/:contributionId', file: 'admin/contribution.patch' },
+      { method: 'delete', path: ':id/contributions/:contributionId', file: 'admin/contribution.delete' },
     ], { base: '/api/admin/teams' })
 
     inlineModuleRuntime(nuxt, resolver)
@@ -259,6 +263,7 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'useTeamActions', from: resolver.resolve('./runtime/app/composables/useTeamActions') },
       { name: 'useTeamMemberActions', from: resolver.resolve('./runtime/app/composables/useTeamMemberActions') },
       { name: 'useTeamMappingActions', from: resolver.resolve('./runtime/app/composables/useTeamMappingActions') },
+      { name: 'useTeamContributionActions', from: resolver.resolve('./runtime/app/composables/useTeamContributionActions') },
       { name: 'useTeamsTranslate', from: resolver.resolve('./runtime/app/composables/useTeamsTranslate') },
     ])
     addComponentsDir({ path: resolver.resolve('./runtime/app/components') })

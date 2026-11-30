@@ -39,7 +39,7 @@
       "edit": "Edit",
       "open": "Open",
       "deleteTitle": "Delete {name}?",
-      "deleteDescription": "Its {count} members lose their role on it, and the mapping rules for this team are deleted too.",
+      "deleteDescription": "Its {count} members lose their role on it, the mapping rules for this team are deleted too, and so are its links to other teams.",
       "deleteAction": "Delete team",
       "deleted": "Deleted {name}",
       "deleteFailed": "Could not delete the team",
@@ -197,7 +197,32 @@
       "saveMember": "Save member",
       "memberSaved": "Saved {name}",
       "titleWithSections": "Teams and projects",
-      "allKinds": "All kinds"
+      "allKinds": "All kinds",
+      "relatedTeams": "Related teams",
+      "teamsOnThis": "Teams on this {item}",
+      "contributorsDescription": "Teams that work on {name}. Public teams are listed on its public page, and it on theirs.",
+      "addContribution": "Add team",
+      "addContributionHint": "Link a team that works on this one, with a note on what it does",
+      "noContributions": "No teams linked",
+      "noContributionsDescription": "Link the teams that work on this one, such as the bar and the build crew of a project.",
+      "workingOn": "Working on",
+      "workingOnTeam": "Works on",
+      "workingOnDescription": "Teams this one works on. Change the links on the pages of those teams.",
+      "contributionTeam": "Team",
+      "contributionTeamRequired": "Choose a team.",
+      "contributionNote": "Note",
+      "contributionNoteHelp": "What the team does there. Shown on both public pages.",
+      "contributionHelp": "A team that works on {name}. Both public pages link to each other while both teams are public.",
+      "contributionAdded": "Added {name}",
+      "contributionSaved": "Saved the note",
+      "saveContribution": "Save note",
+      "editContributionNote": "Edit note",
+      "openTeam": "Open team",
+      "removeContributionTitle": "Remove {name}?",
+      "removeContributionDescription": "{name} is no longer listed on {target}, and {target} no longer on {name}. Both teams and their members stay.",
+      "removeContributionAction": "Remove team",
+      "contributionRemoved": "Removed {name}",
+      "removeContributionFailed": "Could not remove the team"
     },
     "dashboard": {
       "mapped": "By role",
@@ -230,7 +255,10 @@
       "contact": "Contact",
       "when": "When?",
       "members": "{item} members",
-      "unnamed": "A member"
+      "unnamed": "A member",
+      "relatedTeams": "Related teams",
+      "teamsOnThis": "Teams on this {item}",
+      "workingOn": "Working on"
     }
   }
 }

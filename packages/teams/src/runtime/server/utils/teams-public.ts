@@ -3,10 +3,10 @@ import { db, schema } from '@nuxthub/db'
 import { and, asc, eq, isNotNull, or } from 'drizzle-orm'
 import type { Column, SQL, Table } from 'drizzle-orm'
 import { notFound } from '@frigear-nu/module-kit/server'
-import type { PublicTeamDto, PublicTeamFormDto, PublicTeamMemberDto, PublicTeamSummaryDto, TeamLadderDto } from '../../../types'
+import type { PublicTeamDto, PublicTeamFormDto, PublicTeamLinkDto, PublicTeamMemberDto, PublicTeamSummaryDto, TeamLadderDto } from '../../../types'
 import { teamKindLabelText, teamRoleRank } from '../../utils/ladders'
 import { teamSectionPathOf } from '../../utils/sections'
-import { toPublicTeamSummaryDto } from './teams-dto'
+import { toPublicTeamLinkDto, toPublicTeamSummaryDto } from './teams-dto'
 import type { TeamRow } from './teams'
 import { findTeamBySlug } from './teams'
 import { loadTeamLadders, teamsLadderOption } from './teams-ladders'
@@ -48,16 +48,41 @@ export async function getPublicTeamOr404(slug: string): Promise<PublicTeamRow> {
   return row
 }
 
-/** The public page of a team: the summary, the contact address, the published form and the listed members. */
+/** The public page of a team: the summary, the contact address, the published form, the listed members and the linked public teams. */
 export async function toPublicTeamDto(event: H3Event, row: PublicTeamRow): Promise<PublicTeamDto> {
-  const ladder = (await loadTeamLadders(event))[row.kind]
-  const [members, form] = await Promise.all([publicTeamMembers(row, ladder), publishedTeamForm(event, row.formRef)])
+  const ladders = await loadTeamLadders(event)
+  const ladder = ladders[row.kind]
+  const [members, form, contributors, workingOn] = await Promise.all([
+    publicTeamMembers(row, ladder),
+    publishedTeamForm(event, row.formRef),
+    publicTeamLinks(row.id, 'contributors', ladders),
+    publicTeamLinks(row.id, 'workingOn', ladders),
+  ])
   return {
     ...toPublicTeamSummaryDto(row, teamKindLabelText(ladder, row.kind), teamsPublicSectionOf(row.kind)),
     contactEmail: row.contactEmail ?? null,
     form,
     members,
+    contributors,
+    workingOn,
   }
+}
+
+/**
+ * The public teams linked to a team (`team_contributions`): those working on it (`contributors`), or those it works on
+ * (`workingOn`). A linked team that is not public (or has no slug) is left out. By `sort`, then added first.
+ */
+async function publicTeamLinks(teamId: string, direction: 'contributors' | 'workingOn', ladders: Record<string, TeamLadderDto>): Promise<PublicTeamLinkDto[]> {
+  const links = schema.teamContributions
+  const [own, other] = direction === 'contributors' ? [links.projectTeamId, links.teamId] : [links.teamId, links.projectTeamId]
+  const rows = await db.select({ team: schema.teams, note: links.note })
+    .from(links)
+    .innerJoin(schema.teams, eq(schema.teams.id, other))
+    .where(and(eq(own, teamId), eq(schema.teams.public, true), isNotNull(schema.teams.slug)))
+    .orderBy(asc(links.sort), asc(links.createdAt))
+  return rows
+    .filter((item): item is typeof item & { team: PublicTeamRow } => isPublicTeam(item.team))
+    .map(({ team, note }) => toPublicTeamLinkDto(team, teamKindLabelText(ladders[team.kind], team.kind), teamsPublicSectionOf(team.kind), note))
 }
 
 /**

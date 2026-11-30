@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
+import { DEFAULT_TEAM_SECTION } from '../../utils/sections'
 import type { PublicTeamDto } from '../../../types'
 import { computed, createError, navigateTo, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
 
@@ -41,6 +42,18 @@ const dates = computed(() => team.value && (team.value.startsAt || team.value.en
   ? format.dateRange(team.value.startsAt ?? team.value.endsAt, team.value.startsAt ? team.value.endsAt : null, { dateStyle: 'long' })
   : null)
 const listLink = links.publicList(section.value.path)
+
+// The linked public teams: those working on this one ("Teams on this project"; "Related teams" in the default
+// section), and those this one works on.
+const contributorsTitle = computed(() => section.value.path === DEFAULT_TEAM_SECTION.path
+  ? t('public.relatedTeams', 'Related teams')
+  : t('public.teamsOnThis', 'Teams on this {item}', { item: itemLower.value }))
+const linkGroups = computed(() => team.value
+  ? [
+      { key: 'contributors', title: contributorsTitle.value, items: team.value.contributors },
+      { key: 'workingOn', title: t('public.workingOn', 'Working on'), items: team.value.workingOn },
+    ].filter(group => group.items.length)
+  : [])
 </script>
 
 <template>
@@ -138,6 +151,52 @@ const listLink = links.publicList(section.value.path)
                     {{ tr(member.roleLabel) }}
                   </div>
                 </div>
+              </li>
+            </ul>
+          </section>
+
+          <section
+            v-for="group in linkGroups"
+            :key="group.key"
+            class="flex flex-col gap-3"
+          >
+            <h2 class="text-highlighted text-lg font-semibold">
+              {{ group.title }}
+            </h2>
+            <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <li
+                v-for="link in group.items"
+                :key="link.slug"
+              >
+                <ULink
+                  :to="links.publicTeam(link.section, link.slug)"
+                  :class="[surfaceClass, 'group flex h-full items-start gap-3 p-3 transition hover:ring-2 hover:ring-primary']"
+                >
+                  <img
+                    v-if="link.image"
+                    :src="link.image"
+                    :alt="tr(link.name)"
+                    class="size-12 shrink-0 rounded-md object-cover"
+                    loading="lazy"
+                  >
+                  <div
+                    v-else
+                    class="bg-elevated flex size-12 shrink-0 items-center justify-center rounded-md"
+                  >
+                    <UIcon
+                      name="i-lucide-users-round"
+                      class="text-dimmed size-6"
+                    />
+                  </div>
+                  <div class="flex min-w-0 flex-col gap-0.5">
+                    <span class="text-highlighted truncate font-medium group-hover:underline">{{ tr(link.name) }}</span>
+                    <span class="text-muted text-xs">{{ tr(link.kindLabel) }}</span>
+                    <span
+                      v-if="tr(link.note)"
+                      class="text-muted line-clamp-2 text-sm"
+                    >{{ tr(link.note) }}</span>
+                  </div>
+                </ULink>
               </li>
             </ul>
           </section>

@@ -36,6 +36,10 @@ export const teamsApi = {
     members: (id: string) => `${ADMIN_BASE}/${enc(id)}/members`,
     /** `PATCH` `{ role?, status?, showPublicly? }` / `DELETE` one member, by user id. */
     member: (id: string, userId: number | string) => `${ADMIN_BASE}/${enc(id)}/members/${enc(String(userId))}`,
+    /** `GET` the teams working on a team and the teams it works on / `POST` `{ teamId, note?, sort? }` to link one. */
+    contributions: (id: string) => `${ADMIN_BASE}/${enc(id)}/contributions`,
+    /** `PATCH` `{ note?, sort? }` / `DELETE` one team working on a team. */
+    contribution: (id: string, contributionId: string) => `${ADMIN_BASE}/${enc(id)}/contributions/${enc(contributionId)}`,
     /** `GET` (`?ownerType&ownerId&teamId`) / `POST` role mapping rules. */
     mappings: `${ADMIN_BASE}/mappings`,
     /** `PATCH` / `DELETE` one mapping rule. */
