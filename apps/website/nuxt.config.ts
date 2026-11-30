@@ -536,9 +536,41 @@ export default defineNuxtConfig({
     },
   },
   teams: {
+    // Ladders by team kind, lowest role first. The package ships `default` and `project` (member, lead) next to these.
+    // A kind is stored on the first request that sees it; edit a stored ladder in the admin, not here. Kinds without a
+    // `section` (board, team, bar) are listed at /teams; the shipped `project` kind at /projects.
     ladders: {
+      board: {
+        label: { en: 'Board', da: 'Bestyrelse' },
+        description: {
+          en: 'The association\'s board, chosen at the general assembly. The chair leads it.',
+          da: 'Foreningens bestyrelse, valgt på generalforsamlingen. Formanden leder den.',
+        },
+        roles: [
+          { key: 'member', label: { en: 'Board member', da: 'Bestyrelsesmedlem' } },
+          { key: 'chair', label: { en: 'Chair', da: 'Formand' } },
+        ],
+        leadFrom: 'chair',
+      },
+      team: {
+        label: { en: 'Standing team', da: 'Fast team' },
+        description: {
+          en: 'A group that looks after one area of Frigear all year round, such as IT or the festival crew. A lead leads it.',
+          da: 'En gruppe, der tager sig af ét område i Frigear hele året, fx IT eller festivalcrewet. En leder står i spidsen.',
+        },
+        roles: [
+          { key: 'member', label: { en: 'Member', da: 'Medlem' } },
+          { key: 'lead', label: { en: 'Lead', da: 'Leder' } },
+        ],
+        leadFrom: 'lead',
+      },
       // Our bar ladder, lowest first: `ba` (bar manager) and up lead a bar team.
       bar: {
+        label: { en: 'Bar', da: 'Bar' },
+        description: {
+          en: 'A bar team of an operation, with volunteers, bartenders and a BA (bar manager).',
+          da: 'Et barhold til en operation, med frivillige, bartendere og en BA (baransvarlig).',
+        },
         roles: [
           { key: 'volunteer', label: { en: 'Volunteer', da: 'Frivillig' } },
           { key: 'bartender', label: { en: 'Bartender', da: 'Bartender' } },
@@ -547,6 +579,68 @@ export default defineNuxtConfig({
         ],
         leadFrom: 'ba',
       },
+    },
+    // Team images in the staff form, stored in R2 (the `BLOB` binding, shared with avatars).
+    imageUpload: true,
+    // Opt-in: set `enabled` (NUXT_TEAMS_SEED_ENABLED=true) to create the platform teams below on the first request.
+    // A team whose slug exists is skipped and never updated, so staff edits stay.
+    seed: {
+      enabled: false,
+      teams: [
+        {
+          slug: 'board',
+          kind: 'board',
+          public: true,
+          name: { en: 'Board', da: 'Bestyrelse' },
+          description: {
+            en: 'Frigear\'s board is elected at the general assembly, where every volunteer can come and vote. The board runs Frigear\'s year-round organisation and other core matters. Anyone can apply to join the board.',
+            da: 'Frigears bestyrelse vælges på generalforsamlingen, hvor alle frivillige kan komme og stemme. Bestyrelsen driver Frigears organisation året rundt og tager sig af andre kerneopgaver. Alle kan søge om at komme i bestyrelsen.',
+          },
+          // The board application form (forms seed, `boardMemberApplicationForm`); Apply shows once it is published.
+          formRef: 'board-member-application',
+        },
+        {
+          slug: 'fgr',
+          kind: 'team',
+          public: true,
+          name: { en: 'FGR', da: 'FGR' },
+          description: {
+            en: 'FGR is Frigear\'s volunteer crew at Roskilde Festival: the people who build, run and staff Frigear\'s area and bars at the festival. Everyone is welcome to join as a volunteer.',
+            da: 'FGR er Frigears frivillige crew på Roskilde Festival: dem, der bygger, driver og bemander Frigears område og barer på festivalen. Alle er velkomne som frivillige.',
+          },
+        },
+        {
+          slug: 'cph-b-roll',
+          kind: 'project',
+          // Not published until it has a real description.
+          public: false,
+          name: { en: 'CPH B-Roll', da: 'CPH B-Roll' },
+          description: {
+            en: 'CPH B-Roll is a project in Frigear. Soon you can read more here about what the project does and how to join.',
+            da: 'CPH B-Roll er et projekt i Frigear. Snart kan du læse mere her om, hvad projektet laver, og hvordan du kommer med.',
+          },
+        },
+        {
+          slug: 'promo',
+          kind: 'project',
+          public: true,
+          name: { en: 'Promo', da: 'Promo' },
+          description: {
+            en: 'Promo looks after Frigear\'s promotion and branding: brand material, logos and our social media channels. Get in touch with Promo about using Frigear\'s branding.',
+            da: 'Promo tager sig af Frigears promovering og branding: brandmateriale, logoer og vores sociale medier. Kontakt Promo om brug af Frigears branding.',
+          },
+        },
+        {
+          slug: 'it-and-dev',
+          kind: 'team',
+          public: true,
+          name: { en: 'IT and Dev', da: 'IT og udvikling' },
+          description: {
+            en: 'IT and Dev builds and runs Frigear\'s website and digital platform, such as membership, events and the tools for volunteers. The code is open source on GitHub, and everyone is welcome to contribute.',
+            da: 'IT og udvikling bygger og driver Frigears hjemmeside og digitale platform, fx medlemskab, events og værktøjerne til frivillige. Koden er open source på GitHub, og alle er velkomne til at bidrage.',
+          },
+        },
+      ],
     },
     settings: { pages: { admin: true, adminTeam: true } },
   },
