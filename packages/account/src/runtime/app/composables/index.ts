@@ -1,3 +1,5 @@
 export { useAccount } from './useAccount'
 export { useAccountNav } from './useAccountNav'
 export type { AccountNavItem } from './useAccountNav'
+export { useAccountAreas } from './useAccountAreas'
+export type { AccountArea } from './useAccountAreas'

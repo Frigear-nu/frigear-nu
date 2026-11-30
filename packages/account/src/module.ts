@@ -96,6 +96,7 @@ export default defineNuxtModule<ModuleOptions>({
     addImports([
       { name: 'useAccount', from: resolver.resolve('./runtime/app/composables/useAccount') },
       { name: 'useAccountNav', from: resolver.resolve('./runtime/app/composables/useAccountNav') },
+      { name: 'useAccountAreas', from: resolver.resolve('./runtime/app/composables/useAccountAreas') },
     ])
 
     // Profile/security pages are opt-in (`settings.pages.profile`/`settings.pages.security`)

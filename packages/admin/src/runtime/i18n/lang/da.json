@@ -15,6 +15,7 @@
       "empty": "Her er endnu intet. Moduler tilføjer deres admin-sider og widgets automatisk."
     },
     "backToSite": "Tilbage til siden",
+    "backToDashboard": "Tilbage til dit dashboard",
     "menu": {
       "label": "Admin",
       "description": "Administration"
