@@ -13,7 +13,9 @@ export function useSmsBroadcastActions() {
     if (!saved) return saved
     toast.add({
       title: t('broadcast.started', 'SMS on its way'),
-      description: t('broadcast.startedDescription', '{count} recipients', { count: saved.total }),
+      description: saved.total === 1
+        ? t('broadcast.startedDescriptionOne', '1 recipient')
+        : t('broadcast.startedDescription', '{count} recipients', { count: saved.total }),
       color: 'success',
       icon: 'i-lucide-send',
     })

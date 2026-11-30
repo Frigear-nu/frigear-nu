@@ -130,7 +130,9 @@ async function onSubmit(event: FormSubmitEvent<State>) {
       <UFormField
         name="body"
         :label="t('broadcast.body', 'Text')"
-        :hint="t('broadcast.segments', '{count} characters, {segments} SMS each', { count: state.body.length, segments })"
+        :hint="state.body.length === 1
+          ? t('broadcast.segmentsOne', '1 character, {segments} SMS each', { segments })
+          : t('broadcast.segments', '{count} characters, {segments} SMS each', { count: state.body.length, segments })"
         required
       >
         <UTextarea
@@ -144,7 +146,9 @@ async function onSubmit(event: FormSubmitEvent<State>) {
         :color="preview.recipients ? 'info' : 'warning'"
         variant="subtle"
         icon="i-lucide-users"
-        :title="t('broadcast.previewTitle', 'Reaches {count} numbers', { count: preview.recipients })"
+        :title="preview.recipients === 1
+          ? t('broadcast.previewTitleOne', 'Reaches 1 number')
+          : t('broadcast.previewTitle', 'Reaches {count} numbers', { count: preview.recipients })"
         :description="t('broadcast.previewDescription', '{noPhone} without a phone number, {optedOut} turned SMS off.', { noPhone: preview.noPhone, optedOut: preview.optedOut })"
       />
       <USkeleton
