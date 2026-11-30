@@ -18,14 +18,15 @@ const querySchema = pageQuery({
 
 // `q` searches name and slug; `status` / `archived` filter.
 export default defineEventHandler(async (event): Promise<FormsPage<FormSummaryDto>> => {
-  await authorize(event, 'forms:manage')
+  // A list checks without a record, so no record policy runs: the host narrows it through `forms:list:filter`.
+  const principal = await authorize(event, 'forms:manage')
   const query = await getValidatedQuery(event, querySchema.parse)
 
-  const conditions: (SQL | undefined)[] = []
+  const conditions: (SQL | undefined)[] = [await formsListFilter(event, principal)]
   if (query.q) conditions.push(or(likeContains(schema.forms.name, query.q), likeContains(schema.forms.slug, query.q)))
   if (query.status) conditions.push(eq(schema.forms.status, query.status))
   else if (query.archived === 'false') conditions.push(ne(schema.forms.status, 'archived'))
-  const where = conditions.length ? and(...conditions) : undefined
+  const where = and(...conditions)
 
   const submissionCount = sql`(select count(*) from ${schema.formSubmissions} where ${schema.formSubmissions.formId} = ${schema.forms.id})`
   const orderBy = orderByQuery({

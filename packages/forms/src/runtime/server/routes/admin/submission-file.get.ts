@@ -9,6 +9,7 @@ const params = idParams().extend(idParams('fileId').shape)
 export default defineEventHandler(async (event) => {
   await authorize(event, 'forms:manage')
   const { id, fileId } = await getValidatedRouterParams(event, params.parse)
+  await authorizeSubmissionRecord(event, id)
   const [file] = await db.select().from(schema.formSubmissionFiles).where(and(
     eq(schema.formSubmissionFiles.submissionId, id),
     eq(schema.formSubmissionFiles.id, fileId),

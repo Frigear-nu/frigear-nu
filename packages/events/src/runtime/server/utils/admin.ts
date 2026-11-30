@@ -3,17 +3,31 @@ import { db, schema } from '@nuxthub/db'
 import type { z } from 'zod'
 import { newId } from '../../utils'
 import { and, asc, eq } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 import { badRequest, conflict, notFound } from '@frigear-nu/module-kit/server'
 import { loadCatalog } from './catalog'
 import { eventInput, ticketTypeInput } from './admin-schemas'
 import { eventsAccess } from '../../access'
 import type { addonGroupInput } from './admin-schemas'
+import type { EventsListFilterContext } from '../../../types'
 
 type TicketTypeInput = z.output<typeof ticketTypeInput>
 type AddonGroupInput = z.output<typeof addonGroupInput>
 
 /** The permissions whose record-level policies run on one event. */
 export type EventsRecordPermission = typeof eventsAccess.permissions.manage | typeof eventsAccess.permissions.refund
+
+/**
+ * The host's narrowing of the staff lists of events (`events:list:filter`), as one condition on `schema.events`, or
+ * `undefined` when no listener narrows. Every list that checks `events:manage` without a record ANDs it into its query,
+ * so a host policy on `events:manage` can be mirrored once for all of them.
+ */
+export async function eventsListFilter(event: H3Event, principal: AuthPrincipal): Promise<SQL | undefined> {
+  const ctx: EventsListFilterContext = { event, principal, where: [] }
+  await useNitroApp().hooks.callHook('events:list:filter', ctx)
+  return ctx.where.length ? and(...ctx.where) : undefined
+}
 
 /**
  * Loads the event `eventId` (404 `not_found`) and authorizes `permission` on it. Every record-level check of

@@ -1,7 +1,10 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import type { H3Event } from 'h3'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 import { db, schema } from '@nuxthub/db'
 import { conflict, isoDate, notFound } from '@frigear-nu/module-kit/server'
-import type { FormAccessTokenDto, FormAdminDto, FormSummaryDto, PublicFormDto, SubmissionDto, SubmissionFileDto, SubmissionSummaryDto } from '../../../types'
+import type { FormsListFilterContext, FormAccessTokenDto, FormAdminDto, FormSummaryDto, PublicFormDto, SubmissionDto, SubmissionFileDto, SubmissionSummaryDto } from '../../../types'
 import { newId } from '../../utils'
 import { renderAnswers } from './render'
 import type { z } from 'zod'
@@ -97,6 +100,39 @@ export async function findFormById(id: string): Promise<FormRow> {
   const [row] = await db.select().from(schema.forms).where(eq(schema.forms.id, id)).limit(1)
   if (!row) throw notFound('Form not found.')
   return row
+}
+
+/** The permissions whose record-level policies run on one form. */
+export type FormsRecordPermission = 'forms:manage' | 'forms:credentials'
+
+/**
+ * Loads the form `formId` (404 `not_found`) and authorizes `permission` on it. Every record-level check of
+ * `forms:manage` and `forms:credentials` goes through here, so their policies always receive the stored FORM row
+ * (`typeof schema.forms.$inferSelect`), never a submission, token or secret: a route acting on a child record passes
+ * the form it belongs to. Call it after `authorize(event, permission)` without a record, so a caller who may not do the
+ * action at all gets 401/403 before any 404. Returns the form row.
+ */
+export async function authorizeFormRecord(event: H3Event, formId: string, permission: FormsRecordPermission = 'forms:manage'): Promise<FormRow> {
+  const row = await findFormById(formId)
+  await authorize(event, permission, row)
+  return row
+}
+
+/** Loads the submission `id` (404 `not_found`) and authorizes `permission` on its form. Returns the submission row. */
+export async function authorizeSubmissionRecord(event: H3Event, id: string, permission: FormsRecordPermission = 'forms:manage'): Promise<SubmissionRow> {
+  const row = await findSubmissionById(id)
+  await authorizeFormRecord(event, row.formId, permission)
+  return row
+}
+
+/**
+ * The host's narrowing of the staff lists of forms (`forms:list:filter`), as one condition on `schema.forms`, or
+ * `undefined` when no listener narrows. Every list that checks `forms:manage` without a record ANDs it into its query.
+ */
+export async function formsListFilter(event: H3Event, principal: AuthPrincipal): Promise<SQL | undefined> {
+  const ctx: FormsListFilterContext = { event, principal, where: [] }
+  await useNitroApp().hooks.callHook('forms:list:filter', ctx)
+  return ctx.where.length ? and(...ctx.where) : undefined
 }
 
 export async function findFormBySlug(slug: string): Promise<FormRow | undefined> {

@@ -1,4 +1,6 @@
 import type { H3Event } from 'h3'
+import type { SQL } from 'drizzle-orm'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 
 import type { Translated } from '@frigear-nu/ui/translated'
 import type { Schedule } from '@frigear-nu/module-kit/schedule'
@@ -258,6 +260,19 @@ export type PurchaseBeforeContext = {
 
 /** A selectable membership (plan) offered by a membership provider. */
 export type MembershipOption = { value: string, label: string }
+
+/**
+ * Context of the `events:list:filter` hook, called by every staff list of events (the admin list, the dashboard's
+ * upcoming events and the `list-all-events` MCP tool). Those lists check `events:manage` without a record, so record
+ * policies never run for them: a host that narrows `events:manage` with a policy pushes the same rule here.
+ */
+export type EventsListFilterContext = {
+  event: H3Event
+  /** The caller, as `authorize(event, 'events:manage')` returned it. */
+  principal: AuthPrincipal
+  /** Conditions on `schema.events`, ANDed into the list query. Push to narrow; never remove another listener's. */
+  where: SQL[]
+}
 
 /** Context of the `events:membership:check` hook. */
 export type MembershipCheckContext = {

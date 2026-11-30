@@ -11,7 +11,7 @@ export default defineScopedMcpTool({
   annotations: { readOnlyHint: true },
   inputSchema: { id: z.string() },
   handler: async ({ id }, ctx) => {
-    const row = await findSubmissionById(id)
+    const row = await authorizeSubmissionRecord(ctx.event, id)
     const files = await db.select().from(schema.formSubmissionFiles).where(eq(schema.formSubmissionFiles.submissionId, row.id))
     const allow = await ctx.can('forms:pii')
     const submission = redactPii({

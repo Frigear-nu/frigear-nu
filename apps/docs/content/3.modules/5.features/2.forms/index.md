@@ -157,7 +157,9 @@ Forms registers these permissions with [Authorization](/modules/identity/authori
 - **Scope:** `forms` (label "Submit forms") expands to `forms:submit`. A token or OAuth client with it can submit as the
   user, and nothing else.
 - **Roles, requirements and policies:** the module ships none. The `admin` role receives the staff permissions through
-  the module's default grants. If you replace the `admin` role with `replace: true`, grant them again yourself.
+  the module's default grants. If you replace the `admin` role with `replace: true`, grant them again yourself. A
+  [`definePolicy`](/modules/identity/authorization/policies) you add runs on the routes that act on one form; give the
+  staff lists the same rule in the [`forms:list:filter`](/modules/features/forms/server#let-staff-manage-forms) hook.
 - **Why `forms:credentials` is separate:** minting or removing a way into a form is a credential change, so it is session
   only. A role that grants `forms:manage` by name must grant `forms:credentials` too.
 

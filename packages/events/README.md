@@ -31,8 +31,9 @@ export default defineNuxtConfig({
 Policies on `events:manage` and `events:refund` (`definePolicy`) receive the event row (`typeof schema.events.$inferSelect`)
 as their `record`, on every route and MCP tool: also when the action is on a ticket type, add-on group, add-on or ticket,
 the policy gets the event it belongs to (never the child row). Checks without a record (listing, creating an event) run
-the policy only with `withoutRecord`, so a record policy does not filter the admin event lists: every holder of
-`events:manage` still sees every event there.
+the policy only with `withoutRecord`, so a record policy does not filter the staff event lists (the admin list, the
+dashboard's upcoming events, the `list-all-events` MCP tool). Give them the same rule in the `events:list:filter` hook,
+which ANDs your conditions on `schema.events` into those queries.
 
 ```ts
 // server/policies.ts: youth coordinators manage the `youth-*` events only
@@ -40,6 +41,18 @@ export default [
   definePolicy<typeof schema.events.$inferSelect>('events:manage', async ({ event, user, record }) =>
     (await getEffectiveRoles(event, user)).includes('youth') ? record?.slug.startsWith('youth-') : undefined),
 ]
+```
+
+```ts [server/plugins/events-list.ts]
+import { like } from 'drizzle-orm'
+import { schema } from '@nuxthub/db'
+
+// The same rule on the staff lists, which check without a record and so run no policy.
+export default defineNitroPlugin((nitro) => {
+  nitro.hooks.hook('events:list:filter', async ({ event, principal, where }) => {
+    if ((await getEffectiveRoles(event, principal.user)).includes('youth')) where.push(like(schema.events.slug, 'youth-%'))
+  })
+})
 ```
 
 Tickets (`tickets:read`, `tickets:write`) are self-service: every signed-in user holds them. The named scope `tickets`
