@@ -258,6 +258,23 @@ async function recipientLinks(ctx: CampaignContext, delivery: CampaignDeliveryRo
   }
 }
 
+/**
+ * The meta of a campaign SMS. With `@frigear-nu/sms` (its notify driver reads it): the number it goes out from (none:
+ * automatic), `source: 'campaigns'` (the module, which SMS's message log shows as "Sent by"), the delivery as `ref` and,
+ * for a message to people, its topic. Without it, only the campaign meta every message carries.
+ */
+function campaignSmsMeta(ctx: CampaignContext, delivery: CampaignDeliveryRow, meta: Record<string, unknown>): Record<string, unknown> {
+  if (!useRuntimeConfig().public.campaigns.sms) return meta
+  const from = ctx.row.content.sms?.from
+  return {
+    ...meta,
+    ...(from ? { from } : {}),
+    source: 'campaigns',
+    ref: delivery.id,
+    ...(ctx.row.kind === 'people' ? { topic: CAMPAIGNS_TOPICS.message } : {}),
+  }
+}
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 500)
 
 /** A delivery of a campaign to lists: to the contact's address, only while they are still subscribed to one of the campaign's lists. */
@@ -278,7 +295,7 @@ async function sendListDelivery(ctx: CampaignContext, delivery: CampaignDelivery
   const input: CampaignsMessageInput = { kind: row.kind, content: row.content, locale, fallbackLocale: row.locale, links: await recipientLinks(ctx, delivery, locale), meta: { campaigns: { campaignId: row.id, deliveryId: delivery.id } } }
   try {
     if (delivery.channel === 'email') await dispatchEmailNotification({ to: address, ...buildCampaignsEmail(input) })
-    else await dispatchSMSNotification({ to: address, body: buildCampaignsSms(input), meta: input.meta })
+    else await dispatchSMSNotification({ to: address, body: buildCampaignsSms(input), meta: campaignSmsMeta(ctx, delivery, input.meta) })
     return { status: 'sent' }
   }
   catch (error) {
@@ -315,7 +332,7 @@ async function sendMessageDelivery(ctx: CampaignContext, delivery: CampaignDeliv
     }
     else if (channel === 'sms') {
       if (!recipient.phone) return { status: 'skipped', skipReason: 'unavailable' }
-      await dispatchSMSNotification({ to: recipient.phone, body: buildCampaignsSms(input), meta: input.meta })
+      await dispatchSMSNotification({ to: recipient.phone, body: buildCampaignsSms(input), meta: campaignSmsMeta(ctx, delivery, input.meta) })
     }
     else {
       const sent = await dispatchPushNotification({ userIds: [userId], ...buildCampaignsPush(input) })

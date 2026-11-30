@@ -169,7 +169,8 @@ const optionalUrl = z.string().trim().max(2000).refine((value) => {
 
 export const campaignContentInput = z.strictObject({
   email: z.strictObject({ subject: campaignTranslatedInput(200), body: campaignTranslatedInput(50_000) }).optional(),
-  sms: z.strictObject({ body: campaignTranslatedInput(1000) }).optional(),
+  // `from`: a number id or E.164 number of `@frigear-nu/sms`; SMS falls back to automatic routing when it is gone.
+  sms: z.strictObject({ body: campaignTranslatedInput(1000), from: z.string().trim().min(1).max(100).nullish() }).optional(),
   push: z.strictObject({ title: campaignTranslatedInput(100), body: campaignTranslatedInput(300), url: optionalUrl.nullish() }).optional(),
 })
 

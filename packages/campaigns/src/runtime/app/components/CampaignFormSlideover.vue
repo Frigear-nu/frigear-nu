@@ -5,9 +5,9 @@ import { campaignFormBody, campaignFormSchema, campaignToForm, CAMPAIGN_EXCLUDED
 import type { CampaignFormState } from '../utils/admin-campaign'
 import { campaignKindChannels } from '../../utils/delivery'
 import { campaignsApi } from '../../utils/api'
-import type { CampaignDto, CampaignKind, CampaignListDto, CampaignUserLookupDto } from '../../../types'
+import type { CampaignDto, CampaignKind, CampaignListDto, CampaignUserLookupDto, PublicModuleOptions } from '../../../types'
 import { useCampaignsAccessState } from '../composables/useCampaignsAccess'
-import { $fetch, computed, reactive, useAction, useCampaignsTranslate, useConfirmDialog, useLazyFetch, useModuleT, watch } from '#imports'
+import { $fetch, computed, reactive, useAction, useCampaignsTranslate, useConfirmDialog, useLazyFetch, useModuleT, useRuntimeConfig, watch } from '#imports'
 
 defineOptions({ name: 'CampaignFormSlideover' })
 
@@ -48,6 +48,36 @@ watch(() => state.kind, (kind) => {
   state.channels = state.channels.filter(channel => allowed.includes(channel))
   if (!state.channels.length) state.channels = ['email']
   if (kind === 'lists') state.important = false
+})
+
+// With `@frigear-nu/sms`: the number the SMS goes out from, "Automatic" or one of its send numbers. A viewer who may not
+// read them (`sms:send-numbers`) sees no picker, and the campaign keeps the number it has.
+type SendNumber = { id: string, number: string, label: string | null }
+const smsConfig = (useRuntimeConfig().public.campaigns as PublicModuleOptions | undefined)?.sms ?? null
+const AUTOMATIC = 'automatic'
+const { data: sendNumbers, status: sendNumbersStatus } = useLazyFetch<SendNumber[]>(smsConfig?.sendNumbers ?? '', {
+  key: 'campaigns:form:sms-numbers',
+  immediate: !!smsConfig,
+  default: () => [],
+  server: false,
+})
+const showSmsFrom = computed(() => !!smsConfig && sendNumbersStatus.value !== 'error')
+const smsFromItems = computed(() => {
+  const items = [
+    { value: AUTOMATIC, label: t('campaign.fields.smsFromAutomatic', 'Automatic') },
+    ...(sendNumbers.value ?? []).map(number => ({ value: number.id, label: number.label ? `${number.label} (${number.number})` : number.number })),
+  ]
+  // A number that is gone (or turned off) stays visible until it is changed: SMS picks one automatically meanwhile.
+  if (state.smsFrom && sendNumbersStatus.value === 'success' && !items.some(item => item.value === state.smsFrom)) {
+    items.push({ value: state.smsFrom, label: t('campaign.fields.smsFromUnavailable', '{number} (not available)', { number: state.smsFrom }) })
+  }
+  return items
+})
+const smsFrom = computed({
+  get: () => state.smsFrom || AUTOMATIC,
+  set: (value: string) => {
+    state.smsFrom = value === AUTOMATIC ? '' : value
+  },
 })
 
 const sendKinds = grantFields.map(field => field.kind).filter(kind => !(CAMPAIGN_EXCLUDED_GRANT_KINDS as readonly string[]).includes(kind))
@@ -216,6 +246,19 @@ async function save(event: FormSubmitEvent<CampaignFormState>) {
             multiline
             :preview="false"
             :rows="3"
+          />
+        </UFormField>
+        <UFormField
+          v-if="showSmsFrom"
+          name="smsFrom"
+          :label="t('campaign.fields.smsFrom', 'From')"
+          :description="t('campaign.fields.smsFromHelp', 'The number the texts go out from. Automatic lets SMS pick one, and it moves on to another number when this one cannot send.')"
+        >
+          <USelect
+            v-model="smsFrom"
+            :items="smsFromItems"
+            :loading="sendNumbersStatus === 'pending'"
+            class="w-full"
           />
         </UFormField>
       </template>

@@ -581,6 +581,34 @@ describe('campaigns (authenticated, database-backed)', async () => {
       expect(choices.topics.find(topic => topic.id === 'campaigns.message')?.settings.email).toBe(false)
     })
 
+    it('sends a campaign SMS from the picked number, telling SMS its source and delivery (`@frigear-nu/sms`)', async () => {
+      // The From picker's numbers: SMS's send numbers, for `sms:send-numbers` (admins), not for `campaigns:manage` alone.
+      const numbers = await as(admin).json<Array<{ id: string, number: string }>>('GET', '/api/admin/sms/send-numbers')
+      expect(numbers).toEqual([expect.objectContaining({ id: 'twilio:+4520000001', number: '+4520000001' })])
+      await expectApiError(as(manager).fetch('GET', '/api/admin/sms/send-numbers'), 403, 'forbidden')
+
+      const texts = await as(admin).json<CampaignListDto>('POST', campaignsApi.admin.lists, { slug: 'texts', name: 'Texts', channels: ['sms'], doubleOptIn: false })
+      await anonymous.json('POST', campaignsApi.subscribe('texts'), { phone: '+4520304099', consent: true, locale: 'en' })
+      const input = { kind: 'lists', name: 'Text from', channels: ['sms'], audience: { listIds: [texts.id] }, content: { sms: { body: 'Doors open at 18', from: 'twilio:+4520000001' } } }
+      const campaign = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, input)
+      expect(campaign.content.sms).toEqual({ body: 'Doors open at 18', from: 'twilio:+4520000001' })
+      await as(admin).json('POST', campaignsApi.admin.send(campaign.id))
+      expect((await deliverAll(campaign.id)).counts.sms).toMatchObject({ total: 1, sent: 1 })
+      const text = (await getMessages()).texts.find(entry => entry.to === '+4520304099')
+      const { deliveries } = await getDeliveries()
+      const delivery = deliveries.find(row => row.campaignId === campaign.id)!
+      expect(text?.meta).toEqual({ campaigns: { campaignId: campaign.id, deliveryId: delivery.id }, from: 'twilio:+4520000001', source: 'campaigns', ref: delivery.id })
+
+      // Automatic: no `from`, still the source and the delivery.
+      const automatic = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { ...input, name: 'Text automatic', content: { sms: { body: 'Doors open at 19', from: null } } })
+      await as(admin).json('POST', campaignsApi.admin.send(automatic.id))
+      await deliverAll(automatic.id)
+      const second = (await getMessages()).texts.find(entry => entry.body.startsWith('Doors open at 19'))
+      expect(second?.meta).toMatchObject({ source: 'campaigns', ref: expect.stringMatching(/^cmd_/) })
+      expect(second?.meta).not.toHaveProperty('from')
+      await as(admin).fetch('DELETE', campaignsApi.admin.list(texts.id))
+    })
+
     it('refuses a message whose audience lists nobody', async () => {
       const draft = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Nobody', audience: { userIds: ['nobody'] }, content: { email: { subject: 'S', body: 'B' } } })
       await expectApiError(as(admin).fetch('POST', campaignsApi.admin.send(draft.id)), 400, 'audience_not_resolved')

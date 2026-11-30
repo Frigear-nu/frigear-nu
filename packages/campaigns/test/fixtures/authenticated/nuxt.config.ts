@@ -15,6 +15,8 @@ export default defineNuxtConfig({
     // Links in campaign messages become short links; users' choices for `campaigns.message` are stored by preferences.
     '@frigear-nu/short-links',
     '@frigear-nu/preferences',
+    // A campaign's SMS names the number it goes out from: the editor's From picker and the meta of its texts.
+    '@frigear-nu/sms',
     CampaignsModule,
     // Roles without `@frigear-nu/authorization`: a provider reading the test user's email (see `server/roles/provider.ts`).
     // `admin` holds what the module `grantTo`s it (`campaigns:pii` included); `manager` holds `campaigns:manage` only and
@@ -47,8 +49,16 @@ export default defineNuxtConfig({
     // The suite runs the deliver task itself (`/api/test/deliver`).
     deliverCron: false,
   },
+  sms: {
+    // Config numbers only: the From picker lists them, and the texts are captured by the test driver below.
+    database: false,
+    providers: {
+      twilio: { type: 'twilio', accountSid: 'ACtest', authToken: 'test-auth-token', numbers: '+4520000001' },
+    },
+  },
   notify: {
-    // Emails (as delivered, after the template rendered them) and texts are captured in memory.
+    // Emails (as delivered, after the template rendered them) and texts are captured in memory (the test driver wins over
+    // SMS's, which would send the texts).
     email: { driver: './server/utils/mail-driver' },
     sms: { driver: './server/utils/sms-driver' },
   },
