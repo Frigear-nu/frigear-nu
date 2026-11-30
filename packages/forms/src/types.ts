@@ -447,6 +447,15 @@ export type FormSummaryDto = {
   updatedAt: string
 }
 
+/** A form as `FormSelectField` offers it; a module's own list of forms (its `items`) has this shape. */
+export type FormOption = {
+  id: string
+  slug: string
+  name: string
+  /** Shown as a badge; missing for a value that could not be looked up. */
+  status?: FormStatus | (string & {})
+}
+
 export type FormAdminDto = {
   id: string
   slug: string
