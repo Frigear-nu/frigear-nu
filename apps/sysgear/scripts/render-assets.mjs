@@ -10,7 +10,7 @@ const mark = await readFile(`${dir}sysgear-mark.svg`)
 const green = '#00C16A'
 const dark = '#0A5331'
 
-const markAt = (size) => sharp(mark, { density: Math.ceil(72 * size / 1024) }).resize(size, size).png().toBuffer()
+const markAt = size => sharp(mark, { density: Math.ceil(72 * size / 1024) }).resize(size, size).png().toBuffer()
 const square = (size, color) => sharp({ create: { width: size, height: size, channels: 4, background: color } })
 
 // Full-bleed icon (iOS): the mark fills ~80% of the square.
