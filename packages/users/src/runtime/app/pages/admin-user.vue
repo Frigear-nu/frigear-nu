@@ -26,6 +26,7 @@ const menu = computed(() => user.value
       open: false,
       can: user.value.can,
       onRemoved: async () => { await navigateTo(actions.listPath.value) },
+      onAvatarRemoved: async () => { await refresh() },
     })
   : [])
 </script>

@@ -26,3 +26,16 @@ describe('buildClaims email_verified', () => {
     expect(access).not.toHaveProperty('email_verified')
   })
 })
+
+describe('buildClaims picture', () => {
+  it('keeps an uploaded avatar\'s stored URL, makes a bare path absolute against the issuer, and keeps any other URL', async () => {
+    const stored = await buildClaims({ user: user({ avatar: 'https://site.example.test/api/users/avatars/7/avatar-1a2b3c4d.webp' }), application, scope: ['openid', 'profile'], roles: [], tokenType: 'id_token', issuer: 'https://id.example.test' })
+    expect(stored).toMatchObject({ picture: 'https://site.example.test/api/users/avatars/7/avatar-1a2b3c4d.webp' })
+    const uploaded = await buildClaims({ user: user({ avatar: '/api/users/avatars/7/avatar-1a2b3c4d.webp' }), application, scope: ['openid', 'profile'], roles: [], tokenType: 'id_token', issuer: 'https://id.example.test' })
+    expect(uploaded).toMatchObject({ picture: 'https://id.example.test/api/users/avatars/7/avatar-1a2b3c4d.webp' })
+    const external = await buildClaims({ user: user({ avatar: 'https://cdn.example.test/ada.png' }), application, scope: ['openid', 'profile'], roles: [], tokenType: 'userinfo', issuer: 'https://id.example.test' })
+    expect(external).toMatchObject({ picture: 'https://cdn.example.test/ada.png' })
+    const none = await buildClaims({ user: user(), application, scope: ['openid', 'profile'], roles: [], tokenType: 'id_token', issuer: 'https://id.example.test' })
+    expect(none).not.toHaveProperty('picture')
+  })
+})

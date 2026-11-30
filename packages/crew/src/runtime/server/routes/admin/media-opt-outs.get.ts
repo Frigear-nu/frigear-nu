@@ -23,5 +23,5 @@ export default defineEventHandler(async (event) => {
     'content-disposition': `attachment; filename="photo-opt-outs-${operation.slug.replace(/[^\w-]/g, '_')}.csv"`,
     'cache-control': 'no-store',
   })
-  return crewMediaOptOutsCsv(rows)
+  return crewMediaOptOutsCsv(rows, { origin: getRequestURL(event).origin })
 })

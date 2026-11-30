@@ -19,6 +19,10 @@ export type PublicModuleOptions = {
   pages: { admin?: string }
   /** The terms people accept (`users.terms`), or `undefined` when the host does not track them. */
   terms?: UsersPublicTerms
+  /** Whether users may upload a photo as their avatar (`avatarUpload`): the account page then offers it. */
+  avatarUpload: boolean
+  /** The largest avatar upload in bytes (`maxAvatarBytes`). */
+  maxAvatarBytes: number
 }
 
 /** The current terms, as the app sees them (`runtimeConfig.public.users.terms`). */
@@ -50,6 +54,14 @@ export type UsersTermsAcceptedContext = {
 }
 
 export type ModuleOptions = {
+  /**
+   * Users may upload a photo as their avatar (`PUT /api/users/me/avatar`). It is stored in NuxtHub Blob (the module
+   * turns `hub.blob` on) and served by the public `GET /api/users/avatars/:userId/:file`; `users.avatar` holds its
+   * absolute URL. Needs a blob binding (R2 on Cloudflare). Defaults to `false`: avatars are URLs only.
+   */
+  avatarUpload?: boolean
+  /** The largest avatar upload in bytes. Defaults to 2 MB. */
+  maxAvatarBytes?: number
   settings?: {
     /**
      * User administration for staff: list/create/edit users (`/api/admin/users`), a "new users" widget and an

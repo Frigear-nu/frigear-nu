@@ -71,10 +71,24 @@
         "invalid": "Indtast en gyldig e-mailadresse."
       },
       "avatar": {
-        "label": "Avatar",
+        "label": "Profilbillede",
         "description": "Link til et kvadratisk billede.",
         "url": "Avatar URL",
-        "invalid": "Indtast en gyldig URL."
+        "invalid": "Indtast en gyldig URL.",
+        "hint": "Gemmes, så snart du vælger et billede.",
+        "upload": "Upload billede",
+        "change": "Skift billede",
+        "remove": "Fjern billede",
+        "removeConfirm": {
+          "title": "Fjern dit billede?",
+          "description": "Dit billede fjernes for alle. Dine initialer vises i stedet."
+        },
+        "saved": "Billede gemt",
+        "removed": "Billede fjernet",
+        "saveFailed": "Kunne ikke gemme dit billede.",
+        "removeFailed": "Kunne ikke fjerne dit billede.",
+        "wrongType": "Vælg et billede, fx en PNG-, JPEG- eller WebP-fil.",
+        "tooLarge": "Billedet er for stort. Vælg et under {size}."
       },
       "save": "Gem profil",
       "saved": "Profil opdateret",

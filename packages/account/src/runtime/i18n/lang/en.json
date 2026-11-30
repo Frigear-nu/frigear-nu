@@ -74,7 +74,21 @@
         "label": "Avatar",
         "description": "Link to a square image.",
         "url": "Avatar URL",
-        "invalid": "Enter a valid URL."
+        "invalid": "Enter a valid URL.",
+        "hint": "Saved as soon as you choose a photo.",
+        "upload": "Upload photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "removeConfirm": {
+          "title": "Remove your photo?",
+          "description": "Your photo is removed for everyone. Your initials are shown instead."
+        },
+        "saved": "Photo saved",
+        "removed": "Photo removed",
+        "saveFailed": "Could not save your photo.",
+        "removeFailed": "Could not remove your photo.",
+        "wrongType": "Choose an image, such as a PNG, JPEG or WebP file.",
+        "tooLarge": "The image is too large. Choose one under {size}."
       },
       "save": "Save profile",
       "saved": "Profile updated",

@@ -1,5 +1,6 @@
 import { db, schema } from '@nuxthub/db'
 import { and, asc, eq, or } from 'drizzle-orm'
+import { absoluteUserAvatarUrl } from '@frigear-nu/users/api'
 import { translate } from '../../utils'
 import type { CrewMediaOptOutRow } from '../../../types'
 import { crewTakesPart } from './crew'
@@ -61,11 +62,14 @@ const crewCsvCell = (value: string | boolean | null): string => {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
 }
 
-/** The opt-outs as CSV (a header row, then one row per person, CRLF line ends), with a BOM so spreadsheets read UTF-8. */
-export function crewMediaOptOutsCsv(rows: CrewMediaOptOutRow[]): string {
+/**
+ * The opt-outs as CSV (a header row, then one row per person, CRLF line ends), with a BOM so spreadsheets read UTF-8.
+ * `origin` is the app's public origin: an avatar uploaded to the app (a path on it) becomes an absolute URL there.
+ */
+export function crewMediaOptOutsCsv(rows: CrewMediaOptOutRow[], options: { origin?: string } = {}): string {
   const lines = [
     CREW_MEDIA_OPT_OUT_COLUMNS.join(','),
-    ...rows.map(row => [row.name, row.nickname, row.email, row.avatar, row.photoOptOut, row.tagOptOut, row.teams.join('; ')].map(crewCsvCell).join(',')),
+    ...rows.map(row => [row.name, row.nickname, row.email, absoluteUserAvatarUrl(row.avatar, options.origin), row.photoOptOut, row.tagOptOut, row.teams.join('; ')].map(crewCsvCell).join(',')),
   ]
   return `\uFEFF${lines.join('\r\n')}\r\n`
 }

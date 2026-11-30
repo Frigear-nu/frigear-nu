@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '../utils/phone'
 import { USER_LOCALE_MAX_LENGTH, normalizeUserLocale } from '../utils/locale'
 import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH } from '../utils/profile'
+import { isUploadedUserAvatar } from '../utils/avatar'
 
 // Body schemas shared by the users routes. Kept out of `server/utils` so they are not auto-imported into the host app.
 
@@ -29,9 +30,13 @@ export const peopleNumberField = () => z.string().trim().max(USER_PEOPLE_NUMBER_
   .transform(value => value || null)
   .nullable()
 
-/** An avatar: an absolute http(s) URL, or `null` to clear it. */
-export const avatarField = () => z.string().trim().max(2048).url()
-  .refine(value => /^https?:$/.test(new URL(value).protocol), { message: 'The avatar must be an http(s) URL.' })
+/**
+ * An avatar: an absolute http(s) URL, or `null` to clear it. An uploaded avatar's bare path (`/api/users/avatars/...`)
+ * passes too. The route accepts an uploaded avatar only as it is stored, so a form can send it back unchanged (an
+ * avatar is uploaded through `PUT /api/users/me/avatar`).
+ */
+export const avatarField = () => z.string().trim().max(2048)
+  .refine(value => isUploadedUserAvatar(value) || (URL.canParse(value) && /^https?:$/.test(new URL(value).protocol)), { message: 'The avatar must be an http(s) URL.' })
   .nullable()
 
 /**

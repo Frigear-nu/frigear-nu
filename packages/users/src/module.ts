@@ -3,15 +3,17 @@ import {
   addPlugin,
   addServerImportsDir,
   addNitroPlugin,
+  addTypeTemplate,
   createResolver,
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
+import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
 import { AUTH_WIDGET_AREAS, registerAccess, setAuthUserStore } from '@frigear-nu/auth/utils'
 import { resolveAuthMode } from '@frigear-nu/auth/mode'
 import { setNotifyRecipientStore } from '@frigear-nu/notify/utils'
 import { USERS_SELF_SERVICE, usersAccess } from './runtime/access'
+import { USERS_MAX_AVATAR_BYTES } from './runtime/utils/avatar'
 import type { ModuleRoute } from '@frigear-nu/module-kit/utils'
 import { resolve as resolvePath } from 'node:path'
 import { readTermsFiles } from './terms'
@@ -66,7 +68,8 @@ export default defineNuxtModule<ModuleOptions>({
   },
   // `@frigear-nu/mcp` is only installed when `settings.mcp` is on.
   moduleDependencies: nuxt => ({
-    ...serverModuleDependencies(nuxt, { '@nuxthub/core': { version: '>=0.0.1' } }),
+    // Uploaded avatars are stored in NuxtHub Blob: it is turned on only with `avatarUpload`.
+    ...serverModuleDependencies(nuxt, { '@nuxthub/core': nuxt.options.users?.avatarUpload === true ? { version: '>=0.10', defaults: { blob: true } } : { version: '>=0.0.1' } }),
     '@frigear-nu/module-kit': {
       version: '>=0.0.1',
     },
@@ -170,6 +173,34 @@ export default defineNuxtModule<ModuleOptions>({
         schema: dialect => `./runtime/db/email-changes.${dialect}`,
       })
     }
+    // Uploaded avatars: the caller's own (`PUT`/`DELETE me/avatar`) and the public image route. Their files live in
+    // NuxtHub Blob; `#users/avatar-blob` is `null` without `avatarUpload`, so the shared code stores and deletes nothing.
+    const avatarUpload = options.avatarUpload === true
+    if (avatarUpload) {
+      selfRoutes.push(
+        { method: 'put', path: 'me/avatar', file: 'me/avatar.put' },
+        { method: 'delete', path: 'me/avatar', file: 'me/avatar.delete' },
+        { method: 'get', path: 'avatars/:userId/:file', file: 'avatar.get' },
+      )
+    }
+    defineVirtualRegistry(nuxt, {
+      filename: '#users/avatar-blob',
+      target: 'server',
+      collect: () => avatarUpload && server,
+      contents: enabled => enabled ? `export { blob } from '@nuxthub/blob'\n` : 'export const blob = null\n',
+    })
+    addTypeTemplate({
+      filename: 'types/users-avatar-blob.d.ts',
+      getContents: () => `declare module '#users/avatar-blob' {
+  export const blob: {
+    put(pathname: string, body: Uint8Array, options?: { contentType?: string, prefix?: string, addRandomSuffix?: boolean }): Promise<{ pathname: string }>
+    get(pathname: string): Promise<Blob | null>
+    del(pathnames: string | string[]): Promise<void>
+    list(options?: { prefix?: string, cursor?: string }): Promise<{ blobs: { pathname: string }[], hasMore: boolean, cursor?: string }>
+  } | null
+}
+`,
+    }, { nitro: true, nuxt: true })
 
     if (settings.mcp === true && server) {
       const { addMcpDefinitions } = await import('@frigear-nu/mcp/utils')
@@ -272,6 +303,7 @@ export default defineNuxtModule<ModuleOptions>({
         { method: 'get', path: ':id', file: 'admin/user.get' },
         { method: 'patch', path: ':id', file: 'admin/user.patch' },
         { method: 'delete', path: ':id', file: 'admin/user.delete' },
+        { method: 'delete', path: ':id/avatar', file: 'admin/user-avatar.delete' },
         ...(signInHere ? [{ method: 'post', path: ':id/resend', file: 'admin/user-resend.post' } as const] : []),
         // The terms history (`users:pii`), with `users.terms`.
         ...(terms ? [{ method: 'get', path: ':id/terms', file: 'admin/user-terms.get' } as const] : []),
@@ -327,6 +359,8 @@ export default defineNuxtModule<ModuleOptions>({
       mcp: settings.mcp === true,
       pages: { admin: adminPagePath },
       ...(terms ? { terms: { version: terms.version, url: terms.url, ...(terms.privacyUrl ? { privacyUrl: terms.privacyUrl } : {}) } } : {}),
+      avatarUpload,
+      maxAvatarBytes: options.maxAvatarBytes ?? USERS_MAX_AVATAR_BYTES,
     }
   },
 })

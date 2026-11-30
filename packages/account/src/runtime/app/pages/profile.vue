@@ -5,7 +5,7 @@ import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH, USER_PHONE_MAX
 import { phoneIssue } from '@frigear-nu/ui/phone'
 import AccountChangeEmailSlideover from '../components/Account/AccountChangeEmailSlideover.vue'
 import { PROFILE_NO_LOCALE as NO_LOCALE, profileChanges } from '../utils/profile'
-import { computed, reactive, ref, resolveComponent, useAccount, useAction, useModuleT, useNuxtApp, useOverlay, useRoute, useToast, useUserSession, watch } from '#imports'
+import { computed, reactive, ref, resolveComponent, useAccount, useAction, useModuleT, useNuxtApp, useOverlay, useRoute, useRuntimeConfig, useToast, useUserSession, watch } from '#imports'
 
 defineOptions({ name: 'AccountProfilePage' })
 
@@ -18,6 +18,8 @@ const toast = useToast()
 const route = useRoute()
 const { user } = useUserSession()
 const { updateProfileDetails } = useAccount()
+// With `users.avatarUpload` the avatar is a photo saved on its own (`AccountAvatarField`), not a URL in the form.
+const avatarUpload = (useRuntimeConfig().public as { users?: { avatarUpload?: boolean } }).users?.avatarUpload === true
 const { $i18n } = useNuxtApp() as unknown as { $i18n?: { locales: { value: Array<string | { code: string, name?: string }> } } }
 
 // The app's languages (`@nuxtjs/i18n`): the only ones the server accepts for `locale`. Without i18n the row is hidden.
@@ -26,21 +28,25 @@ const localeItems = computed(() => {
   return locales.length ? [{ value: NO_LOCALE, label: t('locale.none', 'Not set') }, ...locales] : []
 })
 
-const schema = z.object({
+const baseSchema = z.object({
   name: z.string().trim().min(1, t('name.required', 'Please enter your name.')),
   nickname: z.string().trim().max(USER_NICKNAME_MAX_LENGTH, t('nickname.tooLong', 'Use at most {max} characters.', { max: USER_NICKNAME_MAX_LENGTH })).optional(),
-  // The server's rule: an http(s) URL of at most 2048 characters (empty clears the avatar).
-  avatar: z.union([
-    z.literal(''),
-    z.url({ protocol: /^https?$/, message: t('avatar.invalid', 'Enter a valid URL.') }).max(2048, t('avatar.invalid', 'Enter a valid URL.')),
-  ]).optional(),
   // The server's rule, imported from `@frigear-nu/users`, and a full international number (`PhoneInput` writes
   // `+4512345678`); empty clears it. A number stored before the country selector passes until it is changed.
   phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('phone.invalid', 'Enter a valid phone number.'))
     .refine(value => !value || value === saved.value.phone || !phoneIssue(value), t('phone.invalid', 'Enter a valid phone number.')).optional(),
   peopleNumber: z.string().trim().max(USER_PEOPLE_NUMBER_MAX_LENGTH, t('peopleNumber.tooLong', 'Use at most {max} characters.', { max: USER_PEOPLE_NUMBER_MAX_LENGTH })).optional(),
 })
-type Schema = z.output<typeof schema>
+// The server's rule: an http(s) URL of at most 2048 characters (empty clears the avatar). Only without uploads.
+const schema = avatarUpload
+  ? baseSchema
+  : baseSchema.extend({
+      avatar: z.union([
+        z.literal(''),
+        z.url({ protocol: /^https?$/, message: t('avatar.invalid', 'Enter a valid URL.') }).max(2048, t('avatar.invalid', 'Enter a valid URL.')),
+      ]).optional(),
+    })
+type Schema = z.output<typeof baseSchema> & { avatar?: string }
 
 // The session carries the stored user, so the nickname, phone number, people number, language and media choices
 // (`users` columns) are read from it like the avatar.
@@ -50,7 +56,9 @@ const sessionText = (key: 'nickname' | 'phone' | 'peopleNumber' | 'locale') => {
   return typeof value === 'string' ? value : ''
 }
 type ProfileState = { name: string, nickname: string, avatar: string, phone: string, peopleNumber: string, locale: string }
-const FIELDS = ['name', 'nickname', 'avatar', 'phone', 'peopleNumber', 'locale'] as const
+const ALL_FIELDS = ['name', 'nickname', 'avatar', 'phone', 'peopleNumber', 'locale'] as const
+// An uploaded avatar saves on its own, so it is no part of the form's edits.
+const FIELDS = avatarUpload ? ALL_FIELDS.filter(key => key !== 'avatar') : ALL_FIELDS
 
 // Only sync from the session when the user has no unsaved edits, so a background refresh never clobbers typing.
 const saved = computed<ProfileState>(() => ({
@@ -77,7 +85,7 @@ function onSubmitProfile(event: FormSubmitEvent<Schema>) {
   const body = profileChanges({
     ...event.data,
     nickname: event.data.nickname ?? '',
-    avatar: event.data.avatar ?? '',
+    avatar: avatarUpload ? undefined : event.data.avatar ?? '',
     phone: event.data.phone ?? '',
     peopleNumber: event.data.peopleNumber ?? '',
     locale: state.locale,
@@ -161,6 +169,13 @@ async function onChangeEmail() {
         @submit="onSubmitProfile"
       >
         <FormRow
+          v-if="avatarUpload"
+          :label="t('avatar.label', 'Avatar')"
+          :description="t('avatar.hint', 'Saved as soon as you choose a photo.')"
+        >
+          <AccountAvatarField />
+        </FormRow>
+        <FormRow
           name="name"
           :label="t('name.label', 'Name')"
           :description="t('name.description', 'Your full name.')"
@@ -184,6 +199,7 @@ async function onChangeEmail() {
           />
         </FormRow>
         <FormRow
+          v-if="!avatarUpload"
           name="avatar"
           :label="t('avatar.label', 'Avatar')"
           :description="t('avatar.description', 'Link to a square image.')"

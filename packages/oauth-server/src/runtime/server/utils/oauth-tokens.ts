@@ -32,7 +32,7 @@ async function sign(event: H3Event, userId: number, claims: Record<string, unkno
  */
 export async function signAccessToken(input: TokenInput & { permissions: string[], resource?: string | null }): Promise<string> {
   const { permissions, resource, ...rest } = input
-  const claims = await buildClaims({ ...rest, tokenType: 'access_token' })
+  const claims = await buildClaims({ ...rest, tokenType: 'access_token', issuer: getOAuthIssuer(input.event) })
   return sign(input.event, input.user.id, {
     ...claims,
     scope: input.scope.join(' '),
@@ -43,7 +43,7 @@ export async function signAccessToken(input: TokenInput & { permissions: string[
 
 /** An OIDC ID token with the profile claims of the granted scopes, `nonce` and `auth_time`. */
 export async function signIdToken(input: TokenInput & { nonce?: string | null, authTime: Date }): Promise<string> {
-  const claims = await buildClaims({ ...input, tokenType: 'id_token' })
+  const claims = await buildClaims({ ...input, tokenType: 'id_token', issuer: getOAuthIssuer(input.event) })
   return sign(input.event, input.user.id, {
     ...claims,
     auth_time: Math.floor(input.authTime.getTime() / 1000),
