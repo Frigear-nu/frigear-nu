@@ -138,7 +138,8 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
 - **Areas pick the layout, not the page.** Public site = base-layer `default`; `/admin/**` = `admin` (grouped sidebar:
   Overview `admin.nav.overview`, Manage `admin.nav`, Settings `admin.nav.settings`); `/account/**` = `account` (a
   settings page inside the site: site header and footer, a left section list, `PageSectionSwitcher` on narrow screens);
-  `/dashboard/**` = `dashboard` (the same frame with the `dashboard` menu, where signed-in users land). Account holds
+  `/dashboard/**` = `dashboard` (the same frame with the `dashboard` menu, where signed-in users land). Between
+  areas: the header links to the dashboard; the account menu lists every area (current highlighted, never hidden). Account holds
   settings about the user; things the user does (crew, shifts, tickets, help) go in the dashboard menu under
   `resolveDashboardHubPath`, with `WidgetTabs` when other modules add views (`crew.dashboard`).
   `/admin/**` = `admin`, the shared `AppShell` (`@frigear-nu/ui`): no site header or footer, the account menu in both

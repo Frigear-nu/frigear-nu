@@ -13,7 +13,7 @@ export default defineMenuSource(() => {
       labelKey: 'account.menu.account.label',
       description: 'Your account.',
       descriptionKey: 'account.menu.account.description',
-      icon: 'i-lucide-layout-dashboard',
+      icon: 'i-lucide-user-round-cog',
       to: config.pages.index,
       order: -99,
     })
@@ -43,8 +43,8 @@ export default defineMenuSource(() => {
       order: 10,
     })
 
+    // Only in the account navigation: the dropdown lists the areas (dashboard, account, admin), not their pages.
     extendMenuItem('account', profileItem)
-    extendMenuItem('account.dropdown', profileItem)
   }
 
   if (config?.pages?.security) {

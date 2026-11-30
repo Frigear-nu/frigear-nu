@@ -15,6 +15,7 @@
       "empty": "Nothing here yet. Modules add their admin pages and widgets automatically."
     },
     "backToSite": "Back to the site",
+    "backToDashboard": "Back to your dashboard",
     "menu": {
       "label": "Admin",
       "description": "Administration"
