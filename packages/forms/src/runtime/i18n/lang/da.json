@@ -64,6 +64,14 @@
         "DK": "CVR-nummer (8 cifre)"
       }
     },
+    "select": {
+      "placeholder": "Vælg en formular",
+      "search": "Søg efter formularer ved navn",
+      "loading": "Henter formularer…",
+      "noMatches": "Ingen formularer passer til din søgning.",
+      "open": "Åbn formularen",
+      "openHint": "Åbn formularen i editoren i en ny fane"
+    },
     "value": {
       "yes": "Ja",
       "no": "Nej"

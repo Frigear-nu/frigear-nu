@@ -64,6 +64,14 @@
         "DK": "CVR number (8 digits)"
       }
     },
+    "select": {
+      "placeholder": "Choose a form",
+      "search": "Search forms by name",
+      "loading": "Loading forms…",
+      "noMatches": "No forms match your search.",
+      "open": "Open the form",
+      "openHint": "Open the form in the editor, in a new tab"
+    },
     "value": {
       "yes": "Yes",
       "no": "No"

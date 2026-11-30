@@ -198,6 +198,20 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('FormSelectField', () => {
+    it('renders inside UFormField, with the picked form and a link to it in the admin', async () => {
+      const empty = await $fetch<string>('/select')
+      expect(empty).toContain('data-testid="form-select-field"')
+      expect(empty).toContain('Choose a form')
+      expect(empty).not.toContain('data-testid="form-select-field-open"')
+
+      const picked = await $fetch<string>('/select?id=f-1&slug=picked-form&name=Picked%20form&key=slug&value=picked-form')
+      expect(picked).toContain('Picked form')
+      expect(picked).toContain('data-testid="form-select-field-open"')
+      expect(picked).toContain('href="/admin/forms/f-1"')
+    })
+  })
+
   describe('FormEmbed', () => {
     const embed = (formSlug: string, title = false) => $fetch<string>(`/embed?slug=${formSlug}${title ? '&title=1' : ''}`)
 
@@ -864,6 +878,11 @@ describe('forms (authenticated, database-backed)', async () => {
       const unarchived = (await list('archived=false')).items.map(form => form.id)
       expect(unarchived).toHaveLength(2)
       expect(unarchived).not.toContain(a.id)
+
+      // `id` / `slug` match one form exactly, whatever its status (`FormSelectField` resolves its value with them).
+      expect((await list(`id=${a.id}`)).items.map(form => form.id)).toEqual([a.id])
+      expect((await staffApi.json<FormsList>('GET', `${formsApi.admin.forms}?slug=${c.slug}`)).items.map(form => form.id)).toEqual([c.id])
+      expect((await staffApi.json<FormsList>('GET', `${formsApi.admin.forms}?slug=${c.slug.slice(0, -1)}`)).total).toBe(0)
       await expectApiError(staffApi.json('GET', `${formsApi.admin.forms}?pageSize=101`), 400)
     })
 
