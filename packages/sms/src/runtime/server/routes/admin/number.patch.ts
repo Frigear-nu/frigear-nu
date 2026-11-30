@@ -7,5 +7,6 @@ export default defineEventHandler(async (event) => {
   await authorize(event, smsAccess.permissions['system-admin:write'])
   const { id } = await getValidatedRouterParams(event, idParams().parse)
   const body = await readValidatedBody(event, numberPatchSchema.parse)
-  return smsUpdateNumber(id, { ...body, ...(body.number !== undefined ? { number: body.number ?? '' } : {}) })
+  const { number, ...rest } = body
+  return smsUpdateNumber(id, { ...rest, ...(number !== undefined ? { number: number ?? '' } : {}) })
 })
