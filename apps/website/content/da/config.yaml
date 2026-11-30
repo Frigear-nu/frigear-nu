@@ -17,7 +17,7 @@ navigation:
     to: /info
   - label: EVENTS
     to: /events
-  - label: TEAMS
+  - label: HOLD
     to: /teams
 
 
@@ -32,8 +32,10 @@ footer:
           to: /membership
         - label: Events
           to: /events
-        - label: Teams
+        - label: Hold
           to: /teams
+        - label: Projekter
+          to: /projects
     - label: NYTTIGE LINKS
       children:
         - label: Konto

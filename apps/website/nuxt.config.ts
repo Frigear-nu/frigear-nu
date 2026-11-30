@@ -537,7 +537,8 @@ export default defineNuxtConfig({
   },
   teams: {
     // Ladders by team kind, lowest role first. The package ships `default` and `project` (member, lead) next to these.
-    // A kind is stored on the first request that sees it; edit a stored ladder in the admin, not here.
+    // A kind is stored on the first request that sees it; edit a stored ladder in the admin, not here. Kinds without a
+    // `section` (board, team, bar) are listed at /teams; the shipped `project` kind at /projects.
     ladders: {
       board: {
         label: { en: 'Board', da: 'Bestyrelse' },
@@ -582,7 +583,7 @@ export default defineNuxtConfig({
     // Team images in the staff form, stored in R2 (the `BLOB` binding, shared with avatars).
     imageUpload: true,
     // Opt-in: set `enabled` (NUXT_TEAMS_SEED_ENABLED=true) to create the platform teams below on the first request.
-    // A team whose slug exists is skipped and never updated, so staff edits stay. The texts are drafts for the owners.
+    // A team whose slug exists is skipped and never updated, so staff edits stay.
     seed: {
       enabled: false,
       teams: [
@@ -592,8 +593,8 @@ export default defineNuxtConfig({
           public: true,
           name: { en: 'Board', da: 'Bestyrelse' },
           description: {
-            en: 'Frigear\'s board is made up of volunteers chosen at the general assembly. Among other things, it decides which projects receive Frigear\'s support funds. Anyone can apply to join the board.',
-            da: 'Frigears bestyrelse består af frivillige, der vælges på generalforsamlingen. Den afgør blandt andet, hvilke projekter der får Frigears støttemidler. Alle kan søge om at komme i bestyrelsen.',
+            en: 'Frigear\'s board is elected at the general assembly, where every volunteer can come and vote. The board runs Frigear\'s year-round organisation and other core matters. Anyone can apply to join the board.',
+            da: 'Frigears bestyrelse vælges på generalforsamlingen, hvor alle frivillige kan komme og stemme. Bestyrelsen driver Frigears organisation året rundt og tager sig af andre kerneopgaver. Alle kan søge om at komme i bestyrelsen.',
           },
           // The board application form (forms seed, `boardMemberApplicationForm`); Apply shows once it is published.
           formRef: 'board-member-application',
@@ -611,7 +612,8 @@ export default defineNuxtConfig({
         {
           slug: 'cph-b-roll',
           kind: 'project',
-          public: true,
+          // Not published until it has a real description.
+          public: false,
           name: { en: 'CPH B-Roll', da: 'CPH B-Roll' },
           description: {
             en: 'CPH B-Roll is a project in Frigear. Soon you can read more here about what the project does and how to join.',

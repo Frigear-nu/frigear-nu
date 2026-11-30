@@ -33,6 +33,8 @@ footer:
           to: /en/events
         - label: Teams
           to: /en/teams
+        - label: Projects
+          to: /en/projects
     - label: USEFUL LINKS
       children:
         - label: Account
