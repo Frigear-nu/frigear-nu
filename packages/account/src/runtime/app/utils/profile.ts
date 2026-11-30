@@ -4,7 +4,8 @@ export const PROFILE_NO_LOCALE = '-'
 export interface ProfileFormValues {
   name: string
   nickname: string
-  avatar: string
+  /** Left out when the avatar is uploaded on its own (`users.avatarUpload`): the body then keeps the stored one. */
+  avatar?: string
   phone: string
   /** The user's id in an external system (`users.peopleNumber`). */
   peopleNumber: string
@@ -22,7 +23,7 @@ export function profileChanges(values: ProfileFormValues, saved: Pick<ProfileFor
   return {
     name: values.name,
     nickname: values.nickname.trim() || null,
-    avatar: values.avatar || null,
+    ...(values.avatar === undefined ? {} : { avatar: values.avatar || null }),
     phone: values.phone || null,
     peopleNumber: values.peopleNumber.trim() || null,
     ...(localeChanged ? { locale: values.locale === PROFILE_NO_LOCALE ? null : values.locale } : {}),

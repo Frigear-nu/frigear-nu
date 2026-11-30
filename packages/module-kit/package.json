@@ -49,6 +49,11 @@
       "import": "./src/runtime/utils/time.ts",
       "default": "./src/runtime/utils/time.ts"
     },
+    "./image": {
+      "types": "./src/runtime/utils/image.ts",
+      "import": "./src/runtime/utils/image.ts",
+      "default": "./src/runtime/utils/image.ts"
+    },
     "./server": {
       "types": "./src/runtime/server/index.ts",
       "import": "./src/runtime/server/index.ts",
@@ -84,6 +89,9 @@
       ],
       "time": [
         "./src/runtime/utils/time.ts"
+      ],
+      "image": [
+        "./src/runtime/utils/image.ts"
       ],
       "server": [
         "./src/runtime/server/index.ts"
@@ -128,6 +136,11 @@
         "import": "./dist/runtime/utils/time.js",
         "default": "./dist/runtime/utils/time.js"
       },
+      "./image": {
+        "types": "./dist/runtime/utils/image.d.ts",
+        "import": "./dist/runtime/utils/image.js",
+        "default": "./dist/runtime/utils/image.js"
+      },
       "./server": {
         "types": "./dist/runtime/server/index.d.ts",
         "import": "./dist/runtime/server/index.js",
@@ -164,6 +177,9 @@
         ],
         "time": [
           "./dist/runtime/utils/time.d.ts"
+        ],
+        "image": [
+          "./dist/runtime/utils/image.d.ts"
         ],
         "server": [
           "./dist/runtime/server/index.d.ts"

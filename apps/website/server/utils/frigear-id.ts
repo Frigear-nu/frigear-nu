@@ -73,7 +73,8 @@ export async function toFrigearIdVerification(event: H3Event, userId: string): P
   ])
   return {
     valid: true,
-    user: { id: String(id), name: ref.name, avatar: ref.avatar },
+    // Absolute: the scanning app may run elsewhere, and an avatar uploaded here is a path on this app.
+    user: { id: String(id), name: ref.name, avatar: usersAvatarAbsoluteUrl(event, ref.avatar) },
     roles,
     membership,
     crew,

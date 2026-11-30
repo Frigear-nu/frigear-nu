@@ -87,7 +87,7 @@ export default defineNuxtConfig({
         binding: 'KV',
         namespaceId: process.env.NUXT_HUB_CLOUDFLARE_KV_NAMESPACE_ID,
       },
-      // Blob (R2) is used by @frigear-nu/forms for submission file uploads.
+      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays and uploaded avatars (@frigear-nu/users).
       blob: {
         driver: 'cloudflare-r2',
         binding: 'BLOB',
@@ -549,6 +549,8 @@ export default defineNuxtConfig({
     settings: { pages: { admin: true, adminTeam: true } },
   },
   users: {
+    // People upload a photo on /account/profile; it is stored in R2 (the `BLOB` binding) and served by the users module.
+    avatarUpload: true,
     settings: {
       // Staff user administration; the app's extra rule (NUXT_ACL_ADMINS addresses) lives in server/policies.ts.
       admin: true,

@@ -1,7 +1,8 @@
 import { db, schema } from '@nuxthub/db'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { notFound } from '@frigear-nu/module-kit/server'
+import { notFound, validationError } from '@frigear-nu/module-kit/server'
+import { isUploadedUserAvatar } from '../../../utils/avatar'
 import { avatarField, localeField, nameField, nicknameField, peopleNumberField, phoneField } from '../../schemas'
 
 const bodySchema = (locales: readonly string[]) => z.object({
@@ -27,10 +28,16 @@ export default defineEventHandler(async (event) => {
   const { user, kind } = await authorize(event, 'profile:write')
   const { name, nickname, avatar, phone, peopleNumber, photoOptOut, tagOptOut, locale } = await readValidatedBody(event, bodySchema(usersLocales()).parse)
 
-  // The search column folds the name and the nickname: changing one needs the other as stored.
-  const current = name !== undefined || nickname !== undefined
-    ? (await db.select({ name: schema.users.name, nickname: schema.users.nickname }).from(schema.users).where(eq(schema.users.id, user.id)))[0]
+  // The search column folds the name and the nickname: changing one needs the other as stored. A replaced avatar that
+  // was uploaded here is deleted afterwards.
+  const current = name !== undefined || nickname !== undefined || avatar !== undefined
+    ? (await db.select({ name: schema.users.name, nickname: schema.users.nickname, avatar: schema.users.avatar }).from(schema.users).where(eq(schema.users.id, user.id)))[0]
     : undefined
+
+  // An uploaded avatar is set by `PUT /me/avatar` only: here it may only be sent back as stored.
+  if (isUploadedUserAvatar(avatar) && avatar !== current?.avatar) {
+    throw validationError([{ path: ['avatar'], message: 'Upload a new avatar instead.' }])
+  }
 
   const [updated] = await db.update(schema.users)
     .set({
@@ -50,6 +57,7 @@ export default defineEventHandler(async (event) => {
     .returning()
 
   if (!updated) throw notFound('User not found.')
+  if (avatar !== undefined && current?.avatar !== avatar) await deleteUserAvatar(current?.avatar, user.id)
 
   if (kind === 'session') await setUserSession(event, { user: mapUserToSession(updated) })
 

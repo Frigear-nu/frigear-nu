@@ -58,5 +58,27 @@ export const useAccount = () => {
     )
   }
 
-  return { updateProfileDetails, changeEmailAddress, changePassword, pending, error }
+  /**
+   * Uploads `file` as the caller's avatar (`PUT multipart/form-data`, field `file`) and answers the profile DTO. Needs
+   * `users.avatarUpload`. The server refuses other formats than PNG, JPEG and WebP (`415 unsupported_media_type`) and
+   * files above `users.maxAvatarBytes` (`413 file_too_large`). `squareAvatar()` prepares a photo for it.
+   */
+  function uploadAvatar(file: Blob) {
+    const body = new FormData()
+    body.append('file', file)
+    return withRequest(
+      () => $fetch<ProfileDto>(usersApi.me.avatar, { method: 'PUT', body }),
+      'Failed to upload your photo.',
+    )
+  }
+
+  /** Removes the caller's avatar (and the uploaded image). Needs `users.avatarUpload`. */
+  function removeAvatar() {
+    return withRequest(
+      () => $fetch(usersApi.me.avatar, { method: 'DELETE' }),
+      'Failed to remove your photo.',
+    )
+  }
+
+  return { updateProfileDetails, changeEmailAddress, changePassword, uploadAvatar, removeAvatar, pending, error }
 }

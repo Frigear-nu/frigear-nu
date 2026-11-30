@@ -30,6 +30,12 @@ describe('profileChanges (the profile form\'s PATCH body)', () => {
     expect(body).toEqual({ name: 'Ada L.', nickname: null, avatar: null, phone: null, peopleNumber: null })
   })
 
+  it('leaves the avatar out when it is uploaded on its own', () => {
+    const { avatar: _avatar, ...withoutAvatar } = values
+    expect(profileChanges({ ...withoutAvatar, name: 'Ada L.' }, values, { localeChoice: true }))
+      .toEqual({ name: 'Ada L.', nickname: null, phone: null, peopleNumber: null })
+  })
+
   it('never sends a language without i18n (no choice offered)', () => {
     expect(profileChanges({ ...values, locale: 'da' }, values, { localeChoice: false })).not.toHaveProperty('locale')
   })

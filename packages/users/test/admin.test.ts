@@ -540,6 +540,152 @@ describe('users admin', () => {
       await expectApiError(reader.json('POST', adminApi.search.reindex), 403)
     })
   })
+
+  // `users.avatarUpload` is on in this fixture, with `maxAvatarBytes` of 64 KB and NuxtHub Blob on the filesystem.
+  describe('uploaded avatars', () => {
+    /** The first bytes of a PNG of `width` by `height`: what the upload reads its type and size from. */
+    const png = (width: number, height: number, length = 64) => {
+      const bytes = new Uint8Array(length)
+      bytes.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+      new DataView(bytes.buffer).setUint32(16, width)
+      new DataView(bytes.buffer).setUint32(20, height)
+      return bytes
+    }
+    /** The header of a WebP (VP8X) of `width` by `height`. */
+    const webp = (width: number, height: number) => {
+      const bytes = new Uint8Array(64)
+      bytes.set(new TextEncoder().encode('RIFF'), 0)
+      bytes.set(new TextEncoder().encode('WEBPVP8X'), 8)
+      bytes.set([(width - 1) & 0xFF, (width - 1) >> 8, 0], 24)
+      bytes.set([(height - 1) & 0xFF, (height - 1) >> 8, 0], 27)
+      return bytes
+    }
+    const upload = (auth: { cookie?: string, bearer?: string }, bytes: Uint8Array | null, name = 'me.png') => {
+      const body = new FormData()
+      if (bytes) body.append('file', new Blob([bytes as BlobPart], { type: 'image/png' }), name)
+      else body.append('note', 'no file')
+      const headers: Record<string, string> = {}
+      if (auth.cookie) headers.cookie = auth.cookie
+      if (auth.bearer) headers.authorization = `Bearer ${auth.bearer}`
+      return fetch(usersApi.me.avatar, { method: 'PUT', body, headers })
+    }
+    const uploaded = async (auth: { cookie?: string, bearer?: string }, bytes: Uint8Array) => {
+      const response = await upload(auth, bytes)
+      expect(response.status, await response.clone().text()).toBe(200)
+      return await response.json() as { id: number, avatar: string }
+    }
+    // Avatars are stored as absolute URLs on the site (here the request's origin: no site URL is configured); the
+    // test server is reached by path.
+    const pathOf = (avatar: string) => new URL(avatar).pathname
+    const status = async (avatar: string) => (await fetch(avatar.startsWith('/') ? avatar : pathOf(avatar))).status
+    let ada: { cookie: string, id: number }
+    let first: string
+
+    it('stores an uploaded image as the avatar, answers the profile DTO and serves it publicly', async () => {
+      const cookie = await register('Avatar Ada', 'avatar-ada@example.com')
+      await expectApiError(upload({}, png(512, 512)), 401)
+
+      const profile = await uploaded({ cookie }, png(512, 512))
+      ada = { cookie, id: profile.id }
+      expect(Object.keys(profile).sort()).toEqual(['avatar', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'nickname', 'peopleNumber', 'phone', 'photoOptOut', 'tagOptOut'])
+      expect(profile.avatar).toMatch(new RegExp(`^http://[^/]+/api/users/avatars/${profile.id}/avatar-[0-9a-f]+\\.png$`))
+      first = profile.avatar
+      // The session carries it, so the header and the account menu show it at once.
+      expect((await apiClient({ cookie }).json<{ user: { avatar: string } }>('GET', '/api/_auth/session')).user.avatar).toBe(first)
+
+      const image = await fetch(pathOf(first))
+      expect(image.status).toBe(200)
+      expect(image.headers.get('content-type')).toBe('image/png')
+      expect(image.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(image.headers.get('content-disposition')).toBe('inline')
+      expect(image.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+      expect(new Uint8Array(await image.arrayBuffer())).toEqual(png(512, 512))
+    })
+
+    it('deletes the previous image when a new one is uploaded', async () => {
+      const profile = await uploaded({ cookie: ada.cookie }, webp(256, 256))
+      expect(profile.avatar).toMatch(/\.webp$/)
+      expect(profile.avatar).not.toBe(first)
+      expect(await status(profile.avatar)).toBe(200)
+      expect(await status(first)).toBe(404)
+      first = profile.avatar
+    })
+
+    it('refuses what is not an image (415), too large (413), oversized or missing (400), and leaves the avatar', async () => {
+      await expectApiError(upload({ cookie: ada.cookie }, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'me.svg'), 415, 'unsupported_media_type')
+      await expectApiError(upload({ cookie: ada.cookie }, png(100, 100, 100 * 1024)), 413, 'file_too_large')
+      await expectApiError(upload({ cookie: ada.cookie }, png(5000, 5000)), 400, 'image_too_large')
+      await expectApiError(upload({ cookie: ada.cookie }, null), 400, 'validation_failed')
+      await expectApiError(apiClient({ cookie: ada.cookie }).json('PUT', usersApi.me.avatar, { file: 'x' }), 400)
+      expect((await apiClient({ cookie: ada.cookie }).json<{ user: { avatar: string } }>('GET', '/api/_auth/session')).user.avatar).toBe(first)
+    })
+
+    it('answers 404 for anything but a stored avatar\'s own name', async () => {
+      const file = first.split('/').pop()!
+      for (const path of [
+        usersApi.avatar('abc', file),
+        usersApi.avatar(ada.id, 'avatar-00000000.png'),
+        usersApi.avatar(ada.id, 'evil.svg'),
+        usersApi.avatar(ada.id, 'avatar-1a2b3c4d.svg'),
+        usersApi.avatar(ada.id + 1, file),
+      ]) {
+        expect(await status(path), path).toBe(404)
+      }
+    })
+
+    it('lets the profile form send the stored avatar back, never another uploaded one', async () => {
+      const client = apiClient({ cookie: ada.cookie })
+      expect(await client.json('PATCH', usersApi.me.profile, { name: 'Avatar Ada', avatar: first })).toMatchObject({ avatar: first })
+      expect(await status(first)).toBe(200)
+      await expectApiError(client.json('PATCH', usersApi.me.profile, { avatar: usersApi.avatar(ada.id, 'avatar-00000000.png') }), 400)
+      await expectApiError(client.json('PATCH', usersApi.me.profile, { avatar: `https://elsewhere.example${usersApi.avatar(ada.id, 'avatar-00000000.png')}` }), 400)
+    })
+
+    it('needs profile:write: a token without it gets 403 insufficient_scope, one with it uploads', async () => {
+      const mint = async (scopes: string[]) => {
+        const response = await apiClient({ cookie: ada.cookie }).fetch('POST', authApi.me.tokens, { name: 'avatar', scopes })
+        expect(response.status, await response.clone().text()).toBe(201)
+        return (await response.json() as { token: string }).token
+      }
+      const reader = await mint(['profile:read'])
+      await expectApiError(upload({ bearer: reader }, png(64, 64)), 403, 'insufficient_scope')
+      await expectApiError(apiClient({ bearer: reader }).fetch('DELETE', usersApi.me.avatar), 403, 'insufficient_scope')
+      const profile = await uploaded({ bearer: await mint(['profile:write']) }, png(64, 64))
+      expect(await status(first)).toBe(404)
+      first = profile.avatar
+    })
+
+    it('removes the avatar and its image (204)', async () => {
+      const response = await apiClient({ cookie: ada.cookie }).fetch('DELETE', usersApi.me.avatar)
+      expect(response.status).toBe(204)
+      expect((await apiClient({ cookie: ada.cookie }).json<{ user: { avatar: string | null } }>('GET', '/api/_auth/session')).user.avatar ?? null).toBeNull()
+      expect(await status(first)).toBe(404)
+      expect((await apiClient({ cookie: ada.cookie }).fetch('DELETE', usersApi.me.avatar)).status).toBe(204)
+    })
+
+    it('lets staff remove a user\'s avatar (204), uploaded or a URL; others get 403', async () => {
+      const profile = await uploaded({ cookie: ada.cookie }, png(128, 128))
+      await expectApiError(member.fetch('DELETE', usersApi.admin.avatar(ada.id)), 403, 'forbidden')
+      await expectApiError(anonymous.fetch('DELETE', usersApi.admin.avatar(ada.id)), 401)
+      expect(await status(profile.avatar)).toBe(200)
+
+      expect((await staff.fetch('DELETE', usersApi.admin.avatar(ada.id))).status).toBe(204)
+      expect(await staff.json<Row>('GET', usersApi.admin.user(ada.id))).toMatchObject({ avatar: null })
+      expect(await status(profile.avatar)).toBe(404)
+
+      // An avatar from a sign-in provider (a URL) is cleared too.
+      await apiClient({ cookie: ada.cookie }).json('PATCH', usersApi.me.profile, { avatar: 'https://example.com/ada.png' })
+      expect((await staff.fetch('DELETE', usersApi.admin.avatar(ada.id))).status).toBe(204)
+      expect(await staff.json<Row>('GET', usersApi.admin.user(ada.id))).toMatchObject({ avatar: null })
+      await expectApiError(staff.fetch('DELETE', usersApi.admin.avatar(99999)), 404)
+    })
+
+    it('deletes a user\'s uploaded images with the user', async () => {
+      const profile = await uploaded({ cookie: ada.cookie }, png(128, 128))
+      expect((await staff.fetch('DELETE', usersApi.admin.user(ada.id))).status).toBe(204)
+      expect(await status(profile.avatar)).toBe(404)
+    })
+  })
 })
 
 describe('users self-service routes (authenticated)', () => {

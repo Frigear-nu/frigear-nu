@@ -1,7 +1,8 @@
 import type { H3Event } from 'h3'
 import { blob } from '@nuxthub/blob'
 import { apiError, badRequest, notFound, validationError } from '@frigear-nu/module-kit/server'
-import { MAX_UNDERLAY_BYTES, MAX_UNDERLAY_DIMENSION, UNDERLAY_EXTENSIONS, UNDERLAY_TYPES, imageSize, sniffImageType } from '../../utils/image'
+import { imageSize, sniffImageType } from '@frigear-nu/module-kit/image'
+import { MAX_UNDERLAY_BYTES, MAX_UNDERLAY_DIMENSION, UNDERLAY_EXTENSIONS, UNDERLAY_TYPES } from '../../utils/image'
 import type { UnderlayType } from '../../utils/image'
 
 /** Room for the multipart boundary and part headers around the image. */

@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { apiError } from '@frigear-nu/module-kit/server'
+import { absoluteUserAvatarUrl } from '@frigear-nu/users/api'
 import type {
   ApplicationAccessContext,
   ClaimsContext,
@@ -70,13 +71,16 @@ export async function buildClaims(input: {
   scope: string[]
   roles: string[]
   tokenType: TokenType
+  /** The issuer (`getOAuthIssuer`): an uploaded avatar stored as a bare path is made absolute against it for `picture`. */
+  issuer?: string
 }): Promise<Record<string, unknown>> {
   const claims: Record<string, unknown> = {}
   // Access tokens stay bare: identity claims belong in the ID token and userinfo.
   if (input.tokenType !== 'access_token') {
     if (input.scope.includes('profile')) {
       claims.name = input.user.name
-      if (input.user.avatar) claims.picture = input.user.avatar
+      const picture = absoluteUserAvatarUrl(input.user.avatar, input.issuer)
+      if (picture) claims.picture = picture
     }
     if (input.scope.includes('email')) {
       claims.email = input.user.email
