@@ -45,5 +45,13 @@ export interface McpOAuthRuntimeConfig {
   name: string
 }
 
+/** What the app side may read (`runtimeConfig.public.mcpModules`), for pages that tell users how to connect. */
+export interface McpPublicRuntimeConfig {
+  /** The MCP route, e.g. `/mcp`. */
+  route: string
+  /** Whether MCP clients sign in with OAuth there (no API token needed). */
+  oauth: boolean
+}
+
 export type { ScopedAccess } from './runtime/utils/access'
 export type { McpDefinitionKind } from './runtime/utils/build'

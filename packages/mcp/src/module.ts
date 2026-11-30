@@ -1,9 +1,9 @@
 import { addServerHandler, addServerImportsDir, addNitroPlugin, createResolver, defineNuxtModule, hasNuxtModule } from '@nuxt/kit'
 import { inlineModuleRuntime } from '@frigear-nu/module-kit/utils'
 import type { Nuxt } from '@nuxt/schema'
-import type { McpOAuthRuntimeConfig, ModuleOptions } from './types'
+import type { McpOAuthRuntimeConfig, McpPublicRuntimeConfig, ModuleOptions } from './types'
 
-export type { ModuleOptions } from './types'
+export type { McpPublicRuntimeConfig, ModuleOptions } from './types'
 export { addMcpDefinitions } from './runtime/utils/build'
 
 declare module 'nuxt/schema' {
@@ -12,6 +12,9 @@ declare module 'nuxt/schema' {
   }
   interface RuntimeConfig {
     mcpModules?: { oauth?: McpOAuthRuntimeConfig }
+  }
+  interface PublicRuntimeConfig {
+    mcpModules?: McpPublicRuntimeConfig
   }
 }
 
@@ -55,11 +58,17 @@ export default defineNuxtModule<ModuleOptions>({
     inlineModuleRuntime(nuxt, resolver)
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/mcp'))
 
+    // For pages that show how to connect (the account's API tokens page): where the endpoint is and whether clients
+    // sign in there. `oauth` turns true at `modules:done` when it is on.
+    nuxt.options.runtimeConfig.public.mcpModules = { route: normalizeRoute(host.mcp.route), oauth: false }
+
     setupOAuth(options, nuxt, resolver, host.mcp)
   },
 })
 
 type Resolver = ReturnType<typeof createResolver>
+
+const normalizeRoute = (route: string | undefined) => (route ?? '/mcp').replace(/\/+$/, '') || '/mcp'
 
 /**
  * MCP authorization: the route becomes an RFC 8707 resource of `@frigear-nu/oauth-server` (its tokens for it carry it
@@ -69,7 +78,7 @@ type Resolver = ReturnType<typeof createResolver>
 function setupOAuth(options: ModuleOptions, nuxt: Nuxt, resolver: Resolver, mcp: { route?: string, name?: string }) {
   if (options.oauth === false) return
   const oauth = options.oauth ?? {}
-  const route = (mcp.route ?? '/mcp').replace(/\/+$/, '') || '/mcp'
+  const route = normalizeRoute(mcp.route)
 
   // `addOAuthResource` from `@frigear-nu/oauth-server/utils`, without depending on that package (it depends on this
   // one): the hook only runs when it is installed.
@@ -95,6 +104,7 @@ function setupOAuth(options: ModuleOptions, nuxt: Nuxt, resolver: Resolver, mcp:
         name: mcp.name || site?.name || '',
       },
     }
+    nuxt.options.runtimeConfig.public.mcpModules = { route, oauth: true }
 
     // Method routes: on the same path they win over the toolkit's any-method 404 handlers, whatever the module order.
     const metadata = resolver.resolve('./runtime/server/routes/protected-resource')

@@ -237,13 +237,33 @@
       "connect": {
         "title": "Forbind til MCP",
         "description": "Brug din konto fra en AI-assistent. Din API-nøgle indsættes kun i kommandoerne lige efter, du har oprettet den.",
+        "descriptionOAuth": "Brug din konto fra en AI-assistent: tilføj URL'en i appen, og log ind. Du skal kun bruge en API-nøgle til klienter, der ikke kan logge ind, og den indsættes i kommandoerne lige efter, du har oprettet den.",
         "claude": {
-          "steps": "Claude.ai og Claude Desktop: åbn Indstillinger → Connectors → Tilføj brugerdefineret connector, indsæt URL'en nedenfor og log ind, når du bliver bedt om det. Ingen nøgle nødvendig.",
-          "cli": "Claude Code (bruger en API-nøgle):"
+          "steps": "Claude.ai og Claude Desktop: åbn Indstillinger → Connectors → Tilføj brugerdefineret connector, indsæt URL'en nedenfor, vælg Forbind og log ind. Ingen nøgle nødvendig."
         },
         "chatgpt": {
-          "steps": "ChatGPT: åbn Indstillinger → Connectors → Avanceret, slå udviklertilstand til, og opret en connector med URL'en nedenfor. Vælg OAuth og log ind, når du bliver bedt om det. Ingen nøgle nødvendig."
-        }
+          "steps": "ChatGPT: slå udviklertilstand til under Indstillinger → Apps og connectors → Avancerede indstillinger, opret en connector med URL'en nedenfor og OAuth-godkendelse, og log ind. Ingen nøgle nødvendig."
+        },
+        "claudeCode": {
+          "steps": "Claude Code: kør denne kommando, kør derefter /mcp i Claude Code, vælg {name} og vælg Authenticate for at logge ind.",
+          "token": "Eller brug en API-nøgle fra denne side i stedet for at logge ind:"
+        },
+        "vscode": {
+          "steps": "VS Code: kør MCP: Add Server, vælg HTTP og indsæt URL'en nedenfor, og log ind, når VS Code beder om det.",
+          "file": "Eller tilføj den i .vscode/mcp.json:"
+        },
+        "cursor": {
+          "steps": "Cursor: tilføj dette i .cursor/mcp.json (eller ~/.cursor/mcp.json), og vælg derefter Login ud for {name} under Settings → MCP."
+        },
+        "token": {
+          "claudeCode": "Claude Code: kør denne kommando med en API-nøgle fra denne side.",
+          "vscode": "VS Code: tilføj dette i .vscode/mcp.json med en API-nøgle fra denne side.",
+          "cursor": "Cursor: tilføj dette i .cursor/mcp.json (eller ~/.cursor/mcp.json) med en API-nøgle fra denne side.",
+          "otherLabel": "Andre klienter",
+          "other": "Andre klienter: forbind til URL'en nedenfor, og send en API-nøgle fra denne side som headeren \"Authorization: Bearer <nøgle>\"."
+        },
+        "signedInApps": "Apps, du forbinder ved at logge ind, vises under Apps, der er logget ind, på siden Sikkerhed, hvor du kan logge dem ud.",
+        "signedInAppsLink": "Åbn apps, der er logget ind"
       },
       "list": {
         "title": "Dine nøgler",
