@@ -1,0 +1,66 @@
+// Frigear Sysgear: the app of a shared "BA phone" that sends and receives the website's text messages through its own
+// SIM cards (`@frigear-nu/sms`'s `device` provider). A static Capacitor SPA on @frigear-nu/mobile. The phone holds one
+// credential, its device token (`smd_…`, secure storage); an admin signs in (`@frigear-nu/auth` client mode, PKCE) only
+// to pair it or unlock its settings, and is signed out again right after. Android sends and receives on its own (a
+// local Kotlin plugin, `android/app/src/main/java/nu/frigear/sysgear/`); iOS can only assist (see AGENTS.md).
+import { appId, appName, callbackPath, clientId, scopes } from './identity'
+
+export default defineNuxtConfig({
+  // Mobile first: the modules after it see a client-only app.
+  modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxtjs/i18n', '@frigear-nu/mobile', '@frigear-nu/ui'],
+
+  devtools: { enabled: false },
+  css: ['~/assets/css/main.css'],
+
+  // NUXT_PUBLIC_SYSGEAR_PUSH=true registers the phone for push wake-ups (needs android/app/google-services.json and
+  // the iOS push capability), baked in by `nuxt generate`. Without it the gateway polls.
+  runtimeConfig: {
+    public: {
+      sysgear: { push: false },
+    },
+  },
+
+  compatibilityDate: '2026-06-30',
+
+  // Only for "Sign in as admin". No guards: the app's own middleware (`middleware/paired.global.ts`) sends an unpaired
+  // phone to /pair. The issuer and API come from NUXT_PUBLIC_AUTHENTICATION_CLIENT_ISSUER / _API_BASE in `.env`.
+  authentication: {
+    mode: 'client',
+    client: { clientId, scopes, callbackPath, redirect: { login: '/pair', afterLogout: '/' } },
+    settings: { pages: { login: false } },
+  },
+
+  eslint: {
+    config: {
+      stylistic: true,
+    },
+  },
+
+  // Danish by default, as the website; English from Settings. No locale prefix: the app's paths are not URLs anyone sees.
+  i18n: {
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false,
+    defaultLocale: 'da',
+    locales: [
+      { code: 'da', language: 'da-DK', name: 'Dansk', file: 'da.json' },
+      { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' },
+    ],
+  },
+
+  // The phone is often offline: bundle the icons instead of fetching them from the Iconify API.
+  icon: {
+    clientBundle: {
+      scan: { globInclude: ['**/*.{vue,ts}'] },
+    },
+  },
+
+  mobile: {
+    appId,
+    appName,
+    tabs: [
+      { id: 'status', to: '/', label: 'Status', labelKey: 'app.tabs.status', icon: 'i-lucide-radio-tower', sfSymbol: 'antenna.radiowaves.left.and.right', order: 0 },
+      { id: 'compose', to: '/compose', label: 'Write', labelKey: 'app.tabs.compose', icon: 'i-lucide-message-square-plus', sfSymbol: 'square.and.pencil', order: 1 },
+      { id: 'settings', to: '/settings', label: 'Settings', labelKey: 'app.tabs.settings', icon: 'i-lucide-settings', sfSymbol: 'gearshape', sfSymbolActive: 'gearshape.fill', order: 2, match: ['/settings', '/settings/**'] },
+    ],
+  },
+})

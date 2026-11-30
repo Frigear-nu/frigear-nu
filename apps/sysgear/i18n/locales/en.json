@@ -1,0 +1,232 @@
+{
+  "app": {
+    "tabs": {
+      "status": "Status",
+      "compose": "Write",
+      "settings": "Settings"
+    },
+    "scan": {
+      "instructions": "Point the camera at the QR code in the admin",
+      "cancel": "Cancel",
+      "noCamera": "Allow the camera in the phone's settings to scan the code.",
+      "failed": "The camera could not read the code.",
+      "pasteLabel": "What the QR code holds",
+      "pasteHint": "No camera in a browser: paste the code's text from the admin.",
+      "usePasted": "Use this code"
+    },
+    "pair": {
+      "title": "Pair phone",
+      "defaultName": "BA phone",
+      "intro": "This phone sends and receives the website's text messages through its SIM cards. An admin pairs it once.",
+      "paired": "Paired as {name}",
+      "footer": "The phone keeps only its own key. An admin's sign-in ends right after pairing.",
+      "qr": {
+        "title": "Scan a pairing code",
+        "description": "In the admin: Settings → SMS → Phones → Pair. The code works once, for 10 minutes.",
+        "scan": "Scan pairing code"
+      },
+      "admin": {
+        "title": "Sign in as admin",
+        "description": "Adds this phone as a new phone. You are signed out again right after.",
+        "name": "Phone name",
+        "nameHint": "What the admin and crew see, e.g. the bar or location.",
+        "signIn": "Sign in as admin"
+      },
+      "errors": {
+        "title": "This is not a pairing code",
+        "notPairing": "Scan the QR code from the admin's Pair button.",
+        "badServer": "The code points to a server the phone will not talk to (it must use https).",
+        "unlockCode": "This is an unlock code. Use a pairing code here.",
+        "failed": "The phone could not be paired",
+        "signIn": "The sign-in could not start",
+        "notAdmin": "Only admins can pair phones"
+      }
+    },
+    "push": {
+      "waiting": "Text messages are waiting to be sent"
+    },
+    "status": {
+      "thisPhone": "This phone",
+      "checking": "Checking",
+      "online": "Online",
+      "offline": "Offline",
+      "queue": "Waiting to send",
+      "lastContact": "Last contact",
+      "pendingInbound": "{count} received texts wait for the connection.",
+      "refresh": "Refresh status",
+      "refreshTooltip": "Asks the server for the queue and the lines now.",
+      "sendWaiting": "Send waiting messages",
+      "revoked": {
+        "title": "This phone was unpaired",
+        "description": "An admin revoked or deleted it. Pair it again to send and receive.",
+        "pairAgain": "Pair phone again"
+      },
+      "gateway": {
+        "permissionsTitle": "Allow SMS",
+        "permissionsDescription": "The phone needs to send and receive SMS and see its SIM cards to work as a gateway.",
+        "allow": "Allow SMS",
+        "stoppedTitle": "The gateway is stopped",
+        "stoppedDescription": "Messages are not sent or received until it runs.",
+        "start": "Start gateway",
+        "startFailed": "The gateway could not start"
+      },
+      "browser": {
+        "title": "Not on a phone",
+        "description": "Sending and receiving runs in the app on the phone. Here you only see the status."
+      },
+      "assisted": {
+        "description": "iPhones cannot send on their own: each waiting message opens filled in, and you tap Send.",
+        "tooltip": "Opens each waiting message for you to send.",
+        "shortcut": "Set up receiving",
+        "failed": "The waiting messages could not be fetched"
+      },
+      "lines": {
+        "title": "Lines",
+        "sim": "SIM {id}",
+        "line": "Line",
+        "noNumber": "Number unknown",
+        "on": "On",
+        "off": "Off",
+        "offHint": "An admin turns new lines on in the admin.",
+        "sentTo": "Sent {when} to {to}",
+        "receivedFrom": "Received {when} from {from}",
+        "emptyTitle": "No lines yet",
+        "emptyAndroid": "Allow SMS so the phone can report its SIM cards.",
+        "empty": "An admin adds this phone's number in the admin."
+      }
+    },
+    "compose": {
+      "from": "From",
+      "fromHint": "The line the text is sent from; replies come back to it.",
+      "to": "To",
+      "toHint": "In international format, e.g. +45 12 34 56 78.",
+      "body": "Message",
+      "counter": "{count} characters, {segments} SMS",
+      "send": "Send text message",
+      "sendTooltip": "Queues the text and sends it from the chosen line.",
+      "queued": "Text to {to} is on its way",
+      "noLines": {
+        "title": "No line to send from",
+        "description": "An admin turns this phone's lines on in the admin.",
+        "refresh": "Check again"
+      },
+      "errors": {
+        "from": "Choose a line.",
+        "to": "Enter a phone number.",
+        "body": "Write a message.",
+        "long": "At most 1600 characters.",
+        "failed": "The text could not be sent"
+      }
+    },
+    "settings": {
+      "language": "Language",
+      "shortcutLink": "Receiving on iPhone",
+      "unlock": {
+        "lockedTitle": "Locked",
+        "lockedDescription": "Only an admin can change what this phone does.",
+        "unlockedTitle": "Unlocked",
+        "unlockedDescription": "Make the change now: the unlock is used once and ends after 10 minutes.",
+        "scan": "Scan unlock code",
+        "signIn": "Sign in as admin",
+        "lock": "Lock settings",
+        "done": "Settings unlocked",
+        "errors": {
+          "title": "Not unlocked",
+          "wrongServer": "The code is for another server than this phone's.",
+          "notUnlock": "This is a pairing code. Use Unlock in the admin.",
+          "invalid": "Scan the QR code from the admin's Unlock button.",
+          "needsCode": "Unlock again to make another change."
+        }
+      },
+      "channels": {
+        "title": "What this phone does",
+        "description": "Text messages sent from its lines are always allowed.",
+        "save": "Save phone settings",
+        "saved": "{name} saved",
+        "failed": "The settings were not saved",
+        "needsUnlock": "The unlock was used. Unlock again to change more.",
+        "notifySms": {
+          "label": "Notifications by SMS",
+          "hint": "The website's text notifications may be sent from this phone."
+        },
+        "inboxSms": {
+          "label": "Two-way texts",
+          "hint": "Texts to its numbers go to the inbox, replies leave from here."
+        },
+        "push": {
+          "label": "Push to this phone",
+          "hint": "Notifications for its location also come to this phone."
+        }
+      },
+      "gateway": {
+        "title": "SMS gateway",
+        "description": "Runs in the background with a notification, also after a restart.",
+        "running": "Running",
+        "stopped": "Stopped",
+        "restart": "Restart gateway",
+        "restarted": "Gateway restarted"
+      },
+      "phone": {
+        "title": "This phone",
+        "name": "Name",
+        "server": "Server",
+        "id": "Phone id"
+      },
+      "unpair": {
+        "action": "Unpair phone",
+        "tooltip": "Removes the pairing from this phone. It stops sending and receiving.",
+        "confirmTitle": "Unpair this phone?",
+        "confirmDescription": "It stops sending and receiving texts until an admin pairs it again. Revoke it in the admin too.",
+        "failed": "The phone was not unpaired"
+      }
+    },
+    "shortcut": {
+      "title": "Receiving on iPhone",
+      "limitsTitle": "What an iPhone can do",
+      "limits": "iOS lets no app read texts or send them on its own. A Shortcuts automation forwards incoming texts to the server, and sending opens each message for you to send.",
+      "steps": {
+        "automation": {
+          "title": "Open Shortcuts → Automation",
+          "text": "Tap + (New Automation) and choose Message."
+        },
+        "trigger": {
+          "title": "Any sender, run immediately",
+          "text": "Leave Sender and Message Contains empty, choose Run Immediately and turn off Notify When Run (iOS 17 or later)."
+        },
+        "action": {
+          "title": "Add Get Contents of URL",
+          "text": "Paste the URL below, set Method to POST and Request Body to JSON."
+        },
+        "headers": {
+          "title": "Add the Authorization header",
+          "text": "Header Authorization with the value from Copy device token (an admin unlocks it)."
+        },
+        "body": {
+          "title": "Fill in the JSON fields",
+          "text": "from: Shortcut Input → Sender. body: Shortcut Input → Content. to: this phone's number. externalId: Current Date and Sender together, so a retry is stored once."
+        },
+        "test": {
+          "title": "Send a text to the phone",
+          "text": "It shows in the admin's message log and the inbox within seconds."
+        }
+      },
+      "vars": {
+        "sender": "Sender",
+        "content": "Content",
+        "date": "Current Date"
+      },
+      "url": "URL",
+      "copyUrl": "Copy URL",
+      "urlCopied": "URL copied",
+      "json": "Request body (JSON)",
+      "jsonHint": "‹…› are Shortcuts variables.",
+      "token": "Authorization",
+      "tokenHint": "The phone's key: paste it into the shortcut only.",
+      "tokenLocked": "Locked: an admin unlocks the settings first.",
+      "copyToken": "Copy device token",
+      "copyTokenTooltip": "Copies the phone's key for the Authorization header.",
+      "tokenCopied": "Device token copied",
+      "copyFailed": "Could not copy"
+    }
+  }
+}
