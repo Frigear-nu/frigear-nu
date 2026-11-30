@@ -76,7 +76,7 @@ export const oauthAuthorizationCodes = sqliteTable('oauth_authorization_codes', 
   nonce: text(),
   /** RFC 8707: the resource the tokens are for (their `aud`), when one was requested or forced (dynamic clients). */
   resource: text(),
-  /** When the user signed in / approved; becomes `auth_time` in the ID token. */
+  /** When the user signed in (the session's sign-in, else the approval); becomes `auth_time` in the ID token. */
   authTime: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   expiresAt: integer({ mode: 'timestamp' }).notNull(),
 }, t => [

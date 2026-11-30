@@ -97,6 +97,8 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       expect(config.introspection_endpoint).toBe('https://id.example.test/oauth/introspect')
       expect(config.code_challenge_methods_supported).toEqual(['S256'])
       expect(config.token_endpoint_auth_methods_supported).toEqual(['client_secret_basic', 'client_secret_post', 'none'])
+      expect(config.prompt_values_supported).toEqual(['none', 'login', 'consent'])
+      expect(config.claims_supported).toContain('auth_time')
 
       const jwks = await $fetch<Json>(oidc.jwks)
       expect(jwks.keys).toHaveLength(2) // the current key and the retired one, see the rotation tests
@@ -470,6 +472,125 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       const code = await authorizeCode(staff, app.clientId, challenge)
       const response = await form(oidc.token, { grant_type: 'authorization_code', code, redirect_uri: CALLBACK, code_verifier: verifier, client_id: app.clientId, client_secret: app.clientSecret })
       expect(response.status, await response.clone().text()).toBe(200)
+    })
+  })
+
+  describe('OIDC re-authentication (prompt, max_age)', () => {
+    const login = async (email: string) => {
+      const response = await json(undefined, 'POST', authApi.login, { email, password: 'supersecret123' })
+      expect(response.status, await response.clone().text()).toBe(200)
+      return response.headers.get('set-cookie')!
+    }
+    const staffUser = async () => {
+      const email = `reauth${++counter}@staff.test`
+      return { ...await registerUser('Staff', email), email }
+    }
+    // The session as if it had signed in `seconds` ago.
+    const age = async (cookie: string, seconds: number) => {
+      const response = await json(cookie, 'POST', '/api/test/age-session', { seconds })
+      expect(response.status, await response.clone().text()).toBe(200)
+      return response.headers.get('set-cookie')!
+    }
+    const entry = (query: URLSearchParams, cookie?: string) =>
+      fetch(`${oidc.authorize}?${query}`, { headers: cookie ? { cookie } : {}, redirect: 'manual' })
+    const loginRedirect = (query: URLSearchParams) => `/login?redirect=${encodeURIComponent(`${oidc.authorize}?${query}`)}`
+    const callbackError = (response: Response) => {
+      expect(response.status).toBe(302)
+      const location = new URL(response.headers.get('location')!)
+      expect(`${location.origin}${location.pathname}`).toBe(CALLBACK)
+      expect(location.searchParams.get('state')).toBe('state-123')
+      expect(location.searchParams.get('iss')).toBe('https://id.example.test')
+      expect(location.searchParams.get('code')).toBeNull()
+      return location.searchParams.get('error')
+    }
+    async function idTokenFor(app: Json, cookie: string, query: URLSearchParams, verifier: string) {
+      const decision = await ok(await json(cookie, 'POST', oidc.authorize, { ...Object.fromEntries(query), approved: true }))
+      const code = new URL(decision.redirectUrl).searchParams.get('code')!
+      expect(code, decision.redirectUrl).toBeTruthy()
+      const tokens = await ok(await tokenRequest(app, { grant_type: 'authorization_code', code, redirect_uri: CALLBACK, code_verifier: verifier }))
+      return decodeJwt(tokens.id_token)
+    }
+
+    it('prompt=login signs a signed-in user out, and continues after the fresh sign-in without asking again', async () => {
+      const app = await createApp()
+      const member = await staffUser()
+      const { verifier, challenge } = pkce()
+      const query = authorizeQuery(app.clientId, challenge, { scope: 'openid', prompt: 'login' })
+      const continued = authorizeQuery(app.clientId, challenge, { scope: 'openid' })
+
+      const first = await entry(query, member.cookie)
+      expect(first.status).toBe(302)
+      expect(first.headers.get('location')).toBe(loginRedirect(continued))
+      // The session is cleared: the sign-in page asks for a sign-in instead of showing the previous user.
+      expect(first.headers.get('set-cookie')).toMatch(/max-age=0|expires=thu, 01 jan 1970/i)
+
+      // Approving the original request with the old session sends the browser back to the entry point.
+      const stale = await ok(await json(member.cookie, 'POST', oidc.authorize, { ...Object.fromEntries(query), approved: true }))
+      expect(stale.redirectUrl).toMatch(new RegExp(`^${oidc.authorize}\\?.*prompt=login`))
+
+      const before = Math.floor(Date.now() / 1000)
+      const fresh = await login(member.email)
+      const back = await entry(continued, fresh)
+      expect(back.status).toBe(302)
+      expect(back.headers.get('location')).toBe(`/authorize?${continued}`)
+      const idToken = await idTokenFor(app, fresh, continued, verifier)
+      expect(idToken.auth_time).toBeGreaterThanOrEqual(before)
+    })
+
+    it('prompt=login without a session goes to the login page once', async () => {
+      const app = await createApp()
+      const { challenge } = pkce()
+      const response = await entry(authorizeQuery(app.clientId, challenge, { prompt: 'login consent' }))
+      expect(response.headers.get('location')).toBe(loginRedirect(authorizeQuery(app.clientId, challenge, { prompt: 'consent' })))
+    })
+
+    it('max_age asks again for an older sign-in (max_age=0 always), and auth_time is the sign-in time', async () => {
+      const app = await createApp()
+      const member = await staffUser()
+      const aged = await age(member.cookie, 120)
+      const { verifier, challenge } = pkce()
+
+      for (const maxAge of ['60', '0']) {
+        const response = await entry(authorizeQuery(app.clientId, challenge, { max_age: maxAge }), aged)
+        expect(response.headers.get('location'), maxAge).toBe(loginRedirect(authorizeQuery(app.clientId, challenge)))
+      }
+
+      const query = authorizeQuery(app.clientId, challenge, { scope: 'openid', max_age: '600' })
+      const response = await entry(query, aged)
+      expect(response.headers.get('location')).toBe(`/authorize?${query}`)
+      const idToken = await idTokenFor(app, aged, query, verifier)
+      const signedInAt = Math.floor(Date.now() / 1000) - 120
+      expect(idToken.auth_time).toBeGreaterThanOrEqual(signedInAt - 5)
+      expect(idToken.auth_time).toBeLessThanOrEqual(signedInAt + 5)
+
+      // The approval checks it too: a sign-in that grew too old on the consent page goes back to the entry point.
+      const tooOld = authorizeQuery(app.clientId, challenge, { max_age: '60' })
+      const decision = await ok(await json(aged, 'POST', oidc.authorize, { ...Object.fromEntries(tooOld), approved: true }))
+      expect(decision.redirectUrl).toBe(`${oidc.authorize}?${tooOld}`)
+      // A malformed max_age is a bad request.
+      expect((await entry(authorizeQuery(app.clientId, challenge, { max_age: '-1' }), aged)).status).toBe(400)
+    })
+
+    it('prompt=none shows no page: login_required, consent_required, invalid_request', async () => {
+      const app = await createApp()
+      const member = await staffUser()
+      const { challenge } = pkce()
+      const none = (extra: Record<string, string> = {}) => authorizeQuery(app.clientId, challenge, { prompt: 'none', ...extra })
+
+      expect(callbackError(await entry(none()))).toBe('login_required')
+      expect(callbackError(await entry(none({ max_age: '60' }), await age(member.cookie, 120)))).toBe('login_required')
+      expect(callbackError(await entry(none(), member.cookie))).toBe('consent_required')
+      expect(callbackError(await entry(none({ prompt: 'none login' }), member.cookie))).toBe('invalid_request')
+    })
+
+    it('keeps prompt=consent (and ignores select_account): the consent page as before', async () => {
+      const app = await createApp()
+      const member = await staffUser()
+      for (const prompt of ['consent', 'select_account']) {
+        const query = authorizeQuery(app.clientId, pkce().challenge, { prompt })
+        const response = await entry(query, member.cookie)
+        expect(response.headers.get('location'), prompt).toBe(`/authorize?${query}`)
+      }
     })
   })
 

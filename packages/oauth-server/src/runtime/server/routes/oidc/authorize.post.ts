@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { apiError } from '@frigear-nu/module-kit/server'
-import { authorizeRequestErrorRedirect, authorizeRequestSchema, enforceOAuthAuthorizeRateLimit } from '../../utils/oauth-authorize'
+import { oidc } from '../../../utils/api'
+import { authorizeReauthenticationReason, authorizeRequestErrorRedirect, authorizeRequestQuery, authorizeRequestSchema, enforceOAuthAuthorizeRateLimit } from '../../utils/oauth-authorize'
 
 const bodySchema = authorizeRequestSchema.extend({
   approved: z.boolean(),
@@ -10,6 +11,8 @@ const bodySchema = authorizeRequestSchema.extend({
 
 // The consent decision. Responds with the URL the browser has to navigate to (the application's callback with `code`,
 // `state` and `iss` (RFC 9207), or `error=access_denied`). Approving a CIMD client writes its application row.
+// An approval whose sign-in no longer meets `prompt=login` or `max_age` goes back to `/oauth/authorize`, which asks the
+// user to sign in again. The code carries the session's sign-in time, the ID token's `auth_time`.
 export default defineEventHandler(async (event) => {
   await enforceOAuthAuthorizeRateLimit(event)
   const userId = await requireSessionUserId(event)
@@ -32,6 +35,11 @@ export default defineEventHandler(async (event) => {
     return { redirectUrl: redirect.toString() }
   }
 
+  const { signedInAt } = await getUserSession(event)
+  if (authorizeReauthenticationReason(request, signedInAt)) {
+    return { redirectUrl: `${oidc.authorize}${authorizeRequestQuery(request)}` }
+  }
+
   const user = await requireOAuthUser(userId)
   await assertApplicationAccess(event, user, application)
   // A scope the user may not grant (the consent page showed it as unavailable) is dropped, not refused: the
@@ -52,6 +60,7 @@ export default defineEventHandler(async (event) => {
     codeChallenge: request.code_challenge,
     nonce: request.nonce,
     resource,
+    authTime: typeof signedInAt === 'number' ? new Date(signedInAt) : undefined,
   })
   redirect.searchParams.set('code', code)
   return { redirectUrl: redirect.toString() }

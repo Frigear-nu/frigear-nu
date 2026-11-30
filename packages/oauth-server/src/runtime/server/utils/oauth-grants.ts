@@ -39,6 +39,8 @@ export async function createAuthorizationCode(input: {
   codeChallenge: string
   nonce?: string | null
   resource?: string | null
+  /** When the user signed in (the session's sign-in), the ID token's `auth_time`. Defaults to now. */
+  authTime?: Date
 }): Promise<string> {
   const code = generateSecret()
   await db.delete(schema.oauthAuthorizationCodes).where(lt(schema.oauthAuthorizationCodes.expiresAt, new Date()))
@@ -52,6 +54,7 @@ export async function createAuthorizationCode(input: {
     codeChallenge: input.codeChallenge,
     nonce: input.nonce ?? null,
     resource: input.resource ?? null,
+    ...(input.authTime ? { authTime: input.authTime } : {}),
     expiresAt: new Date(Date.now() + useOAuthConfig().codeTtl * 1000),
   })
   return code
