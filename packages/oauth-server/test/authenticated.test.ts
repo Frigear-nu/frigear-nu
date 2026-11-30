@@ -6,6 +6,7 @@ import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { SignJWT, createLocalJWKSet, decodeProtectedHeader, decodeJwt, importPKCS8, jwtVerify } from 'jose'
 import { apiClient, expectApiError } from '@frigear-nu/module-kit/testing'
 import { usersApi } from '@frigear-nu/users/api'
+import { authApi } from '@frigear-nu/auth/api'
 import { oauthServerApi, oidc } from '../src/runtime/utils/api'
 import { CALLBACK, authorizeQuery, basic, form, json, ok, pkce, registerUser } from './helpers'
 import type { Json, Session } from './helpers'
@@ -1638,8 +1639,6 @@ describe('oauth-server (authenticated, database-backed)', async () => {
 
   describe('MCP tools', () => {
     it('only exposes my-oauth-applications to signed-in users, and never client secrets', async () => {
-      expect((await mcpRpc(undefined, 'tools/list')).result?.tools ?? []).toEqual([])
-
       const user = await registerUser('Ada', 'mcp-ada@example.com')
       const mcpNames = (await mcpRpc(user.cookie, 'tools/list')).result?.tools.map((tool: { name: string }) => tool.name)
       expect(mcpNames).toEqual(['my-oauth-applications'])
@@ -1647,6 +1646,67 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       const result = await mcpRpc(user.cookie, 'tools/call', { name: 'my-oauth-applications', arguments: {} })
       expect(result.result?.isError, JSON.stringify(result)).toBeFalsy()
       expect(JSON.stringify(result)).not.toMatch(/secret|redirectUris/i)
+    })
+
+    // `@frigear-nu/mcp` with this server installed: `/mcp` is a protected resource (RFC 9728) that challenges with 401.
+    const PRM_URL = 'https://id.example.test/.well-known/oauth-protected-resource/mcp'
+    const post = (headers: Record<string, string> = {}) => fetch('/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream', ...headers },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    })
+
+    it('serves the protected resource metadata where clients look for it, also over the toolkit\'s 404s', async () => {
+      for (const path of ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp', '/mcp/.well-known/oauth-protected-resource']) {
+        const response = await fetch(path)
+        expect(response.status, path).toBe(200)
+        expect(response.headers.get('access-control-allow-origin')).toBe('*')
+        expect(await response.json()).toEqual({
+          resource: 'https://id.example.test/mcp',
+          authorization_servers: ['https://id.example.test'],
+          scopes_supported: ['oauth:read'],
+          bearer_methods_supported: ['header'],
+        })
+        expect((await fetch(path, { method: 'HEAD' })).status, path).toBe(200)
+        expect((await fetch(path, { method: 'OPTIONS', headers: { origin: 'https://claude.ai' } })).status, path).toBe(204)
+      }
+      // The toolkit's route-prefixed authorization server copies point at the real document.
+      for (const name of ['oauth-authorization-server', 'openid-configuration']) {
+        const redirect = await fetch(`/mcp/.well-known/${name}`, { redirect: 'manual' })
+        expect(redirect.status).toBe(307)
+        expect(redirect.headers.get('location')).toBe(`/.well-known/${name}`)
+      }
+    })
+
+    it('challenges a caller without credentials, and a refused token with invalid_token', async () => {
+      const anonymous = await post()
+      expect(anonymous.status).toBe(401)
+      expect(anonymous.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${PRM_URL}", scope="oauth:read"`)
+      expect(await anonymous.json()).toMatchObject({ jsonrpc: '2.0', error: { code: -32001 } })
+
+      for (const token of ['fnu_notarealtoken', 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl']) {
+        const refused = await post({ authorization: `Bearer ${token}` })
+        expect(refused.status, token).toBe(401)
+        expect(refused.headers.get('www-authenticate')).toMatch(/^Bearer error="invalid_token", .*resource_metadata="https:\/\/id\.example\.test\/\.well-known\/oauth-protected-resource\/mcp"/)
+      }
+
+      // Preflights and the badge are not challenged.
+      expect((await fetch('/mcp', { method: 'OPTIONS', headers: { 'origin': 'https://claude.ai', 'access-control-request-method': 'POST' } })).status).not.toBe(401)
+      expect((await fetch('/mcp/badge.svg')).status).not.toBe(401)
+    })
+
+    it('still takes a personal API token on /mcp', async () => {
+      const ada = await registerUser('Ada', 'mcp-token-ada@example.com')
+      const created = await fetch(authApi.me.tokens, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cookie': ada.cookie },
+        body: JSON.stringify({ name: 'MCP', scopes: ['oauth:read'] }),
+      })
+      expect(created.status, await created.clone().text()).toBe(201)
+      const { token } = await created.json() as { token: string }
+      expect(token).toMatch(/^fnu_/)
+      const tools = await mcpRpc(undefined, 'tools/list', {}, { authorization: `Bearer ${token}` })
+      expect(tools.result?.tools.map((tool: Json) => tool.name)).toEqual(['my-oauth-applications'])
     })
   })
 

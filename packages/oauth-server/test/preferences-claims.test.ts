@@ -112,7 +112,7 @@ describe('preferences as OAuth claims', async () => {
     expect((await userinfo(withoutProfile.tokens)).color_mode).toBeUndefined()
   })
 
-  // This fixture registers no resource (`oauthServer.resources`): dynamic clients would have nothing to get tokens for.
+  // This fixture registers no resource (no `oauthServer.resources`, `mcpModules.oauth: false`): dynamic clients would have nothing to get tokens for.
   it('neither announces nor accepts dynamic clients without a resource', async () => {
     const metadata = await $fetch<Json>(oidc.authorizationServer)
     expect(metadata.registration_endpoint).toBeUndefined()
