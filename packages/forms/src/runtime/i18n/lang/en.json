@@ -39,7 +39,9 @@
       "device": "Device"
     },
     "field": {
-      "phoneCountry": "Country"
+      "phoneCountry": "Country",
+      "help": "More about this field",
+      "helpFor": "More about {label}"
     },
     "value": {
       "yes": "Yes",
@@ -307,7 +309,10 @@
       "selectHint": "Select a field or step to edit its settings.",
       "content": "Text (Markdown)",
       "label": "Label",
-      "description": "Help text",
+      "description": "Description",
+      "descriptionHint": "Shown under the label. Supports **bold**, _italic_ and [links](https://…).",
+      "help": "Help",
+      "helpHint": "Longer guidance behind an info icon next to the label. Same formatting as the description.",
       "placeholder": "Placeholder",
       "required": "Required",
       "multiple": "Allow several files",

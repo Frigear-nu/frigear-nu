@@ -7,7 +7,7 @@ import { useFormBuilderLabels } from '../composables/useFormBuilderLabels'
 import { useFormsLocale } from '../composables/useForms'
 import { computed, useModuleT } from '#imports'
 
-// Settings of the selected field, shown inline under its row: label, help text, key, options, validation,
+// Settings of the selected field, shown inline under its row: label, description, help, key, options, validation,
 // the step it lives in and the condition that shows it. Type specific parts live in their own components.
 const props = defineProps<{
   field: FormField
@@ -77,10 +77,23 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
           @update:model-value="emit('patch', { label: $event })"
         />
       </UFormField>
-      <UFormField :label="t('builder.description', 'Help text')">
+      <UFormField
+        :label="t('builder.description', 'Description')"
+        :description="t('builder.descriptionHint', 'Shown under the label. Supports **bold**, _italic_ and [links](https://…).')"
+      >
         <FormBuilderText
           :model-value="field.description"
           @update:model-value="emit('patch', { description: $event })"
+        />
+      </UFormField>
+      <UFormField
+        :label="t('builder.help', 'Help')"
+        :description="t('builder.helpHint', 'Longer guidance behind an info icon next to the label. Same formatting as the description.')"
+      >
+        <FormBuilderText
+          :model-value="field.help"
+          multiline
+          @update:model-value="emit('patch', { help: $event })"
         />
       </UFormField>
       <UFormField

@@ -39,7 +39,9 @@
       "device": "Enhed"
     },
     "field": {
-      "phoneCountry": "Land"
+      "phoneCountry": "Land",
+      "help": "Mere om dette felt",
+      "helpFor": "Mere om {label}"
     },
     "value": {
       "yes": "Ja",
@@ -307,7 +309,10 @@
       "selectHint": "Vælg et felt eller trin for at redigere dets indstillinger.",
       "content": "Tekst (Markdown)",
       "label": "Etiket",
-      "description": "Hjælpetekst",
+      "description": "Beskrivelse",
+      "descriptionHint": "Vises under etiketten. Understøtter **fed**, _kursiv_ og [links](https://…).",
+      "help": "Hjælp",
+      "helpHint": "Uddybende vejledning bag et info-ikon ved siden af etiketten. Samme formatering som beskrivelsen.",
       "placeholder": "Pladsholder",
       "required": "Påkrævet",
       "multiple": "Tillad flere filer",

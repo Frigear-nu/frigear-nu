@@ -75,7 +75,10 @@ export type FormField = {
   /** Markdown text for `markdown` fields (they collect no answer). */
   content?: Translated
   label?: Translated
+  /** Shown under the label (next to the box for checkboxes). Inline Markdown: `**bold**`, `_italic_`, `[links](https://…)`. */
   description?: Translated
+  /** Longer guidance behind an info icon next to the label. Inline Markdown, like `description`. */
+  help?: Translated
   placeholder?: Translated
   required?: boolean
   options?: FieldOption[]
