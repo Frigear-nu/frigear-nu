@@ -33,6 +33,8 @@ export async function buildOAuthServerMetadata(event: H3Event): Promise<Record<s
     // `none`: public clients (native apps, SPAs, MCP clients) identify with `client_id` and PKCE only.
     token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post', 'none'],
     code_challenge_methods_supported: ['S256'],
+    // OIDC re-authentication: `login` (and `max_age`) signs the user in again; `none` never shows a page.
+    prompt_values_supported: ['none', 'login', 'consent'],
     claims_supported: ['sub', 'iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'name', 'picture', 'email', 'email_verified'],
     authorization_response_iss_parameter_supported: true,
     ...(dynamic.cimd ? { client_id_metadata_document_supported: true } : {}),
