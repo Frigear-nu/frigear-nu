@@ -1,6 +1,7 @@
 export { useForm, useFormAccess, useFormsLocale, useFormsLocales, useFormsPaths, emptyAnswers, submitAnswers, fieldLabel } from './useForms'
 export { useFormActions, FORMS_LIST_KEY } from './useFormActions'
 export { useFormStepper } from './useFormStepper'
+export { useFormDraft } from './useFormDraft'
 export { useFormBuilderEditor } from './useFormBuilderEditor'
 export { useFormBuilderLabels, fieldTypeIcons } from './useFormBuilderLabels'
 export { useCaptchaSecrets } from './useCaptchaSecrets'

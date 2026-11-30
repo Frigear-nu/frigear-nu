@@ -43,6 +43,13 @@
       "help": "More about this field",
       "helpFor": "More about {label}"
     },
+    "draft": {
+      "restored": "We restored your answers",
+      "restoredHint": "They were saved in this browser. Check them before you send.",
+      "clear": "Clear answers",
+      "clearTitle": "Clear your answers?",
+      "clearBody": "Everything you filled in is removed from the form and from this browser."
+    },
     "value": {
       "yes": "Yes",
       "no": "No"
@@ -218,6 +225,8 @@
       "storeHint": "Keep submissions in the database so they can be reviewed under Submissions.",
       "filesWarning": "This form has file upload fields, which need stored submissions. Remove them or keep storing.",
       "lostWarning": "Submissions are neither stored nor emailed. Add recipients or keep storing, or answers are lost unless something handles forms:submitted.",
+      "draftsTitle": "Save progress",
+      "draftsHint": "Keep unsent answers in the browser of the visitor, so a reload does not lose them. Files are never kept.",
       "emailTitle": "Email notification",
       "recipients": "Recipients",
       "recipientsHint": "Press Enter after each address. Leave empty to turn email off.",
@@ -316,6 +325,8 @@
       "placeholder": "Placeholder",
       "required": "Required",
       "multiple": "Allow several files",
+      "draft": "Keep in saved progress",
+      "draftHint": "Turn off for sensitive answers such as bank details or ID numbers; they are then never stored in the browser.",
       "phoneMode": "Phone input",
       "phoneSimple": "Single input",
       "phoneCountry": "Country code + number",

@@ -274,6 +274,13 @@ export function setStorage(definition: FormDefinition, storage: FormStorage): Fo
   return definition.storage === storage ? definition : { ...definition, storage }
 }
 
+/** Turns saved progress (answers kept in the visitor's browser) on or off. On is the default, so it drops the setting. */
+export function setDrafts(definition: FormDefinition, enabled: boolean): FormDefinition {
+  const { drafts: _drafts, ...submit } = definition.submit ?? {}
+  const next = enabled ? submit : { ...submit, drafts: false }
+  return { ...definition, submit: Object.keys(next).length ? next : undefined }
+}
+
 /** Sets who may use the form. Token access forces API-only (a token cannot be typed into a page). */
 export function setAccess(definition: FormDefinition, patch: Partial<FormAccess>): FormDefinition {
   const next = { availability: 'web', auth: 'none', ...definition.access, ...patch } as FormAccess

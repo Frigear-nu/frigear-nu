@@ -54,6 +54,7 @@ const field = z.object({
     theme: z.enum(['auto', 'light', 'dark']).optional(),
     size: z.enum(['normal', 'compact']).optional(),
   }).optional(),
+  draft: z.boolean().optional(),
   showIf: condition.optional(),
 })
 
@@ -84,6 +85,7 @@ export const formDefinitionSchema = z.object({
     successMessage: translated.optional(),
     redirect: z.string().refine(sameOriginPath, 'Redirect must be a path on this site.').optional(),
     allowResubmit: z.object({ keep: z.array(z.string()) }).optional(),
+    drafts: z.boolean().optional(),
   }).optional(),
   access: accessSchema.optional(),
   delivery: z.object({
