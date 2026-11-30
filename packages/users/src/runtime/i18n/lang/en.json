@@ -130,7 +130,8 @@
         "emptyHint": "The user is asked to accept the terms when they next sign in.",
         "sources": {
           "signUp": "Sign-up",
-          "prompt": "Signed in"
+          "prompt": "Signed in",
+          "oauth": "Another app (login)"
         }
       }
     },

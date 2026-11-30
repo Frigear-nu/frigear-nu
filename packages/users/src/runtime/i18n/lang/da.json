@@ -130,7 +130,8 @@
         "emptyHint": "Brugeren bliver bedt om at acceptere betingelserne, næste gang de logger ind.",
         "sources": {
           "signUp": "Tilmelding",
-          "prompt": "Som logget ind"
+          "prompt": "Som logget ind",
+          "oauth": "Anden app (login)"
         }
       }
     },
