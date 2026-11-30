@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/email-templates",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Vue email templates for @frigear-nu/notify, rendered with nuxt-email-renderer: typed sendEmailTemplate for hosts, module-owned templates hosts can override.",
   "keywords": [
     "frigear-module",
