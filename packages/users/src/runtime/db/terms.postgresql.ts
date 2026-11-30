@@ -15,7 +15,7 @@ export const userTermsAcceptances = pgTable('user_terms_acceptances', {
   // Epoch milliseconds, set by the server.
   acceptedAt: bigint({ mode: 'number' }).notNull(),
   // `sign-up` (the registration form) or `prompt` (a signed-in user accepting new terms).
-  source: text().$type<'sign-up' | 'prompt'>().notNull(),
+  source: text().$type<'sign-up' | 'prompt' | 'oauth'>().notNull(),
   // HMAC-SHA-256 (hex) of the request's IP address, never the address; null without one.
   ipHash: text(),
   // The request's User-Agent, cut to 512 characters.

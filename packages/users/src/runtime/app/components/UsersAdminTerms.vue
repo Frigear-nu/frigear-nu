@@ -29,7 +29,9 @@ const summary = computed(() => {
 
 const sourceLabel = (source: UserTermsAcceptanceDto['source']) => source === 'sign-up'
   ? t('admin.terms.sources.signUp', 'Sign-up')
-  : t('admin.terms.sources.prompt', 'Signed in')
+  : source === 'oauth'
+    ? t('admin.terms.sources.oauth', 'Another app (login)')
+    : t('admin.terms.sources.prompt', 'Signed in')
 
 const columns = computed<TableColumn<UserTermsAcceptanceDto>[]>(() => [
   { accessorKey: 'version', header: t('admin.terms.version', 'Version') },
