@@ -288,6 +288,13 @@
       "when": 1796066239661,
       "tag": "0040_push_device_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1796068637591,
+      "tag": "0041_sms",
+      "breakpoints": true
     }
   ]
 }

@@ -474,6 +474,9 @@ importers:
       '@frigear-nu/short-links':
         specifier: workspace:*
         version: link:../../packages/short-links
+      '@frigear-nu/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
       '@frigear-nu/stripe':
         specifier: workspace:*
         version: link:../../packages/stripe

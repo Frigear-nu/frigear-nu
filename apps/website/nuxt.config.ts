@@ -55,6 +55,9 @@ export default defineNuxtConfig({
     '@frigear-nu/shifts',
     '@frigear-nu/help-center',
     '@frigear-nu/inbox',
+    // SMS: Twilio and paired phones (the Sysgear app), notify's SMS driver and the inbox `sms` channel; settings at
+    // /admin/sms. After push (phones get pushes) and inbox (its channel).
+    '@frigear-nu/sms',
     // Short counted links for emails and SMS (`/l/:code`), with the staff list at `/admin/short-links`.
     '@frigear-nu/short-links',
     // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
@@ -495,6 +498,14 @@ export default defineNuxtConfig({
   // Without credentials pushes only go to the server log. FCM and APNs credentials come from NUXT_PUSH_* (see
   // .env.example). Users choose their notification channels at /account/notifications (@frigear-nu/preferences).
   push: {},
+  // Providers of the admin are stored with their secrets sealed by NUXT_SMS_SECRET_KEY, or a key derived from
+  // NUXT_APP_SECRET. Twilio from env (NUXT_SMS_PROVIDERS_TWILIO_*, see .env.example) shows as "Not configured" and is
+  // never used until its account SID, auth token and numbers are set.
+  sms: {
+    providers: {
+      twilio: { type: 'twilio', name: 'Twilio', accountSid: '', authToken: '', messagingServiceSid: '', numbers: '' },
+    },
+  },
   shifts: {
     // Shift times follow the app's time zone (`frigearUi.timeZone` in app.config.ts).
     // Station codes are signed with a key derived from NUXT_APP_SECRET, or NUXT_SHIFTS_STATION_KEY (see .env.example).
