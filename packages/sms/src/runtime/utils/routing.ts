@@ -59,6 +59,7 @@ export function smsNumberMatches(number: Pick<SmsNumberRuntime, 'id' | 'number'>
 }
 
 const isDevice = (number: SmsRouteNumber) => !!number.deviceId
+const isIos = (number: SmsRouteNumber) => isDevice(number) && number.device?.platform === 'ios'
 
 /** Whether a number can send at all: enabled, a send number, its provider ready, a phone paired. */
 function usable(number: SmsRouteNumber): boolean {
@@ -80,8 +81,11 @@ const compare = (a: SmsRouteNumber, b: SmsRouteNumber) =>
  * - Then automatic routing: the numbers of `operationId`, then those of no operation, then those of other operations;
  *   within each, the default number first, then by priority (lower first) and the provider's priority.
  * - A phone's line is used automatically only when the phone offers notify SMS (`channels.notifySms`).
- * - Bulk sources (every named source but `sms` and `inbox`) skip phones that are iOS or offline, and phones at their
+ * - Bulk sources (every named source but `sms` and `inbox`) skip Android phones that are offline, and phones at their
  *   bulk limit (`rateLimit` per 30 minutes). `sms-broadcast` and campaigns put API providers before phones.
+ * - iPhones (they send through a Shortcuts automation woken by email: slow, default line only, no delivery reports)
+ *   come last in automatic routing, after every API number and Android phone, so they send only when nothing else
+ *   could. Being woken by email, they count as reachable while offline. An explicit `from` may still pick one.
  * - Numbers in `tried` are left out.
  */
 export function smsRoute(numbers: readonly SmsRouteNumber[], request: SmsRouteRequest): SmsRoute {
@@ -99,7 +103,7 @@ export function smsRoute(numbers: readonly SmsRouteNumber[], request: SmsRouteRe
     if (!usable(number) || tried.has(number.id)) return false
     if (!isDevice(number)) return true
     if (!number.device?.notifySms) return false
-    if (bulk && (number.device.platform === 'ios' || !number.device.online)) return false
+    if (bulk && number.device.platform !== 'ios' && !number.device.online) return false
     if (bulk && number.rateLimit !== null && (number.recentBulk ?? 0) >= number.rateLimit) {
       throttled = true
       return false
@@ -108,9 +112,10 @@ export function smsRoute(numbers: readonly SmsRouteNumber[], request: SmsRouteRe
   }
 
   // The operation's numbers, then numbers of no operation, then other operations'. API-first sources put every phone
-  // after every API number.
+  // after every API number; iPhones go after everything else.
   const rank = (number: SmsRouteNumber) => {
     const operation = !number.operationId ? 1 : number.operationId === request.operationId ? 0 : 2
+    if (isIos(number)) return 6 + operation
     return (apiFirst && isDevice(number) ? 3 : 0) + operation
   }
 

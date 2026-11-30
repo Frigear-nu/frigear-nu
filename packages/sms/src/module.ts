@@ -127,6 +127,7 @@ export default defineNuxtModule<ModuleOptions>({
       database,
       providers: { ...existing.providers, ...options.providers },
       claimTimeoutSeconds: options.claimTimeoutSeconds ?? existing.claimTimeoutSeconds ?? 60,
+      iosClaimTimeoutSeconds: options.iosClaimTimeoutSeconds ?? existing.iosClaimTimeoutSeconds ?? 600,
       offlineAfterMinutes: options.offlineAfterMinutes ?? existing.offlineAfterMinutes ?? 5,
       retentionDays: options.retentionDays ?? existing.retentionDays ?? 90,
       batchSize: options.batchSize ?? existing.batchSize ?? 100,

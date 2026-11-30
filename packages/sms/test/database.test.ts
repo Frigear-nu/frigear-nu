@@ -210,6 +210,62 @@ describe('sms with its database', async () => {
     })
   })
 
+  describe('iPhones (Shortcuts, woken by email)', () => {
+    let iphone: SmsDeviceDto
+    let iosPhone: ReturnType<typeof apiClient>
+    let iosLine: SmsNumberDto
+    const wakeEmails = async () => (await hooks()).filter(entry => entry.hook === 'notify:email')
+
+    it('pairs an iPhone and gives it a wake-up email and its one line', async () => {
+      iphone = await admin.json<SmsDeviceDto>('POST', smsApi.admin.devices, { name: 'BA iPhone' })
+      const pairing = await admin.json<SmsPairingDto>('POST', smsApi.admin.devicePairing(iphone.id), { purpose: 'pair' })
+      const paired = await apiClient().json<SmsPairResultDto>('POST', smsApi.pair, { code: pairing.code, platform: 'ios' })
+      expect(paired.numbers).toEqual([])
+      iosPhone = apiClient({ bearer: paired.token })
+
+      await expectApiError(admin.json('PATCH', smsApi.admin.device(iphone.id), { wakeEmail: 'not an email' }), 400)
+      iphone = await admin.json<SmsDeviceDto>('PATCH', smsApi.admin.device(iphone.id), { wakeEmail: 'BA-iPhone@Example.test', number: '+45 20 00 03 00' })
+      expect(iphone).toMatchObject({ platform: 'ios', wakeEmail: 'ba-iphone@example.test' })
+      const lines = (await admin.json<SmsNumberDto[]>('GET', smsApi.admin.numbers)).filter(number => number.deviceId === iphone.id)
+      expect(lines.map(number => [number.simSubscriptionId, number.number, number.enabled])).toEqual([[0, '+4520000300', false]])
+      iosLine = await admin.json<SmsNumberDto>('PATCH', smsApi.admin.number(lines[0]!.id), { enabled: true })
+    })
+
+    it('emails the iPhone when a message waits for it, at most once a minute', async () => {
+      const first = await send<SendSmsResult>({ to: '+4512345678', body: 'From the iPhone', from: iosLine.id })
+      expect(first).toMatchObject({ status: 'queued', numberId: iosLine.id, providerId: 'device' })
+      expect((await wakeEmails()).map(entry => entry.ctx)).toEqual([{ to: 'ba-iphone@example.test', subject: 'Sysgear: messages waiting' }])
+
+      await send<SendSmsResult>({ to: '+4512345679', body: 'Another one', from: iosLine.id })
+      expect(await wakeEmails()).toHaveLength(1)
+
+      // Still waiting a few minutes later: within the iPhone's claim timeout, so no failover, and one more email.
+      const sweep = await runTask('sms:sweep', { now: inMinutes(3) })
+      expect(sweep.result).toMatchObject({ woken: 1 })
+      expect(await wakeEmails()).toHaveLength(2)
+      expect(await row<OutboxRow>('smsOutbox', first.id)).toMatchObject({ status: 'queued', numberId: iosLine.id })
+    })
+
+    it('lets the iPhone claim and report its messages; its results stop at sent', async () => {
+      const items = await iosPhone.json<SmsDeviceOutboxItemDto[]>('POST', smsApi.device.claim, {})
+      expect(items.map(item => [item.body, item.from, item.simSubscriptionId])).toEqual([['From the iPhone', '+4520000300', 0], ['Another one', '+4520000300', 0]])
+      await iosPhone.json('POST', smsApi.device.result(items[0]!.id), { status: 'sent' })
+      await iosPhone.json('POST', smsApi.device.result(items[0]!.id), { status: 'delivered' })
+      expect(await row<OutboxRow>('smsOutbox', items[0]!.id)).toMatchObject({ status: 'sent' })
+      await iosPhone.json('POST', smsApi.device.result(items[1]!.id), { status: 'failed', error: 'shortcut_failed' })
+      expect(await row<OutboxRow>('smsOutbox', items[1]!.id)).toMatchObject({ status: 'sent', triedNumberIds: expect.arrayContaining([iosLine.id]) })
+      expect((await hooks()).filter(entry => entry.hook === 'sms:delivered')).toEqual([])
+    })
+
+    it('fails over when the iPhone does not claim within its own timeout', async () => {
+      const waiting = await send<SendSmsResult>({ to: '+4512345670', body: 'Too slow', from: iosLine.id })
+      expect(waiting.status).toBe('queued')
+      expect((await runTask('sms:sweep', { now: inMinutes(5) })).result.timedOut).toBe(0)
+      expect((await runTask('sms:sweep', { now: inMinutes(11) })).result.timedOut).toBeGreaterThanOrEqual(1)
+      expect(await row<OutboxRow>('smsOutbox', waiting.id)).toMatchObject({ status: 'sent', triedNumberIds: expect.arrayContaining([iosLine.id]) })
+    })
+  })
+
   describe('notify and broadcasts', () => {
     it('is notify\'s SMS driver: every message is an outbox row', async () => {
       await $fetch('/api/test/notify', { method: 'POST', body: { to: '+4587654321', body: 'Shift reminder' } })

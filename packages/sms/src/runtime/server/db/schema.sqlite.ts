@@ -39,6 +39,13 @@ export const smsDevices = sqliteTable('sms_devices', {
   secretHash: text().unique(),
   /** The `push_devices` row of the phone (`@frigear-nu/push`, owner `sms-device`). */
   pushDeviceId: text(),
+  /**
+   * iPhones: the address a wake-up email goes to when messages wait for the phone. Its Shortcuts automation ("When I
+   * get an email" from the server's sender) runs the send shortcut, which claims and sends them.
+   */
+  wakeEmail: text(),
+  /** When the last wake-up email went out (one per minute while messages wait). */
+  wakeEmailedAt: integer({ mode: 'timestamp' }),
   /** Whether the phone sent a heartbeat lately (`sms:sweep` turns it off). */
   online: integer({ mode: 'boolean' }).notNull().default(false),
   lastSeenAt: integer({ mode: 'timestamp' }),

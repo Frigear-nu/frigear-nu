@@ -291,6 +291,8 @@ export type SmsDeviceDto = {
   lastSeenAt: string | null
   pairedById: number | null
   pushDeviceId: string | null
+  /** iPhones: where the wake-up email goes when messages wait (its Shortcuts automation sends them). */
+  wakeEmail: string | null
   createdAt: string
   revokedAt: string | null
 }
@@ -298,6 +300,13 @@ export type SmsDeviceDto = {
 export type SmsDeviceInput = {
   name: string
   operationId?: string | null
+  /** iPhones: the wake-up email address (`null` clears it). */
+  wakeEmail?: string | null
+  /**
+   * iPhones: the phone's own number. iOS cannot report its SIM lines, so this is its one line (it sends from the
+   * default line only). `null` leaves the line without a number.
+   */
+  number?: string | null
   channels?: Partial<SmsDeviceChannels>
 }
 
@@ -453,6 +462,11 @@ export type ModuleOptions = {
   extraProviders?: SmsProviderRegistration[]
   /** Seconds a phone has to claim a queued message before routing tries the next number. Defaults to 60. */
   claimTimeoutSeconds?: number
+  /**
+   * The same for iPhones, which are woken by email (delivery and the Shortcuts automation take longer). Defaults to
+   * 600 (10 minutes).
+   */
+  iosClaimTimeoutSeconds?: number
   /** Minutes without a heartbeat before a phone counts as offline. Defaults to 5. */
   offlineAfterMinutes?: number
   /** Days messages are kept in the log. Defaults to 90; `false` keeps them. */
@@ -473,6 +487,7 @@ export type SmsRuntimeConfig = {
   database: boolean
   providers: Record<string, SmsConfigProvider>
   claimTimeoutSeconds: number
+  iosClaimTimeoutSeconds: number
   offlineAfterMinutes: number
   retentionDays: number | false
   batchSize: number
