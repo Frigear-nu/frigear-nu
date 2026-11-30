@@ -58,7 +58,7 @@ export function mcpConnectTabs({ url, oauth, token, t }: McpConnectOptions): Mcp
       {
         label: t('connect.token.otherLabel', 'Other clients'),
         value: 'other',
-        steps: t('connect.token.other', 'Other clients: connect to the URL below and send an API token from this page as the header "Authorization: Bearer <token>".'),
+        steps: t('connect.token.other', 'Other clients: connect to the URL below and send an API token from this page as the header "Authorization: Bearer TOKEN".'),
         code: url,
       },
     ]

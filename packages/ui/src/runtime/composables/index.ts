@@ -1,5 +1,5 @@
 export * from './useAction'
-export * from './useBootstrap'
+export * from './usePreload'
 export * from './useCachedFetch'
 export * from './useConfirmDialog'
 export * from './useCopyToClipboard'

@@ -12,7 +12,8 @@ import {
   addModulePages,
   addOptionalMenuSource,
   defineVirtualRegistry,
-  getBootstrapProviders,
+  getPreloadProviders,
+  servePreloadArea,
   registerLocales,
   registerModule,
   registerTailwindSource,
@@ -169,25 +170,27 @@ export default defineNuxtModule<ModuleOptions>({
       console.warn('[@frigear-nu/account] @frigear-nu/authorization is not installed: the account pages are not guarded. Install it and guard `/account/**` yourself.')
     }
 
-    // One request for the user-scoped data modules show in the area (`registerBootstrapProvider` with
-    // `scope: 'account'`), made by a route middleware on every account page. `#account/bootstrap` lists the keys, so
-    // the middleware does nothing when no module registered one (the list is only known once every module is done).
+    // The account preload: one request (`GET /api/account/preload`) for what modules show on the area's pages
+    // (`registerPreloadProvider` with `area: 'account'`), made by a route middleware on every account page.
+    // `#account/preload` lists the keys, so the middleware does nothing when no module registered one (the list is only
+    // known once every module is done).
+    servePreloadArea(nuxt, { area: 'account' })
     defineVirtualRegistry(nuxt, {
-      filename: 'account/bootstrap.mjs',
-      alias: '#account/bootstrap',
-      collect: () => getBootstrapProviders(nuxt, 'account').map(provider => provider.key),
+      filename: 'account/preload.mjs',
+      alias: '#account/preload',
+      collect: () => getPreloadProviders(nuxt, 'account').map(provider => provider.key),
       contents: keys => `export const keys = ${JSON.stringify(keys)}\n`,
     })
     addTypeTemplate({
-      filename: 'types/account-bootstrap.d.ts',
-      getContents: () => `declare module '#account/bootstrap' {\n  export const keys: string[]\n}\nexport {}\n`,
+      filename: 'types/account-preload.d.ts',
+      getContents: () => `declare module '#account/preload' {\n  export const keys: string[]\n}\nexport {}\n`,
     })
-    addRouteMiddleware({ name: 'account-bootstrap', path: resolver.resolve('./runtime/app/middleware/bootstrap') })
-    addPlugin({ src: resolver.resolve('./runtime/app/plugins/bootstrap.client'), mode: 'client' })
+    addRouteMiddleware({ name: 'account-preload', path: resolver.resolve('./runtime/app/middleware/preload') })
+    addPlugin({ src: resolver.resolve('./runtime/app/plugins/preload.client'), mode: 'client' })
     const areaRules = nuxt.options.routeRules ||= {}
     for (const pattern of areaPatterns) {
       const rule = (areaRules[pattern] ?? {}) as { appMiddleware?: AppMiddlewareRule }
-      areaRules[pattern] = { ...rule, appMiddleware: withAppMiddleware(rule.appMiddleware, 'account-bootstrap') } as (typeof areaRules)[string]
+      areaRules[pattern] = { ...rule, appMiddleware: withAppMiddleware(rule.appMiddleware, 'account-preload') } as (typeof areaRules)[string]
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })

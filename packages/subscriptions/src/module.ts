@@ -17,7 +17,7 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  registerBootstrapProvider,
+  registerPreloadProvider,
 } from '@frigear-nu/module-kit/utils'
 import { addRoleRequirement, registerAccess } from '@frigear-nu/auth/utils'
 import { subscriptionsAccess } from './runtime/access'
@@ -191,10 +191,10 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'me/portal', file: 'me/portal.post' },
     ], { base: '/api/subscriptions' })
     // The account area loads it together with the other modules' data (`useSubscription()` reads the same key).
-    registerBootstrapProvider(nuxt, {
-      scope: 'account',
+    registerPreloadProvider(nuxt, {
+      area: 'account',
       key: 'subscriptions:me',
-      handler: resolver.resolve('./runtime/server/bootstrap/my-subscriptions'),
+      handler: resolver.resolve('./runtime/server/preload/my-subscriptions'),
     })
     // Staff membership management (grant free / payment link / revoke) plus a "Membership" tab and a summary card on
     // the admin user page of `@frigear-nu/users`, authorized with `loadUsersAdminTarget`: `users:read` for reads,

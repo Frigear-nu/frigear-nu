@@ -28,7 +28,6 @@ describe('resource mode: setup', () => {
     const registered = routes(nuxt)
     expect(registered).toEqual(expect.arrayContaining([
       'get /api/auth/me/access',
-      'get /api/auth/bootstrap',
       'patch /api/users/me',
       'put /api/users/me/locale',
       'get /api/admin/users',
@@ -42,6 +41,7 @@ describe('resource mode: setup', () => {
       '/api/auth/register',
       '/api/auth/me/tokens',
       '/api/auth/scopes',
+      '/api/auth/bootstrap',
       '/api/auth/:provider',
       '/api/users/me/email',
       '/api/users/me/password',

@@ -260,7 +260,7 @@
           "vscode": "VS Code: add this to .vscode/mcp.json, with an API token from this page.",
           "cursor": "Cursor: add this to .cursor/mcp.json (or ~/.cursor/mcp.json), with an API token from this page.",
           "otherLabel": "Other clients",
-          "other": "Other clients: connect to the URL below and send an API token from this page as the header \"Authorization: Bearer <token>\"."
+          "other": "Other clients: connect to the URL below and send an API token from this page as the header \"Authorization: Bearer TOKEN\"."
         },
         "signedInApps": "Apps you connect by signing in are listed under Signed-in apps on the Security page, where you can sign them out.",
         "signedInAppsLink": "Open signed-in apps"

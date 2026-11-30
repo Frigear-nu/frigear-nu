@@ -69,7 +69,7 @@ export const useCachedFetchStore = (): Ref<CachedFetchStore> => useState<CachedF
 
 /**
  * Remember a response for `key` as if `useCachedFetch` had fetched it, e.g. data loaded ahead of time (a warm-up, an
- * aggregated request such as `loadBootstrap`). `data` must have the shape the composable's `transform` produces.
+ * aggregated request such as `loadPreload`). `data` must have the shape the composable's `transform` produces.
  *
  * On the server it goes into this request's payload under `key`, where `useCachedFetch` finds it during server
  * rendering (no request of its own) and the client finds it while hydrating. Prime before the components using

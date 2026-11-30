@@ -502,42 +502,42 @@ describe('auth tokens', async () => {
     })
   })
 
-  describe('GET /api/auth/bootstrap', () => {
-    it('requires a signed-in caller', async () => {
-      await expectApiError(apiClient().json('GET', `${authApi.bootstrap}?scope=account`), 401, 'unauthorized')
+  // The route is Module Kit's (`servePreloadArea`); the providers' own checks are Auth's.
+  describe('GET /api/<area>/preload', () => {
+    it('gives a signed-out visitor the shared keys only', async () => {
+      const response = await call('GET', '/api/home/preload')
+      expect(response.status, await response.clone().text()).toBe(200)
+      expect(await response.json()).toEqual({ 'test:news': [{ id: 'n1', title: 'Welcome' }] })
     })
 
-    it('returns every provider of the scope in one response and leaves a failing one out', async () => {
-      const response = await call('GET', `${authApi.bootstrap}?scope=account`, { cookie: ada })
+    it('returns every provider of the area in one response and leaves a failing one out', async () => {
+      const response = await call('GET', '/api/home/preload', { cookie: ada })
       expect(response.status, await response.clone().text()).toBe(200)
       expect(response.headers.get('cache-control')).toBe('private, no-store')
       expect(await response.json()).toEqual({
+        'test:news': [{ id: 'n1', title: 'Welcome' }],
         'test:profile': { id: 1, name: 'Ada' },
         'test:events': [{ id: 'e1', owner: 1 }],
       })
     })
 
-    it('keeps scopes apart', async () => {
-      const response = await call('GET', `${authApi.bootstrap}?scope=admin`, { cookie: ada })
+    it('keeps areas apart', async () => {
+      const response = await call('GET', '/api/staff/preload', { cookie: ada })
       expect(await response.json()).toEqual({ 'test:admin': { id: 1, name: 'Ada' } })
     })
 
     it('leaves out what a token may not read', async () => {
       const { token } = await createToken(ada, { scopes: ['events:write'] })
-      const response = await call('GET', `${authApi.bootstrap}?scope=account`, { bearer: token })
+      const response = await call('GET', '/api/home/preload', { bearer: token })
       expect(response.status, await response.clone().text()).toBe(200)
-      expect(await response.json()).toEqual({ 'test:profile': { id: 1, name: 'Ada' } })
+      expect(Object.keys(await response.json())).toEqual(['test:news', 'test:profile'])
     })
 
-    it('rejects a missing or unknown scope', async () => {
-      const api = apiClient({ cookie: ada })
-      await expectApiError(api.json('GET', authApi.bootstrap), 400, 'bad_request')
-      await expectApiError(api.json('GET', `${authApi.bootstrap}?scope=nope`), 404, 'not_found')
-      await expectApiError(api.json('GET', `${authApi.bootstrap}?scope=constructor`), 404, 'not_found')
-    })
-
-    it('is no longer served at the old path', async () => {
-      expect((await call('GET', '/api/_bootstrap?scope=account', { cookie: ada })).headers.get('content-type') ?? '').not.toContain('application/json')
+    it('is no longer served by Auth', async () => {
+      for (const path of ['/api/auth/bootstrap?scope=home', '/api/_bootstrap?scope=home']) {
+        const response = await call('GET', path, { cookie: ada })
+        expect(response.status === 404 || !(response.headers.get('content-type') ?? '').includes('application/json'), path).toBe(true)
+      }
     })
   })
 

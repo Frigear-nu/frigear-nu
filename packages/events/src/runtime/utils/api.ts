@@ -16,7 +16,7 @@ export const eventsApi = {
   /** `POST` a ticket purchase. */
   purchase: (slug: string) => `${PUBLIC_BASE}/${enc(slug)}/purchase`,
   me: {
-    /** `GET` the caller's tickets (also the account bootstrap's `events:tickets:mine`). */
+    /** `GET` the caller's tickets (also the account preload's `events:tickets:mine`). */
     tickets: `${PUBLIC_BASE}/me/tickets`,
     /** `GET` one of the caller's tickets. */
     ticket: (id: string) => `${PUBLIC_BASE}/me/tickets/${enc(id)}`,

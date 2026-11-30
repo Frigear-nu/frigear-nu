@@ -28,7 +28,6 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  defineBootstrapRegistry,
   addOptionalImports,
   defineVirtualRegistry,
   readLocaleRouting,
@@ -559,7 +558,6 @@ function setupServerMode(options: ModuleOptions, nuxt: Nuxt, resolver: ReturnTyp
   // `/api/auth/*` routes win over `:provider` whatever their order; `:provider` is still listed last.
   const routes: ModuleRoute[] = [
     { method: 'post', path: 'logout', file: 'session/logout.post' },
-    { method: 'get', path: 'bootstrap', file: 'bootstrap.get' },
     { method: 'get', path: 'scopes', file: 'scopes.get' },
     { method: 'get', path: 'me/access', file: 'me/access.get' },
   ]
@@ -760,8 +758,8 @@ export {}
 
 /**
  * The server half of server and resource mode: the bearer resolvers (`builtInResolvers` first, then `auth:resolvers`),
- * access control, the user store, the session mapper, grants, Auth's server utils and middleware, and the bootstrap
- * registry. Sign-in, sessions and the routes are each mode's own.
+ * access control, the user store, the session mapper, grants, and Auth's server utils and middleware. Sign-in, sessions
+ * and the routes are each mode's own.
  */
 function setupServerHalf(options: ModuleOptions, nuxt: Nuxt, resolver: ReturnType<typeof createResolver>, builtInResolvers: AuthResolverDefinition[]) {
   const settings = options.settings ?? {}
@@ -911,10 +909,6 @@ export {}
     middleware: true,
     handler: resolver.resolve('./runtime/server/middleware/auth'),
   })
-
-  // One request for an area's user-scoped data (`GET /api/auth/bootstrap?scope=account`): it authenticates once
-  // and runs every provider modules registered with `registerBootstrapProvider` for that scope.
-  defineBootstrapRegistry(nuxt)
 }
 
 /** Auth's anonymous API entry points: every handler there checks the caller itself. */
@@ -1475,9 +1469,8 @@ function setupResourceMode(options: ModuleOptions, nuxt: Nuxt, resolver: ReturnT
   // No built-in resolver: user tokens need the `auth_user_tokens` table. The issuer's tokens come in through a module's.
   setupServerHalf(options, nuxt, resolver, [])
 
-  // What the app's own UI reads (`useAuthorization`, area bootstraps), with the issuer's access token.
+  // What the app's own UI reads (`useAuthorization`), with the issuer's access token.
   addModuleRoutes(resolver, [
-    { method: 'get', path: 'bootstrap', file: 'bootstrap.get' },
     { method: 'get', path: 'me/access', file: 'me/access.get' },
   ], { base: '/api/auth' })
 
