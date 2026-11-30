@@ -75,8 +75,8 @@ const roleName = (team: MyTeamDto) => {
       >
         <div class="flex items-center justify-between gap-3">
           <ULink
-            v-if="team.public && team.slug && links.publicTeam(team.slug)"
-            :to="links.publicTeam(team.slug)"
+            v-if="team.public && team.slug && links.publicTeam(team.section, team.slug)"
+            :to="links.publicTeam(team.section, team.slug)"
             class="text-highlighted truncate font-medium hover:underline"
           >
             {{ tr(team.name) }}

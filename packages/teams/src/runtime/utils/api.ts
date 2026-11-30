@@ -15,7 +15,7 @@ export const teamsApi = {
     /** `PUT` `{ showPublicly }`: whether the caller is listed on the team's public page (explicit members only). */
     visibility: (teamId: string) => `${BASE}/me/${enc(teamId)}/visibility`,
   },
-  /** `GET` the public teams (public, with a slug), anonymously. */
+  /** `GET` the public teams (public, with a slug), anonymously; `?section=` keeps one public section. */
   publicTeams: `${BASE}/public`,
   /** `GET` one public team by slug, with its published form and the members who chose to be listed. */
   publicTeam: (slug: string) => `${BASE}/public/${enc(slug)}`,

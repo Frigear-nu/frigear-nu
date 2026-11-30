@@ -4,6 +4,7 @@ import TeamLadderSlideover from '../components/TeamLadderSlideover.vue'
 import type { StaffTeam, StaffTeamLadder, StaffTeamMapping, StaffTeamMember } from '../utils/admin-team'
 import { teamOwnerText, teamRoleLabel } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
+import { teamSectionOf } from '../../utils/sections'
 import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useTeamActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate, useUserSession } from '#imports'
 
 defineOptions({ name: 'TeamsAdminTeamPage' })
@@ -47,7 +48,7 @@ const refreshAll = async () => {
 const publicPageText = computed(() => {
   if (!team.value?.public) return t('admin.publicOff', 'Not shown')
   if (!team.value.slug) return t('admin.publicNoSlug', 'Public, but without a URL name: not shown')
-  return links.publicTeam(team.value.slug) ?? team.value.slug
+  return links.publicTeam(teamSectionOf(ladder.value).path, team.value.slug) ?? team.value.slug
 })
 
 // Who listed a member on the public page: the member themselves, or staff (with the date).

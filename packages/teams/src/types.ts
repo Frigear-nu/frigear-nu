@@ -67,9 +67,29 @@ export type TeamLadder = {
   label?: Translated
   /** One line about the kind, shown under it in the kind selects. */
   description?: Translated
+  /** The public section the kind's teams are listed in. Unset: the default `teams` section (`/teams`). */
+  section?: TeamSection
   roles: TeamLadderRole[]
   /** The lowest role that counts as a lead of the team. Unset: nobody leads a team of this kind. */
   leadFrom?: string | null
+}
+
+/**
+ * A section of the public pages: its teams are listed at `/<path>` and shown at `/<path>/:slug`. `label` is the plural
+ * ("Projects"), `itemLabel` the singular ("Project"), used in the page wording.
+ */
+export type TeamSection = {
+  path: string
+  label: Translated
+  itemLabel?: Translated
+}
+
+/** A section with its page paths (`public.teams.sections`). */
+export type TeamPublicSection = TeamSection & {
+  /** The list page, e.g. `/projects`. */
+  list: string
+  /** The team page, e.g. `/projects/:slug`. */
+  team: string
 }
 
 /** What a mapping rule matches: a global role (with inheritance), or an active subscription to a plan. */
@@ -104,8 +124,9 @@ export type ModuleOptions = {
   settings?: {
     pages?: {
       /**
-       * The public team list; the team page is `<path>/:slug`. On by default (`/teams`, `/teams/:slug`); `false` turns
-       * both off. Only teams that are `public` and have a slug are shown.
+       * The public pages, one list and one team page per section (`/teams`, `/teams/:slug`, `/projects`, ...; a kind
+       * picks its section with its ladder's `section`). On by default; a string puts every section under that prefix
+       * (`/crew` -> `/crew/teams`); `false` turns them off. Only teams that are `public` and have a slug are shown.
        */
       public?: string | boolean
       /** Staff team list (needs `teams:manage`). `true` = `/admin/teams`. Off by default. */
@@ -122,7 +143,11 @@ export type ModuleOptions = {
 }
 
 export type PublicModuleOptions = {
-  pages: { admin?: string, adminTeam?: string, public?: string, publicTeam?: string }
+  pages: { admin?: string, adminTeam?: string }
+  /** The public sections and their pages; empty when the public pages are off. */
+  sections: TeamPublicSection[]
+  /** The ladders name more than one section (teams and projects): the admin says "Teams and projects". */
+  multipleSections: boolean
   /** `teams.imageUpload`: the staff form offers an image upload. */
   imageUpload: boolean
   /** `@frigear-nu/forms` is installed: the staff form offers a form picker and the public page an "Apply" link. */
@@ -177,6 +202,8 @@ export type TeamDto = TeamOwner & {
 /** A team on the public pages (`GET /api/teams/public`): an allowlist, no ids of people, no owner. */
 export type PublicTeamSummaryDto = {
   slug: string
+  /** The path of the section the team is listed in (`teams`, `projects`, ...): build its links from it. */
+  section: string
   kind: string
   /** The kind's label (`TeamLadder.label`), or the key title-cased. */
   kindLabel: Translated
@@ -258,6 +285,8 @@ export type MyTeamDto = TeamRoleGrant & {
   /** The team is on the public pages (public, with a slug). */
   public: boolean
   slug: string | null
+  /** The path of the public section the team's kind is listed in. */
+  section: string
   /** For an explicit membership: whether the caller is listed on the public page. `null` for a mapped role. */
   showPublicly: boolean | null
   /** The role's label on the team kind's ladder; the role key when the ladder does not have it. */

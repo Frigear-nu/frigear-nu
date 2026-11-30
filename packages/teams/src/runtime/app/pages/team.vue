@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { PublicTeamDto } from '../../../types'
-import { computed, createError, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, createError, navigateTo, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamPublicPage' })
 
-// The public page of a team (`<public list>/:slug`): image, description, dates, the members who chose to be shown, and
-// "Apply" (the linked form, while it is published) and "Contact" (the contact address). Anything the API answers 404
-// for (unknown, or not public) is a 404 page.
+// The public page of a team in its section (`/teams/:slug`, `/projects/:slug`, ...): image, description, dates, the
+// members who chose to be shown, and "Apply" (the linked form, while it is published) and "Contact" (the contact
+// address). Anything the API answers 404 for (unknown, or not public) is a 404 page. Slugs are unique across sections:
+// a team asked for under another section's path moves (301) to its own section.
 const t = useModuleT('teams')
 const tr = useTeamsTranslate()
 const format = useFormat()
@@ -15,14 +16,19 @@ const links = useTeamLinks()
 const { localize } = useLocaleLink()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
+const { section, label, item, itemLower } = useTeamSection()
 
 const { data: team, error } = await useFetch<PublicTeamDto>(() => teamsApi.publicTeam(slug.value), { key: `teams:public:${slug.value}` })
 if (!team.value) {
   throw createError({ statusCode: error.value?.statusCode ?? 404, statusMessage: t('notFound', 'Team not found'), fatal: true })
 }
+if (team.value.section !== section.value.path) {
+  const target = links.publicTeam(team.value.section, team.value.slug)
+  if (target) await navigateTo(target, { redirectCode: 301, replace: true })
+}
 
 useSeoMeta({
-  title: () => (team.value ? tr(team.value.name) : t('public.title', 'Teams')),
+  title: () => (team.value ? tr(team.value.name) : label.value),
   description: () => (team.value ? tr(team.value.description) || undefined : undefined),
 })
 
@@ -34,7 +40,7 @@ const applyLink = computed(() => team.value?.form
 const dates = computed(() => team.value && (team.value.startsAt || team.value.endsAt)
   ? format.dateRange(team.value.startsAt ?? team.value.endsAt, team.value.startsAt ? team.value.endsAt : null, { dateStyle: 'long' })
   : null)
-const listLink = links.publicList()
+const listLink = links.publicList(section.value.path)
 </script>
 
 <template>
@@ -50,7 +56,7 @@ const listLink = links.publicList()
             :to="listLink"
             class="text-muted hover:text-default"
           >
-            {{ t('public.title', 'Teams') }}
+            {{ label }}
           </ULink>
           <UBadge
             color="primary"
@@ -66,7 +72,7 @@ const listLink = links.publicList()
             v-if="applyLink"
             :to="applyLink"
             icon="i-lucide-send"
-            :label="t('public.apply', 'Apply')"
+            :label="t('public.apply', 'Apply to the {item}', { item: itemLower })"
           />
           <UButton
             v-if="team.contactEmail"
@@ -111,7 +117,7 @@ const listLink = links.publicList()
             class="flex flex-col gap-3"
           >
             <h2 class="text-highlighted text-lg font-semibold">
-              {{ t('public.members', 'Who is on the team') }}
+              {{ t('public.members', '{item} members', { item }) }}
             </h2>
             <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <li

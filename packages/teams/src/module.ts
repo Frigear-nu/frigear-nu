@@ -26,6 +26,7 @@ import {
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { teamsAccess } from './runtime/access'
 import { mergeTeamLadders, teamLadderIssues } from './runtime/utils/ladders'
+import { teamPublicSections, teamSectionListRouteName, teamSectionTeamRouteName, teamSections } from './runtime/utils/sections'
 import { TEAMS_DASHBOARD, teamsDashboardItems } from './runtime/dashboard'
 import type {
   ModuleOptions,
@@ -121,9 +122,9 @@ export default defineNuxtModule<ModuleOptions>({
       seed: { enabled: options.seed?.enabled ?? false, teams: seedTeams },
     }
 
-    // The public team list and team pages are on unless `pages.public` is `false`; the team page is `<list>/:slug`.
-    const publicPath = resolvePagePath(settings.pages?.public ?? true, '/teams')
-    const publicTeamPath = publicPath ? `${publicPath.replace(/\/+$/, '')}/:slug` : undefined
+    // The public pages, one list and one team page per section the ladders name (`teams` for every kind without one,
+    // `projects` for the shipped `project` kind), unless `pages.public` is `false`.
+    const sections = teamPublicSections(ladders, settings.pages?.public ?? true)
 
     // The admin pages are opt-in and need `@frigear-nu/admin`.
     // `@frigear-nu/admin` is optional: its helper is only loaded when it is installed.
@@ -135,7 +136,9 @@ export default defineNuxtModule<ModuleOptions>({
       adminTeamPath = resolvePagePath(settings.pages?.adminTeam, adminRoute(nuxt, 'teams', ':id'))
     }
     const publicConfig = {
-      pages: { admin: adminPath, adminTeam: adminTeamPath, public: publicPath, publicTeam: publicTeamPath },
+      pages: { admin: adminPath, adminTeam: adminTeamPath },
+      sections,
+      multipleSections: teamSections(ladders).length > 1,
       imageUpload,
       forms: false,
     }
@@ -252,6 +255,7 @@ export default defineNuxtModule<ModuleOptions>({
     // --- App runtime ----------------------------------------------------------------------
     addImports([
       { name: 'useTeamLinks', from: resolver.resolve('./runtime/app/composables/useTeamLinks') },
+      { name: 'useTeamSection', from: resolver.resolve('./runtime/app/composables/useTeamSection') },
       { name: 'useTeamActions', from: resolver.resolve('./runtime/app/composables/useTeamActions') },
       { name: 'useTeamMemberActions', from: resolver.resolve('./runtime/app/composables/useTeamMemberActions') },
       { name: 'useTeamMappingActions', from: resolver.resolve('./runtime/app/composables/useTeamMappingActions') },
@@ -260,8 +264,11 @@ export default defineNuxtModule<ModuleOptions>({
     addComponentsDir({ path: resolver.resolve('./runtime/app/components') })
 
     addModulePages(MODULE_NAME, resolver, [
-      { name: 'teams-public', path: publicPath, file: './runtime/app/pages/teams.vue' },
-      { name: 'teams-public-team', path: publicTeamPath, file: './runtime/app/pages/team.vue' },
+      // The pages find their section from the route name (`teamSectionListRouteName`).
+      ...sections.flatMap(section => [
+        { name: teamSectionListRouteName(section.path), path: section.list, file: './runtime/app/pages/teams.vue' },
+        { name: teamSectionTeamRouteName(section.path), path: section.team, file: './runtime/app/pages/team.vue' },
+      ]),
       { name: 'teams-admin', path: adminPath, file: './runtime/app/pages/admin.vue' },
       { name: 'teams-admin-team', path: adminTeamPath, file: './runtime/app/pages/admin-team.vue' },
     ])

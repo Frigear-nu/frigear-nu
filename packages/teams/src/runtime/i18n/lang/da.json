@@ -5,7 +5,8 @@
     "menu": {
       "admin": {
         "label": "Hold",
-        "description": "Hold, deres medlemmer og regler for rolletildeling."
+        "description": "Hold, deres medlemmer og regler for rolletildeling.",
+        "labelWithSections": "Hold og projekter"
       }
     },
     "permissions": {
@@ -194,7 +195,9 @@
       "editMember": "Rediger medlem",
       "editMemberTitle": "Rediger {name}",
       "saveMember": "Gem medlem",
-      "memberSaved": "Gemte {name}"
+      "memberSaved": "Gemte {name}",
+      "titleWithSections": "Hold og projekter",
+      "allKinds": "Alle typer"
     },
     "dashboard": {
       "mapped": "Via rolle",
@@ -219,15 +222,14 @@
       "platform": "Platform"
     },
     "public": {
-      "title": "Teams",
-      "description": "De teams og projekter, du kan være med i.",
-      "loadFailed": "Teamene kunne ikke hentes",
-      "empty": "Ingen teams at vise endnu",
-      "emptyDescription": "Teams vises her, når de er gjort offentlige.",
-      "apply": "Ansøg",
+      "description": "De {items}, du kan være med i.",
+      "loadFailed": "Kunne ikke hente {items}",
+      "empty": "Ingen {items} at vise endnu",
+      "emptyDescription": "De vises her, når de er gjort offentlige.",
+      "apply": "Søg om at komme med",
       "contact": "Kontakt",
       "when": "Hvornår?",
-      "members": "Hvem er på teamet",
+      "members": "{item}medlemmer",
       "unnamed": "Et medlem"
     }
   }

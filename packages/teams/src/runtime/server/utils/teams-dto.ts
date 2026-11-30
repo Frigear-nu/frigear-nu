@@ -35,9 +35,10 @@ export function teamImageUrl(row: Pick<TeamRow, 'id' | 'image'>): string | null 
 }
 
 /** A team on the public list: an allowlist without ids, owner or contact details. */
-export function toPublicTeamSummaryDto(row: TeamRow & { slug: string }, kindLabel: Translated): PublicTeamSummaryDto {
+export function toPublicTeamSummaryDto(row: TeamRow & { slug: string }, kindLabel: Translated, section: string): PublicTeamSummaryDto {
   return {
     slug: row.slug,
+    section,
     kind: row.kind,
     kindLabel,
     name: row.name,
