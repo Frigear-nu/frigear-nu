@@ -31,8 +31,10 @@ import type { ModuleOptions, PushDeviceRegisteredContext, PushPublicConfig, Push
 export type {
   ModuleOptions,
   PushDeviceDto,
+  PushDeviceOwner,
   PushDeviceRegisteredContext,
   PushMessage,
+  PushOwnerMessage,
   PushPlatform,
   PushProvider,
   PushPublicConfig,

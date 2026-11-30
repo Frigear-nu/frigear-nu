@@ -1,7 +1,7 @@
 import { db, schema } from '@nuxthub/db'
-import { and, gt, gte, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, isNull, sql } from 'drizzle-orm'
 import type { H3Event } from 'h3'
-import type { PushMessage, PushRuntimeConfig, SendPushResult } from '../../../types'
+import type { PushMessage, PushOwnerMessage, PushRuntimeConfig, SendPushResult } from '../../../types'
 import { chunkParams } from '@frigear-nu/module-kit/server'
 import { createProviderSenders, resolveIosProvider, resolvePushDelivery } from '../../providers/config'
 import type { ProviderSenders } from '../../providers/config'
@@ -51,7 +51,7 @@ function reportConfigError(error: unknown) {
  * `title` and `body` can be one text per locale: each device gets the text for the locale it registered with.
  *
  * With the `log` delivery (the default until credentials are configured, see `push.settings.delivery`) the push is only
- * written to the server log (title and user id, never the body) and counted as sent.
+ * written to the server log (title and owner, never the body) and counted as sent.
  *
  * Feature code sends push through notify's `dispatchPushNotification`: this module is notify's push driver
  * (`runtime/server/notify-driver.ts`), which calls this. `sendPush` stays for push's own routes.
@@ -63,6 +63,33 @@ export async function sendPush(_event: H3Event | undefined, message: PushMessage
   // Chunked: D1 allows 100 bound parameters per query.
   const devices = (await Promise.all(chunkParams(userIds).map(ids => db.select().from(schema.pushDevices)
     .where(and(inArray(schema.pushDevices.userId, ids), isNull(schema.pushDevices.revokedAt)))))).flat()
+  return deliverPush(devices, message)
+}
+
+/**
+ * {@link sendPush} for devices that belong to an owner other than a user (`registerPushDeviceForOwner`): every active
+ * device of `message.owners`, with the same delivery, locale, revocation and failure rules. For the module that owns
+ * the devices (a shared phone's outbox wake-up); notify's dispatcher only targets users.
+ */
+export async function sendPushToOwners(_event: H3Event | undefined, message: PushOwnerMessage): Promise<SendPushResult> {
+  const table = schema.pushDevices
+  const idsByType = new Map<string, Set<string>>()
+  for (const owner of message.owners) {
+    if (!owner.type || !owner.id || owner.type === 'user') continue
+    const ids = idsByType.get(owner.type) ?? new Set<string>()
+    idsByType.set(owner.type, ids.add(owner.id))
+  }
+  const queries = [...idsByType].flatMap(([type, ids]) => chunkParams([...ids]).map(chunk => db.select().from(table)
+    .where(and(eq(table.ownerType, type), inArray(table.ownerId, chunk), isNull(table.revokedAt)))))
+  const devices = (await Promise.all(queries)).flat()
+  return deliverPush(devices, message)
+}
+
+type DeviceRow = typeof schema.pushDevices.$inferSelect
+
+const describeOwner = (device: DeviceRow) => device.userId !== null ? `user ${device.userId}` : `${device.ownerType} ${device.ownerId}`
+
+async function deliverPush(devices: DeviceRow[], message: Omit<PushMessage, 'userIds'>): Promise<SendPushResult> {
   if (!devices.length) return { sent: 0, failed: 0, revoked: 0 }
 
   const text = (value: PushMessage['title'], locale: string | null) => readTranslated(value, locale ?? 'en')
@@ -83,7 +110,7 @@ export async function sendPush(_event: H3Event | undefined, message: PushMessage
       console.warn('[@frigear-nu/push] The log delivery is active in production: pushes are only logged, not sent. Set the FCM / APNs credentials (NUXT_PUSH_*) or `push.settings.delivery`.')
     }
     for (const device of devices) {
-      console.info(`[@frigear-nu/push] (log delivery) push "${text(message.title, device.locale)}" to user ${device.userId}, ${device.platform} device ${device.id}`)
+      console.info(`[@frigear-nu/push] (log delivery) push "${text(message.title, device.locale)}" to ${describeOwner(device)}, ${device.platform} device ${device.id}`)
     }
     return { sent: devices.length, failed: 0, revoked: 0 }
   }
