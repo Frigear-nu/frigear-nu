@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { readFile, rm } from 'node:fs/promises'
 import { afterAll, describe, it, expect } from 'vitest'
@@ -7,7 +8,7 @@ import { authApi } from '@frigear-nu/auth/api'
 import { adminApi } from '@frigear-nu/admin/api'
 import type { AdminSearchReindexDto } from '@frigear-nu/admin/api'
 import { usersApi } from '../src/runtime/utils/api'
-import type { AdminUserDto } from '../src/types'
+import type { AdminUserDto, UserTermsAcceptanceDto, UserTermsStatusDto } from '../src/types'
 
 const fixture = fileURLToPath(new URL('./fixtures/admin-db', import.meta.url))
 const dataDir = `${fixture}/.data`
@@ -782,5 +783,108 @@ describe('user lookups for other modules (loadUserRefs, searchUserRefs)', () => 
     expect((await lookup({ q: 'ærø' })).found.map(ref => ref.name)).toEqual(['ÆRØ ÅSEN'])
 
     expect(reindexOf(await runSearchReindex(), 'users')).toEqual({ ...first, updated: 0 })
+  })
+})
+
+describe('terms acceptance (users.terms)', () => {
+  const termsFile = (locale: 'en' | 'da') => readFile(`${fixture}/legal/terms.${locale}.md`)
+  const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+  const signUp = async (email: string, extras?: Record<string, unknown>) => {
+    const response = await apiClient().fetch('POST', authApi.register, { name: email.split('@')[0], email, password: 'supersecret123', ...(extras ? { extras } : {}) })
+    expect(response.status, await response.clone().text()).toBe(201)
+    const { id } = await response.json() as { id: number }
+    return { id, client: apiClient({ cookie: response.headers.get('set-cookie')!.split(';')[0]! }) }
+  }
+  const usersRow = (id: number) => fixtureSqlite(`${dataDir}/db/sqlite.db`)
+    .query<{ acceptedTermsAt: number | null, version: string | null }>('select accepted_terms_at as acceptedTermsAt, accepted_terms_version as version from users where id = ?', id)[0]!
+
+  let staff: ReturnType<typeof apiClient>
+  let coordinator: ReturnType<typeof apiClient>
+
+  it('records the acceptance of the registration form: a history row and the latest on the user', async () => {
+    staff = (await signUp('terms-staff@example.com')).client
+    coordinator = (await signUp('terms-coordinator@example.com')).client
+    const { id, client } = await signUp('terms-signup@example.com', { users: { termsVersion: '2', locale: 'da' } })
+
+    const status = await client.json<UserTermsStatusDto>('GET', usersApi.me.terms)
+    expect(status).toMatchObject({ current: { version: '2', url: '/legal/terms', privacyUrl: '/legal/privacy' }, accepted: { version: '2' }, upToDate: true })
+    const row = usersRow(id)
+    expect(row.version).toBe('2')
+    expect(new Date(row.acceptedTermsAt!).toISOString()).toBe(status.accepted!.acceptedAt)
+
+    const history = await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))
+    expect(history).toHaveLength(1)
+    expect(history[0]).toMatchObject({ version: '2', locale: 'da', source: 'sign-up', contentHash: sha256(await termsFile('da')) })
+  })
+
+  it('records nothing without the checkbox, or for a version that is not the current one', async () => {
+    for (const [email, extras] of [['terms-none@example.com', undefined], ['terms-stale@example.com', { users: { termsVersion: '1' } }]] as const) {
+      const { id, client } = await signUp(email, extras)
+      expect(await client.json<UserTermsStatusDto>('GET', usersApi.me.terms)).toMatchObject({ accepted: null, upToDate: false })
+      expect(usersRow(id)).toEqual({ acceptedTermsAt: null, version: null })
+      expect(await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))).toEqual([])
+    }
+  })
+
+  it('accepts the current version at the prompt (409 for another), with the IP hash, User-Agent and text hash', async () => {
+    const { id, client } = await signUp('terms-prompt@example.com')
+    await expectApiError(client.json('POST', usersApi.me.terms, { version: '1', locale: 'en' }), 409, 'outdated_version')
+    expect(await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))).toEqual([])
+
+    const accepted = await client.json<UserTermsStatusDto>('POST', usersApi.me.terms, { version: '2', locale: 'en-GB' })
+    expect(accepted).toMatchObject({ accepted: { version: '2' }, upToDate: true })
+    const [row] = await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))
+    // `en-GB` has no file of its own: the `en` text was accepted.
+    expect(row).toMatchObject({ version: '2', locale: 'en', source: 'prompt', contentHash: sha256(await termsFile('en')) })
+    expect(row!.ipHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(row!.userAgent).toBeTruthy()
+    expect(usersRow(id).version).toBe('2')
+
+    // Accepting again appends: the history is never rewritten.
+    await client.json('POST', usersApi.me.terms, { version: '2' })
+    expect(await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))).toHaveLength(2)
+  })
+
+  it('hashes the IP address with the server key and stores the User-Agent as sent', async () => {
+    const response = await fetch(authApi.register, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'TermsTest/1.0', 'x-forwarded-for': '203.0.113.7' },
+      body: JSON.stringify({ name: 'UA', email: 'terms-ua@example.com', password: 'supersecret123', extras: { users: { termsVersion: '2' } } }),
+    })
+    expect(response.status, await response.clone().text()).toBe(201)
+    const { id } = await response.json() as { id: number }
+    const [row] = await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))
+    expect(row).toMatchObject({ userAgent: 'TermsTest/1.0', locale: 'en' })
+    // A keyed hash, never the address.
+    expect(row!.ipHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(row!.ipHash).not.toContain('203.0.113.7')
+    expect(row!.ipHash).not.toBe(sha256(new TextEncoder().encode('203.0.113.7')))
+  })
+
+  it('shows the history only with users:pii', async () => {
+    const { id } = await signUp('terms-target@example.com', { users: { termsVersion: '2' } })
+    await expectApiError(apiClient().json('GET', usersApi.admin.terms(id)), 401)
+    // `users:*` does not cover the sensitive `users:pii`.
+    await expectApiError(coordinator.json('GET', usersApi.admin.terms(id)), 403, 'forbidden')
+    await expectApiError(staff.json('GET', usersApi.admin.terms(999_999)), 404)
+  })
+
+  it('removes a deleted user\'s history with them (no foreign key, `users:deleted`)', async () => {
+    const { id } = await signUp('terms-deleted@example.com', { users: { termsVersion: '2' } })
+    const count = () => fixtureSqlite(`${dataDir}/db/sqlite.db`).query<{ total: number }>('select count(*) as total from user_terms_acceptances where userId = ?', id)[0]!.total
+    expect(count()).toBe(1)
+    const response = await staff.fetch('DELETE', usersApi.admin.user(id))
+    expect(response.status, await response.clone().text()).toBe(204)
+    expect(count()).toBe(0)
+  })
+
+  it('takes the caller\'s own terms from a session only (403 session_required for an API token)', async () => {
+    const { client } = await signUp('terms-token@example.com')
+    const minted = await client.fetch('POST', authApi.me.tokens, { name: 'terms', scopes: ['profile:read'] })
+    expect(minted.status, await minted.clone().text()).toBe(201)
+    const token = apiClient({ bearer: (await minted.json() as { token: string }).token })
+    await expectApiError(token.json('GET', usersApi.me.terms), 403, 'session_required')
+    await expectApiError(token.json('POST', usersApi.me.terms, { version: '2' }), 403, 'session_required')
+    await expectApiError(apiClient().json('GET', usersApi.me.terms), 401)
   })
 })

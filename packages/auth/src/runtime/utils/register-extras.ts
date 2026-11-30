@@ -17,8 +17,10 @@ export const AUTH_REGISTER_EXTRAS_MAX_BYTES = 16_384
 
 /**
  * The props a widget of `auth.register` gets: `setExtra(module, value)` puts `value` under `extras[module]` of the
- * registration request (`undefined` removes it), which `auth:user:created` listeners read.
+ * registration request (`undefined` removes it), which `auth:user:created` listeners read. `setBlocked(module, true)`
+ * keeps the form from being sent (its button is disabled) until the same module calls `setBlocked(module, false)`.
  */
 export type AuthRegisterWidgetProps = {
   setExtra: (module: string, value: unknown) => void
+  setBlocked: (module: string, blocked: boolean) => void
 }

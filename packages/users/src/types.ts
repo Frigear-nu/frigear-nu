@@ -17,6 +17,36 @@ export type PublicModuleOptions = {
   /** Whether `settings.mcp` is on. */
   mcp: boolean
   pages: { admin?: string }
+  /** The terms people accept (`users.terms`), or `undefined` when the host does not track them. */
+  terms?: UsersPublicTerms
+}
+
+/** The current terms, as the app sees them (`runtimeConfig.public.users.terms`). */
+export type UsersPublicTerms = {
+  /** The front matter `version` of the terms files. */
+  version: string
+  /** Where the terms are read (a path of the site, localised by the app). */
+  url: string
+  /** Where the privacy policy is read: linked next to the terms, not accepted. */
+  privacyUrl?: string
+}
+
+/** Where an acceptance was given: the registration form, or the prompt a signed-in user gets for new terms. */
+export type UsersTermsSource = 'sign-up' | 'prompt'
+
+/** The server's terms config (`runtimeConfig.users.terms`): the public part plus the hash of every locale's file. */
+export type UsersTermsRuntimeConfig = UsersPublicTerms & {
+  /** SHA-256 (hex) of each locale's terms file, in the order of `users.terms.files` (the first is the fallback). */
+  hashes: Record<string, string>
+}
+
+/** Context of `users:terms:accepted`: a user accepted the current terms (a history row was written). */
+export type UsersTermsAcceptedContext = {
+  userId: number
+  version: string
+  /** Epoch milliseconds. */
+  acceptedAt: number
+  source: UsersTermsSource
 }
 
 export type ModuleOptions = {
@@ -39,6 +69,21 @@ export type ModuleOptions = {
     profilePath?: string
     /** Expose the MCP tools of this module (`get-my-profile`) on the MCP endpoint. Needs `@frigear-nu/mcp`. Defaults to `false`. */
     mcp?: boolean
+  }
+  /**
+   * Terms people accept, with an append-only history of who accepted which version when (`user_terms_acceptances`) and
+   * the latest acceptance on the user (`acceptedTermsAt`, `acceptedTermsVersion`). Off unless set: no table, no
+   * registration checkbox, no prompt. The version is the front matter `version` of the files, read at build time with
+   * the SHA-256 of each file, so a stored hash proves which text was accepted. Signed-in users who have not accepted
+   * the current version are asked to before they go on.
+   */
+  terms?: {
+    /** The page of the terms (a path of the site, localised by the app). */
+    url: string
+    /** The page of the privacy policy, linked next to the terms (read, not accepted). */
+    privacyUrl?: string
+    /** The terms file of each locale, relative to the app's root (`{ en: 'content/en/legal/terms.md' }`). The first is the fallback. */
+    files: Record<string, string>
   }
 }
 
@@ -116,4 +161,28 @@ export type ProfileDto = {
   /** The user's language (`da`, `en-GB`), or `null`. Filled from the app's language at sign-in when unset. */
   locale: string | null
   emailVerifiedAt: string | null
+}
+
+/** The signed-in user's terms (`GET /api/users/me/terms`): the current version and what they accepted last. */
+export type UserTermsStatusDto = {
+  current: UsersPublicTerms
+  /** The latest acceptance, or `null` when the user never accepted any terms. */
+  accepted: { version: string, acceptedAt: string } | null
+  /** Whether the latest acceptance is of the current version. */
+  upToDate: boolean
+}
+
+/** One acceptance of a user's history (`GET /api/admin/users/:id/terms`, `users:pii`), newest first. */
+export type UserTermsAcceptanceDto = {
+  id: number
+  version: string
+  /** The locale of the text accepted. */
+  locale: string
+  /** SHA-256 (hex) of the terms file accepted. */
+  contentHash: string
+  acceptedAt: string
+  source: UsersTermsSource
+  /** A keyed hash (HMAC-SHA-256, hex) of the request's IP address, never the address; `null` without an address or key. */
+  ipHash: string | null
+  userAgent: string | null
 }

@@ -557,5 +557,12 @@ export default defineNuxtConfig({
       verifyEmailChange: true,
       profilePath: '/account/profile',
     },
+    // Accepting the terms on sign-up, and again whenever their front matter `version` changes. The privacy policy is
+    // linked next to them, not accepted.
+    terms: {
+      url: '/legal/terms',
+      privacyUrl: '/legal/gdpr',
+      files: { en: 'content/en/pages/legal/terms.md', da: 'content/da/pages/legal/terms.md' },
+    },
   },
 })
