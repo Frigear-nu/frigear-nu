@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "1f4ac97b-8d64-4b03-8309-88da0cd077f7",
-  "prevId": "cb39c394-e832-447a-9c3e-67c06dfc969d",
+  "id": "547d77fb-f244-4b1c-8150-a2c834f9fdb5",
+  "prevId": "c643a98e-061b-4391-8218-dc38e530c993",
   "tables": {
     "account_email_changes": {
       "name": "account_email_changes",
@@ -4169,6 +4169,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "integer",
@@ -4276,6 +4283,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "expires_at": {
@@ -6923,13 +6937,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "topic": {
-          "name": "topic",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "ref": {
           "name": "ref",
           "type": "text",
@@ -7066,13 +7073,6 @@
           "name": "sms_outbox_created_idx",
           "columns": [
             "created_at"
-          ],
-          "isUnique": false
-        },
-        "sms_outbox_source_idx": {
-          "name": "sms_outbox_source_idx",
-          "columns": [
-            "source"
           ],
           "isUnique": false
         }

@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b2f48759-4169-4908-af13-04b1db5bb617",
-  "prevId": "1f4ac97b-8d64-4b03-8309-88da0cd077f7",
+  "id": "57e50059-3053-4333-80a3-c2787d20f165",
+  "prevId": "547d77fb-f244-4b1c-8150-a2c834f9fdb5",
   "tables": {
     "account_email_changes": {
       "name": "account_email_changes",
@@ -4169,6 +4169,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "integer",
@@ -4276,6 +4283,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "expires_at": {
@@ -6563,20 +6577,6 @@
         "push_device_id": {
           "name": "push_device_id",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "wake_email": {
-          "name": "wake_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "wake_emailed_at": {
-          "name": "wake_emailed_at",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
