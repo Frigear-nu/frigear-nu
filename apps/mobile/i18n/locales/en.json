@@ -28,6 +28,10 @@
     },
     "signOut": {
       "label": "Sign out",
+      "issuer": {
+        "title": "Not the production website",
+        "description": "Signed in at {host}. Data here is from that website."
+      },
       "confirm": {
         "title": "Sign out?",
         "description": "You need to sign in again to use the app."

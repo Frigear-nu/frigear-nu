@@ -28,6 +28,10 @@
     },
     "signOut": {
       "label": "Log ud",
+      "issuer": {
+        "title": "Ikke produktionssiden",
+        "description": "Logget ind på {host}. Data her kommer fra den side."
+      },
       "confirm": {
         "title": "Log ud?",
         "description": "Du skal logge ind igen for at bruge appen."

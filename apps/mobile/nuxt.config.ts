@@ -33,6 +33,9 @@ export default defineNuxtConfig({
   mdc: {
     highlight: false,
   },
+  // The production website. Signed in anywhere else (a PR preview, a dev server), Account names the website
+  // (components/AccountSignOut.vue). NUXT_PUBLIC_PRODUCTION_ISSUER overrides it.
+  runtimeConfig: { public: { productionIssuer: 'https://frigear-nu.frigear.workers.dev' } },
 
   // Guards of @frigear-nu/authorization: signed in everywhere but the public home (and the sign-in callback, public
   // without a rule). They only decide what the app shows: the website's API decides what is allowed.
