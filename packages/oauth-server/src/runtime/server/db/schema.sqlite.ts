@@ -76,8 +76,10 @@ export const oauthAuthorizationCodes = sqliteTable('oauth_authorization_codes', 
   nonce: text(),
   /** RFC 8707: the resource the tokens are for (their `aud`), when one was requested or forced (dynamic clients). */
   resource: text(),
-  /** When the user signed in / approved; becomes `auth_time` in the ID token. */
+  /** When the user approved; the refresh tokens' lifetime (`maxAge`) runs from here. */
   authTime: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  /** When the user signed in to the site (the session's sign-in): `auth_time` in the ID token. `null`: `authTime`. */
+  signedInAt: integer({ mode: 'timestamp' }),
   expiresAt: integer({ mode: 'timestamp' }).notNull(),
 }, t => [
   index('oauth_code_application_idx').on(t.applicationId),
@@ -98,7 +100,10 @@ export const oauthRefreshTokens = sqliteTable('oauth_refresh_tokens', {
   replacedBy: text(),
   /** RFC 8707: the resource of the grant, carried through every rotation; a token request may only name this one. */
   resource: text(),
+  /** When the user approved the application; the lifetime (`maxAge`) runs from here. */
   authTime: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  /** When the user signed in to the site, carried through every rotation: `auth_time` in the ID token. `null`: `authTime`. */
+  signedInAt: integer({ mode: 'timestamp' }),
   expiresAt: integer({ mode: 'timestamp' }).notNull(),
   revokedAt: integer({ mode: 'timestamp' }),
   createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),

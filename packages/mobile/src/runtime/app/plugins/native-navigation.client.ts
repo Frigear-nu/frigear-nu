@@ -50,7 +50,14 @@ export default defineNuxtPlugin({
       tabTransitionDuration: config.tabTransitionDuration,
       beforeTabTransition: () => transitions.settled(),
       // Resolves once the new page has rendered with its data, so the crossfade never shows a half-built tab.
-      onSelectTab: tab => navigateWhenReady(page, () => nuxtApp.runWithContext(() => navigateTo(tab.to))),
+      onSelectTab: tab => navigateWhenReady(page, async () => {
+        const result = await nuxtApp.runWithContext(() => navigateTo(tab.to))
+        // A guard, or another navigation that started meanwhile, kept the app off the tab (the bar goes back to the
+        // route's tab). Not when the app already is on it.
+        if (result instanceof Error && router.currentRoute.value.fullPath !== router.resolve(tab.to).fullPath) {
+          console.warn(`[@frigear-nu/mobile] The "${tab.id}" tab did not open:`, result)
+        }
+      }),
       onBack: async () => {
         await nuxtApp.runWithContext(() => back())
       },
