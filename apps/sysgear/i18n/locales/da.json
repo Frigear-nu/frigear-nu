@@ -183,42 +183,34 @@
     "shortcut": {
       "title": "Opsætning på iPhone",
       "limitsTitle": "Hvad en iPhone kan",
-      "limits": "iOS lader ingen app sende eller læse SMS'er selv. To Genveje-automatiseringer gør det i stedet, bygget i hånden på hver telefon (iOS 17 eller nyere). De sender kun fra standardlinjen, kan kræve at telefonen er låst op, og melder ikke om levering.",
-      "token": "Enhedsnøgle",
-      "tokenHint": "Telefonens nøgle til Authorization-headeren i hvert trin nedenfor. Indsæt den kun i genvejene.",
-      "tokenLocked": "Låst: en admin låser indstillingerne op først.",
-      "showToken": "Vis nøgle",
-      "hideToken": "Skjul nøgle",
-      "copyToken": "Kopiér enhedsnøgle",
-      "copyTokenTooltip": "Kopierer \"Bearer …\" til Authorization-headeren.",
-      "tokenCopied": "Enhedsnøgle kopieret",
-      "tokenFailed": "Nøglen kunne ikke vises",
+      "limits": "iOS lader ingen app sende eller læse SMS'er selv. To Genveje-automatiseringer gør det med Sysgears egne handlinger, lavet én gang på hver telefon (iOS 17 eller nyere). De sender kun fra standardlinjen og melder ikke om levering.",
+      "open": "Åbn Genveje",
+      "openTooltip": "Åbner appen Genveje, hvor du laver de to automatiseringer.",
+      "openFailed": "Genveje kunne ikke åbnes",
+      "safe": "Handlingerne bruger telefonens parring fra appen. Intet at indsætte: ingen URL'er og ingen nøgle.",
       "send": {
         "title": "1. Send: når serveren mailer",
         "description": "Serveren mailer telefonens vække-adresse, når SMS'er venter. Automatiseringen henter dem og sender hver enkelt.",
-        "claimUrl": "Hente-URL (POST)",
-        "resultUrl": "Resultat-URL (POST, pr. besked)",
-        "jsonHint": "Anmodningstekst i resultat-trinnet.",
         "steps": {
           "trigger": {
             "title": "Automatisering → + → E-mail",
             "text": "Afsender: adressen serverens mails kommer fra. Emne indeholder: {subject}. Kør med det samme, Giv besked ved kørsel fra."
           },
-          "claim": {
-            "title": "Hent indhold af URL: hent",
-            "text": "Hente-URL'en, Metode POST, headeren Authorization med enhedsnøglen, Anmodningstekst JSON med limit = 10."
+          "get": {
+            "title": "Tilføj Get Waiting Texts",
+            "text": "Tilføj handling, søg efter Sysgear og vælg Get Waiting Texts."
           },
           "repeat": {
             "title": "Gentag med hvert",
-            "text": "Gentag med hvert emne i Indhold af URL."
+            "text": "Tilføj Gentag med hvert på Waiting Texts. De næste to handlinger skal ligge inden i den."
           },
           "message": {
             "title": "Send besked",
-            "text": "Besked: Gentaget emne → body. Modtagere: Gentaget emne → to. Slå Vis ved kørsel fra."
+            "text": "Besked: Gentaget emne → Body. Modtagere: Gentaget emne → To. Slå Vis ved kørsel fra."
           },
-          "result": {
-            "title": "Hent indhold af URL: resultat",
-            "text": "Resultat-URL'en med Gentaget emne → id i stedet for ‹id›, Metode POST, samme header, Anmodningstekst JSON status = sent."
+          "mark": {
+            "title": "Mark Text Sent",
+            "text": "Sysgear-handlingen, med Message ID: Gentaget emne → Message ID."
           },
           "test": {
             "title": "Test den",
@@ -228,39 +220,26 @@
       },
       "receive": {
         "title": "2. Modtag: når en SMS kommer",
-        "description": "Sender hver SMS, telefonen får, til serveren, hvor den lander i indbakken.",
-        "url": "Modtage-URL (POST)",
+        "description": "Giver hver SMS, telefonen får, videre til serveren, hvor den lander i indbakken.",
         "steps": {
           "trigger": {
             "title": "Automatisering → + → Besked",
             "text": "Lad Afsender og Beskeden indeholder være tomme, vælg Kør med det samme og slå Giv besked ved kørsel fra."
           },
           "action": {
-            "title": "Hent indhold af URL",
-            "text": "Modtage-URL'en, Metode POST, headeren Authorization med enhedsnøglen, Anmodningstekst JSON."
+            "title": "Tilføj Report Text to Sysgear",
+            "text": "Ny tom automatisering → Tilføj handling, søg efter Sysgear og vælg Report Text to Sysgear."
           },
-          "body": {
-            "title": "Udfyld JSON-felterne",
-            "text": "from: Genvejsinput → Afsender. body: Genvejsinput → Indhold. to: telefonens nummer. externalId: Aktuel dato og Afsender sammen, så et nyt forsøg kun gemmes én gang."
+          "fields": {
+            "title": "Udfyld de to felter",
+            "text": "Sender: Genvejsinput → Afsender. Content: Genvejsinput → Indhold."
           },
           "test": {
             "title": "Send en SMS til telefonen",
             "text": "Den dukker op i admins beskedlog og i indbakken inden for få sekunder."
           }
         }
-      },
-      "vars": {
-        "sender": "Afsender",
-        "content": "Indhold",
-        "date": "Aktuel dato",
-        "itemId": "id"
-      },
-      "url": "URL",
-      "copyUrl": "Kopiér URL",
-      "urlCopied": "URL kopieret",
-      "json": "Anmodningstekst (JSON)",
-      "jsonHint": "‹…› er variabler i Genveje.",
-      "copyFailed": "Kunne ikke kopiere"
+      }
     },
     "signIn": {
       "cancelled": "Login blev lukket, før det var færdigt.",

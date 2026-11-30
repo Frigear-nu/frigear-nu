@@ -2,10 +2,12 @@ import AuthenticationServices
 import Capacitor
 import Foundation
 import MessageUI
+import UIKit
 
 /// `SysgearSms` on iOS (TypeScript side: `app/utils/sysgear-native.ts`). iOS has no public API to send or read texts
 /// without the user, so this only does assisted send: the compose sheet, filled in, for the holder to tap Send.
-/// Receiving is a Shortcuts automation (the app's setup screen). The gateway methods do nothing here.
+/// Receiving and sending through Shortcuts automations use the app's own actions (`SysgearIntents.swift`), which read the
+/// pairing this plugin keeps (`setShortcutAccess`). The gateway methods do nothing here.
 @objc(SysgearSmsPlugin)
 public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeViewControllerDelegate, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "SysgearSmsPlugin"
@@ -21,6 +23,9 @@ public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeView
         CAPPluginMethod(name: "compose", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authOpen", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authClose", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setShortcutAccess", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearShortcutAccess", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openShortcuts", returnType: CAPPluginReturnPromise),
     ]
 
     private var pendingCompose: CAPPluginCall?
@@ -56,6 +61,36 @@ public class SysgearSmsPlugin: CAPPlugin, CAPBridgedPlugin, MFMessageComposeView
             } else {
                 self.authSession = nil
                 call.reject("The sign-in could not start")
+            }
+        }
+    }
+
+    /// Keeps the server, device token and receive number for the Shortcuts actions (`SysgearIntents.swift`), which run
+    /// without the web view. Written on pairing and on every start, so the actions follow the app's pairing.
+    @objc func setShortcutAccess(_ call: CAPPluginCall) {
+        guard let server = call.getString("server"), let token = call.getString("token") else {
+            call.reject("server and token are required")
+            return
+        }
+        do {
+            try ShortcutAccess(server: server, token: token, number: call.getString("number")).save()
+            call.resolve()
+        } catch {
+            call.reject("The pairing could not be stored for Shortcuts", nil, error)
+        }
+    }
+
+    @objc func clearShortcutAccess(_ call: CAPPluginCall) {
+        ShortcutAccess.clear()
+        call.resolve()
+    }
+
+    /// Opens the Shortcuts app, where the holder makes the two automations.
+    @objc func openShortcuts(_ call: CAPPluginCall) {
+        guard let url = URL(string: "shortcuts://") else { return call.reject("No Shortcuts URL") }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url) { opened in
+                opened ? call.resolve() : call.reject("Shortcuts is not installed")
             }
         }
     }

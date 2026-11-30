@@ -183,42 +183,34 @@
     "shortcut": {
       "title": "iPhone setup",
       "limitsTitle": "What an iPhone can do",
-      "limits": "iOS lets no app send or read texts on its own. Two Shortcuts automations do it instead, built by hand on each phone (iOS 17 or later). They send from the default line only, may need the phone unlocked, and report no delivery.",
-      "token": "Device token",
-      "tokenHint": "The phone's key, for the Authorization header of every step below. Paste it into the shortcuts only.",
-      "tokenLocked": "Locked: an admin unlocks the settings first.",
-      "showToken": "Show token",
-      "hideToken": "Hide token",
-      "copyToken": "Copy device token",
-      "copyTokenTooltip": "Copies \"Bearer …\" for the Authorization header.",
-      "tokenCopied": "Device token copied",
-      "tokenFailed": "The token could not be shown",
+      "limits": "iOS lets no app send or read texts on its own. Two Shortcuts automations do it with Sysgear's own actions, made once on each phone (iOS 17 or later). They send from the default line only and report no delivery.",
+      "open": "Open Shortcuts",
+      "openTooltip": "Opens the Shortcuts app, where you make the two automations.",
+      "openFailed": "Shortcuts could not be opened",
+      "safe": "The actions use this phone's pairing from the app. Nothing to paste: no URLs and no token.",
       "send": {
         "title": "1. Send: when the server emails",
-        "description": "The server emails the phone's wake-up address when texts wait. The automation fetches them and sends each one.",
-        "claimUrl": "Claim URL (POST)",
-        "resultUrl": "Result URL (POST, per message)",
-        "jsonHint": "Request body of the result step.",
+        "description": "The server emails the phone's wake-up address when texts wait. The automation takes them and sends each one.",
         "steps": {
           "trigger": {
             "title": "Automation → + → Email",
             "text": "Sender: the address the server's emails come from. Subject contains: {subject}. Run Immediately, Notify When Run off."
           },
-          "claim": {
-            "title": "Get Contents of URL: claim",
-            "text": "The claim URL, Method POST, header Authorization with the device token, Request Body JSON with limit = 10."
+          "get": {
+            "title": "Add Get Waiting Texts",
+            "text": "Add Action, search for Sysgear and pick Get Waiting Texts."
           },
           "repeat": {
             "title": "Repeat with Each",
-            "text": "Repeat with each item in Contents of URL."
+            "text": "Add Repeat with Each on Waiting Texts. The next two actions go inside it."
           },
           "message": {
             "title": "Send Message",
-            "text": "Message: Repeat Item → body. Recipients: Repeat Item → to. Turn Show When Run off."
+            "text": "Message: Repeat Item → Body. Recipients: Repeat Item → To. Turn Show When Run off."
           },
-          "result": {
-            "title": "Get Contents of URL: result",
-            "text": "The result URL with Repeat Item → id in place of ‹id›, Method POST, the same header, Request Body JSON status = sent."
+          "mark": {
+            "title": "Mark Text Sent",
+            "text": "The Sysgear action, with Message ID: Repeat Item → Message ID."
           },
           "test": {
             "title": "Test it",
@@ -228,39 +220,26 @@
       },
       "receive": {
         "title": "2. Receive: when a text arrives",
-        "description": "Posts each text the phone gets to the server, where it lands in the inbox.",
-        "url": "Inbound URL (POST)",
+        "description": "Hands each text the phone gets to the server, where it lands in the inbox.",
         "steps": {
           "trigger": {
             "title": "Automation → + → Message",
             "text": "Leave Sender and Message Contains empty, choose Run Immediately and turn off Notify When Run."
           },
           "action": {
-            "title": "Get Contents of URL",
-            "text": "The inbound URL, Method POST, header Authorization with the device token, Request Body JSON."
+            "title": "Add Report Text to Sysgear",
+            "text": "New Blank Automation → Add Action, search for Sysgear and pick Report Text to Sysgear."
           },
-          "body": {
-            "title": "Fill in the JSON fields",
-            "text": "from: Shortcut Input → Sender. body: Shortcut Input → Content. to: this phone's number. externalId: Current Date and Sender together, so a retry is stored once."
+          "fields": {
+            "title": "Fill in the two fields",
+            "text": "Sender: Shortcut Input → Sender. Content: Shortcut Input → Content."
           },
           "test": {
             "title": "Send a text to the phone",
             "text": "It shows in the admin's message log and the inbox within seconds."
           }
         }
-      },
-      "vars": {
-        "sender": "Sender",
-        "content": "Content",
-        "date": "Current Date",
-        "itemId": "id"
-      },
-      "url": "URL",
-      "copyUrl": "Copy URL",
-      "urlCopied": "URL copied",
-      "json": "Request body (JSON)",
-      "jsonHint": "‹…› are Shortcuts variables.",
-      "copyFailed": "Could not copy"
+      }
     },
     "signIn": {
       "cancelled": "The sign-in was closed before it finished.",

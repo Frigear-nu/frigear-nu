@@ -23,7 +23,8 @@ app/utils/pair-payload.ts       the QR `{ server, code, purpose }` (pure, unit t
 app/utils/outbox-loop.ts        claim → send → report loop with backoff (pure, unit tested)
 app/utils/sysgear-native.ts     the TypeScript side of the app's native plugin `SysgearSms`
 android/app/src/main/java/nu/frigear/sysgear/   the Kotlin plugin, gateway service and receivers
-ios/App/App/SysgearSmsPlugin.swift              the Swift plugin (assisted send only)
+ios/App/App/SysgearSmsPlugin.swift              the Swift plugin (assisted send, Shortcuts pairing in the Keychain)
+ios/App/App/SysgearIntents.swift                the Shortcuts actions (Report Text, Get Waiting Texts, Mark Text Sent)
 test/unit/                      vitest, no Nuxt
 ```
 
@@ -33,13 +34,15 @@ test/unit/                      vitest, no Nuxt
 - An admin's sign-in (`useAdminSignIn`) is used for one call and signed out right after; a stray one is signed out on
   start. Never keep or reuse it.
 - Settings are locked. An unlock code is spent by the first `PATCH /api/sms/device/channels`, which also proves it;
-  then the settings stay unlocked on the phone for 10 minutes (unpair, copy the token for the iOS Shortcut).
+  then the settings stay unlocked on the phone for 10 minutes (unpair).
 - Android: `SmsGatewayService` (foreground service, type `remoteMessaging`) claims every 20 s (sooner after a push or
   a full claim), sends per subscription id with `SmsManager`, reports sent / delivered / failed, posts received texts
   (`SmsReceiver`, with the SIM's subscription id) and queues them while offline, heartbeats every minute, restarts on
   boot (`BootReceiver`). It is sideloaded or installed by MDM: Play only allows SMS permissions for default SMS apps.
-- iOS: no API sends or reads texts. "Send waiting messages" opens the compose sheet per message; receiving is a
-  Shortcuts automation (`settings/ios-shortcut.vue`).
+- iOS: no API sends or reads texts. "Send waiting messages" opens the compose sheet per message. Two Shortcuts
+  automations (`settings/ios-shortcut.vue`) send and receive with the app's App Intents (`SysgearIntents.swift`): they
+  read the server, token and receive number from a Keychain item the app writes (`setShortcutAccess`, after first
+  unlock, this device only), so the token never goes into a shortcut. An app cannot make the automations itself.
 - Push wake-ups only with `NUXT_PUBLIC_SYSGEAR_PUSH=true` and Firebase / APNs set up; without it the gateway polls.
 - `@byteowls/capacitor-sms` is not used: v7 has no Swift Package Manager support (Capacitor 8's iOS default), so the
   plugin's `compose` does the same in a few lines (`MFMessageComposeViewController`, Android `ACTION_SENDTO`).

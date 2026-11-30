@@ -37,7 +37,7 @@ export function useDevice() {
     online: null,
     revoked: false,
   }))
-  const { isAndroid, platform } = useCapacitor()
+  const { isAndroid, isIos, platform } = useCapacitor()
 
   const paired = computed(() => !!state.value.server && !!state.value.deviceId)
 
@@ -53,6 +53,14 @@ export function useDevice() {
     state.value.server = pairing.server
     state.value.deviceId = pairing.deviceId
     state.value.revoked = false
+    shareWithShortcuts()
+  }
+
+  /** iOS: hands the pairing to the app's Shortcuts actions (Keychain), with the line texts arrive on when known. */
+  function shareWithShortcuts() {
+    if (!isIos || !state.value.server || !token) return
+    const number = state.value.numbers.find(line => line.canReceive && line.number)?.number ?? undefined
+    SysgearSms.setShortcutAccess({ server: state.value.server, token, number }).catch(() => undefined)
   }
 
   /** A call to a device route with the phone's token. A 401 marks the phone as revoked. */
@@ -94,6 +102,7 @@ export function useDevice() {
     state.value.device = result.device
     state.value.numbers = result.numbers
     state.value.online = true
+    shareWithShortcuts()
   }
 
   /** Pairs with a code from a QR an admin showed (`purpose: 'pair'`). */
@@ -127,6 +136,7 @@ export function useDevice() {
       const result = await call<SmsDeviceStateDto>(smsApi.device.heartbeat, { method: 'POST', body: { platform: devicePlatform(), lines: await lines() } })
       state.value.device = result.device
       state.value.numbers = result.numbers
+      shareWithShortcuts()
       state.value.queued = result.queued
       state.value.online = true
       state.value.lastHeartbeatAt = new Date().toISOString()
@@ -163,6 +173,7 @@ export function useDevice() {
   /** Forgets the pairing on this phone (the admin revokes it on the server). Stops the Android gateway. */
   async function forget() {
     if (isAndroid) await SysgearSms.stopGateway().catch(() => undefined)
+    if (isIos) await SysgearSms.clearShortcutAccess().catch(() => undefined)
     await clearPairing()
     token = null
     state.value = { ready: true, server: null, deviceId: null, device: null, numbers: [], queued: 0, lastHeartbeatAt: null, online: null, revoked: false }
@@ -181,7 +192,7 @@ export function useDevice() {
     changeChannels,
     registerPush,
     forget,
-    /** For the Android gateway service and the iOS Shortcut: the device token. Only after an admin unlocked. */
+    /** For the Android gateway service: the device token. */
     revealToken: () => token,
   }
 }

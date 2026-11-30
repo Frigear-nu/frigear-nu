@@ -68,6 +68,15 @@ export interface SysgearSmsPlugin {
    * (`sent` / `cancelled` / `failed`); Android only knows it opened (`unknown`).
    */
   compose: (options: { to: string, body: string }) => Promise<{ result: 'sent' | 'cancelled' | 'failed' | 'unknown' }>
+  /**
+   * iOS: keeps the server, device token and receive number in the Keychain (this device only) for the app's Shortcuts
+   * actions (`ios/App/App/SysgearIntents.swift`), which run without the web view. The token never goes into a shortcut.
+   */
+  setShortcutAccess: (options: { server: string, token: string, number?: string }) => Promise<void>
+  /** iOS: forgets what `setShortcutAccess` kept: the Shortcuts actions stop working. */
+  clearShortcutAccess: () => Promise<void>
+  /** iOS: opens the Shortcuts app. */
+  openShortcuts: () => Promise<void>
 }
 
 export const SysgearSms = registerPlugin<SysgearSmsPlugin>('SysgearSms')
