@@ -73,6 +73,7 @@ const menu = (session: AccountSignedInApp): DropdownMenuItem[][] => [[
 
 <template>
   <SectionCard
+    id="signed-in-apps"
     :title="t('title', 'Signed-in apps')"
     :description="t('description', 'Apps you signed in to with your account. Signing out of an app ends its access on every device. Changing your password or email signs them all out.')"
     :loading="loading"

@@ -35,6 +35,10 @@ export const oauthServerApi = {
 /** The OAuth 2.0 / OpenID Connect endpoints, at their standard paths. */
 export const oidc = {
   configuration: '/.well-known/openid-configuration',
+  /** RFC 8414 authorization server metadata: the same document as the OpenID configuration. */
+  authorizationServer: '/.well-known/oauth-authorization-server',
+  /** RFC 7591 dynamic client registration (`POST`, JSON), for clients that cannot use a Client ID Metadata Document. */
+  register: '/oauth/register',
   jwks: '/.well-known/jwks.json',
   authorize: '/oauth/authorize',
   token: '/oauth/token',

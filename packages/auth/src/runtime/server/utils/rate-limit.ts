@@ -48,13 +48,14 @@ const tooMany = (event: H3Event, retryAfter: number) => {
   return apiError(429, 'rate_limited', 'Too many attempts. Try again later.')
 }
 
-// A KV outage must not lock everyone out: the limits are skipped while it fails.
-async function read(key: string) {
+// A KV outage must not lock everyone out: the limits are skipped while it fails (unless the caller fails closed).
+async function read(key: string, failClosed = false) {
   try {
     return Number(await kv!.get<number>(key) ?? 0)
   }
   catch (error) {
     console.error('[@frigear-nu/auth] rate limit store failed:', error)
+    if (failClosed) throw apiError(503, 'rate_limit_unavailable', 'Try again later.')
     return 0
   }
 }
@@ -79,6 +80,33 @@ export async function enforceAuthRateLimit(event: H3Event, route: AuthRateLimitR
   const key = `auth:rate:${route}:${await hashKey(authClientIp(event))}:${index}`
   if (await read(key) >= config.requests) throw tooMany(event, retryAfter)
   await increment(key, config.windowSeconds)
+}
+
+export type AuthRateLimitOptions = {
+  /** Namespaces the counter, e.g. `oauth:register`. */
+  key: string
+  /** Requests allowed in one window. `0` turns the limit off. */
+  max: number
+  windowSeconds: number
+  /** Count per client IP (default) or one counter for everyone (`global`), e.g. a ceiling on new records per day. */
+  scope?: 'ip' | 'global'
+  /** Refuse with `503` while the store fails, for routes that write records anonymously. Default: skip the limit. */
+  failClosed?: boolean
+}
+
+/**
+ * A fixed-window limit for any route, on the same store, switch (`rateLimit.enabled`, NuxtHub KV) and client IP as the
+ * auth routes, with its own counter, size and window. Refuses with `429` and `retry-after` past `max`. Returns without
+ * counting when the limits are off (`nuxt dev`, no KV).
+ */
+export async function enforceAuthCustomRateLimit(event: H3Event, options: AuthRateLimitOptions) {
+  const config = rateLimitConfig(event)
+  if (!config || !options.max || options.windowSeconds <= 0) return
+  const { index, retryAfter } = windowOf({ ...config, windowSeconds: options.windowSeconds })
+  const subject = options.scope === 'global' ? 'all' : await hashKey(authClientIp(event))
+  const key = `rate:${options.key}:${subject}:${index}`
+  if (await read(key, options.failClosed) >= options.max) throw tooMany(event, retryAfter)
+  await increment(key, options.windowSeconds)
 }
 
 /**

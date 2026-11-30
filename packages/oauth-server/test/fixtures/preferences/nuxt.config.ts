@@ -22,6 +22,8 @@ export default defineNuxtConfig({
       applyMigrationsDuringBuild: false,
     },
   },
+  // No OAuth for `/mcp`, so no resource is registered: the test checks dynamic clients stay off without one.
+  mcpModules: { oauth: false },
   oauthServer: {
     issuer: 'https://id.example.test',
     settings: { pages: { authorize: false } },

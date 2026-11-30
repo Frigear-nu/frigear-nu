@@ -2,6 +2,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import type { AdminApplicationDto, ApplicationInput, CreatedApplicationDto } from '../../../types'
 import OAuthApplicationSlideover from '../components/OAuthApplicationSlideover.vue'
 import OAuthCredentialsModal from '../components/OAuthCredentialsModal.vue'
+import OAuthDynamicClientSlideover from '../components/OAuthDynamicClientSlideover.vue'
 import { OAUTH_APPLICATIONS_KEY, oauthApplicationsApi } from './useOAuthApplications'
 import { ref, refreshNuxtData, useAction, useConfirmDialog, useCopyToClipboard, useModuleT, useOverlay, useRoute, useRouter, useToast } from '#imports'
 
@@ -70,6 +71,10 @@ export function useOAuthApplicationActions() {
     const path = route.path
     await setQuery(application.id)
     try {
+      // A client that registered itself is read-only: its details, nothing to save.
+      if (application.dynamic) {
+        return await overlay.create(OAuthDynamicClientSlideover, { destroyOnClose: true, props: { application } }).open()
+      }
       const saved = await overlay.create(OAuthApplicationSlideover, {
         destroyOnClose: true,
         props: {
@@ -154,9 +159,14 @@ export function useOAuthApplicationActions() {
 
   const copyClientId = (application: AdminApplicationDto) => copy(application.id, t('credentials.copiedClientId', 'Client ID copied'))
 
-  /** The row menu: edits, then the destructive action in its own group (none for configured clients: config owns them). */
+  /**
+   * The row menu: edits, then the destructive action in its own group (none for configured clients: config owns them).
+   * A client that registered itself only opens read-only, and can be disabled or deleted.
+   */
   const menu = (application: AdminApplicationDto): DropdownMenuItem[][] => [[
-    { label: t('admin.edit', 'Edit application'), icon: 'i-lucide-pencil', onSelect: () => { void edit(application) } },
+    application.dynamic
+      ? { label: t('admin.open', 'Open application'), icon: 'i-lucide-eye', onSelect: () => { void edit(application) } }
+      : { label: t('admin.edit', 'Edit application'), icon: 'i-lucide-pencil', onSelect: () => { void edit(application) } },
     { label: t('admin.copyClientId', 'Copy client ID'), icon: 'i-lucide-copy', onSelect: () => { void copyClientId(application) } },
     {
       label: application.isActive ? t('admin.disable', 'Disable application') : t('admin.enable', 'Enable application'),

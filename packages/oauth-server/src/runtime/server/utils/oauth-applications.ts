@@ -94,6 +94,11 @@ export function toAdminApplicationDto(application: OAuthApplication, activeGrant
     isListed: application.isListed,
     refreshIdleTtl: application.refreshIdleTtl,
     refreshMaxAge: application.refreshMaxAge,
+    source: application.source,
+    metadataUrl: application.metadataUrl,
+    metadataFetchedAt: application.metadataFetchedAt ? isoDate(application.metadataFetchedAt) : null,
+    lastUsedAt: application.lastUsedAt ? isoDate(application.lastUsedAt) : null,
+    dynamic: isOAuthDynamicSource(application.source),
     createdAt: isoDate(application.createdAt),
     updatedAt: isoDate(application.updatedAt),
     ...(activeGrants === undefined ? {} : { activeGrants }),
@@ -153,6 +158,7 @@ function assertWebsite(websiteUrl: string | null | undefined, redirectUris: read
 const CONFIG_OWNED = ['name', 'description', 'icon', 'websiteUrl', 'redirectUris', 'allowedRoles', 'tags', 'wildcardScopes', 'previewUrlPattern', 'isListed', 'refreshIdleTtl', 'refreshMaxAge'] as const
 
 const managedByConfig = () => apiError(409, 'managed_by_config', 'This application is managed in nuxt.config (oauthServer.clients).')
+const dynamicClient = () => apiError(409, 'dynamic_client', 'This application registered itself: it can only be disabled or deleted.')
 
 // '' and `null` are both "none" (a missing website is stored as '').
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a === '' ? null : a ?? null) === JSON.stringify(b === '' ? null : b ?? null)
@@ -172,6 +178,7 @@ function configuredValues(client: OAuthNormalizedClient) {
     previewUrlPattern: null,
     refreshIdleTtl: client.refreshToken.idleTtl,
     refreshMaxAge: client.refreshToken.maxAge,
+    source: 'config' as const,
   } satisfies Partial<ApplicationRow>
 }
 
@@ -215,7 +222,11 @@ async function syncConfiguredApplications(): Promise<void> {
     }).onConflictDoNothing({ target: table.id }).returning({ id: table.id })
     if (inserted.length) continue
 
-    const [row] = await db.select({ clientType: table.clientType }).from(table).where(eq(table.id, client.id)).limit(1)
+    const [row] = await db.select({ clientType: table.clientType, source: table.source }).from(table).where(eq(table.id, client.id)).limit(1)
+    // Rows created before `source` existed say `admin`: mark them, so the admin filter finds them (reads overlay it anyway).
+    if (row?.clientType === 'public' && row.source !== 'config') {
+      await db.update(table).set({ source: 'config' }).where(eq(table.id, client.id))
+    }
     if (row && row.clientType !== 'public') {
       // Turning a confidential client public would drop its secret: config is ignored for it instead.
       excludeOAuthConfiguredClient(client.id)
@@ -225,9 +236,10 @@ async function syncConfiguredApplications(): Promise<void> {
 
   if (!warnedRemoved) {
     warnedRemoved = true
-    // Created applications always have an `app_` id, so anything else was configured once.
-    const rows = await db.select({ id: table.id }).from(table)
-    const removed = rows.map(row => row.id).filter(id => !id.startsWith('app_') && !clients.some(client => client.id === id))
+    // Created applications always have an `app_` id and dynamic clients a source of their own, so anything else was
+    // configured once.
+    const rows = await db.select({ id: table.id, source: table.source }).from(table)
+    const removed = rows.filter(row => !isOAuthDynamicSource(row.source)).map(row => row.id).filter(id => !id.startsWith('app_') && !clients.some(client => client.id === id))
     if (removed.length) {
       console.warn(`[oauth-server] Applications ${removed.map(id => `"${id}"`).join(', ')} are no longer in oauthServer.clients. They are kept (with their sign-ins); delete them in the admin UI if they should go.`)
     }
@@ -290,7 +302,12 @@ export async function updateApplication(id: string, patch: Partial<ApplicationIn
   const existing = await getApplicationRow(id)
   if (!existing) throw applicationNotFound()
   let input: Partial<ApplicationInput> = parsed
-  if (isOAuthManagedApplication(existing)) {
+  // A dynamic client's metadata is the client's own (its registration or document): staff may only switch it on or off.
+  if (isOAuthDynamicSource(existing.source)) {
+    if (Object.entries(parsed).some(([key, value]) => key !== 'isActive' && value !== undefined && !sameValue(value, existing[key as keyof ApplicationRow]))) throw dynamicClient()
+    input = parsed.isActive === undefined ? {} : { isActive: parsed.isActive }
+  }
+  else if (isOAuthManagedApplication(existing)) {
     if (CONFIG_OWNED.some(key => parsed[key] !== undefined && !sameValue(parsed[key], existing[key]))) throw managedByConfig()
     input = Object.fromEntries(Object.entries(parsed).filter(([key]) => !(CONFIG_OWNED as readonly string[]).includes(key)))
   }

@@ -83,6 +83,24 @@ function toItem(name: string, scope: OAuthScopeDefinition | undefined, known: Re
   }
 }
 
+// A client that registered itself (CIMD, DCR): nobody vetted it, so every scope is a choice the user can untick.
+const dynamic = computed(() => consent.value?.dynamic)
+const choiceItems = computed<ScopeItem[]>(() => {
+  const details = new Map((consent.value?.scopes ?? []).map((scope: OAuthScopeDefinition) => [scope.name, scope]))
+  const known: Record<string, Omit<ScopeItem, 'name'>> = {
+    openid: { label: t('authorize.scope.openid', 'Verify your identity'), icon: 'i-lucide-user-check' },
+    profile: { label: t('authorize.scope.profile', 'Your name and profile picture'), icon: 'i-lucide-circle-user' },
+    email: { label: t('authorize.scope.email', 'Your email address'), icon: 'i-lucide-mail' },
+  }
+  return (consent.value?.scope ?? []).map(name => toItem(name, details.get(name), known))
+})
+const selectedScopes = ref<string[]>([...(consent.value?.scope ?? [])])
+function toggleScope(name: string, on: boolean | 'indeterminate') {
+  selectedScopes.value = on === true
+    ? [...new Set([...selectedScopes.value, name])]
+    : selectedScopes.value.filter(scope => scope !== name)
+}
+
 // Requested scopes this account may not grant: shown, so nobody wonders why the application lacks them.
 const unavailableItems = computed<ScopeItem[]>(() => (consent.value?.unavailable ?? []).map(scope => toItem(scope.name, scope)))
 
@@ -151,7 +169,8 @@ async function decide(approved: boolean) {
   try {
     const { redirectUrl } = await $fetch<{ redirectUrl: string }>(oidc.authorize, {
       method: 'POST',
-      body: { ...route.query, approved },
+      // A dynamic client only gets the scopes the user left ticked.
+      body: { ...route.query, approved, ...(dynamic.value ? { scopes: selectedScopes.value } : {}) },
     })
     if (isNativeRedirectUri(redirectUrl)) {
       appRedirectUrl.value = redirectUrl
@@ -300,13 +319,71 @@ async function switchAccount() {
           />
         </div>
 
+        <!-- Nobody vetted a client that registered itself: say so, and where the sign-in goes -->
+        <div
+          v-if="dynamic"
+          class="flex flex-col gap-2"
+        >
+          <UAlert
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-shield-alert"
+            :title="t('authorize.unverifiedTitle', 'Unverified application')"
+            :description="t('authorize.unverifiedDescription', '{name} registered itself with this site; nobody has checked it. Only continue if you are connecting it yourself, right now. You will be sent back to {host}.', { name: application.name, host: dynamic.redirectHost })"
+          />
+          <UAlert
+            v-if="dynamic.loopbackOnly"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-laptop"
+            :title="t('authorize.loopbackTitle', 'An app on this computer')"
+            :description="t('authorize.loopbackDescription', 'The sign-in goes to a program running on your own computer. Only allow it if you just started that program.')"
+          />
+        </div>
+
         <!-- What it may do -->
         <div class="flex flex-col gap-3">
           <p class="text-sm font-medium text-highlighted">
             {{ t('authorize.wants', '{name} wants to:', { name: application.name }) }}
           </p>
+          <template v-if="dynamic">
+            <p class="text-xs text-muted">
+              {{ t('authorize.chooseScopes', 'Untick anything you do not want to share.') }}
+            </p>
+            <ul class="flex flex-col divide-y divide-default overflow-hidden rounded-lg border border-default">
+              <li
+                v-for="item in choiceItems"
+                :key="item.name"
+                class="flex items-start gap-3 p-3"
+              >
+                <UCheckbox
+                  :model-value="selectedScopes.includes(item.name)"
+                  :aria-label="item.label"
+                  class="mt-1.5"
+                  @update:model-value="toggleScope(item.name, $event)"
+                />
+                <div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-elevated text-muted">
+                  <UIcon
+                    :name="item.icon"
+                    class="size-4"
+                  />
+                </div>
+                <div class="min-w-0 flex-1 pt-0.5">
+                  <p class="text-sm font-medium break-words text-highlighted">
+                    {{ item.label }}
+                  </p>
+                  <p
+                    v-if="item.description"
+                    class="text-xs break-words text-muted"
+                  >
+                    {{ item.description }}
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </template>
           <section
-            v-for="section in visibleScopeSections"
+            v-for="section in (dynamic ? [] : visibleScopeSections)"
             :key="section.key"
             class="flex flex-col gap-2"
             :aria-label="section.title"
@@ -384,7 +461,7 @@ async function switchAccount() {
             </ul>
           </section>
           <UButton
-            v-if="rowCount > SCOPE_PREVIEW_LIMIT"
+            v-if="!dynamic && rowCount > SCOPE_PREVIEW_LIMIT"
             color="neutral"
             variant="link"
             size="sm"
