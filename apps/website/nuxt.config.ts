@@ -498,6 +498,10 @@ export default defineNuxtConfig({
   // Without credentials pushes only go to the server log. FCM and APNs credentials come from NUXT_PUSH_* (see
   // .env.example). Users choose their notification channels at /account/notifications (@frigear-nu/preferences).
   push: {},
+  shifts: {
+    // Shift times follow the app's time zone (`frigearUi.timeZone` in app.config.ts).
+    // Station codes are signed with a key derived from NUXT_APP_SECRET, or NUXT_SHIFTS_STATION_KEY (see .env.example).
+  },
   // Providers of the admin are stored with their secrets sealed by NUXT_SMS_SECRET_KEY, or a key derived from
   // NUXT_APP_SECRET. Twilio from env (NUXT_SMS_PROVIDERS_TWILIO_*, see .env.example) shows as "Not configured" and is
   // never used until its account SID, auth token and numbers are set.
@@ -505,10 +509,6 @@ export default defineNuxtConfig({
     providers: {
       twilio: { type: 'twilio', name: 'Twilio', accountSid: '', authToken: '', messagingServiceSid: '', numbers: '' },
     },
-  },
-  shifts: {
-    // Shift times follow the app's time zone (`frigearUi.timeZone` in app.config.ts).
-    // Station codes are signed with a key derived from NUXT_APP_SECRET, or NUXT_SHIFTS_STATION_KEY (see .env.example).
   },
   // Secrets come from NUXT_STRIPE_SECRET_KEY, NUXT_STRIPE_WEBHOOK_SECRET and NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.
   stripe: {},
