@@ -101,7 +101,7 @@
       "plan": "Plan",
       "planHelp": "People with an active subscription on this plan. Needs the subscriptions module.",
       "globalRole": "Global role",
-      "globalRoleHelp": "People who hold this global role. Roles that inherit it match too.",
+      "globalRoleHelp": "People who hold this global role. Roles that inherit it match too, unless you leave them out below.",
       "teamRole": "Team role",
       "scope": "Teams",
       "scopeTeam": "This team only",
@@ -222,7 +222,11 @@
       "removeContributionDescription": "{name} is no longer listed on {target}, and {target} no longer on {name}. Both teams and their members stay.",
       "removeContributionAction": "Remove team",
       "contributionRemoved": "Removed {name}",
-      "removeContributionFailed": "Could not remove the team"
+      "removeContributionFailed": "Could not remove the team",
+      "matchRoleExceptValue": "Global role {role}, except {except}",
+      "exceptRoles": "Except holders of",
+      "exceptRolesHelp": "Global role keys to leave out, such as admin. Roles that inherit them are left out too.",
+      "exceptOwnRole": "A rule cannot leave out its own role."
     },
     "dashboard": {
       "mapped": "By role",

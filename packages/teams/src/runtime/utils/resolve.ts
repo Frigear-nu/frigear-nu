@@ -18,8 +18,16 @@ export function mappingCoversTeam(rule: Pick<TeamRoleMappingDto, 'ownerType' | '
 }
 
 /** `role` rules match a global role (teams answers them); `plan` rules are answered by a `teams:roles:resolve` listener. */
-export function isRoleMatch(match: TeamRoleMatch): match is { role: string } {
+export function isRoleMatch(match: TeamRoleMatch): match is { role: string, except?: string[] } {
   return 'role' in match
+}
+
+/**
+ * Whether a user holding the global roles `held` (closed over `inherit`) meets a role match: they hold its `role` and
+ * none of its `except` roles.
+ */
+export function roleMatchMet(match: { role: string, except?: readonly string[] }, held: ReadonlySet<string>): boolean {
+  return held.has(match.role) && !(match.except ?? []).some(role => held.has(role))
 }
 
 export function isPlanMatch(match: TeamRoleMatch): match is { plan: string } {

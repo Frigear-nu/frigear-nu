@@ -101,7 +101,7 @@
       "plan": "Abonnement",
       "planHelp": "Personer med et aktivt abonnement på denne plan. Kræver abonnementsmodulet.",
       "globalRole": "Global rolle",
-      "globalRoleHelp": "Personer, der har denne globale rolle. Roller, der arver den, tæller også.",
+      "globalRoleHelp": "Personer, der har denne globale rolle. Roller, der arver den, tæller også, medmindre du udelader dem nedenfor.",
       "teamRole": "Holdrolle",
       "scope": "Hold",
       "scopeTeam": "Kun dette hold",
@@ -222,7 +222,11 @@
       "removeContributionDescription": "{name} vises ikke længere på {target}, og {target} ikke længere på {name}. Begge hold og deres medlemmer bliver.",
       "removeContributionAction": "Fjern hold",
       "contributionRemoved": "Fjernede {name}",
-      "removeContributionFailed": "Holdet kunne ikke fjernes"
+      "removeContributionFailed": "Holdet kunne ikke fjernes",
+      "matchRoleExceptValue": "Global rolle {role}, undtagen {except}",
+      "exceptRoles": "Undtagen indehavere af",
+      "exceptRolesHelp": "Nøgler på globale roller, der skal udelades, fx admin. Roller, der arver dem, udelades også.",
+      "exceptOwnRole": "En regel kan ikke udelade sin egen rolle."
     },
     "dashboard": {
       "mapped": "Via rolle",

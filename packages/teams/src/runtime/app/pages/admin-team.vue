@@ -161,7 +161,9 @@ const mappingColumns = computed<TableColumn<StaffTeamMapping>[]>(() => [
       const match = row.original.match
       return 'plan' in match
         ? t('admin.matchPlanValue', 'Plan {plan}', { plan: match.plan })
-        : t('admin.matchRoleValue', 'Global role {role}', { role: match.role })
+        : match.except?.length
+          ? t('admin.matchRoleExceptValue', 'Global role {role}, except {except}', { role: match.role, except: match.except.join(', ') })
+          : t('admin.matchRoleValue', 'Global role {role}', { role: match.role })
     },
   },
   {

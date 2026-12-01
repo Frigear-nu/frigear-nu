@@ -114,8 +114,12 @@ export type TeamPublicSection = TeamSection & {
   team: string
 }
 
-/** What a mapping rule matches: a global role (with inheritance), or an active subscription to a plan. */
-export type TeamRoleMatch = { role: string } | { plan: string }
+/**
+ * What a mapping rule matches: a global role (with inheritance), or an active subscription to a plan. A role match can
+ * leave out the holders of other roles (`except`, inheritance included): `{ role: 'barmanager', except: ['eventmanager'] }`
+ * matches the barmanagers but not the roles above them that inherit it.
+ */
+export type TeamRoleMatch = { role: string, except?: string[] } | { plan: string }
 
 export type ModuleOptions = {
   /**
