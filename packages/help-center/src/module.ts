@@ -150,7 +150,7 @@ export default defineNuxtModule<ModuleOptions>({
     const i18nLocales = (i18nOptions?.locales ?? []).map(locale => typeof locale === 'string' ? locale : locale.code)
     const i18nConfig = i18nLocales.length ? { strategy: i18nOptions?.strategy ?? 'prefix_except_default', defaultLocale: i18nOptions?.defaultLocale ?? null, locales: i18nLocales } : null
 
-    nuxt.options.runtimeConfig.public.helpCenter = {
+    const publicConfig: PublicModuleOptions = {
       pages: { public: areas.public, signedIn: areas.signedIn, admin: adminPath, adminChecklist: adminChecklistPath, adminFaq: adminFaqPath, mobile: mobilePath },
       requiredLocales,
       cta: settings.cta !== false,
@@ -166,7 +166,14 @@ export default defineNuxtModule<ModuleOptions>({
         forms: hasNuxtModule('@frigear-nu/forms'),
       },
       i18n: i18nConfig,
+      teams: false,
     }
+    nuxt.options.runtimeConfig.public.helpCenter = publicConfig
+    // `@frigear-nu/teams` may come after this module in `modules`: known once every module has registered. It gives
+    // the category form its owner picker (`OwnerSelect`).
+    nuxt.hook('modules:done', () => {
+      publicConfig.teams = hasNuxtModule('@frigear-nu/teams', nuxt)
+    })
     nuxt.options.runtimeConfig.helpCenter = {
       content: { collection: contentCollection ?? null, perLocale, precedence: settings.content?.precedence ?? 'database' },
     }

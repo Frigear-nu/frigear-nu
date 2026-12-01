@@ -4,7 +4,7 @@ import { type HelpCategoryFormState, type StaffHelpCategory, OWNER_TYPE_OPTIONS,
 import { helpCenterApi } from '../../utils/api'
 import { helpDisplaysForKind } from '../../utils/faq'
 import type { HelpCategoryDisplay, HelpCategoryKind } from '../../../types'
-import { $fetch, computed, reactive, useAction, useHelpCenterTranslate, useModuleT, watch } from '#imports'
+import { $fetch, computed, reactive, resolveComponent, useAction, useHelpCenterTranslate, useModuleT, useRuntimeConfig, watch } from '#imports'
 
 defineOptions({ name: 'HelpCategoryFormSlideover' })
 
@@ -41,6 +41,14 @@ watch(kind, (next) => {
   const allowed = helpDisplaysForKind(next)
   if (!allowed.includes(state.display)) state.display = allowed[0]!
 }, { immediate: true })
+
+// The owner picker of `@frigear-nu/teams` (`OwnerSelect`), when teams is installed (`resolveComponent` answers the name
+// itself for a component nobody registered); otherwise the owner's id is typed in. An id belongs to one owner type.
+const OwnerSelect = useRuntimeConfig().public.helpCenter?.teams ? resolveComponent('OwnerSelect') : 'OwnerSelect'
+const hasOwnerSelect = typeof OwnerSelect !== 'string'
+watch(() => state.ownerType, () => {
+  state.ownerId = ''
+})
 
 const ownerTypes = computed(() => OWNER_TYPE_OPTIONS.map(value => ({ value, label: t(`admin.ownerTypes.${value}`, value) })))
 // A category cannot be its own parent; the API also refuses a parent below it.
@@ -156,10 +164,18 @@ async function save(event: FormSubmitEvent<HelpCategoryFormState>) {
       <UFormField
         v-if="state.ownerType !== 'platform'"
         name="ownerId"
-        :label="t('admin.ownerId', 'Owner id')"
+        :label="t('admin.ownerId', 'Owner')"
         required
       >
+        <component
+          :is="OwnerSelect"
+          v-if="hasOwnerSelect"
+          :model-value="state.ownerId || null"
+          :type="state.ownerType"
+          @update:model-value="(value: string | null | undefined) => state.ownerId = value ?? ''"
+        />
         <UInput
+          v-else
           v-model="state.ownerId"
           class="w-full"
         />

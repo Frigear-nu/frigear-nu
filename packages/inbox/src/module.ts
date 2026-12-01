@@ -196,10 +196,17 @@ export default defineNuxtModule<ModuleOptions>({
     }
     // Short links in replies: with `@frigear-nu/short-links`, unless `shortLinks: false`.
     const shortLinks = options.shortLinks !== false && hasNuxtModule('@frigear-nu/short-links')
-    nuxt.options.runtimeConfig.public.inbox = {
+    const publicConfig: PublicModuleOptions = {
       pages: { admin: adminPath, adminThread: adminThreadPath, adminSettings: adminSettingsPath },
       shortLinks,
+      teams: false,
     }
+    nuxt.options.runtimeConfig.public.inbox = publicConfig
+    // `@frigear-nu/teams` may come after this module in `modules`: known once every module has registered. It gives
+    // the mailbox form its team picker (`OwnerSelect`).
+    nuxt.hook('modules:done', () => {
+      publicConfig.teams = hasNuxtModule('@frigear-nu/teams', nuxt)
+    })
 
     // Server only. The empty strings are there so `NUXT_INBOX_EMAIL_WEBHOOK_SECRET`, `NUXT_INBOX_EMAIL_OUTBOUND`,
     // `NUXT_INBOX_DOMAINS`, `NUXT_INBOX_CLOUDFLARE_AUTHSERV_IDS`, `NUXT_INBOX_RESEND_WEBHOOK_SECRET`,

@@ -53,9 +53,9 @@
         "platform": "Platform",
         "operation": "Operation"
       },
-      "ownerId": "Ejer-id",
-      "ownerIdHelp": "Id'et på den operation, holdet arbejder ved.",
-      "ownerIdRequired": "Skriv ejerens id.",
+      "ownerId": "Ejer",
+      "ownerIdHelp": "Den operation, holdet arbejder ved.",
+      "ownerIdRequired": "Vælg ejeren.",
       "capacity": "Kapacitet",
       "capacityHelp": "Hvor mange personer holdet har brug for.",
       "description": "Beskrivelse",
@@ -97,11 +97,11 @@
       "matchPlan": "Et aktivt abonnement",
       "matchRoleValue": "Global rolle {role}",
       "matchPlanValue": "Abonnement {plan}",
-      "matchRequired": "Skriv en rolle eller et abonnement.",
+      "matchRequired": "Vælg en rolle eller et abonnement.",
       "plan": "Abonnement",
-      "planHelp": "Abonnementets nøgle, fx yearly. Kræver abonnementsmodulet.",
+      "planHelp": "Personer med et aktivt abonnement på denne plan. Kræver abonnementsmodulet.",
       "globalRole": "Global rolle",
-      "globalRoleHelp": "Nøglen på en global rolle. Roller, der arver den, tæller også.",
+      "globalRoleHelp": "Personer, der har denne globale rolle. Roller, der arver den, tæller også.",
       "teamRole": "Holdrolle",
       "scope": "Hold",
       "scopeTeam": "Kun dette hold",
@@ -259,6 +259,13 @@
       "relatedTeams": "Relaterede hold",
       "teamsOnThis": "Hold på dette {item}",
       "workingOn": "Arbejder på"
+    },
+    "ownerSelect": {
+      "placeholder": "Vælg en ejer",
+      "search": "Søg på navn",
+      "searching": "Søger...",
+      "empty": "Ingen ejer passer",
+      "typed": "Ejerens id"
     }
   }
 }

@@ -55,7 +55,7 @@ export function helpCategoryFormSchema(t: Translate, tr: TranslateText, kind?: H
     display: z.enum(['list', 'accordion', 'cards']),
     icon: z.string().trim().max(100).optional(),
   }).refine(value => value.ownerType === 'platform' || !!value.ownerId, {
-    message: t('admin.ownerIdRequired', 'Enter the id of the owner.'),
+    message: t('admin.ownerIdRequired', 'Choose the owner.'),
     path: ['ownerId'],
   }).refine(value => !kind || isHelpDisplayForKind(kind, value.display), {
     message: t('admin.displayNotForKind', 'Choose how this kind of category is shown.'),

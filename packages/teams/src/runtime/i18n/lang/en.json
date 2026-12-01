@@ -53,9 +53,9 @@
         "platform": "Platform",
         "operation": "Operation"
       },
-      "ownerId": "Owner id",
-      "ownerIdHelp": "The id of the operation the team works at.",
-      "ownerIdRequired": "Enter the owner's id.",
+      "ownerId": "Owner",
+      "ownerIdHelp": "The operation the team works at.",
+      "ownerIdRequired": "Choose the owner.",
       "capacity": "Capacity",
       "capacityHelp": "How many people the team needs.",
       "description": "Description",
@@ -97,11 +97,11 @@
       "matchPlan": "An active subscription plan",
       "matchRoleValue": "Global role {role}",
       "matchPlanValue": "Plan {plan}",
-      "matchRequired": "Enter a role or a plan.",
+      "matchRequired": "Choose a role or a plan.",
       "plan": "Plan",
-      "planHelp": "The plan key, such as yearly. Needs the subscriptions module.",
+      "planHelp": "People with an active subscription on this plan. Needs the subscriptions module.",
       "globalRole": "Global role",
-      "globalRoleHelp": "The key of a global role. Roles that inherit it match too.",
+      "globalRoleHelp": "People who hold this global role. Roles that inherit it match too.",
       "teamRole": "Team role",
       "scope": "Teams",
       "scopeTeam": "This team only",
@@ -259,6 +259,13 @@
       "relatedTeams": "Related teams",
       "teamsOnThis": "Teams on this {item}",
       "workingOn": "Working on"
+    },
+    "ownerSelect": {
+      "placeholder": "Choose an owner",
+      "search": "Search by name",
+      "searching": "Searching...",
+      "empty": "No owner matches",
+      "typed": "The owner's id"
     }
   }
 }

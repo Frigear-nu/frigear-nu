@@ -50,5 +50,7 @@ export const teamsApi = {
     ladder: (kind: string) => `${ADMIN_BASE}/ladders/${enc(kind)}`,
     /** `GET` `?q=` users by name or email, to add as members (emails only with `teams:pii`). */
     users: `${ADMIN_BASE}/users`,
+    /** `GET` `?type=&q=` owners of a type by name, or `?type=&id=` one owner's label (the owner picker). */
+    owners: `${ADMIN_BASE}/owners`,
   },
 } as const

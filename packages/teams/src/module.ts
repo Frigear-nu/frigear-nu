@@ -35,6 +35,7 @@ import type {
   TeamMemberRoleChangedContext,
   TeamsMembersCandidatesContext,
   TeamsOwnerResolveContext,
+  TeamsOwnerSearchContext,
   TeamsRolesResolveContext,
 } from './types'
 
@@ -67,6 +68,12 @@ declare module 'nitropack' {
      * owner types here. Other modules that store `ownerType` / `ownerId` validate their owners through it.
      */
     'teams:owner:resolve': (ctx: TeamsOwnerResolveContext) => void | Promise<void>
+    /**
+     * Provider: find owners of `ctx.type` by name for the owner picker (`OwnerSelect`, `GET /api/admin/teams/owners`).
+     * The listener that knows the type sets `searchable` and pushes at most `limit` results. Teams answers `team` and
+     * `operation`; an app adds its own owner types here.
+     */
+    'teams:owner:search': (ctx: TeamsOwnerSearchContext) => void | Promise<void>
   }
 }
 
@@ -141,11 +148,16 @@ export default defineNuxtModule<ModuleOptions>({
       multipleSections: teamSections(ladders).length > 1,
       imageUpload,
       forms: false,
+      roles: false,
+      plans: false,
     }
     nuxt.options.runtimeConfig.public.teams = publicConfig
-    // `@frigear-nu/forms` may come after this module in `modules`: known once every module has registered.
+    // `@frigear-nu/forms`, `@frigear-nu/authorization` and `@frigear-nu/subscriptions` may come after this module in
+    // `modules`: known once every module has registered. The last two give the mapping rule form its pickers.
     nuxt.hook('modules:done', () => {
       publicConfig.forms = hasNuxtModule('@frigear-nu/forms', nuxt)
+      publicConfig.roles = hasNuxtModule('@frigear-nu/authorization', nuxt)
+      publicConfig.plans = hasNuxtModule('@frigear-nu/subscriptions', nuxt)
     })
 
     // --- Database -------------------------------------------------------------------------
@@ -157,8 +169,8 @@ export default defineNuxtModule<ModuleOptions>({
     registerSearchIndex(nuxt, { name: 'teams', handler: resolver.resolve('./runtime/server/search-index') })
 
     // --- API routes -----------------------------------------------------------------------
-    // Static segments (`me`, `public`, `images`, `mappings`, `ladders`, `users`) win over `:id` in h3's radix router; the
-    // first three are reserved slugs (`RESERVED_TEAM_SLUGS`).
+    // Static segments (`me`, `public`, `images`, `mappings`, `ladders`, `users`, `owners`) win over `:id` in h3's radix
+    // router; the first three are reserved slugs (`RESERVED_TEAM_SLUGS`).
     addModuleRoutes(resolver, [
       { method: 'get', path: 'me', file: 'me/teams.get' },
       { method: 'put', path: 'me/:teamId/visibility', file: 'me/visibility.put' },
@@ -181,6 +193,7 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: 'ladders/:kind', file: 'admin/ladder.get' },
       { method: 'put', path: 'ladders/:kind', file: 'admin/ladder.put' },
       { method: 'get', path: 'users', file: 'admin/users.get' },
+      { method: 'get', path: 'owners', file: 'admin/owners.get' },
       { method: 'get', path: ':id', file: 'admin/team.get' },
       { method: 'patch', path: ':id', file: 'admin/team.patch' },
       { method: 'delete', path: ':id', file: 'admin/team.delete' },
@@ -204,7 +217,7 @@ export default defineNuxtModule<ModuleOptions>({
     const server = !isClientOnlyApp(nuxt)
     if (server) {
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
-      // Answers `teams:owner:resolve` for `team`, and for `operation` when the operations table is there.
+      // Answers `teams:owner:resolve` and `teams:owner:search` for `team`, and for `operation` when the operations table is there.
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/owners'))
     }
     // The `team` grant kind (`@frigear-nu/auth`): the users holding a minimum role on one team.
