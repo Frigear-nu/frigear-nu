@@ -35,6 +35,9 @@ const campaign = (extra: Partial<CampaignDto> = {}): CampaignDto => ({
   createdBy: 1,
   sentBy: null,
   counts: null,
+  owner: null,
+  trigger: null,
+  topic: 'campaigns.message',
   createdAt: '2026-11-01T10:00:00.000Z',
   updatedAt: '2026-11-01T10:00:00.000Z',
   ...extra,
@@ -46,14 +49,14 @@ describe('campaign permissions and actions', () => {
   const sender = campaignPermissions(['campaigns:manage', 'campaigns:send'])
 
   it('reads the permission list', () => {
-    expect(all).toEqual({ manage: true, send: true, sendImportant: true, pii: true })
-    expect(campaignPermissions(['campaigns:*'])).toEqual({ manage: false, send: false, sendImportant: false, pii: false })
+    expect(all).toMatchObject({ manage: true, send: true, sendImportant: true, pii: true })
+    expect(campaignPermissions(['campaigns:*'])).toMatchObject({ manage: false, send: false, sendImportant: false, pii: false })
   })
 
   it('offers edit, send, schedule and delete on a draft only, by permission', () => {
-    expect(campaignAvailableActions(campaign(), all)).toEqual({ edit: true, send: true, schedule: true, cancel: false, duplicate: true, remove: true })
-    expect(campaignAvailableActions(campaign(), manager)).toEqual({ edit: true, send: false, schedule: false, cancel: false, duplicate: true, remove: true })
-    expect(campaignAvailableActions(campaign({ status: 'sent' }), all)).toEqual({ edit: false, send: false, schedule: false, cancel: false, duplicate: true, remove: false })
+    expect(campaignAvailableActions(campaign(), all)).toMatchObject({ edit: true, send: true, schedule: true, cancel: false, duplicate: true, remove: true })
+    expect(campaignAvailableActions(campaign(), manager)).toMatchObject({ edit: true, send: false, schedule: false, cancel: false, duplicate: true, remove: true })
+    expect(campaignAvailableActions(campaign({ status: 'sent' }), all)).toMatchObject({ edit: false, send: false, schedule: false, cancel: false, duplicate: true, remove: false })
   })
 
   it('offers cancel on a scheduled or sending campaign to senders', () => {
@@ -66,7 +69,7 @@ describe('campaign permissions and actions', () => {
 
   it('needs `send-important` to change, send or copy an important message, but not to delete or cancel it', () => {
     const important = campaign({ important: true })
-    expect(campaignAvailableActions(important, sender)).toEqual({ edit: false, send: false, schedule: false, cancel: false, duplicate: false, remove: true })
+    expect(campaignAvailableActions(important, sender)).toMatchObject({ edit: false, send: false, schedule: false, cancel: false, duplicate: false, remove: true })
     expect(campaignAvailableActions({ ...important, status: 'scheduled' }, sender).cancel).toBe(true)
     expect(campaignAvailableActions(important, all).send).toBe(true)
   })

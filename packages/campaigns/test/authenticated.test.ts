@@ -5,7 +5,7 @@ import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { apiClient, expectApiError } from '@frigear-nu/module-kit/testing'
 import { campaignsAccess } from '../src/runtime/access'
 import { campaignsApi } from '../src/runtime/utils/api'
-import type { CampaignAddAccountsPreviewDto, CampaignAddAccountsResultDto, CampaignDeliveryDto, CampaignDto, CampaignListDto, CampaignMySubscriptionsDto, CampaignPreviewDto, CampaignSignupListDto, CampaignStatsDto, CampaignSubscriberDto, CampaignSubscriptionResultDto, CampaignUserLookupDto } from '../src/types'
+import type { CampaignAddAccountsPreviewDto, CampaignAddAccountsResultDto, CampaignDeliveryDto, CampaignDto, CampaignOwnerCampaignsDto, CampaignListDto, CampaignMySubscriptionsDto, CampaignPreviewDto, CampaignSignupListDto, CampaignStatsDto, CampaignSubscriberDto, CampaignSubscriptionResultDto, CampaignUserLookupDto } from '../src/types'
 import { BROWSER_UA, createToken, deliveryTokenOf, emailsTo, getDeliveries, getMessages, getSubscriptions, registerUser, runDeliver, subscriptionOf, tokenOf, verifyEmail, withServerEnv } from './helpers'
 import type { Session } from './helpers'
 
@@ -742,6 +742,215 @@ describe('campaigns (authenticated, database-backed)', async () => {
       expect((await getDeliveries()).deliveries.filter(row => row.campaignId === sent!.id)).toHaveLength(0)
       const after = await as(admin).json<CampaignStatsDto>('GET', campaignsApi.admin.stats(sent!.id))
       expect(after.counts).toEqual(before.counts)
+    })
+  })
+
+  describe('managed campaigns (a test owner: gatherings)', () => {
+    let organizer: Session
+    let guestA: Session
+    let guestB: Session
+    const day = 24 * 60 * 60_000
+    const inDays = (days: number) => new Date(Date.now() + days * day).toISOString()
+    const gathering = (body: Record<string, unknown>) => $fetch<{ changed: number }>('/api/test/gathering', { method: 'POST', body })
+    const ownerApi = (id: string) => campaignsApi.admin.ownerCampaigns('gathering', id)
+    const reminder = (extra: Record<string, unknown> = {}) => ({
+      name: 'Reminder',
+      audience: 'guests',
+      trigger: { type: 'relative', anchor: 'startsAt', offsetMinutes: -24 * 60 },
+      content: { email: { subject: 'Tomorrow: {{gathering.name}}', body: 'Hi {{recipient.name}}, [{{gathering.name}}]({{gathering.url}}) starts {{gathering.startsAt}}.' } },
+      ...extra,
+    })
+
+    async function deliverUntil(id: string, statuses: string[]): Promise<CampaignDto> {
+      for (let run = 0; run < 10; run++) {
+        await runDeliver()
+        const campaign = await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(id))
+        if (statuses.includes(campaign.status)) return campaign
+      }
+      throw new Error(`campaign ${id} did not reach ${statuses.join(' or ')}`)
+    }
+
+    // In the first test: the server is only reachable inside tests (the context is set per test).
+    it('sets up an organizer, two guests and a gathering', async () => {
+      organizer = await registerUser('Organizer', 'organizer.test')
+      guestA = await registerUser('GuestA')
+      guestB = await registerUser('GuestB')
+      await gathering({ id: 'gth_spring', name: 'Spring gathering', startsAt: inDays(10), guests: [guestA.id] })
+    })
+
+    it('lets the owner\'s managers in through its permission: cookie and token, not the general campaigns, never the addresses', async () => {
+      const listed = await as(organizer).json<CampaignOwnerCampaignsDto>('GET', ownerApi('gth_spring'))
+      expect(listed.owner).toMatchObject({ type: 'gathering', id: 'gth_spring', name: 'Spring gathering', live: true })
+      expect(listed.owner.anchors.startsAt).toBeTruthy()
+      await expectApiError(anonymous.fetch('GET', ownerApi('gth_spring')), 401)
+      await expectApiError(as(member).fetch('GET', ownerApi('gth_spring')), 403, 'forbidden')
+      // `campaigns:*` is not the owner's permission.
+      await expectApiError(as(wild).fetch('GET', ownerApi('gth_spring')), 403, 'forbidden')
+      await expectApiError(as(organizer).fetch('GET', ownerApi('gth_missing')), 404, 'not_found')
+      await expectApiError(as(organizer).fetch('GET', campaignsApi.admin.ownerCampaigns('nothing', 'x')), 404, 'not_found')
+      await expectApiError(as(organizer).fetch('GET', campaignsApi.admin.campaigns), 403, 'forbidden')
+
+      const token = await createToken(organizer.cookie, ['gatherings:manage'])
+      expect((await bearer(token).json<CampaignOwnerCampaignsDto>('GET', ownerApi('gth_spring'))).owner.name).toBe('Spring gathering')
+      const other = await createToken(organizer.cookie, [campaignsAccess.permissions.subscriptions])
+      await expectApiError(bearer(other).fetch('GET', ownerApi('gth_spring')), 403, 'insufficient_scope')
+
+      const draft = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_spring'), reminder({ name: 'Access check' }))
+      expect(draft).toMatchObject({ kind: 'people', status: 'draft', topic: 'gatherings.message', owner: { type: 'gathering', id: 'gth_spring', name: 'Spring gathering' } })
+      expect(draft.audience).toEqual({ grants: [{ kind: 'gathering', gatheringId: 'gth_spring' }], ownerAudience: 'guests' })
+      expect((await bearer(token).json<CampaignDto>('GET', campaignsApi.admin.campaign(draft.id))).id).toBe(draft.id)
+      expect(await as(organizer).json<CampaignPreviewDto>('GET', campaignsApi.admin.preview(draft.id))).toEqual({ recipients: 1, channels: { email: 1 } })
+      // Who it went to stays `campaigns:pii`, which neither the owner's permission nor `campaigns:*` reaches.
+      await expectApiError(as(organizer).fetch('GET', campaignsApi.admin.deliveries(draft.id)), 403, 'forbidden')
+      await expectApiError(as(wild).fetch('GET', campaignsApi.admin.deliveries(draft.id)), 403, 'forbidden')
+      // Another owner's or an unmanaged campaign: refused, before any 404.
+      const own = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Not theirs', audience: { userIds: [String(guestA.id)] } })
+      await expectApiError(as(organizer).fetch('GET', campaignsApi.admin.campaign(own.id)), 403, 'forbidden')
+      await expectApiError(as(organizer).fetch('GET', campaignsApi.admin.campaign('cmp_missing')), 403, 'forbidden')
+      await expectApiError(as(organizer).fetch('PATCH', campaignsApi.admin.ownerCampaign('gathering', 'gth_spring', own.id), { name: 'Mine' }), 404, 'not_found')
+      // Important stays `campaigns:send-important`.
+      await expectApiError(as(organizer).fetch('POST', ownerApi('gth_spring'), reminder({ important: true })), 403, 'forbidden')
+      expect((await as(organizer).fetch('DELETE', campaignsApi.admin.ownerCampaign('gathering', 'gth_spring', draft.id))).status).toBe(204)
+      await as(admin).fetch('DELETE', campaignsApi.admin.campaign(own.id))
+    })
+
+    it('checks the audience, dates, happenings and variables against the owner; the general routes do not edit it', async () => {
+      await expectApiError(as(organizer).fetch('POST', ownerApi('gth_spring'), reminder({ audience: 'everyone' })), 400, 'validation_failed')
+      await expectApiError(as(organizer).fetch('POST', ownerApi('gth_spring'), reminder({ trigger: { type: 'relative', anchor: 'endsAt', offsetMinutes: 0 } })), 400, 'validation_failed')
+      await expectApiError(as(organizer).fetch('POST', ownerApi('gth_spring'), reminder({ trigger: { type: 'event', key: 'ticket.paid' } })), 400, 'validation_failed')
+      await expectApiError(as(organizer).fetch('POST', ownerApi('gth_spring'), reminder({ content: { email: { subject: '{{gathering.venue}}', body: 'B' } } })), 400, 'validation_failed')
+      const draft = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_spring'), reminder({ name: 'Read-only check' }))
+      await expectApiError(as(admin).fetch('PATCH', campaignsApi.admin.campaign(draft.id), { name: 'Changed' }), 409, 'campaign_managed')
+      await expectApiError(as(admin).fetch('DELETE', campaignsApi.admin.campaign(draft.id)), 409, 'campaign_managed')
+      // Relative: armed, not sent by hand.
+      await expectApiError(as(organizer).fetch('POST', campaignsApi.admin.send(draft.id)), 409, 'trigger_not_manual')
+      const renamed = await as(organizer).json<CampaignDto>('PATCH', campaignsApi.admin.ownerCampaign('gathering', 'gth_spring', draft.id), { name: 'Renamed' })
+      expect(renamed.name).toBe('Renamed')
+      // Listed in the general admin, filtered by owner, named by it.
+      const managed = await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?owner=gathering&pageSize=100`)
+      expect(managed.items.find(item => item.id === draft.id)?.owner).toEqual({ type: 'gathering', id: 'gth_spring', name: 'Spring gathering', url: '/gatherings/gth_spring' })
+      const own = await as(admin).json<{ items: CampaignDto[] }>('GET', `${campaignsApi.admin.campaigns}?owner=own&pageSize=100`)
+      expect(own.items.every(item => item.owner === null)).toBe(true)
+      const html = await $fetch<string>(`/admin/campaigns/${draft.id}`, { headers: { cookie: admin.cookie } })
+      expect(html).toContain('data-campaign-managed')
+      expect(html).toContain('data-campaign-read-only')
+      expect(html).not.toContain('data-campaign-send')
+      await as(organizer).fetch('DELETE', campaignsApi.admin.ownerCampaign('gathering', 'gth_spring', draft.id))
+    })
+
+    it('times a relative message from the owner\'s date, follows the date, and resolves its audience when it starts', async () => {
+      await gathering({ id: 'gth_follow', name: 'Follow', startsAt: inDays(10), guests: [guestA.id] })
+      const draft = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_follow'), reminder())
+      const armed = await as(organizer).json<CampaignDto>('POST', campaignsApi.admin.activate(draft.id))
+      expect(armed.status).toBe('scheduled')
+      expect(Math.abs(new Date(armed.scheduledAt!).getTime() - (Date.now() + 9 * day))).toBeLessThan(60_000)
+      await expectApiError(as(organizer).fetch('POST', campaignsApi.admin.activate(draft.id)), 409, 'not_draft')
+
+      // The date moves: so does the message. Not live: it is held; live again: scheduled again.
+      const later = inDays(20)
+      expect((await gathering({ id: 'gth_follow', startsAt: later })).changed).toBe(1)
+      const moved = await as(organizer).json<CampaignDto>('GET', campaignsApi.admin.campaign(draft.id))
+      // Timestamps are stored to the second.
+      expect(Math.abs(new Date(moved.scheduledAt!).getTime() - (new Date(later).getTime() - day))).toBeLessThan(1000)
+      await gathering({ id: 'gth_follow', live: false })
+      expect((await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(draft.id))).status).toBe('held')
+      await gathering({ id: 'gth_follow', live: true })
+      expect((await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(draft.id))).status).toBe('scheduled')
+
+      // A guest who joins after it was armed still gets it: the audience is read when it starts.
+      await gathering({ id: 'gth_follow', guests: [guestA.id, guestB.id] })
+      await runDeliver({ now: new Date(new Date(later).getTime() - day + 60_000).toISOString() })
+      const sent = await deliverUntil(draft.id, ['sent'])
+      expect(sent.counts?.email).toMatchObject({ total: 2, sent: 2 })
+      const [mail] = (await emailsTo(guestB.email)).filter(email => email.subject === 'Tomorrow: Follow')
+      expect(mail).toBeTruthy()
+      expect(mail!.body).toContain('Hi GuestB,')
+      expect(mail!.body).toMatch(/href="http[^"]+\/l\/[^"]+"[^>]*>Follow<\/a>/)
+      expect(mail!.body).toContain('You get this because you are part of Follow.')
+      expect(mail!.body).not.toContain('{{')
+    })
+
+    it('holds a message whose time has passed instead of sending it late; it can then be sent now', async () => {
+      await gathering({ id: 'gth_soon', name: 'Soon', startsAt: inDays(5), guests: [guestA.id] })
+      const draft = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_soon'), reminder({ name: 'Three weeks before', trigger: { type: 'relative', anchor: 'startsAt', offsetMinutes: -21 * 24 * 60 } }))
+      const held = await as(organizer).json<CampaignDto>('POST', campaignsApi.admin.activate(draft.id))
+      expect(held.status).toBe('held')
+      await runDeliver()
+      expect((await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(draft.id))).status).toBe('held')
+      const listed = await as(organizer).json<CampaignOwnerCampaignsDto>('GET', ownerApi('gth_soon'))
+      expect(listed.campaigns.find(item => item.id === draft.id)?.status).toBe('held')
+      await as(organizer).json('POST', campaignsApi.admin.send(draft.id))
+      expect((await deliverUntil(draft.id, ['sent'])).counts?.email).toMatchObject({ sent: 1 })
+
+      // `ifLate: 'send'` goes out at once instead.
+      const late = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_soon'), reminder({ name: 'Late but send', trigger: { type: 'relative', anchor: 'startsAt', offsetMinutes: -21 * 24 * 60, ifLate: 'send' } }))
+      expect((await as(organizer).json<CampaignDto>('POST', campaignsApi.admin.activate(late.id))).status).toBe('scheduled')
+      expect((await deliverUntil(late.id, ['sent'])).status).toBe('sent')
+    })
+
+    it('sends an armed message to each person its owner names, once, and stops when paused', async () => {
+      await gathering({ id: 'gth_doors', name: 'Doors', startsAt: inDays(3), guests: [guestA.id, guestB.id] })
+      const welcome = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_doors'), {
+        name: 'Welcome',
+        audience: 'guests',
+        trigger: { type: 'event', key: 'checked-in' },
+        content: { email: { subject: 'Welcome to {{gathering.name}}', body: 'Glad you came, {{recipient.name}}.' } },
+      })
+      // Not armed yet: nothing happens.
+      expect((await $fetch<{ reached: number }>('/api/test/gathering-trigger', { method: 'POST', body: { id: 'gth_doors', key: 'checked-in', userIds: [guestA.id] } })).reached).toBe(0)
+      expect((await as(organizer).json<CampaignDto>('POST', campaignsApi.admin.activate(welcome.id))).status).toBe('active')
+      const fire = (userIds: number[]) => $fetch<{ reached: number }>('/api/test/gathering-trigger', { method: 'POST', body: { id: 'gth_doors', key: 'checked-in', userIds } })
+      expect((await fire([guestA.id])).reached).toBe(1)
+      await fire([guestA.id])
+      await runDeliver()
+      await runDeliver()
+      expect((await emailsTo(guestA.email)).filter(email => email.subject === 'Welcome to Doors')).toHaveLength(1)
+      expect((await as(organizer).json<CampaignStatsDto>('GET', campaignsApi.admin.stats(welcome.id))).counts.email).toMatchObject({ total: 1, sent: 1 })
+
+      const paused = await as(organizer).json<CampaignDto>('POST', campaignsApi.admin.pause(welcome.id))
+      expect(paused.status).toBe('paused')
+      expect((await fire([guestB.id])).reached).toBe(0)
+      await expectApiError(as(organizer).fetch('POST', campaignsApi.admin.pause(welcome.id)), 409, 'not_active')
+      expect((await as(organizer).json<CampaignDto>('POST', campaignsApi.admin.resume(welcome.id))).status).toBe('active')
+      await fire([guestB.id])
+      await runDeliver()
+      expect((await emailsTo(guestB.email)).filter(email => email.subject === 'Welcome to Doors')).toHaveLength(1)
+      // Still armed: it never finishes on its own.
+      expect((await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(welcome.id))).status).toBe('active')
+    })
+
+    it('unsubscribing from an owner\'s message turns off its topic only', async () => {
+      const keen = await registerUser('KeenGuest')
+      await gathering({ id: 'gth_topic', name: 'Topic', startsAt: inDays(4), guests: [keen.id] })
+      const notice = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_topic'), reminder({ name: 'Notice', trigger: { type: 'manual' }, content: { email: { subject: 'Topic notice', body: 'Hello.' } } }))
+      await as(organizer).json('POST', campaignsApi.admin.send(notice.id))
+      await deliverUntil(notice.id, ['sent'])
+      const mail = (await emailsTo(keen.email)).find(email => email.subject === 'Topic notice')!
+      const token = deliveryTokenOf(mail.template!.props.unsubscribeUrl!)
+      expect(await anonymous.json('POST', campaignsApi.unsubscribe(token))).toEqual({ topic: 'gatherings.message', channel: 'email', status: 'unsubscribed' })
+      const choices = await as(keen).json<{ topics: Array<{ id: string, settings: Record<string, boolean> }> }>('GET', '/api/preferences/notifications')
+      expect(choices.topics.find(topic => topic.id === 'gatherings.message')?.settings.email).toBe(false)
+      expect(choices.topics.find(topic => topic.id === 'campaigns.message')?.settings.email).toBe(true)
+
+      // The next gathering message skips them; a message of the site still reaches them.
+      const second = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_topic'), reminder({ name: 'Second', trigger: { type: 'manual' }, content: { email: { subject: 'Topic second', body: 'Again.' } } }))
+      await as(organizer).json('POST', campaignsApi.admin.send(second.id))
+      expect((await deliverUntil(second.id, ['sent'])).counts?.email).toMatchObject({ skipped: 1 })
+      const site = await as(admin).json<CampaignDto>('POST', campaignsApi.admin.campaigns, { kind: 'people', name: 'Site news', audience: { userIds: [String(keen.id)] }, content: { email: { subject: 'Site news', body: 'News.' } } })
+      await as(admin).json('POST', campaignsApi.admin.send(site.id))
+      await deliverUntil(site.id, ['sent'])
+      expect((await emailsTo(keen.email)).map(email => email.subject)).toEqual(['Topic notice', 'Site news'])
+    })
+
+    it('cancels what waits and pauses what is armed when the owner is removed', async () => {
+      await gathering({ id: 'gth_gone', name: 'Gone', startsAt: inDays(30), guests: [guestA.id] })
+      const waiting = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_gone'), reminder())
+      await as(organizer).json('POST', campaignsApi.admin.activate(waiting.id))
+      const armed = await as(organizer).json<CampaignDto>('POST', ownerApi('gth_gone'), reminder({ name: 'Armed', trigger: { type: 'event', key: 'checked-in' } }))
+      await as(organizer).json('POST', campaignsApi.admin.activate(armed.id))
+      expect((await $fetch<{ changed: number }>('/api/test/gathering-remove', { method: 'POST', body: { id: 'gth_gone' } })).changed).toBe(2)
+      expect((await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(waiting.id))).status).toBe('cancelled')
+      expect((await as(admin).json<CampaignDto>('GET', campaignsApi.admin.campaign(armed.id))).status).toBe('paused')
     })
   })
 

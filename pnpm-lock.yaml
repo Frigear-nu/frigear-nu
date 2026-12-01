@@ -1870,6 +1870,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@frigear-nu/campaigns':
+        specifier: workspace:^
+        version: link:../campaigns
       '@frigear-nu/menu':
         specifier: workspace:^
         version: link:../menu

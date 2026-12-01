@@ -40,7 +40,7 @@ export const campaignsApi = {
     accounts: (id: string) => `/api/admin/campaigns/lists/${segment(id)}/accounts`,
     /** `GET` the forms a list can sign people up from, with their fields (`campaigns:manage`; with `@frigear-nu/forms`). */
     forms: '/api/admin/campaigns/forms',
-    /** `GET` a page of campaigns (`campaigns:manage`); `POST` creates a draft. */
+    /** `GET` a page of campaigns (`campaigns:manage`, `?owner=managed|own|<type>`); `POST` creates a draft. */
     campaigns: '/api/admin/campaigns',
     /** `GET`, `PATCH` (a draft), `DELETE` (a draft) one campaign (`campaigns:manage`). */
     campaign: (id: string) => `/api/admin/campaigns/${segment(id)}`,
@@ -56,6 +56,16 @@ export const campaignsApi = {
     stats: (id: string) => `/api/admin/campaigns/${segment(id)}/stats`,
     /** `GET` a page of deliveries with their recipients (`campaigns:pii`). */
     deliveries: (id: string) => `/api/admin/campaigns/${segment(id)}/deliveries`,
+    /** `POST` arms a managed draft by its trigger (`campaigns:send` or the owner's permission). */
+    activate: (id: string) => `/api/admin/campaigns/${segment(id)}/activate`,
+    /** `POST` pauses an armed managed campaign (`campaigns:send` or the owner's permission). */
+    pause: (id: string) => `/api/admin/campaigns/${segment(id)}/pause`,
+    /** `POST` arms a paused managed campaign again (`campaigns:send` or the owner's permission). */
+    resume: (id: string) => `/api/admin/campaigns/${segment(id)}/resume`,
+    /** `GET` an owner and its messages; `POST` creates a draft message of it (the owner's permission, such as `events:manage`). */
+    ownerCampaigns: (type: string, id: string) => `/api/admin/campaigns/owners/${segment(type)}/${segment(id)}/campaigns`,
+    /** `PATCH` (a draft), `DELETE` (a draft) one message of an owner (the owner's permission). */
+    ownerCampaign: (type: string, id: string, campaignId: string) => `/api/admin/campaigns/owners/${segment(type)}/${segment(id)}/campaigns/${segment(campaignId)}`,
     /**
      * `GET ?q=` people by name for the message form's picker, or `?ids=1,2` the people a draft names (`campaigns:manage`;
      * matching and showing emails with `campaigns:pii`).

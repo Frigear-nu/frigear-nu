@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "48d28d6e-6612-451e-946e-78665cc9ceba",
-  "prevId": "f6cb5e58-66d0-48c4-b879-afbcb901ad0f",
+  "id": "18a17bc6-bf0b-4f7a-9cc4-8cd7595f4c65",
+  "prevId": "340f74f5-9b02-4e1c-bf49-bfd5e2882e0b",
   "tables": {
     "account_email_changes": {
       "name": "account_email_changes",
@@ -1110,6 +1110,35 @@
           "autoincrement": false,
           "default": "'draft'"
         },
+        "owner_type": {
+          "name": "owner_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "topic": {
+          "name": "topic",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'campaigns.message'"
+        },
+        "trigger": {
+          "name": "trigger",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "scheduled_at": {
           "name": "scheduled_at",
           "type": "integer",
@@ -1215,6 +1244,14 @@
           "name": "campaign_created_idx",
           "columns": [
             "created_at"
+          ],
+          "isUnique": false
+        },
+        "campaign_owner_idx": {
+          "name": "campaign_owner_idx",
+          "columns": [
+            "owner_type",
+            "owner_id"
           ],
           "isUnique": false
         }
@@ -5392,13 +5429,6 @@
         },
         "description": {
           "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "content": {
-          "name": "content",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

@@ -274,6 +274,18 @@
     },
     "roles": {
       "eventmanager": "Event manager"
+    },
+    "grants": {
+      "event": "Event",
+      "choose": "Choose an event",
+      "search": "Search events",
+      "status": "Which ticket holders",
+      "allTicketTypes": "Every ticket type",
+      "statuses": {
+        "paid": "Every ticket holder",
+        "checkedIn": "Checked in",
+        "notCheckedIn": "Not checked in"
+      }
     }
   }
 }

@@ -1,20 +1,33 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { grantFields } from '#auth/grant-fields'
-import { campaignFormBody, campaignFormSchema, campaignToForm, CAMPAIGN_EXCLUDED_GRANT_KINDS, emptyCampaignForm } from '../utils/admin-campaign'
+import { campaignFormBody, campaignFormSchema, campaignOwnerFormBody, campaignToForm, CAMPAIGN_EXCLUDED_GRANT_KINDS, emptyCampaignForm, emptyOwnerCampaignForm } from '../utils/admin-campaign'
 import type { CampaignFormState } from '../utils/admin-campaign'
 import { campaignKindChannels } from '../../utils/delivery'
+import { campaignOwnerVariableNames } from '../../utils/owners'
 import { campaignsApi } from '../../utils/api'
-import type { CampaignDto, CampaignKind, CampaignListDto, CampaignUserLookupDto, PublicModuleOptions } from '../../../types'
+import type { CampaignDto, CampaignKind, CampaignListDto, CampaignOwnerPreset, CampaignUserLookupDto, PublicModuleOptions } from '../../../types'
 import { useCampaignsAccessState } from '../composables/useCampaignsAccess'
+import { useCampaignOwners } from '../composables/useCampaignOwners'
 import { $fetch, computed, reactive, useAction, useCampaignsTranslate, useConfirmDialog, useLazyFetch, useModuleT, useRuntimeConfig, watch } from '#imports'
 
 defineOptions({ name: 'CampaignFormSlideover' })
 
 // Create and edit form of a campaign draft, opened with `useOverlay()` by `useCampaignActions()`: it closes with the
 // saved campaign, or `false` when cancelled. The kind is chosen once, on create. A campaign to lists goes to their subscribers; one to people
-// goes to people and groups (roles, teams, operations). Sending is a separate step on the campaign's page.
-const props = defineProps<{ campaign?: CampaignDto, kind?: CampaignKind, /** The lists of a new campaign to lists, picked to start with. */ listIds?: string[] }>()
+// goes to people and groups (roles, teams, operations). Sending is a separate step on the campaign's page. With `owner`
+// it is a managed message of that owner (an event): to one of its audiences, sent by hand, relative to one of its dates
+// or when something happens to it, with its `{{variables}}`; `preset` fills it in.
+const props = defineProps<{
+  campaign?: CampaignDto
+  kind?: CampaignKind
+  /** The lists of a new campaign to lists, picked to start with. */
+  listIds?: string[]
+  /** A managed message of this owner. */
+  owner?: { type: string, id: string }
+  /** The owner's preset a new managed message starts from. */
+  preset?: CampaignOwnerPreset
+}>()
 const emit = defineEmits<{ close: [saved: CampaignDto | false] }>()
 
 const t = useModuleT('campaigns')
@@ -23,10 +36,55 @@ const confirm = useConfirmDialog()
 const can = useCampaignsAccessState()
 const { busy, run } = useAction()
 
-const schema = campaignFormSchema(t)
-const state = reactive<CampaignFormState>(props.campaign ? campaignToForm(props.campaign) : emptyCampaignForm(props.kind, props.listIds))
+const owners = useCampaignOwners()
+const definition = computed(() => owners.definition(props.owner?.type))
+const managed = computed(() => !!props.owner && !!definition.value)
 
-const { data: lists, status: listsStatus } = useLazyFetch<CampaignListDto[]>(campaignsApi.admin.lists, { key: 'campaigns:form:lists', default: () => [] })
+const schema = campaignFormSchema(t)
+const state = reactive<CampaignFormState>(props.campaign
+  ? campaignToForm(props.campaign)
+  : props.owner && owners.definition(props.owner.type)
+    ? emptyOwnerCampaignForm(owners.definition(props.owner.type)!, props.preset)
+    : emptyCampaignForm(props.kind, props.listIds))
+
+// --- A managed message: the owner's audiences, dates, happenings and variables ---------------------------------------
+const audienceItems = computed(() => (definition.value?.audiences ?? []).map(audience => ({
+  value: audience.key,
+  label: tr(audience.label),
+  ...(audience.description ? { description: tr(audience.description) } : {}),
+})))
+const anchorItems = computed(() => (definition.value?.anchors ?? []).map(anchor => ({ value: anchor.key, label: tr(anchor.label) })))
+const eventItems = computed(() => (definition.value?.triggers ?? []).map(trigger => ({ value: trigger.key, label: tr(trigger.label) })))
+const triggerItems = computed(() => [
+  { value: 'manual', label: t('owner.form.manual', 'By hand'), description: t('owner.form.manualHelp', 'Send it now or at a time you pick.') },
+  ...(anchorItems.value.length ? [{ value: 'relative', label: t('owner.form.relative', 'Before or after a date'), description: t('owner.form.relativeHelp', 'It follows the date when it moves.') }] : []),
+  ...(eventItems.value.length ? [{ value: 'event', label: t('owner.form.event', 'When something happens'), description: t('owner.form.eventHelp', 'Each person gets it once, when it happens to them.') }] : []),
+])
+const unitItems = computed(() => [
+  { value: 'days', label: t('owner.form.days', 'Days') },
+  { value: 'hours', label: t('owner.form.hours', 'Hours') },
+  { value: 'minutes', label: t('owner.form.minutes', 'Minutes') },
+])
+const directionItems = computed(() => [
+  { value: 'before', label: t('owner.form.before', 'before') },
+  { value: 'after', label: t('owner.form.after', 'after') },
+])
+// The variables, written out in the script: `{{` would start an interpolation in the template.
+const variables = computed(() => definition.value
+  ? campaignOwnerVariableNames(definition.value).map((name) => {
+      const [, key] = name.split('.')
+      const variable = definition.value!.variables?.find(entry => entry.key === key)
+      return { name, text: `{{${name}}}`, label: name === 'recipient.name' ? t('owner.form.recipientName', 'Their name') : variable ? tr(variable.label) : name }
+    })
+  : [])
+const ifLate = computed({
+  get: () => state.ifLate === 'send',
+  set: (value: boolean) => {
+    state.ifLate = value ? 'send' : 'hold'
+  },
+})
+
+const { data: lists, status: listsStatus } = useLazyFetch<CampaignListDto[]>(campaignsApi.admin.lists, { key: 'campaigns:form:lists', default: () => [], immediate: !props.owner })
 const listItems = computed(() => (lists.value ?? []).map(list => ({ value: list.id, label: tr(list.name), description: list.slug })))
 
 // The names of the people a draft already lists, so the picker shows them.
@@ -83,7 +141,7 @@ const smsFrom = computed({
 const sendKinds = grantFields.map(field => field.kind).filter(kind => !(CAMPAIGN_EXCLUDED_GRANT_KINDS as readonly string[]).includes(kind))
 // In the script, not the template: vue-tsc misreads the markdown sample inside an attribute.
 const emailBodyHelp = computed(() => t('campaign.fields.emailBodyHelp', 'Markdown: **bold**, _italics_, [links](https://…) and blank lines between paragraphs. An unsubscribe link is added at the end.'))
-const showImportant = computed(() => state.kind === 'people' && (can.value.sendImportant || state.important))
+const showImportant = computed(() => (managed.value || state.kind === 'people') && (can.value.sendImportant || state.important))
 
 // Important overrides people's choices: ask before turning it on.
 async function toggleImportant(value: boolean) {
@@ -100,11 +158,16 @@ async function toggleImportant(value: boolean) {
 }
 
 async function save(event: FormSubmitEvent<CampaignFormState>) {
-  const body = campaignFormBody(event.data)
+  const body = managed.value ? campaignOwnerFormBody(event.data) : campaignFormBody(event.data)
+  const owner = props.owner
   const saved = await run(
-    () => props.campaign
-      ? $fetch<CampaignDto>(campaignsApi.admin.campaign(props.campaign.id), { method: 'PATCH', body })
-      : $fetch<CampaignDto>(campaignsApi.admin.campaigns, { method: 'POST', body: { kind: event.data.kind, ...body } }),
+    () => owner && managed.value
+      ? props.campaign
+        ? $fetch<CampaignDto>(campaignsApi.admin.ownerCampaign(owner.type, owner.id, props.campaign.id), { method: 'PATCH', body })
+        : $fetch<CampaignDto>(campaignsApi.admin.ownerCampaigns(owner.type, owner.id), { method: 'POST', body })
+      : props.campaign
+        ? $fetch<CampaignDto>(campaignsApi.admin.campaign(props.campaign.id), { method: 'PATCH', body })
+        : $fetch<CampaignDto>(campaignsApi.admin.campaigns, { method: 'POST', body: { kind: event.data.kind, ...body } }),
     {
       success: props.campaign ? t('campaign.saved', 'Saved {name}', { name: body.name }) : t('campaign.created', 'Created {name}', { name: body.name }),
       error: props.campaign ? t('campaign.saveFailed', 'Could not save the campaign') : t('campaign.createFailed', 'Could not create the campaign'),
@@ -117,9 +180,15 @@ async function save(event: FormSubmitEvent<CampaignFormState>) {
 <template>
   <FormSlideover
     form-id="campaign-form"
-    :title="campaign ? t('campaign.editTitle', 'Edit campaign') : t('campaign.create', 'Create campaign')"
-    :description="campaign ? undefined : t('campaign.createDescription', 'It is saved as a draft. Check who it reaches, then send it now or schedule it from its page.')"
-    :submit-label="campaign ? t('campaign.saveAction', 'Save campaign') : t('campaign.create', 'Create campaign')"
+    :title="managed
+      ? (campaign ? t('owner.form.editTitle', 'Edit message') : t('owner.form.createTitle', 'Add message'))
+      : (campaign ? t('campaign.editTitle', 'Edit campaign') : t('campaign.create', 'Create campaign'))"
+    :description="campaign ? undefined : managed
+      ? t('owner.form.createDescription', 'It is saved as a draft. Turn it on, or send it, from the Messages tab.')
+      : t('campaign.createDescription', 'It is saved as a draft. Check who it reaches, then send it now or schedule it from its page.')"
+    :submit-label="managed
+      ? (campaign ? t('owner.form.saveAction', 'Save message') : t('owner.form.createAction', 'Add message'))
+      : (campaign ? t('campaign.saveAction', 'Save campaign') : t('campaign.create', 'Create campaign'))"
     :loading="busy"
     @close="emit('close', false)"
   >
@@ -131,7 +200,7 @@ async function save(event: FormSubmitEvent<CampaignFormState>) {
       @submit="save"
     >
       <UFormField
-        v-if="!campaign"
+        v-if="!campaign && !managed"
         name="kind"
         :label="t('campaign.fields.kind', 'Kind')"
         required
@@ -168,8 +237,94 @@ async function save(event: FormSubmitEvent<CampaignFormState>) {
         />
       </UFormField>
 
+      <template v-if="managed">
+        <UFormField
+          name="ownerAudience"
+          :label="t('owner.form.audience', 'To')"
+          :description="t('owner.form.audienceHelp', 'Who is in it is read when the message goes out, so people who join until then get it too.')"
+          required
+        >
+          <USelect
+            v-model="state.ownerAudience"
+            :items="audienceItems"
+            class="w-full"
+            data-owner-audience
+          />
+        </UFormField>
+        <UFormField
+          name="triggerType"
+          :label="t('owner.form.when', 'When')"
+          required
+        >
+          <URadioGroup
+            v-model="state.triggerType"
+            :items="triggerItems"
+            variant="card"
+            data-owner-trigger
+          />
+        </UFormField>
+        <template v-if="state.triggerType === 'relative'">
+          <div class="flex flex-wrap items-end gap-2">
+            <UFormField
+              name="offsetAmount"
+              :label="t('owner.form.offset', 'How long')"
+            >
+              <UInputNumber
+                v-model="state.offsetAmount"
+                :min="0"
+                class="w-28"
+              />
+            </UFormField>
+            <UFormField name="offsetUnit">
+              <USelect
+                v-model="state.offsetUnit"
+                :items="unitItems"
+                :aria-label="t('owner.form.unit', 'Unit')"
+                class="w-32"
+              />
+            </UFormField>
+            <UFormField name="offsetDirection">
+              <USelect
+                v-model="state.offsetDirection"
+                :items="directionItems"
+                :aria-label="t('owner.form.direction', 'Before or after')"
+                class="w-28"
+              />
+            </UFormField>
+            <UFormField name="anchor">
+              <USelect
+                v-model="state.anchor"
+                :items="anchorItems"
+                :aria-label="t('owner.form.anchor', 'Date')"
+                class="w-40"
+              />
+            </UFormField>
+          </div>
+          <UFormField
+            name="ifLate"
+            :description="t('owner.form.ifLateHelp', 'Off: a message whose time has passed waits for you instead of going out late.')"
+          >
+            <USwitch
+              v-model="ifLate"
+              :label="t('owner.form.ifLate', 'Send at once if this time has passed')"
+            />
+          </UFormField>
+        </template>
+        <UFormField
+          v-else-if="state.triggerType === 'event'"
+          name="eventKey"
+          :label="t('owner.form.happening', 'Happening')"
+        >
+          <USelect
+            v-model="state.eventKey"
+            :items="eventItems"
+            class="w-full"
+          />
+        </UFormField>
+      </template>
+
       <UFormField
-        v-if="state.kind === 'lists'"
+        v-else-if="state.kind === 'lists'"
         name="listIds"
         :label="t('campaign.fields.lists', 'Lists')"
         :description="t('campaign.fields.listsHelp', 'Everyone subscribed to one of these gets it once per channel, even when they are on several.')"
@@ -293,6 +448,28 @@ async function save(event: FormSubmitEvent<CampaignFormState>) {
           />
         </UFormField>
       </template>
+
+      <UFormField
+        v-if="managed && variables.length"
+        :label="t('owner.form.variables', 'Variables')"
+        :description="t('owner.form.variablesHelp', 'Write one in a text, and each person gets their own value.')"
+        data-owner-variables
+      >
+        <div class="flex flex-wrap gap-1">
+          <UTooltip
+            v-for="variable in variables"
+            :key="variable.name"
+            :text="variable.label"
+          >
+            <UBadge
+              color="neutral"
+              variant="subtle"
+              class="font-mono"
+              :label="variable.text"
+            />
+          </UTooltip>
+        </div>
+      </UFormField>
 
       <USeparator :label="t('campaign.fields.tracking', 'Tracking')" />
       <UFormField

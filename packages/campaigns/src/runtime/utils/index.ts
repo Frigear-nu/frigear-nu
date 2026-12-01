@@ -5,6 +5,7 @@ export * from './consent'
 export * from './schemas'
 export * from './links'
 export * from './delivery'
+export * from './owners'
 
 /**
  * Picks the text to show for `locale`: that locale, else `fallback`, else `en`, else the first entry with text.

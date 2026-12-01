@@ -7,11 +7,13 @@ import type { AuthRoleProvider } from '@frigear-nu/auth/utils'
 //   @manager.test -> `manager` (`campaigns:manage` only)
 //   @wild.test    -> `wild` (`campaigns:*`, which never covers `campaigns:pii`)
 //   @sender.test  -> `sender` (`campaigns:manage` and `campaigns:send`, not `campaigns:send-important`)
+//   @organizer.test -> `organizer` (`gatherings:manage` only: the test owner's messages, nothing else of campaigns)
 const ROLES: Record<string, string[]> = {
   '@admin.test': ['admin'],
   '@manager.test': ['manager'],
   '@wild.test': ['wild'],
   '@sender.test': ['sender'],
+  '@organizer.test': ['organizer'],
 }
 
 const provider: AuthRoleProvider = {

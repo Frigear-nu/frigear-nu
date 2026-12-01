@@ -22,7 +22,7 @@ export default defineNitroPlugin((nitro) => {
       .returning()
     if (!updated) return
     const [dto] = await toTicketDtos([updated])
-    await nitro.hooks.callHook('events:ticket:paid', { ticket: dto! })
+    await nitro.hooks.callHook('events:ticket:paid', { ticket: dto!, userId: updated.userId })
   })
 
   const release = (status: 'expired') => async (ctx: PaymentHookContext) => {
@@ -42,6 +42,6 @@ export default defineNitroPlugin((nitro) => {
       .where(eq(schema.eventTickets.id, ticket.id)).returning()
     if (!updated) return
     const [dto] = await toTicketDtos([updated])
-    await nitro.hooks.callHook('events:ticket:refunded', { ticket: dto! })
+    await nitro.hooks.callHook('events:ticket:refunded', { ticket: dto!, userId: updated.userId })
   })
 })

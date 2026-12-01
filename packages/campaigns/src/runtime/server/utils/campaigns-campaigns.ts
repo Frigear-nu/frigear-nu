@@ -1,5 +1,5 @@
 import { db, schema } from '@nuxthub/db'
-import { and, count, eq, inArray, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { apiError, chunkParams, isoDate, likeContains, notFound, orderByQuery, pageQuery, pageRange, paginate } from '@frigear-nu/module-kit/server'
@@ -11,19 +11,24 @@ import type {
   CampaignDeliveryDto,
   CampaignDto,
   CampaignLinkStatsDto,
+  CampaignOwnerRefDto,
   CampaignSendChannel,
   CampaignStatsDto,
 } from '../../../types'
 import type { campaignCreateInput, campaignPatchInput } from '../../utils/schemas'
 import type { CampaignContactRow } from './campaigns-dto'
+import { campaignsOwnerRefs } from './campaigns-owners'
 
 // Campaigns as staff manage them: drafts, the list, stats and the per-recipient rows.
 
 export type CampaignRow = typeof schema.campaigns.$inferSelect
 export type CampaignDeliveryRow = typeof schema.campaignDeliveries.$inferSelect
 
-/** A campaign as staff see it: no materializing state, origin or resolved recipients. */
-export function toCampaignDto(row: CampaignRow): CampaignDto {
+/**
+ * A campaign as staff see it: no materializing state, origin or resolved recipients. `owner` is the resolved owner of a
+ * managed one (`campaignsToDtos` resolves them); without it the owner is named by type and id only.
+ */
+export function toCampaignDto(row: CampaignRow, owner?: CampaignOwnerRefDto | null): CampaignDto {
   return {
     id: row.id,
     kind: row.kind,
@@ -43,6 +48,9 @@ export function toCampaignDto(row: CampaignRow): CampaignDto {
     createdBy: row.createdBy ?? null,
     sentBy: row.sentBy ?? null,
     counts: row.counts ?? null,
+    owner: row.ownerType && row.ownerId ? (owner ?? { type: row.ownerType, id: row.ownerId, name: null, url: null }) : null,
+    trigger: row.trigger ?? null,
+    topic: row.topic,
     createdAt: isoDate(row.createdAt),
     updatedAt: isoDate(row.updatedAt),
   }
@@ -52,8 +60,10 @@ export function toCampaignDto(row: CampaignRow): CampaignDto {
 export const campaignsListQuery = pageQuery({
   sort: ['createdAt', 'scheduledAt', 'name', 'status'],
   filters: {
-    status: z.enum(['all', 'draft', 'scheduled', 'sending', 'sent', 'cancelled']).default('all'),
+    status: z.enum(['all', 'draft', 'scheduled', 'held', 'active', 'paused', 'sending', 'sent', 'cancelled']).default('all'),
     kind: z.enum(['all', 'lists', 'people']).default('all'),
+    /** `managed`: the campaigns an owner (an event, ...) manages; `own`: the others; or one owner type. */
+    owner: z.string().trim().min(1).max(64).regex(/^[a-z][a-z0-9-]*$/).default('all'),
     /** Only the campaigns whose audience names this list (`all`: any). */
     listId: z.string().trim().min(1).max(64).regex(/^[\w-]+$/).default('all'),
   },
@@ -64,6 +74,9 @@ export async function listCampaigns(query: z.output<typeof campaignsListQuery>):
   const conditions: SQL[] = []
   if (query.status !== 'all') conditions.push(eq(c.status, query.status))
   if (query.kind !== 'all') conditions.push(eq(c.kind, query.kind))
+  if (query.owner === 'managed') conditions.push(isNotNull(c.ownerType))
+  else if (query.owner === 'own') conditions.push(isNull(c.ownerType))
+  else if (query.owner !== 'all') conditions.push(eq(c.ownerType, query.owner))
   // The audience is JSON in both dialects; its text holds the id quoted (`"listIds":["cml_…"]`). Ids are letters, digits,
   // `_` and `-`, so the pattern needs no escaping beyond what `_` already matches.
   if (query.listId !== 'all') conditions.push(sql`cast(${c.audience} as text) like ${`%"${query.listId}"%`}`)
@@ -77,7 +90,8 @@ export async function listCampaigns(query: z.output<typeof campaignsListQuery>):
   // Opens and clicks keep arriving after a campaign is sent, so the counts come from the delivery rows while they exist;
   // the ones kept on the campaign are only for campaigns whose rows retention has deleted.
   const live = await campaignDeliveryCountsMany(rows.filter(row => row.startedAt).map(row => row.id))
-  const items = rows.map(row => ({ ...toCampaignDto(row), counts: live.get(row.id) ?? row.counts ?? null }))
+  const owners = await campaignsOwnerRefs(rows)
+  const items = rows.map(row => ({ ...toCampaignDto(row, owners.get(`${row.ownerType}:${row.ownerId}`)), counts: live.get(row.id) ?? row.counts ?? null }))
   return paginate({ items, total: Number(total?.total ?? 0), query })
 }
 

@@ -24,7 +24,13 @@ The package is `@frigear-nu/events`. Money goes through [Payments](/modules/comm
   attendees, refunds and check-in. The staff API is guarded by the `events:manage` and `events:refund`
   [permissions](#permissions), which the `admin` role holds.
 - **Composables and helpers** (on by default): `useEvents`, `useEvent` and `useMyTickets`.
-- **Emails.** None built in. Send a confirmation from the `events:ticket:paid` hook, which runs when a ticket is paid.
+- **Emails.** None built in. Send a confirmation from the `events:ticket:paid` hook, which runs when a ticket is paid,
+  or install [Campaigns](/modules/communication/campaigns) for a Messages tab on each event.
+- **Messages to ticket holders** (with [Campaigns](/modules/communication/campaigns)): reminders timed from the event's
+  dates, and messages sent when a ticket is paid, refunded or checked in, from a Messages tab on the staff event page
+  (see [Message ticket holders](/modules/features/events/server#message-ticket-holders)).
+- **An `event` grant kind** for [grant lists](/contribute/writing-a-module/access-control#record-audiences): the
+  holders of a paid ticket to one event.
 - **MCP tools** (opt-in): browse events and tickets, and manage events as staff, through [MCP](/modules/features/mcp).
 
 :module-runtime{server client}
@@ -36,8 +42,8 @@ The package is `@frigear-nu/events`. Money goes through [Payments](/modules/comm
 **You add:** `@nuxthub/core` (Events turns on its key-value storage), and `@nuxt/ui` for the pages.
 **Optional:** [Admin](/modules/interface/admin) for the admin pages, [Subscriptions](/modules/commerce/subscriptions) as
 the membership provider, [Widget](/modules/interface/widget) for the event page tabs, [Menu](/modules/interface/menu)
-for menu items, and [Dashboard](/modules/interface/dashboard) (or [Account](/modules/identity/account)) for the navigation
-around the tickets page.
+for menu items, [Dashboard](/modules/interface/dashboard) (or [Account](/modules/identity/account)) for the navigation
+around the tickets page, and [Campaigns](/modules/communication/campaigns) for the event's messages.
 ::
 
 ## Quick setup
@@ -125,6 +131,7 @@ Options go under the `events` key.
 | Option | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `settings.reservationMinutes` | `number` | `30` | How long an unpaid ticket keeps its seat. |
+| `settings.timeZone` | `string` | the app's | The IANA time zone the events take place in (`Europe/Copenhagen`). Event dates in messages are written in it. Unset follows `appConfig.frigearUi.timeZone`, else UTC. |
 | `settings.roles` | `boolean` | `false` | Ships the `eventmanager` role. |
 | `settings.mcp` | `boolean` | `false` | Adds the module's [MCP tools](/modules/features/events/server#mcp-tools). |
 | `settings.pages.events` | `string \| boolean` | off | The event list. `true` is `/events`. |
