@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/teams",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Teams for the frigear ecosystem: teams owned by an operation or the platform, members, role ladders per team kind and role mapping rules.",
   "keywords": [
     "frigear-module",
