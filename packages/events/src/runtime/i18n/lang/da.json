@@ -274,6 +274,18 @@
     },
     "roles": {
       "eventmanager": "Eventansvarlig"
+    },
+    "grants": {
+      "event": "Arrangement",
+      "choose": "Vælg et arrangement",
+      "search": "Søg i arrangementer",
+      "status": "Hvilke billetholdere",
+      "allTicketTypes": "Alle billettyper",
+      "statuses": {
+        "paid": "Alle billetholdere",
+        "checkedIn": "Tjekket ind",
+        "notCheckedIn": "Ikke tjekket ind"
+      }
     }
   }
 }
