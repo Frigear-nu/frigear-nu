@@ -473,6 +473,41 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       await sendSubscription('customer.subscription.deleted', 'ent3', { id: 'sub_ent', customer: user.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly', status: 'canceled', endedAt: 1710000000 })
       expect((await check('&statuses=past_due,canceled')).has).toBe(false)
     })
+
+    it('admits the members of a plan through the `plan` grant kind', async () => {
+      const user = await registerUser('Granted', 'granted@example.com')
+      const other = await registerUser('Not granted', 'not-granted@example.com')
+      const grants = (list: unknown[], validate = false) => $fetch<{ matches: boolean, members: string[] }>('/api/test/grants', {
+        method: 'POST',
+        body: { userId: user.id, grants: list, validate },
+      })
+      const any = { kind: 'plan', plans: '*' }
+      const patron = { kind: 'plan', plans: ['patron'] }
+
+      expect(await grants([any])).toMatchObject({ matches: false })
+      await sendSubscription('customer.subscription.created', 'grant1', { id: 'sub_grant', customer: user.customerId, priceId: 'price_patron_y', status: 'active' })
+
+      for (const list of [[any], [patron], [{ kind: 'plan', plans: ['member', 'patron'] }]]) {
+        const result = await grants(list)
+        expect(result.matches, JSON.stringify(list)).toBe(true)
+        expect(result.members).toContain(String(user.id))
+        expect(result.members).not.toContain(String(other.id))
+      }
+      const member = await grants([{ kind: 'plan', plans: ['member'] }])
+      expect(member.matches).toBe(false)
+      expect(member.members).not.toContain(String(user.id))
+      // An invalid grant admits nobody.
+      expect(await grants([{ kind: 'plan', plans: [] }])).toEqual({ matches: false, members: [] })
+
+      // Plans the app has not configured are refused when the list is stored.
+      await expect(grants([patron], true)).resolves.toMatchObject({ matches: true })
+      await expectApiError(grants([{ kind: 'plan', plans: ['gold'] }], true), 400)
+
+      await sendSubscription('customer.subscription.deleted', 'grant2', { id: 'sub_grant', customer: user.customerId, priceId: 'price_patron_y', status: 'canceled', endedAt: 1710000000 })
+      const ended = await grants([any])
+      expect(ended.matches).toBe(false)
+      expect(ended.members).not.toContain(String(user.id))
+    })
   })
 
   describe('API tokens', () => {
