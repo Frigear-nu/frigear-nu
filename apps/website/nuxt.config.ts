@@ -245,6 +245,14 @@ export default defineNuxtConfig({
       const wrangler = ((nitro.options.cloudflare ||= {}).wrangler ||= {})
       wrangler.triggers = { ...wrangler.triggers, crons: [...new Set([...(wrangler.triggers?.crons ?? []), ...crons])] }
     },
+    // Nuxt Content resolves `components/content` only inside its own `<ContentRenderer>`. Page bodies stored in the
+    // database (project pages) render through `<MDC>`, which finds components by name, so make them global too (each
+    // global component still gets its own chunk).
+    'components:extend': (components) => {
+      for (const component of components) {
+        if (/[\\/]app[\\/]components[\\/]content[\\/]/.test(component.filePath)) component.global = true
+      }
+    },
   },
   account: {
     settings: {

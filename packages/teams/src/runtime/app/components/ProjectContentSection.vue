@@ -1,125 +1,87 @@
 <script setup lang="ts">
-import type { Translated } from '@frigear-nu/ui/translated'
+import { renderMarkdown } from '@frigear-nu/ui/markdown'
 import { filledLocales } from '@frigear-nu/ui/translated'
-import type { ContentEditorUploadResult } from '@frigear-nu/ui/types'
+import ProjectContentModal from './ProjectContentModal.vue'
 import type { StaffProject } from '../utils/admin-team'
-import { teamsApi } from '../../utils/api'
-import type { ProjectContentImageDto } from '../../../types'
-import { $fetch, computed, errorMessage, ref, useAction, useModuleT, useRuntimeConfig, useTeamsTranslate, useTranslatedFallbackLocale, useTranslatedLocale, useTranslatedLocales, watch } from '#imports'
+import { computed, resolveComponent, useModuleT, useOverlay, useTeamsTranslate } from '#imports'
 
-// The project page's body on the staff project page: a `ContentEditor` per language, saved together with Save and
-// thrown away with Discard. A body written as one text for every language opens as the default language's text, which
-// is what visitors of the other languages see too until they get their own.
+// The project page's body on the staff project page: a short preview in the staff member's language and the languages
+// it is written in. "Edit page" opens the editor in a wide modal (`ProjectContentModal`).
 const props = defineProps<{ project: StaffProject }>()
 const emit = defineEmits<{ saved: [project: StaffProject] }>()
 
 const t = useModuleT('teams')
 const tr = useTeamsTranslate()
-const { busy, run } = useAction()
-const config = useRuntimeConfig().public.teams as { imageUpload?: boolean, maxImageBytes?: number } | undefined
-const current = useTranslatedLocale()
-const available = useTranslatedLocales()
-const fallback = useTranslatedFallbackLocale()
+const overlay = useOverlay()
 
-const toDraft = (value: Translated | null | undefined): Record<string, string> =>
-  !value ? {} : typeof value === 'string' ? { [fallback.value]: value } : { ...value }
-const filled = (draft: Record<string, string>) => Object.fromEntries(Object.entries(draft).filter(([, text]) => text.trim()))
-
-const draft = ref<Record<string, string>>(toDraft(props.project.content))
-watch(() => props.project.content, (content) => {
-  draft.value = toDraft(content)
+const content = computed(() => tr(props.project.content))
+const languages = computed(() => {
+  const value = props.project.content
+  if (!value) return []
+  return typeof value === 'string' ? [] : filledLocales(value).map(code => code.toUpperCase())
 })
 
-const locale = ref(available.value.includes(current.value) ? current.value : (available.value[0] ?? 'en'))
-const locales = computed(() => [...new Set([...available.value, ...filledLocales(draft.value)])])
-const tabs = computed(() => locales.value.map(code => ({
-  label: code.toUpperCase(),
-  value: code,
-  icon: draft.value[code]?.trim() ? 'i-lucide-check' : undefined,
-})))
+// Same renderer as the public page: `<MDC>` with the app's content components, or the plain renderer without it.
+const MdcComponent = resolveComponent('MDC')
+const hasMdc = typeof MdcComponent !== 'string'
+const contentHtml = computed(() => (hasMdc || !content.value ? '' : renderMarkdown(content.value)))
 
-const text = computed({
-  get: () => draft.value[locale.value] ?? '',
-  set: (value: string) => {
-    draft.value = { ...draft.value, [locale.value]: value }
-  },
-})
-
-const dirty = computed(() => JSON.stringify(filled(draft.value)) !== JSON.stringify(filled(toDraft(props.project.content))))
-const uploading = ref(false)
-
-// Images go to the project (`teams.imageUpload`), served from a public URL; without it, images are added by URL.
-async function uploadImage(file: File): Promise<ContentEditorUploadResult> {
-  const body = new FormData()
-  body.append('file', file)
-  try {
-    const saved = await $fetch<ProjectContentImageDto>(teamsApi.admin.projectContentImages(props.project.id), { method: 'POST', body })
-    return { src: saved.url }
-  }
-  catch (error) {
-    throw new Error(errorMessage(error, t('projects.admin.contentUploadFailed', 'The image could not be uploaded.')), { cause: error })
-  }
-}
-const upload = config?.imageUpload ? uploadImage : undefined
-
-async function save() {
-  const content = filled(draft.value)
-  const saved = await run(
-    () => $fetch<StaffProject>(teamsApi.admin.project(props.project.id), { method: 'PATCH', body: { content: Object.keys(content).length ? content : null } }),
-    { success: t('projects.admin.contentSaved', 'Saved the page of {name}', { name: tr(props.project.name) }), error: t('projects.admin.contentSaveFailed', 'Could not save the page') },
-  )
+async function edit() {
+  const saved = await overlay.create(ProjectContentModal, { destroyOnClose: true, props: { project: props.project } }).open() as StaffProject | false
   if (saved) emit('saved', saved)
-}
-
-function discard() {
-  draft.value = toDraft(props.project.content)
 }
 </script>
 
 <template>
   <SectionCard
     :title="t('projects.admin.content', 'Page')"
-    :description="t('projects.admin.contentDescription', 'The body of the public project page, under the name and description. Type / for headings, lists, images and components.')"
+    :description="t('projects.admin.contentSummary', 'The body of the public project page, under the name and description.')"
     icon="i-lucide-file-text"
   >
     <template #actions>
-      <UButton
+      <UBadge
+        v-for="code in languages"
+        :key="code"
         color="neutral"
-        variant="outline"
+        variant="subtle"
         size="sm"
-        :disabled="!dirty || busy"
-        :label="t('projects.admin.contentDiscard', 'Discard changes')"
-        @click="discard"
+        :label="code"
       />
       <TooltipButton
+        v-if="content.trim()"
         size="sm"
-        icon="i-lucide-save"
-        :loading="busy"
-        :disabled="!dirty || uploading"
-        :label="t('projects.admin.contentSave', 'Save page')"
-        :tooltip="uploading ? t('projects.admin.contentSaveUploading', 'Wait until the images are uploaded') : t('projects.admin.contentSaveHint', 'Save the page in every language you changed')"
-        @click="save"
+        icon="i-lucide-pencil"
+        :label="t('projects.admin.contentEdit', 'Edit page')"
+        :tooltip="t('projects.admin.contentEditHint', 'Open the page editor with headings, images and components')"
+        @click="edit"
       />
     </template>
-    <div class="flex flex-col gap-3">
-      <UTabs
-        v-if="tabs.length > 1"
-        v-model="locale"
-        :items="tabs"
-        :content="false"
-        size="xs"
-        variant="link"
-        class="w-full"
-      />
-      <ContentEditor
-        :key="locale"
-        v-model="text"
-        v-model:uploading="uploading"
-        :upload="upload"
-        :image-types="['image/png', 'image/jpeg', 'image/webp']"
-        :max-image-size="config?.maxImageBytes || undefined"
-        :placeholder="t('projects.admin.contentPlaceholder', 'Tell visitors about the project. Type / for blocks and components…')"
-      />
+    <div
+      v-if="content.trim()"
+      class="relative max-h-80 overflow-hidden"
+    >
+      <!-- eslint-disable vue/no-v-html -- renderMarkdown escapes all input -->
+      <div class="prose prose-sm dark:prose-invert max-w-none">
+        <component
+          :is="MdcComponent"
+          v-if="hasMdc"
+          :value="content"
+        />
+        <div
+          v-else
+          v-html="contentHtml"
+        />
+      </div>
+      <!-- eslint-enable vue/no-v-html -->
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-default to-transparent" />
     </div>
+    <UEmpty
+      v-else
+      icon="i-lucide-file-text"
+      variant="naked"
+      :title="t('projects.admin.contentEmpty', 'No page yet')"
+      :description="t('projects.admin.contentEmptyDescription', 'Write what the project is about, with images and components. Visitors see it under the name and description.')"
+      :actions="[{ label: t('projects.admin.contentWrite', 'Write page'), icon: 'i-lucide-pencil', onClick: edit }]"
+    />
   </SectionCard>
 </template>

@@ -383,7 +383,18 @@
         "contentSaved": "Saved the page of {name}",
         "contentSaveFailed": "Could not save the page",
         "contentUploadFailed": "The image could not be uploaded.",
-        "contentPlaceholder": "Tell visitors about the project. Type / for blocks and components…"
+        "contentPlaceholder": "Tell visitors about the project. Type / for blocks and components…",
+        "contentSummary": "The body of the public project page, under the name and description.",
+        "contentEdit": "Edit page",
+        "contentEditHint": "Open the page editor with headings, images and components",
+        "contentEditTitle": "Page of {name}",
+        "contentEmpty": "No page yet",
+        "contentEmptyDescription": "Write what the project is about, with images and components. Visitors see it under the name and description.",
+        "contentWrite": "Write page",
+        "contentCancel": "Cancel",
+        "contentClose": "Close the editor",
+        "contentDiscardTitle": "Discard your changes?",
+        "contentDiscardDescription": "The changes to the page of {name} have not been saved."
       },
       "public": {
         "title": "Projects",

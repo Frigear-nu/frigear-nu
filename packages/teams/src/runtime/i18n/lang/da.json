@@ -383,7 +383,18 @@
         "contentSaved": "Gemte siden for {name}",
         "contentSaveFailed": "Kunne ikke gemme siden",
         "contentUploadFailed": "Billedet kunne ikke uploades.",
-        "contentPlaceholder": "Fortæl besøgende om projektet. Tast / for blokke og komponenter…"
+        "contentPlaceholder": "Fortæl besøgende om projektet. Tast / for blokke og komponenter…",
+        "contentSummary": "Brødteksten på projektets offentlige side, under navnet og beskrivelsen.",
+        "contentEdit": "Redigér side",
+        "contentEditHint": "Åbn sideeditoren med overskrifter, billeder og komponenter",
+        "contentEditTitle": "Siden for {name}",
+        "contentEmpty": "Ingen side endnu",
+        "contentEmptyDescription": "Skriv, hvad projektet handler om, med billeder og komponenter. Besøgende ser det under navnet og beskrivelsen.",
+        "contentWrite": "Skriv side",
+        "contentCancel": "Annullér",
+        "contentClose": "Luk editoren",
+        "contentDiscardTitle": "Kassér dine ændringer?",
+        "contentDiscardDescription": "Ændringerne til siden for {name} er ikke gemt."
       },
       "public": {
         "title": "Projekter",
