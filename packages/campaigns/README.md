@@ -20,6 +20,10 @@ the `<ListSignup>` component and the staff pages for the lists. Every message go
   (drafts, preview, send, schedule, cancel, stats, deliveries with `campaigns:pii`, a people lookup for the form); the `campaigns:deliver` task sends
   them in batches every minute, with tracked short links (`@frigear-nu/short-links`), an optional open pixel
   (`GET /api/campaigns/o/:token`) and `List-Unsubscribe` one-click headers.
+- Managed campaigns: another module owns messages to its people (the `campaigns:owners` Nuxt hook and the
+  `campaigns:owner:resolve` Nitro hook), timed from its dates, sent when something happens to it
+  (`campaignsOwnerChanged`, `campaignsOwnerRemoved`, `campaignsTrigger`) or by hand, with its own notify topic,
+  `{{variables}}`, its permission and a Messages tab on its page.
 
 ## Quick Setup
 

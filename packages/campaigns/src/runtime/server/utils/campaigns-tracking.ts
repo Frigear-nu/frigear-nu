@@ -3,7 +3,6 @@ import { db, schema } from '@nuxthub/db'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { apiError, notFound } from '@frigear-nu/module-kit/server'
 import type { CampaignSendChannel, CampaignUnsubscribeResultDto } from '../../../types'
-import { CAMPAIGNS_TOPICS } from '../../notifications'
 import { campaignTokenKind } from '../../utils/tokens'
 import type { CampaignDeliveryRow } from './campaigns-campaigns'
 import { findCampaign } from './campaigns-campaigns'
@@ -50,7 +49,8 @@ export async function campaignsRecordOpen(event: H3Event, token: string): Promis
 
 /**
  * Unsubscribes the recipient of a campaign message. To lists: the contact's subscriptions on the delivery's channel
- * to every list the campaign went to. A message to a user: their `campaigns.message` choice for the channel is turned off
+ * to every list the campaign went to. A message to a user: their choice for the channel of the message's topic
+ * (`campaigns.message`, or its owner's, such as "Event messages") is turned off
  * (notify's choices store, `@frigear-nu/preferences`; 501 `not_configured` without one).
  */
 export async function campaignsUnsubscribeDelivery(event: H3Event, delivery: CampaignDeliveryRow): Promise<CampaignUnsubscribeResultDto> {
@@ -59,13 +59,13 @@ export async function campaignsUnsubscribeDelivery(event: H3Event, delivery: Cam
   if (campaign.kind === 'people') {
     if (!delivery.userId) throw notFound('This message no longer exists.')
     try {
-      await saveNotificationChannels(delivery.userId, { [CAMPAIGNS_TOPICS.message]: { [delivery.channel]: false } })
+      await saveNotificationChannels(delivery.userId, { [campaign.topic]: { [delivery.channel]: false } })
     }
     catch (error) {
       console.error('[campaigns] could not store the unsubscribe of a message', error)
       throw apiError(501, 'not_configured', 'Notification choices cannot be stored here: manage them in your account.')
     }
-    return { topic: CAMPAIGNS_TOPICS.message, channel: delivery.channel as CampaignSendChannel, status: 'unsubscribed' }
+    return { topic: campaign.topic, channel: delivery.channel as CampaignSendChannel, status: 'unsubscribed' }
   }
   const s = schema.campaignSubscriptions
   const listIds = campaign.audience.listIds ?? []

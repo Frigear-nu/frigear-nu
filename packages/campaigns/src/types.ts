@@ -104,6 +104,8 @@ export type PublicModuleOptions = {
   forms: boolean
   /** `@frigear-nu/sms` is installed: a campaign's SMS can name the number it goes out from, picked from `sendNumbers`. */
   sms: { sendNumbers: string } | null
+  /** The owners other modules declared (`campaigns:owners`): their Messages tab, audiences, triggers and presets. */
+  owners: CampaignOwnerDefinition[]
 }
 
 export type CampaignsRuntimeConfig = {
@@ -233,7 +235,12 @@ export type CampaignKind = 'lists' | 'people'
 /** The channels a campaign goes out on: push only for messages to users. */
 export type CampaignSendChannel = 'email' | 'sms' | 'push'
 
-export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled'
+/**
+ * `draft`, `scheduled`, `sending`, `sent`, `cancelled`, and for a managed campaign `held` (its date passed before it went
+ * out, or its owner is not live: it waits for staff), `active` (armed: its owner's happening sends it to the people it
+ * names) and `paused`.
+ */
+export type CampaignStatus = 'draft' | 'scheduled' | 'held' | 'active' | 'paused' | 'sending' | 'sent' | 'cancelled'
 
 export type CampaignDeliveryStatus = 'queued' | 'sending' | 'sent' | 'skipped' | 'failed'
 
@@ -245,6 +252,8 @@ export type CampaignAudience = {
   listIds?: string[]
   grants?: Array<{ kind: string } & Record<string, unknown>>
   userIds?: string[]
+  /** A managed campaign: the key of its owner's audience the `grants` were taken from. */
+  ownerAudience?: string
 }
 
 /** The text per channel. The email body is markdown (bold, italics, links, paragraphs), rendered and escaped server side. */
@@ -270,6 +279,114 @@ export type CampaignChannelCounts = {
 
 export type CampaignCounts = Partial<Record<CampaignSendChannel, CampaignChannelCounts>>
 
+// --- Managed campaigns --------------------------------------------------------------------------------------------------
+
+/**
+ * When a managed campaign goes out. `manual`: now or at a date, like any campaign. `relative`: `offsetMinutes` from one
+ * of its owner's dates (`anchor`, negative is before); a time already passed holds it (`ifLate: 'hold'`, the default) or
+ * sends it at once (`'send'`). `event`: armed, it goes to the people the owner names each time `key` happens to it
+ * (`campaignsTrigger`), each person once.
+ */
+export type CampaignTrigger
+  = | { type: 'manual' }
+    | { type: 'relative', anchor: string, offsetMinutes: number, ifLate?: 'hold' | 'send' }
+    | { type: 'event', key: string }
+
+export type CampaignTriggerType = CampaignTrigger['type']
+
+/** A date of an owner messages can be timed from (`startsAt`). */
+export type CampaignOwnerAnchor = { key: string, label: Translated }
+
+/** Something that happens to an owner and can send a message (`ticket.paid`). */
+export type CampaignOwnerTriggerDefinition = { key: string, label: Translated, description?: Translated }
+
+/**
+ * Who an owner's messages can go to: a grant list (`@frigear-nu/auth`) in which the text `{id}` stands for the owner's id
+ * (`[{ kind: 'event', eventId: '{id}', status: 'paid' }]`). It is resolved when the message starts going out.
+ */
+export type CampaignOwnerAudience = {
+  key: string
+  label: Translated
+  description?: Translated
+  grants: Array<{ kind: string } & Record<string, unknown>>
+}
+
+/** A value of the owner a message can use as `{{<type>.<key>}}`; `date` is written in each recipient's language. */
+export type CampaignOwnerVariable = { key: string, label: Translated, type?: 'text' | 'date' | 'url' }
+
+/** A ready-made message an owner offers ("Reminder 1 day before"): the form starts from it. */
+export type CampaignOwnerPreset = {
+  key: string
+  label: Translated
+  /** The campaign's name (staff only). */
+  name: string
+  /** One of the owner's `audiences`. */
+  audience: string
+  trigger: CampaignTrigger
+  channels?: CampaignSendChannel[]
+  content: CampaignContent
+}
+
+/**
+ * What a module declares to own campaigns (the `campaigns:owners` Nuxt hook), without importing campaigns. Campaigns
+ * registers its notify `topic`, adds a Messages tab to `tabArea` and lets holders of `permission` manage its messages.
+ */
+export type CampaignOwnerDefinition = {
+  /** The owner's type, stored on its campaigns and used in `{{<type>.<key>}}` (`event`). Lower case letters, digits, `-`. */
+  type: string
+  label: Translated
+  /** The notify topic its messages follow, so people turn them off per owner type ("Event messages"). */
+  topic: {
+    key: string
+    label: Translated
+    description?: Translated
+    defaults?: Partial<Record<CampaignSendChannel, boolean>>
+  }
+  /** The permission that manages the owner's messages (`events:manage`), checked with the owner record. */
+  permission: string
+  /** The `WidgetTabs` area of the owner's staff page (`admin.events`), where the Messages tab goes. */
+  tabArea?: string
+  /** The `context` key the tab area passes the owner record under (`event`); its `id` is the owner's id. Default `type`. */
+  contextKey?: string
+  /** Where the Messages tab sorts. Default 80. */
+  tabOrder?: number
+  anchors?: CampaignOwnerAnchor[]
+  triggers?: CampaignOwnerTriggerDefinition[]
+  audiences: CampaignOwnerAudience[]
+  variables?: CampaignOwnerVariable[]
+  presets?: CampaignOwnerPreset[]
+}
+
+/** What a `campaigns:owner:resolve` listener answers for its own type: the owner as messages need it. */
+export type CampaignOwnerResolved = {
+  /** Shown to staff ("Managed by …") and in the message footer. */
+  name: string
+  /** The owner's staff page. */
+  url?: string | null
+  /** The dates of the definition's `anchors`, by key. */
+  anchors?: Record<string, Date | string | null | undefined>
+  /** The values of the definition's `variables`, by key. */
+  variables?: Record<string, Date | string | number | null | undefined>
+  /** `false` holds its relative messages (an unpublished event). Default `true`. */
+  live?: boolean
+  /** The IANA zone `date` variables are written in. Default UTC. */
+  timeZone?: string
+  /** The record `permission` is checked with (its policies). Default `{ id }`. */
+  record?: Record<string, unknown>
+}
+
+/** The context of the `campaigns:owner:resolve` Nitro hook: the listener for `type` sets `owner`. */
+export type CampaignOwnerResolveContext = { type: string, id: string, owner: CampaignOwnerResolved | null }
+
+/** The owner of a managed campaign as staff see it. */
+export type CampaignOwnerRefDto = { type: string, id: string, name: string | null, url: string | null }
+
+/** `GET /api/admin/campaigns/owners/:type/:id/campaigns`: the owner and its campaigns, newest first. */
+export type CampaignOwnerCampaignsDto = {
+  owner: CampaignOwnerRefDto & { live: boolean, anchors: Record<string, string | null> }
+  campaigns: CampaignDto[]
+}
+
 /** A campaign as staff see it (`/api/admin/campaigns`). */
 export type CampaignDto = {
   id: string
@@ -290,6 +407,12 @@ export type CampaignDto = {
   createdBy: number | null
   sentBy: number | null
   counts: CampaignCounts | null
+  /** The record managing it; `null` for a campaign of its own. */
+  owner: CampaignOwnerRefDto | null
+  /** `null`: sent by hand (now or at a date). */
+  trigger: CampaignTrigger | null
+  /** The notify topic a message to people follows. */
+  topic: string
   createdAt: string
   updatedAt: string
 }
@@ -354,9 +477,12 @@ export type CampaignDeliveryDto = {
   }
 }
 
-/** What unsubscribing with the token of a message to a user answers: the user's `campaigns.message` channel is off. */
+/**
+ * What unsubscribing with the token of a message to a user answers: the user's channel of the message's topic is off
+ * (`campaigns.message`, or the topic of its owner's messages).
+ */
 export type CampaignTopicUnsubscribeDto = {
-  topic: 'campaigns.message'
+  topic: string
   channel: CampaignSendChannel
   status: 'unsubscribed'
 }

@@ -7,12 +7,16 @@ type Translated = string | Record<string, string>
 type CampaignChannel = 'email' | 'sms'
 type CampaignFormFields = { email?: string, phone?: string, name?: string, consent?: string }
 type CampaignSendChannel = 'email' | 'sms' | 'push'
-type CampaignAudience = { listIds?: string[], grants?: Array<{ kind: string } & Record<string, unknown>>, userIds?: string[] }
+type CampaignAudience = { listIds?: string[], grants?: Array<{ kind: string } & Record<string, unknown>>, userIds?: string[], ownerAudience?: string }
 type CampaignContent = {
   email?: { subject: Translated, body: Translated }
   sms?: { body: Translated, from?: string | null }
   push?: { title: Translated, body: Translated, url?: string | null }
 }
+type CampaignTrigger
+  = | { type: 'manual' }
+    | { type: 'relative', anchor: string, offsetMinutes: number, ifLate?: 'hold' | 'send' }
+    | { type: 'event', key: string }
 type CampaignChannelCounts = { total: number, queued: number, sent: number, skipped: number, failed: number, opened: number, clicked: number, clicks: number }
 
 /** A list people sign up to. */
@@ -124,8 +128,18 @@ export const campaigns = pgTable('campaigns', {
   trackOpens: boolean().notNull().default(false),
   /** A message that reaches users on every channel asked for, whatever they chose for `campaigns.message`. */
   important: boolean().notNull().default(false),
-  /** `draft`, `scheduled`, `sending`, `sent` or `cancelled`. */
-  status: text().$type<'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled'>().notNull().default('draft'),
+  /**
+   * `draft`, `scheduled`, `sending`, `sent` or `cancelled`; a managed campaign also `held` (its date passed before it went
+   * out, or its owner is not live), `active` (armed: its owner's happening sends it) or `paused`.
+   */
+  status: text().$type<'draft' | 'scheduled' | 'held' | 'active' | 'paused' | 'sending' | 'sent' | 'cancelled'>().notNull().default('draft'),
+  /** The module record that manages it (`event` + id); edited only through its owner. Both unset for a campaign of its own. */
+  ownerType: text(),
+  ownerId: text(),
+  /** The notify topic a message to people follows (users' choices, unsubscribe): the owner's topic, else `campaigns.message`. */
+  topic: text().notNull().default('campaigns.message'),
+  /** When a managed campaign goes out: `manual` (now or at a date), `relative` to an owner date, or on an owner `event`. */
+  trigger: jsonb().$type<CampaignTrigger>(),
   scheduledAt: timestamp({ withTimezone: true }),
   startedAt: timestamp({ withTimezone: true }),
   /** Set once every delivery row exists; until then the deliver task keeps adding them from `materializeCursor`. */
@@ -134,7 +148,7 @@ export const campaigns = pgTable('campaigns', {
   materializeCursor: text(),
   finishedAt: timestamp({ withTimezone: true }),
   cancelledAt: timestamp({ withTimezone: true }),
-  /** The users of a message's audience, resolved when it was sent or scheduled (grant kinds need the request). */
+  /** The users of a message's audience, resolved when it was sent or scheduled; a managed one's when it starts. */
   recipientUserIds: jsonb().$type<string[]>(),
   /** The site the links in the messages point at, taken from the request that sent or scheduled it. */
   origin: text(),
@@ -147,6 +161,7 @@ export const campaigns = pgTable('campaigns', {
 }, t => [
   index('campaign_status_idx').on(t.status, t.scheduledAt),
   index('campaign_created_idx').on(t.createdAt),
+  index('campaign_owner_idx').on(t.ownerType, t.ownerId),
 ])
 
 /** A link of a campaign's content: one short link (owner `campaigns` + campaign id) per distinct URL. */

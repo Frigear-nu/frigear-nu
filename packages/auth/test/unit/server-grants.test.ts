@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { getRequestHeader } from 'h3'
 import type { H3Event } from 'h3'
 import { defineGrantKind } from '../../src/runtime/utils/grants'
 import publicKind from '../../src/runtime/server/grants/public'
@@ -14,7 +15,7 @@ vi.mock('#auth/grant-kinds', () => ({
     defineGrantKind('team', {
       schema: z.strictObject({ kind: z.literal('team'), team: z.number().int().positive() }),
       matches: () => false,
-      members: () => [],
+      members: ({ event, grants }) => grants.map(grant => `${grant.team}:${getRequestHeader(event, 'cookie') ?? 'none'}`),
       validate: validateTeam,
     }),
   ],
@@ -22,7 +23,7 @@ vi.mock('#auth/grant-kinds', () => ({
 const allows = vi.fn(async () => false)
 vi.mock('../../src/runtime/server/utils/access', () => ({ allows }))
 
-const { grantsArePublic, grantsCanRead, grantsListSchema, grantsValidate } = await import('../../src/runtime/server/utils/grants')
+const { grantsArePublic, grantsCanRead, grantsListSchema, grantsMembers, grantsSystemEvent, grantsValidate } = await import('../../src/runtime/server/utils/grants')
 
 const event = {} as H3Event
 
@@ -101,5 +102,14 @@ describe('grantsValidate', () => {
     const stored = [{ kind: 'team', team: 404 }]
     expect(await grantsValidate(event, [{ kind: 'team', team: 404 }], { stored })).toEqual(stored)
     expect(validateTeam).not.toHaveBeenCalled()
+  })
+})
+
+describe('grantsMembers outside a request', () => {
+  it('gives the kinds a system event: no cookie, no headers', async () => {
+    expect(await grantsMembers(null, [{ kind: 'team', team: 7 }])).toEqual(['7:none'])
+    const event = grantsSystemEvent()
+    expect(getRequestHeader(event, 'authorization')).toBeUndefined()
+    expect(event.context).toEqual({})
   })
 })

@@ -31,6 +31,10 @@ export interface GrantMatchContext<G extends Grant = Grant> {
 
 /** What `members` gets: every grant of this kind in the list, so the kind can answer them in one batch. */
 export interface GrantMembersContext<G extends Grant = Grant> {
+  /**
+   * The request, or a system event without one (`grantsSystemEvent()`, when a task lists the members): no session,
+   * headers or cookies. Never read the request here; use it only to pass on (caches keyed by event).
+   */
   event: H3Event
   grants: G[]
 }

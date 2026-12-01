@@ -18,7 +18,7 @@ import { campaignsApi } from '../../utils/api'
 import { campaignSendIssues } from '../../utils/delivery'
 import { translate } from '../../utils'
 import { CAMPAIGN_STATUS_COLORS, campaignContentLocales, campaignTotals } from '../utils/admin-campaign'
-import { computed, emptyCell, errorMessage, h, navigateTo, numericColumn, ref, resolveComponent, tableUi, useCampaignActions, useCampaignsAccess, useCampaignsLinks, useCampaignsLocale, useCampaignsTranslate, useFetch, useFormat, useLazyFetch, useModuleT, useRoute, watch } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, numericColumn, ref, resolveComponent, tableUi, useCampaignActions, useCampaignOwners, useCampaignsAccess, useCampaignsLinks, useCampaignsLocale, useCampaignsTranslate, useFetch, useFormat, useLazyFetch, useModuleT, useRoute, watch } from '#imports'
 
 defineOptions({ name: 'CampaignsAdminCampaignPage' })
 
@@ -44,7 +44,9 @@ const issues = computed(() => campaign.value?.status === 'draft'
 const ready = computed(() => !issues.value.length)
 
 // --- Labels ---------------------------------------------------------------------------------------------------------
-const statusLabel = (value: string) => t(`campaign.statuses.${value}`, { draft: 'Draft', scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', cancelled: 'Cancelled' }[value] ?? value)
+const statusLabel = (value: string) => t(`campaign.statuses.${value}`, { draft: 'Draft', scheduled: 'Scheduled', held: 'Held', active: 'On', paused: 'Paused', sending: 'Sending', sent: 'Sent', cancelled: 'Cancelled' }[value] ?? value)
+const owners = useCampaignOwners()
+const managedBy = computed(() => campaign.value?.owner ? t('owner.managedBy', 'Managed by {name}', { name: campaign.value.owner.name ?? campaign.value.owner.type }) : '')
 const kindLabel = (value: string) => t(`campaign.kinds.${value}`, value === 'people' ? 'To people' : 'To lists')
 const channelLabel = (channel: string) => t(`campaign.channels.${channel}`, { email: 'Email', sms: 'SMS', push: 'Push' }[channel] ?? channel)
 const deliveryStatusLabel = (value: string) => t(`campaign.deliveryStatuses.${value}`, { queued: 'Waiting', sending: 'Sending', sent: 'Sent', skipped: 'Skipped', failed: 'Failed' }[value] ?? value)
@@ -74,6 +76,13 @@ const summary = computed<DescriptionItem[]>(() => {
   const dateOf = (at: string | null) => at ? format.dateTime(at) : null
   return [
     { key: 'kind', label: t('campaign.fields.kind', 'Kind'), value: kindLabel(value.kind) },
+    ...(value.owner
+      ? [
+          { key: 'owner', label: t('owner.ownerLabel', 'Managed by'), value: value.owner.name ?? `${value.owner.type} ${value.owner.id}` },
+          { key: 'trigger', label: t('owner.form.when', 'When'), value: owners.triggerLabel(value.trigger, value.owner.type) },
+          { key: 'ownerAudience', label: t('owner.form.audience', 'To'), value: owners.audienceLabel(value) },
+        ]
+      : []),
     { key: 'channels', label: t('campaign.fields.channels', 'Channels'), value: value.channels.map(channelLabel).join(', ') },
     ...(value.scheduledAt ? [{ key: 'scheduledAt', label: t('campaign.scheduledAt', 'Goes out'), value: dateOf(value.scheduledAt) }] : []),
     ...(value.startedAt ? [{ key: 'startedAt', label: t('campaign.startedAt', 'Started'), value: dateOf(value.startedAt) }] : []),
@@ -106,7 +115,7 @@ const peopleNames = computed(() => userIds.value.map((userId) => {
 const grants = computed(() => campaign.value?.audience.grants ?? [])
 
 // How many it reaches now, while it can still go out.
-const showPreview = computed(() => campaign.value?.status === 'draft' || campaign.value?.status === 'scheduled')
+const showPreview = computed(() => ['draft', 'scheduled', 'held'].includes(campaign.value?.status ?? ''))
 const { data: preview, status: previewStatus, error: previewError, refresh: refreshPreview } = useLazyFetch<CampaignPreviewDto>(() => campaignsApi.admin.preview(id.value), {
   key: `campaigns:campaign:${id.value}:preview`,
   immediate: showPreview.value,
@@ -132,7 +141,7 @@ const text = (value: Parameters<typeof translate>[0]) => translate(value, conten
 const emailHtml = computed(() => renderMarkdown(text(campaign.value?.content.email?.body)))
 
 // --- Results --------------------------------------------------------------------------------------------------------
-const hasStats = computed(() => !!campaign.value && ['sending', 'sent', 'cancelled'].includes(campaign.value.status))
+const hasStats = computed(() => !!campaign.value && ['active', 'paused', 'sending', 'sent', 'cancelled'].includes(campaign.value.status))
 const { data: stats, status: statsStatus, error: statsError, refresh: refreshStats } = useLazyFetch<CampaignStatsDto>(() => campaignsApi.admin.stats(id.value), {
   key: `campaigns:campaign:${id.value}:stats`,
   immediate: hasStats.value,
@@ -290,6 +299,15 @@ const deliveryColumns = computed<TableColumn<CampaignDeliveryDto>[]>(() => [
             icon="i-lucide-triangle-alert"
             :label="t('campaign.important', 'Important')"
           />
+          <UBadge
+            v-if="campaign.owner"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-link"
+            :label="managedBy"
+            :to="campaign.owner.url ?? undefined"
+            data-campaign-managed
+          />
         </template>
         <template #actions>
           <TooltipButton
@@ -341,7 +359,16 @@ const deliveryColumns = computed<TableColumn<CampaignDeliveryDto>[]>(() => [
       </PageHeading>
 
       <UAlert
-        v-if="campaign.status === 'draft' && !ready"
+        v-if="campaign.owner"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-lock"
+        :title="t('owner.readOnly', '{managedBy}: change, send or stop it in its Messages tab.', { managedBy })"
+        :actions="campaign.owner.url ? [{ label: t('owner.openOwner', 'Open {name}', { name: campaign.owner.name ?? campaign.owner.type }), to: campaign.owner.url, color: 'neutral', variant: 'outline', trailingIcon: 'i-lucide-arrow-right' }] : []"
+        data-campaign-read-only
+      />
+      <UAlert
+        v-else-if="campaign.status === 'draft' && !ready"
         color="warning"
         variant="subtle"
         icon="i-lucide-list-checks"
@@ -469,7 +496,7 @@ const deliveryColumns = computed<TableColumn<CampaignDeliveryDto>[]>(() => [
             class="flex flex-col gap-2 border-t border-default pt-4"
             data-campaign-preview
           >
-            <span class="text-highlighted text-sm font-medium">{{ campaign.kind === 'people' && campaign.status === 'scheduled' ? t('campaign.previewTitleFixed', 'Who it goes to, fixed when it was scheduled') : t('campaign.previewTitle', 'Who it reaches now') }}</span>
+            <span class="text-highlighted text-sm font-medium">{{ campaign.kind === 'people' && campaign.status === 'scheduled' && !campaign.owner ? t('campaign.previewTitleFixed', 'Who it goes to, fixed when it was scheduled') : t('campaign.previewTitle', 'Who it reaches now') }}</span>
             <UAlert
               v-if="previewError"
               color="warning"

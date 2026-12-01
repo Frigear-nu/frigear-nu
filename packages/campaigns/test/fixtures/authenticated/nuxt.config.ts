@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { addRole, setRoleProvider } from '@frigear-nu/auth/utils'
+import { addPermission, addRole, extendGrants, setRoleProvider } from '@frigear-nu/auth/utils'
 import CampaignsModule from '../../../src/module'
 
 export default defineNuxtConfig({
@@ -27,6 +27,38 @@ export default defineNuxtConfig({
       addRole(nuxt, { name: 'wild', label: 'Wildcard staff', grant: ['campaigns:*'] })
       addRole(nuxt, { name: 'sender', label: 'Sender', grant: ['campaigns:manage', 'campaigns:send'] })
       setRoleProvider(nuxt, { path: fileURLToPath(new URL('./server/roles/provider', import.meta.url)) })
+    },
+    // A test owner of managed campaigns, standing in for a module such as events: "gatherings" (in memory, see
+    // `server/utils/test-gatherings.ts`) with a start date, a `checked-in` happening, its guests as a grant kind and its own
+    // permission. `organizer` holds `gatherings:manage` only, so it reaches the gatherings' messages through it.
+    (_options, nuxt) => {
+      addPermission(nuxt, { name: 'gatherings:manage', label: 'Manage gatherings', description: 'Manage gatherings and their messages.' })
+      addRole(nuxt, { name: 'organizer', label: 'Organizer', grant: ['gatherings:manage'] })
+      extendGrants(nuxt, { kind: 'gathering', label: 'Gathering', server: fileURLToPath(new URL('./grants/gathering', import.meta.url)) })
+      nuxt.hook('campaigns:owners', (owners) => {
+        owners.push({
+          type: 'gathering',
+          label: 'Gathering',
+          topic: { key: 'gatherings.message', label: { en: 'Gathering messages', da: 'Beskeder om arrangementer' } },
+          permission: 'gatherings:manage',
+          anchors: [{ key: 'startsAt', label: 'Starts' }],
+          triggers: [{ key: 'checked-in', label: 'Checked in' }],
+          audiences: [{ key: 'guests', label: 'Guests', grants: [{ kind: 'gathering', gatheringId: '{id}' }] }],
+          variables: [
+            { key: 'name', label: 'Name' },
+            { key: 'startsAt', label: 'Starts', type: 'date' },
+            { key: 'url', label: 'Page', type: 'url' },
+          ],
+          presets: [{
+            key: 'reminder',
+            label: 'Reminder 1 day before',
+            name: 'Reminder',
+            audience: 'guests',
+            trigger: { type: 'relative', anchor: 'startsAt', offsetMinutes: -1440 },
+            content: { email: { subject: 'Tomorrow: {{gathering.name}}', body: 'See you at {{gathering.startsAt}}.' } },
+          }],
+        })
+      })
     },
   ],
   pages: true,
