@@ -42,7 +42,7 @@ export type CapturedEmail = {
   headers?: Record<string, string>
   template?: { name: string, props: Record<string, string | null>, locale?: string }
 }
-export type CapturedText = { to: string, body: string }
+export type CapturedText = { to: string, body: string, meta?: Record<string, unknown> }
 
 /** Every email and text delivered so far. */
 export const getMessages = () => $fetch<{ emails: CapturedEmail[], texts: CapturedText[] }>('/api/test/messages')

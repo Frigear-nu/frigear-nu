@@ -17,6 +17,7 @@ import type {
   SmsPairingDto,
   SmsPairResultDto,
   SmsProviderDto,
+  SmsSendNumberDto,
 } from '../src/types'
 import { createToken, hooks, registerUser, send, twilioCalls } from './helpers'
 
@@ -296,6 +297,23 @@ describe('sms with its database', async () => {
       expect(campaign.items[0]).toMatchObject({ source: 'campaigns', topic: 'shifts.reminder', ref: 'cmp_1', from: '+4520000001' })
       // The hooks carry them too.
       expect((await hooks()).filter(entry => entry.hook === 'sms:sent').map(entry => [entry.ctx.source, entry.ctx.topic])).toEqual([['shifts', 'shifts.reminder'], ['crew', 'crew.status'], ['campaigns', 'shifts.reminder']])
+    })
+
+    it('passes notify\'s meta on: from, source and ref (a campaign\'s SMS)', async () => {
+      const meta = { from: 'twilio:+4520000001', source: 'campaigns', ref: 'cmd_test' }
+      await $fetch('/api/test/notify', { method: 'POST', body: { to: '+4587654322', body: 'Campaign text', meta } })
+      const page = await admin.json<Page<SmsMessageDto>>('GET', `${smsApi.admin.messages}?direction=out&q=Campaign%20text`)
+      expect(page.items[0]).toMatchObject({ source: 'campaigns', ref: 'cmd_test', from: '+4520000001', numberId: 'twilio:+4520000001', status: 'sent' })
+    })
+
+    it('lists the send numbers for a From picker with sms:send-numbers only', async () => {
+      const numbers = await admin.json<SmsSendNumberDto[]>('GET', smsApi.admin.sendNumbers)
+      expect(numbers.map(number => number.id)).toContain('twilio:+4520000001')
+      expect(numbers.every(number => number.number.startsWith('+'))).toBe(true)
+      expect(await apiClient({ bearer: await createToken(adminCookie, ['sms:send-numbers']) }).json<SmsSendNumberDto[]>('GET', smsApi.admin.sendNumbers)).toEqual(numbers)
+      await expectApiError(apiClient({ bearer: await createToken(adminCookie, ['system-admin:read']) }).json('GET', smsApi.admin.sendNumbers), 403, 'insufficient_scope')
+      const guest = await registerUser('Guest', 'guest@guest.test')
+      await expectApiError(apiClient({ cookie: guest.cookie }).json('GET', smsApi.admin.sendNumbers), 403)
     })
 
     it('previews and sends a broadcast to grant members with a phone, honouring their choice', async () => {

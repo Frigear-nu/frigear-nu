@@ -16,6 +16,8 @@ export const smsApi = {
     provider: (id: string) => `${ADMIN}/providers/${enc(id)}`,
     /** `POST { to, body, from? }` sends a test message through the provider. */
     providerTest: (id: string) => `${ADMIN}/providers/${enc(id)}/test`,
+    /** `GET` the numbers a message can go out from now (`sms:send-numbers`), for a "From" picker. */
+    sendNumbers: `${ADMIN}/send-numbers`,
     /** `GET` numbers, `POST` to add one. */
     numbers: `${ADMIN}/numbers`,
     number: (id: string) => `${ADMIN}/numbers/${enc(id)}`,

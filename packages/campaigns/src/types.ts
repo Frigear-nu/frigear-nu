@@ -102,6 +102,8 @@ export type PublicModuleOptions = {
   i18n: CampaignLocaleRouting | null
   /** `@frigear-nu/forms` is installed: staff can map a form to a list. */
   forms: boolean
+  /** `@frigear-nu/sms` is installed: a campaign's SMS can name the number it goes out from, picked from `sendNumbers`. */
+  sms: { sendNumbers: string } | null
 }
 
 export type CampaignsRuntimeConfig = {
@@ -248,7 +250,8 @@ export type CampaignAudience = {
 /** The text per channel. The email body is markdown (bold, italics, links, paragraphs), rendered and escaped server side. */
 export type CampaignContent = {
   email?: { subject: Translated, body: Translated }
-  sms?: { body: Translated }
+  /** `from`: the number (id or E.164) of `@frigear-nu/sms` the texts go out from; unset or `null` picks one automatically. */
+  sms?: { body: Translated, from?: string | null }
   push?: { title: Translated, body: Translated, url?: string | null }
 }
 

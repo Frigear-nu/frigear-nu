@@ -158,6 +158,8 @@
       "broadcastDescription": "Send a text message to roles, teams or operations from the admin.",
       "device": "Act as a paired SMS phone",
       "deviceDescription": "Send and receive text messages for the server.",
+      "sendNumbers": "See the send numbers",
+      "sendNumbersDescription": "See the numbers a text message can go out from, to pick one (in a campaign, for example).",
       "pair": "Pair SMS phones",
       "pairDescription": "Pair a phone as an SMS gateway and unlock its settings.",
       "systemAdminAccess": "Open the system settings",

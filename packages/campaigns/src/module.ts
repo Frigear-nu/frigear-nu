@@ -73,6 +73,8 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/forms': { version: '>=0.0.1', optional: true },
     '@frigear-nu/preferences': { version: '>=0.0.1', optional: true },
     '@frigear-nu/teams': { version: '>=0.0.0', optional: true },
+    // A campaign's SMS can name the number it goes out from, and its texts reach SMS as `source: 'campaign'`.
+    '@frigear-nu/sms': { version: '>=0.0.0', optional: true },
   },
   async setup(options, nuxt) {
     registerModule(MODULE_NAME, nuxt)
@@ -110,6 +112,13 @@ export default defineNuxtModule<ModuleOptions>({
     const i18nLocales = (i18nOptions?.locales ?? []).map(locale => typeof locale === 'string' ? locale : locale.code)
     const i18n = i18nLocales.length ? { strategy: i18nOptions?.strategy ?? 'prefix_except_default', defaultLocale: i18nOptions?.defaultLocale ?? null, locales: i18nLocales } : null
 
+    // With SMS: the From picker of the campaign editor loads the send numbers from it.
+    let sms: PublicModuleOptions['sms'] = null
+    if (hasNuxtModule('@frigear-nu/sms')) {
+      const { smsApi } = await import('@frigear-nu/sms/api')
+      sms = { sendNumbers: smsApi.admin.sendNumbers }
+    }
+
     nuxt.options.runtimeConfig.public.campaigns = {
       pages: {
         confirm: confirmPath,
@@ -123,6 +132,7 @@ export default defineNuxtModule<ModuleOptions>({
       captcha: captchaProvider || null,
       i18n,
       forms: hasNuxtModule('@frigear-nu/forms'),
+      sms,
     }
     // Server only. `NUXT_CAMPAIGNS_SIGNING_KEY` and `NUXT_CAMPAIGNS_CORS_ORIGINS` override at run time.
     const existing = (nuxt.options.runtimeConfig as { campaigns?: Partial<CampaignsRuntimeConfig> }).campaigns ?? {}
