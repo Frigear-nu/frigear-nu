@@ -54,7 +54,9 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   scanner's wristband mode (`/wallet/scan/wristband`, `WalletWristbandPairing`, one step per screen): pick the operation (`GET /api/admin/operations/wristband-operations`,
   remembered in `localStorage`), scan the person's Frigear ID (`/api/account/id-code/verify`), tap their band (number
   only without NFC), type the number, and `POST /api/admin/operations/:id/wristbands` with the verified user id and
-  `source: 'station'`; a band the person has already is replaced after a confirm (`replace: true`). Instead of the QR
+  `source: 'station'`. Clashes show as early as they are known: a band the person wears already on step 1 (the list
+  filtered by `userId`; "Replace it" sends `replace: true`), a chip or typed number that is someone's band on step 2 or 3
+  (lookup by `nfcUid` or `number`; "Use it anyway", after a confirm, sends `force: true` and that band is revoked). Instead of the QR
   code, staff with `operation-wristbands:pii` may type the person's Frigear ID number (verify), email or name
   (`POST /api/account/id-code/search`, then pick a match); anyone else gets `scan_required` (the Frigear ID mode too).
   The "Whose band?" tile (`/wallet/scan/band-owner`, NFC phones only) looks a tapped chip up

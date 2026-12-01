@@ -1080,6 +1080,51 @@ describe('operations (authenticated, database-backed)', async () => {
       await expectApiError(station.json('POST', list, { userId: other.id, number: 'ST-3', nfcUid: '04AB0001', source: 'station' }), 409, 'wristband_nfc_taken')
       await expectApiError(station.json('POST', list, { userId: wearer.id, number: 'ST-4', source: 'station' }), 409, 'wristband_active_exists')
       expect(await station.json<Json>('POST', list, { userId: wearer.id, number: 'ST-4', source: 'station', replace: true })).toMatchObject({ number: 'ST-4', source: 'station' })
+      // The station checks whether the person wears one already.
+      const active = await listBands(operation.id, `?userId=${wearer.id}&wristbandStatus=active`)
+      expect(active.items.map(item => item.number)).toEqual(['ST-4'])
+      expect((await listBands(operation.id, `?userId=${other.id}`)).total).toBe(0)
+    })
+
+    it('takes a band over with force: the other band is released and revoked, without force the 409s stay', async () => {
+      const operation = await createOperation()
+      const list = operationsApi.admin.wristbands(operation.id)
+      const [holder, newcomer, third] = [await user('Forceholder'), await user('Forcenewcomer'), await user('Forcethird')]
+      const old = await ok(await addBand(operation.id, { userId: holder.id, number: 'FO-1', nfcUid: '04FF0001', source: 'station' }))
+      // Without the flag nothing changes.
+      await expectApiError(addBand(operation.id, { userId: newcomer.id, number: 'FO-1', source: 'station' }), 409, 'wristband_number_taken')
+      await expectApiError(addBand(operation.id, { userId: newcomer.id, number: 'FO-2', nfcUid: '04ff0001', source: 'station' }), 409, 'wristband_nfc_taken')
+      expect((await listBands(operation.id, `?userId=${holder.id}`)).items).toEqual([expect.objectContaining({ id: old.id, status: 'active' })])
+
+      // With it, the band moves: the holder's band is revoked and keeps its values in its history.
+      const moved = await ok(await addBand(operation.id, { userId: newcomer.id, number: 'FO-1', nfcUid: '04ff0001', source: 'station', force: true }))
+      expect(moved).toMatchObject({ userId: newcomer.id, number: 'FO-1', nfcUid: '04FF0001', status: 'active' })
+      const [released] = (await listBands(operation.id, `?userId=${holder.id}`)).items
+      expect(released).toMatchObject({ id: old.id, status: 'revoked', number: 'FO-1', nfcUid: '04FF0001', revokedAt: expect.any(String) })
+      // The values are found as the new band's now.
+      const lookup = operationsApi.admin.wristbandLookup(operation.id)
+      expect(await ok(await json(staff.cookie, 'POST', lookup, { nfcUid: '04FF0001' }))).toEqual({ wristband: expect.objectContaining({ id: moved.id, userId: newcomer.id }) })
+      expect(await ok(await json(staff.cookie, 'POST', lookup, { number: ' FO-1 ' }))).toEqual({ wristband: expect.objectContaining({ id: moved.id }) })
+      expect(await ok(await json(staff.cookie, 'POST', lookup, { number: 'FO-404' }))).toEqual({ wristband: null })
+      expect((await json(staff.cookie, 'POST', lookup, { number: '' })).status).toBe(400)
+
+      // A number and a chip of two different bands: both are released; a lost band stays lost.
+      const lostBand = await ok(await addBand(operation.id, { userId: third.id, number: 'FO-3' }))
+      await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, lostBand.id), { status: 'lost' }))
+      await expectApiError(addBand(operation.id, { userId: third.id, number: 'FO-3', nfcUid: '04FF0001', replace: true }), 409, 'wristband_number_taken')
+      const taken = await ok(await addBand(operation.id, { userId: third.id, number: 'FO-3', nfcUid: '04FF0001', force: true }))
+      const bands = new Map((await listBands(operation.id, '?pageSize=50')).items.map(item => [item.id, item]))
+      expect(bands.get(lostBand.id)).toMatchObject({ status: 'lost' })
+      expect(bands.get(moved.id)).toMatchObject({ status: 'revoked' })
+      expect(bands.get(taken.id)).toMatchObject({ userId: third.id, status: 'active' })
+
+      // Taking over the person's own band needs no replace; another band of theirs still does.
+      const again = await ok(await addBand(operation.id, { userId: third.id, number: 'FO-3', nfcUid: '04FF0001', force: true }))
+      expect(again).toMatchObject({ userId: third.id, status: 'active' })
+      await expectApiError(addBand(operation.id, { userId: third.id, number: 'FO-4', force: true }), 409, 'wristband_active_exists')
+      expect(await ok(await addBand(operation.id, { userId: third.id, number: 'FO-4', force: true, replace: true }))).toMatchObject({ number: 'FO-4' })
+      expect((await listBands(operation.id, `?userId=${third.id}&wristbandStatus=active`)).items.map(item => item.number)).toEqual(['FO-4'])
+      expect((await json(staff.cookie, 'POST', list, { userId: third.id, number: 'FO-5', force: 'yes' })).status).toBe(400)
     })
 
     it('looks a tapped chip up at a station: the holder, or null when no band of the operation has it', async () => {

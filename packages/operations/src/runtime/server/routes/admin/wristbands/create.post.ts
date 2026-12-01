@@ -4,7 +4,8 @@ import type { OperationWristbandDto } from '../../../../../types'
 
 // Gives a person a wristband at the operation. A person wears one band per operation: with `replace: true` their active
 // band becomes `lost`, otherwise 409 `wristband_active_exists`. 409 `wristband_number_taken` / `wristband_nfc_taken`
-// when another band of the operation has the number or the UID. `source: 'station'` marks a band staff paired in the
+// when another band of the operation has the number or the UID, unless `force: true` takes them over (that band is
+// released: revoked when it was active, see `createOperationWristband`). `source: 'station'` marks a band staff paired in the
 // app after scanning the person's Frigear ID.
 export default defineEventHandler(async (event): Promise<OperationWristbandDto> => {
   const permission = operationWristbandsAccess.permissions.pii
@@ -20,6 +21,7 @@ export default defineEventHandler(async (event): Promise<OperationWristbandDto> 
     nfcUid: body.nfcUid ?? null,
     note: body.note ?? null,
     replace: body.replace,
+    force: body.force,
     source: body.source,
     createdBy: Number(principal.user.id) || null,
   })

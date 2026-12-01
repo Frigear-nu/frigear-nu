@@ -318,7 +318,21 @@
         "numberPrompt": "Nummeret på bagsiden af armbåndet",
         "nextPerson": "Næste person",
         "startOver": "Start forfra",
-        "tryAgain": "Prøv igen"
+        "tryAgain": "Prøv igen",
+        "existing": {
+          "title": "{name} har allerede et armbånd",
+          "description": "Armbånd …{last4}",
+          "replace": "Skift det"
+        },
+        "taken": {
+          "title": "Armbåndet tilhører {name}",
+          "description": "{status} · …{last4}",
+          "useAnyway": "Brug det alligevel",
+          "tooltip": "Tager armbåndet fra den anden person og giver det til denne.",
+          "tapAnother": "Hold et andet armbånd til",
+          "confirmTitle": "Armbåndet tages fra {name}",
+          "confirmDescription": "Deres armbånd inddrages og gives til {name}."
+        }
       },
       "owner": {
         "prompt": "Hold et armbånd mod bagsiden af telefonen",

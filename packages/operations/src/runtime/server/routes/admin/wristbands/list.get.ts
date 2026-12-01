@@ -16,12 +16,14 @@ const querySchema = pageQuery({
     // Not `status`: the operation page shares its URL query between the tabs (crew filters by `status`).
     wristbandStatus: z.enum(OPERATION_WRISTBAND_STATUSES).optional(),
     wristbandSource: z.enum(OPERATION_WRISTBAND_SOURCES).optional(),
+    // One person's bands: the pairing station checks whether the person wears one already.
+    userId: z.coerce.number().int().positive().optional(),
   },
 })
 
 // The wristbands of an operation, newest first by default. `q` searches the person's name (and nickname) and email
 // (parts of them), and finds a band by its whole printed number or NFC UID (with or without separators): both are
-// stored encrypted, so they match exactly, through their hashes.
+// stored encrypted, so they match exactly, through their hashes. `userId` keeps one person's bands.
 export default defineEventHandler(async (event): Promise<Page<OperationWristbandDto>> => {
   const permission = operationWristbandsAccess.permissions.pii
   await authorize(event, permission)
@@ -46,6 +48,7 @@ export default defineEventHandler(async (event): Promise<Page<OperationWristband
   }
   if (query.wristbandStatus) conditions.push(eq(table.status, query.wristbandStatus))
   if (query.wristbandSource) conditions.push(eq(table.source, query.wristbandSource))
+  if (query.userId) conditions.push(eq(table.userId, query.userId))
   const where = and(...conditions)
 
   const orderBy = orderByQuery({ createdAt: table.createdAt, status: table.status }, query, { tiebreaker: table.id })

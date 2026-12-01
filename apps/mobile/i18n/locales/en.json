@@ -318,7 +318,21 @@
         "numberPrompt": "The number on the back of the wristband",
         "nextPerson": "Next person",
         "startOver": "Start over",
-        "tryAgain": "Try again"
+        "tryAgain": "Try again",
+        "existing": {
+          "title": "{name} already has a wristband",
+          "description": "Wristband …{last4}",
+          "replace": "Replace it"
+        },
+        "taken": {
+          "title": "This band belongs to {name}",
+          "description": "{status} · …{last4}",
+          "useAnyway": "Use it anyway",
+          "tooltip": "Takes the band from the other person and gives it to this one.",
+          "tapAnother": "Tap another band",
+          "confirmTitle": "The band is taken from {name}",
+          "confirmDescription": "Their band is revoked and given to {name}."
+        }
       },
       "owner": {
         "prompt": "Hold a wristband to the back of the phone",

@@ -49,9 +49,10 @@ export const operationsApi = {
     wristbandOperations: `${ADMIN_BASE}/wristband-operations`,
     /**
      * `GET` (paginated; `q` searches the person's name and email and finds a whole number or NFC UID;
-     * `wristbandStatus` and `wristbandSource` filter; sorts by `createdAt` or `status`) /
-     * `POST { userId, number, nfcUid?, note?, replace?, source? }` the wristbands of an operation (`source`: `manual`, the
-     * default, or `station` for a band paired in the app).
+     * `wristbandStatus`, `wristbandSource` and `userId` filter; sorts by `createdAt` or `status`) /
+     * `POST { userId, number, nfcUid?, note?, replace?, force?, source? }` the wristbands of an operation (`source`:
+     * `manual`, the default, or `station` for a band paired in the app; `force` takes the number and UID over from the
+     * bands that have them, which are released and, when active, revoked).
      * `operation-wristbands:pii`, like every wristband route.
      */
     wristbands: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands`,
@@ -62,8 +63,9 @@ export const operationsApi = {
     /** `POST { csv, dryRun }`: imports wristbands from a CSV (columns `email` | `peopleNumber` | `userId`, `number`, `nfcUid`). */
     wristbandImport: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/import`,
     /**
-     * `POST { nfcUid }`: whose band a chip is at the operation, `{ wristband }` (any status, with the holder) or
-     * `{ wristband: null }`. The pairing station's "Tap a wristband". 400 for a malformed UID.
+     * `POST { nfcUid }` or `POST { number }`: whose band a chip or a printed number is at the operation, `{ wristband }`
+     * (any status, with the holder) or `{ wristband: null }`. The pairing station's "Tap a wristband". 400 for a
+     * missing or malformed value.
      */
     wristbandLookup: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/lookup`,
     /** `GET ?q=`: people to give a wristband (the person picker), at most 20, with their emails. */

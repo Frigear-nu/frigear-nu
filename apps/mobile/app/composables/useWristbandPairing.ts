@@ -21,6 +21,8 @@ export interface WristbandPairingInput {
   nfcUid: string | null
   /** Their active band at the operation becomes `lost`. */
   replace?: boolean
+  /** Take the number and chip over from the bands that have them (staff saw whose they are): those are revoked. */
+  force?: boolean
 }
 
 const statusOf = (error: unknown): number | undefined => {
@@ -52,6 +54,7 @@ export function useWristbandPairing() {
           ...(input.nfcUid ? { nfcUid: input.nfcUid } : {}),
           source: 'station',
           ...(input.replace ? { replace: true } : {}),
+          ...(input.force ? { force: true } : {}),
         },
       })
       const details = [

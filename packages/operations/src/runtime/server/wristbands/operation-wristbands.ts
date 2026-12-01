@@ -67,6 +67,12 @@ export const operationWristbandCreateSchema = z.object({
   note: operationWristbandNoteField.optional(),
   /** The person's active band becomes `lost` instead of a 409 `wristband_active_exists`. */
   replace: z.boolean().optional(),
+  /**
+   * Takes the number and the UID over from the other bands of the operation that have them (any status, also the
+   * person's own): each such band is released (see {@link createOperationWristband}) instead of a 409
+   * `wristband_number_taken` / `wristband_nfc_taken`.
+   */
+  force: z.boolean().optional(),
   /** `station` when staff paired the band in the app (scanned the person's Frigear ID); `manual` by default. */
   source: z.enum(['manual', 'station']).optional(),
 })
@@ -86,10 +92,11 @@ export const operationWristbandImportSchema = z.object({
   dryRun: z.boolean().default(true),
 })
 
-/** What staff send to find whose band a chip is: the UID the phone read. */
-export const operationWristbandLookupSchema = z.object({
-  nfcUid: operationWristbandNfcField.refine(value => value !== null, 'Tap the wristband to read its chip.'),
-})
+/** What staff send to find whose band a chip or a printed number is: the UID the phone read, or the typed number. */
+export const operationWristbandLookupSchema = z.union([
+  z.object({ nfcUid: operationWristbandNfcField.refine(value => value !== null, 'Tap the wristband to read its chip.') }),
+  z.object({ number: operationWristbandNumberField }),
+])
 
 export const operationWristbandParams = z.object({
   id: z.string().trim().min(1),
@@ -297,25 +304,60 @@ export type OperationWristbandCreateInput = {
   nfcUid?: string | null
   note?: string | null
   replace?: boolean
+  /** Take the number and UID over from the bands that have them (see {@link createOperationWristband}). */
+  force?: boolean
   source?: OperationWristbandSource
   createdBy?: number | null
+}
+
+/**
+ * The hash column value of a released band: unique per band, and never the HMAC of a value, so lookups and the unique
+ * indexes no longer see the number or UID it had (the sealed value stays, for its history).
+ */
+const releasedOperationWristbandHash = (wristbandId: string) => `released.${wristbandId}`
+
+/** The other bands of the operation (any status) with this number or UID, each once. */
+async function clashingOperationWristbands(operationId: string, values: { number: string, nfcUid?: string | null }) {
+  const byNumber = await findOperationWristband(operationId, { number: values.number })
+  const byNfc = values.nfcUid ? await findOperationWristband(operationId, { nfcUid: values.nfcUid }) : undefined
+  const clashes = new Map<string, { row: OperationWristbandRow, number: boolean, nfcUid: boolean }>()
+  if (byNumber) clashes.set(byNumber.id, { row: byNumber, number: true, nfcUid: false })
+  if (byNfc) clashes.set(byNfc.id, { row: byNfc, number: clashes.get(byNfc.id)?.number ?? false, nfcUid: true })
+  return [...clashes.values()]
 }
 
 /**
  * Gives a person a band at an operation. When they wear one already, `replace` marks that one `lost` (with
  * `revokedAt`) first; without it the answer is 409 `wristband_active_exists`. 400 `user_not_found` for an unknown user,
  * 409 `wristband_number_taken` / `wristband_nfc_taken` when the number or UID is another band's.
+ *
+ * With `force`, a band that has the number or the UID is released instead: an active one is `revoked` (with
+ * `revokedAt`), and the hash of each clashing value is replaced ({@link releasedOperationWristbandHash}), so the value
+ * is free while the old band keeps it in its history. When that band is the person's own active band, no `replace` is
+ * needed. If the new band then cannot be saved, the released bands are put back.
  */
 export async function createOperationWristband(input: OperationWristbandCreateInput): Promise<OperationWristbandRow> {
   const table = schema.operationWristbands
   const people = await loadUserRefs([input.userId])
   if (!people.has(input.userId)) throw badRequest('There is no user with this id.', { field: 'userId', reason: 'user_not_found' })
-  const active = await activeOperationWristbandOf(input.operationId, input.userId)
+  const clashes = input.force ? await clashingOperationWristbands(input.operationId, { number: input.number, nfcUid: input.nfcUid }) : []
+  const found = await activeOperationWristbandOf(input.operationId, input.userId)
+  // Their own band taken over with `force` is released below, not replaced.
+  const active = found && !clashes.some(clash => clash.row.id === found.id) ? found : undefined
   if (active && !input.replace) throw operationWristbandActiveExists(active.id)
-  await assertOperationWristbandFree(input.operationId, { number: input.number, nfcUid: input.nfcUid })
+  if (!input.force) await assertOperationWristbandFree(input.operationId, { number: input.number, nfcUid: input.nfcUid })
   const sealed = await sealOperationWristbandColumns(await operationWristbandKeys(), input.operationId, { number: input.number, nfcUid: input.nfcUid ?? null })
 
   const now = new Date()
+  for (const clash of clashes) {
+    const released = releasedOperationWristbandHash(clash.row.id)
+    await db.update(table).set({
+      status: clash.row.status === 'active' ? 'revoked' : clash.row.status,
+      revokedAt: clash.row.revokedAt ?? now,
+      ...(clash.number ? { numberHash: released } : {}),
+      ...(clash.nfcUid ? { nfcUidHash: released } : {}),
+    }).where(eq(table.id, clash.row.id))
+  }
   if (active) await db.update(table).set({ status: 'lost', revokedAt: now }).where(eq(table.id, active.id))
   try {
     const [row] = await db.insert(table).values({
@@ -336,8 +378,11 @@ export async function createOperationWristband(input: OperationWristbandCreateIn
     return row!
   }
   catch (error) {
-    // Put the replaced band back: nothing changed after all.
+    // Put the replaced and released bands back: nothing changed after all.
     if (active) await db.update(table).set({ status: 'active', revokedAt: null }).where(eq(table.id, active.id))
+    for (const { row } of clashes) {
+      await db.update(table).set({ status: row.status, revokedAt: row.revokedAt, numberHash: row.numberHash, nfcUidHash: row.nfcUidHash }).where(eq(table.id, row.id))
+    }
     return await rethrowOperationWristbandConflict(error, input.operationId, { userId: input.userId, number: input.number, nfcUid: input.nfcUid })
   }
 }
