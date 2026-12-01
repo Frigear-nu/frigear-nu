@@ -3,7 +3,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { StaffTeam, StaffTeamLadder, StaffTeamsPage } from '../utils/admin-team'
 import { TEAM_OWNER_TYPES, teamOwnerText } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useLazyFetch, useRuntimeConfig, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate, watch } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useLazyFetch, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate, watch } from '#imports'
 
 defineOptions({ name: 'TeamsAdminPage' })
 
@@ -35,10 +35,6 @@ const apiQuery = computed(() => {
 const { data, status, error, refresh } = await useFetch<StaffTeamsPage>(teamsApi.admin.teams, { query: apiQuery })
 
 const rows = computed(() => data.value?.items ?? [])
-// "Teams and projects" once the ladders name more than one public section.
-const title = computed(() => useRuntimeConfig().public.teams?.multipleSections
-  ? t('admin.titleWithSections', 'Teams and projects')
-  : t('admin.title', 'Teams'))
 // For the kinds' labels; until it loads a kind shows its key title-cased.
 const { data: ladders } = useLazyFetch<StaffTeamLadder[]>(teamsApi.admin.ladders, { key: 'teams:admin:ladders', default: () => [] })
 const pending = computed(() => status.value === 'pending')
@@ -94,7 +90,7 @@ const create = () => actions.create(ownerFixed.value ? { owner: { ownerType: fil
 <template>
   <div class="flex flex-col gap-4">
     <PageHeading
-      :title="title"
+      :title="t('admin.title', 'Teams')"
       :description="t('admin.listDescription', 'Teams of the platform and of each operation, with their members and role mapping rules.')"
     >
       <template #actions>

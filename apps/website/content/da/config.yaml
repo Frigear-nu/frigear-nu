@@ -17,8 +17,8 @@ navigation:
     to: /info
   - label: EVENTS
     to: /events
-  - label: HOLD
-    to: /teams
+  - label: PROJEKTER
+    to: /projects
 
 
 footer:

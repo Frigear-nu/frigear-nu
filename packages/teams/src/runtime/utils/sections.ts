@@ -1,6 +1,6 @@
-// Public sections: each team kind is listed in one section of the public pages (`/teams`, `/projects`, ...), chosen by
+// Public sections: each team kind is listed in one section of the public pages (`/teams`, `/crews`, ...), chosen by
 // its ladder's `section` (the `teams` section when it has none). Pure, so the module, the server, the app and tests share it.
-import type { TeamLadder, TeamPublicSection, TeamSection } from '../../types'
+import type { ProjectPublicPages, TeamLadder, TeamPublicSection, TeamSection } from '../../types'
 import { TEAM_SLUG_PATTERN } from './slug'
 
 /** The section of every kind whose ladder names none. */
@@ -11,11 +11,12 @@ export const DEFAULT_TEAM_SECTION: Readonly<TeamSection> = Object.freeze({
 })
 
 /**
- * Section paths a host app or another module uses for itself: a section there would shadow it, so it fails the build.
+ * Section paths a host app or another module uses for itself, and `projects` (the project pages of this module): a
+ * section there would shadow it, so it fails the build.
  */
 export const RESERVED_TEAM_SECTION_PATHS = [
   'api', 'admin', 'account', 'dashboard', 'auth', 'oauth', 'login', 'logout', 'register', 'forms', 'operations', 'me',
-  'public', 'images', 'new', 'edit',
+  'public', 'images', 'new', 'edit', 'projects',
 ] as const
 
 /** The section of a kind's ladder; the default `teams` section without one (or for a kind the option does not know). */
@@ -53,6 +54,23 @@ export function teamSections(ladders: Readonly<Record<string, Pick<TeamLadder, '
 /** The route names of a section's pages, so a page finds its section from the route it is rendered for. */
 export const teamSectionListRouteName = (path: string) => `teams-section-${path}`
 export const teamSectionTeamRouteName = (path: string) => `teams-section-${path}-team`
+
+/** The path of the public project pages, next to the sections. */
+export const PROJECTS_PUBLIC_PATH = 'projects'
+
+/** The route names of the public project pages. */
+export const PROJECTS_LIST_ROUTE_NAME = 'teams-projects'
+export const PROJECTS_PROJECT_ROUTE_NAME = 'teams-project'
+
+/**
+ * The public project pages: `setting` is `settings.pages.public` (`true`: at `/projects`, a string: under that prefix,
+ * `false`: no pages).
+ */
+export function projectPublicPages(setting: string | boolean | undefined): ProjectPublicPages | null {
+  if (setting === false) return null
+  const prefix = typeof setting === 'string' ? setting.replace(/\/+$/, '') : ''
+  return { list: `${prefix}/${PROJECTS_PUBLIC_PATH}`, project: `${prefix}/${PROJECTS_PUBLIC_PATH}/:slug` }
+}
 
 /**
  * The public sections with their page paths: `setting` is `settings.pages.public` (`true`: each section at `/<path>`,

@@ -3,23 +3,27 @@ import { db, schema } from '@nuxthub/db'
 import { and, asc, eq, isNotNull, or } from 'drizzle-orm'
 import type { Column, SQL, Table } from 'drizzle-orm'
 import { notFound } from '@frigear-nu/module-kit/server'
-import type { PublicTeamDto, PublicTeamFormDto, PublicTeamLinkDto, PublicTeamMemberDto, PublicTeamSummaryDto, TeamLadderDto } from '../../../types'
+import type { PublicProjectDto, PublicProjectMemberDto, PublicProjectSummaryDto, PublicProjectTeamDto, PublicTeamDto, PublicTeamFormDto, PublicTeamMemberDto, PublicTeamProjectDto, PublicTeamSummaryDto, TeamLadderDto } from '../../../types'
 import { teamKindLabelText, teamRoleRank } from '../../utils/ladders'
 import { teamSectionPathOf } from '../../utils/sections'
-import { toPublicTeamLinkDto, toPublicTeamSummaryDto } from './teams-dto'
+import { toPublicProjectSummaryDto, toPublicProjectTeamDto, toPublicTeamProjectDto, toPublicTeamSummaryDto } from './teams-dto'
 import type { TeamRow } from './teams'
 import { findTeamBySlug } from './teams'
+import type { ProjectRow } from './teams-projects'
+import { findProjectBySlug } from './teams-projects'
 import { loadTeamLadders, teamsLadderOption } from './teams-ladders'
 import { teamMemberStatusGrants } from './teams-roles'
 
-// The public pages' reads (`GET /api/teams/public`, `GET /api/teams/public/:slug`): no `authorize`, anonymous callers
-// welcome, so every answer is an allowlist. A team is public when `public` is on AND it has a slug; anything else is the
-// same 404 as an unknown slug. Members are listed only once they (or staff) turned `showPublicly` on, and only while
-// their membership grants (status `null` or `active`).
+// The public pages' reads (`GET /api/teams/public[/:slug]`, `GET /api/projects/public[/:slug]`): no `authorize`,
+// anonymous callers welcome, so every answer is an allowlist. A team or project is public when `public` is on AND it has
+// a slug; anything else is the same 404 as an unknown slug. Members are listed only once they (or staff) turned
+// `showPublicly` on, and team members only while their membership grants (status `null` or `active`).
 
 type PublicTeamRow = TeamRow & { slug: string }
+type PublicProjectRow = ProjectRow & { slug: string }
 
 const isPublicTeam = (row: TeamRow | undefined): row is PublicTeamRow => !!row && !!row.public && !!row.slug
+const isPublicProject = (row: ProjectRow | undefined): row is PublicProjectRow => !!row && !!row.public && !!row.slug
 
 /**
  * The section path of a team's kind: the module option's ladder decides (a kind only stored by an admin, or without a
@@ -48,41 +52,95 @@ export async function getPublicTeamOr404(slug: string): Promise<PublicTeamRow> {
   return row
 }
 
-/** The public page of a team: the summary, the contact address, the published form, the listed members and the linked public teams. */
+/** The public page of a team: the summary, the contact address, the published form, the listed members and the public projects it works on. */
 export async function toPublicTeamDto(event: H3Event, row: PublicTeamRow): Promise<PublicTeamDto> {
   const ladders = await loadTeamLadders(event)
   const ladder = ladders[row.kind]
-  const [members, form, contributors, workingOn] = await Promise.all([
+  const [members, form, projects] = await Promise.all([
     publicTeamMembers(row, ladder),
     publishedTeamForm(event, row.formRef),
-    publicTeamLinks(row.id, 'contributors', ladders),
-    publicTeamLinks(row.id, 'workingOn', ladders),
+    publicTeamProjects(row.id),
   ])
   return {
     ...toPublicTeamSummaryDto(row, teamKindLabelText(ladder, row.kind), teamsPublicSectionOf(row.kind)),
     contactEmail: row.contactEmail ?? null,
     form,
     members,
-    contributors,
-    workingOn,
+    projects,
   }
 }
 
-/**
- * The public teams linked to a team (`team_contributions`): those working on it (`contributors`), or those it works on
- * (`workingOn`). A linked team that is not public (or has no slug) is left out. By `sort`, then added first.
- */
-async function publicTeamLinks(teamId: string, direction: 'contributors' | 'workingOn', ladders: Record<string, TeamLadderDto>): Promise<PublicTeamLinkDto[]> {
-  const links = schema.teamContributions
-  const [own, other] = direction === 'contributors' ? [links.projectTeamId, links.teamId] : [links.teamId, links.projectTeamId]
-  const rows = await db.select({ team: schema.teams, note: links.note })
+/** The public projects a team works on (a project that is not public, or has no slug, is left out). By `sort`, then added first. */
+async function publicTeamProjects(teamId: string): Promise<PublicTeamProjectDto[]> {
+  const links = schema.projectTeams
+  const rows = await db.select({ project: schema.projects, note: links.note })
     .from(links)
-    .innerJoin(schema.teams, eq(schema.teams.id, other))
-    .where(and(eq(own, teamId), eq(schema.teams.public, true), isNotNull(schema.teams.slug)))
+    .innerJoin(schema.projects, eq(schema.projects.id, links.projectId))
+    .where(and(eq(links.teamId, teamId), eq(schema.projects.public, true), isNotNull(schema.projects.slug)))
     .orderBy(asc(links.sort), asc(links.createdAt))
   return rows
+    .filter((item): item is typeof item & { project: PublicProjectRow } => isPublicProject(item.project))
+    .map(({ project, note }) => toPublicTeamProjectDto(project, note))
+}
+
+/** The public projects, by `sort`, then created first. */
+export async function listPublicProjects(): Promise<PublicProjectSummaryDto[]> {
+  const rows = await db.select().from(schema.projects)
+    .where(and(eq(schema.projects.public, true), isNotNull(schema.projects.slug)))
+    .orderBy(asc(schema.projects.sort), asc(schema.projects.createdAt))
+  return rows.filter(isPublicProject).map(toPublicProjectSummaryDto)
+}
+
+/** The public project with this slug, or a 404 (also for a project that exists but is not public). */
+export async function getPublicProjectOr404(slug: string): Promise<PublicProjectRow> {
+  const row = await findProjectBySlug(slug)
+  if (!isPublicProject(row)) throw notFound('Project not found.')
+  return row
+}
+
+/** The public page of a project: the summary, the contact address, the published form, the listed leads and members and the public teams on it. */
+export async function toPublicProjectDto(event: H3Event, row: PublicProjectRow): Promise<PublicProjectDto> {
+  const [members, form, teams] = await Promise.all([
+    publicProjectMembers(row.id),
+    publishedTeamForm(event, row.formRef),
+    publicProjectTeams(event, row.id),
+  ])
+  return { ...toPublicProjectSummaryDto(row), content: row.content ?? null, contactEmail: row.contactEmail ?? null, form, members, teams }
+}
+
+/** The public teams working on a project (a team that is not public, or has no slug, is left out). By `sort`, then added first. */
+async function publicProjectTeams(event: H3Event, projectId: string): Promise<PublicProjectTeamDto[]> {
+  const links = schema.projectTeams
+  const rows = await db.select({ team: schema.teams, note: links.note })
+    .from(links)
+    .innerJoin(schema.teams, eq(schema.teams.id, links.teamId))
+    .where(and(eq(links.projectId, projectId), eq(schema.teams.public, true), isNotNull(schema.teams.slug)))
+    .orderBy(asc(links.sort), asc(links.createdAt))
+  if (!rows.length) return []
+  const ladders = await loadTeamLadders(event)
+  return rows
     .filter((item): item is typeof item & { team: PublicTeamRow } => isPublicTeam(item.team))
-    .map(({ team, note }) => toPublicTeamLinkDto(team, teamKindLabelText(ladders[team.kind], team.kind), teamsPublicSectionOf(team.kind), note))
+    .map(({ team, note }) => toPublicProjectTeamDto(team, teamKindLabelText(ladders[team.kind], team.kind), teamsPublicSectionOf(team.kind), note))
+}
+
+/** The project's leads and members who chose to be listed: name, avatar (none when they opted out of photos) and role. Leads first, then by name. */
+async function publicProjectMembers(projectId: string): Promise<PublicProjectMemberDto[]> {
+  const rows = await db.select({ userId: schema.projectMembers.userId, role: schema.projectMembers.role })
+    .from(schema.projectMembers)
+    .where(and(eq(schema.projectMembers.projectId, projectId), eq(schema.projectMembers.showPublicly, true)))
+  if (!rows.length) return []
+  const users = await loadUserRefs(rows.map(row => row.userId))
+  return rows
+    .filter(row => users.has(row.userId))
+    .map((row) => {
+      const user = users.get(row.userId)!
+      return {
+        name: user.name ?? null,
+        avatar: user.photoOptOut ? null : (user.avatar ?? null),
+        role: row.role === 'lead' ? 'lead' as const : 'member' as const,
+      }
+    })
+    .sort((a, b) => (b.role === 'lead' ? 1 : 0) - (a.role === 'lead' ? 1 : 0) || (a.name ?? '').localeCompare(b.name ?? ''))
 }
 
 /**

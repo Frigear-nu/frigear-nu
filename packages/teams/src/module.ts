@@ -26,7 +26,7 @@ import {
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { teamsAccess } from './runtime/access'
 import { mergeTeamLadders, teamLadderIssues } from './runtime/utils/ladders'
-import { teamPublicSections, teamSectionListRouteName, teamSectionTeamRouteName, teamSections } from './runtime/utils/sections'
+import { PROJECTS_LIST_ROUTE_NAME, PROJECTS_PROJECT_ROUTE_NAME, projectPublicPages, teamPublicSections, teamSectionListRouteName, teamSectionTeamRouteName } from './runtime/utils/sections'
 import { TEAMS_DASHBOARD, teamsDashboardItems } from './runtime/dashboard'
 import type {
   ModuleOptions,
@@ -120,33 +120,41 @@ export default defineNuxtModule<ModuleOptions>({
     }
     const imageUpload = options.imageUpload === true
     const seedTeams = options.seed?.teams ?? []
+    const seedProjects = options.seed?.projects ?? []
     const runtime = nuxt.options.runtimeConfig as unknown as Record<string, unknown>
     runtime.teams = {
       ...(runtime.teams as Record<string, unknown> | undefined),
       ladders,
       maxImageBytes: options.maxImageBytes ?? 0,
       // `enabled` is overridable at runtime (`NUXT_TEAMS_SEED_ENABLED=true`); the teams are fixed at build time.
-      seed: { enabled: options.seed?.enabled ?? false, teams: seedTeams },
+      seed: { enabled: options.seed?.enabled ?? false, teams: seedTeams, projects: seedProjects },
     }
 
-    // The public pages, one list and one team page per section the ladders name (`teams` for every kind without one,
-    // `projects` for the shipped `project` kind), unless `pages.public` is `false`.
+    // The public pages, one list and one team page per section the ladders name (`teams` for every kind without one),
+    // and the project pages (`/projects`, `/projects/:slug`), unless `pages.public` is `false`.
     const sections = teamPublicSections(ladders, settings.pages?.public ?? true)
+    const projectPages = projectPublicPages(settings.pages?.public ?? true)
 
     // The admin pages are opt-in and need `@frigear-nu/admin`.
     // `@frigear-nu/admin` is optional: its helper is only loaded when it is installed.
     let adminPath: string | undefined
     let adminTeamPath: string | undefined
+    let adminProjectsPath: string | undefined
+    let adminProjectPath: string | undefined
     if (hasNuxtModule('@frigear-nu/admin')) {
       const { adminRoute } = await import('@frigear-nu/admin/utils')
       adminPath = resolvePagePath(settings.pages?.admin, adminRoute(nuxt, 'teams'))
       adminTeamPath = resolvePagePath(settings.pages?.adminTeam, adminRoute(nuxt, 'teams', ':id'))
+      adminProjectsPath = resolvePagePath(settings.pages?.adminProjects, adminRoute(nuxt, 'projects'))
+      adminProjectPath = resolvePagePath(settings.pages?.adminProject, adminRoute(nuxt, 'projects', ':id'))
     }
     const publicConfig = {
-      pages: { admin: adminPath, adminTeam: adminTeamPath },
+      pages: { admin: adminPath, adminTeam: adminTeamPath, adminProjects: adminProjectsPath, adminProject: adminProjectPath },
       sections,
-      multipleSections: teamSections(ladders).length > 1,
+      projects: projectPages,
       imageUpload,
+      // What the page editor checks before uploading (the server checks `teams.maxImageBytes` again): 2 MB by default.
+      maxImageBytes: options.maxImageBytes || 2 * 1024 * 1024,
       forms: false,
       roles: false,
       plans: false,
@@ -165,8 +173,9 @@ export default defineNuxtModule<ModuleOptions>({
       resolver,
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
-    // `teams.searchText`, recomputed by the `search:reindex` task.
+    // `teams.searchText` and `projects.searchText`, recomputed by the `search:reindex` task.
     registerSearchIndex(nuxt, { name: 'teams', handler: resolver.resolve('./runtime/server/search-index') })
+    registerSearchIndex(nuxt, { name: 'projects', handler: resolver.resolve('./runtime/server/search-index-projects') })
 
     // --- API routes -----------------------------------------------------------------------
     // Static segments (`me`, `public`, `images`, `mappings`, `ladders`, `users`, `owners`) win over `:id` in h3's radix
@@ -206,11 +215,40 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: ':id/members', file: 'admin/member.post' },
       { method: 'patch', path: ':id/members/:userId', file: 'admin/member.patch' },
       { method: 'delete', path: ':id/members/:userId', file: 'admin/member.delete' },
-      { method: 'get', path: ':id/contributions', file: 'admin/contributions.get' },
-      { method: 'post', path: ':id/contributions', file: 'admin/contributions.post' },
-      { method: 'patch', path: ':id/contributions/:contributionId', file: 'admin/contribution.patch' },
-      { method: 'delete', path: ':id/contributions/:contributionId', file: 'admin/contribution.delete' },
+      // Read-only: the links are managed on the project.
+      { method: 'get', path: ':id/projects', file: 'admin/team-projects.get' },
     ], { base: '/api/admin/teams' })
+
+    // Projects: their own records, next to teams (`projects`, `project_members`, `project_teams`). Static segments
+    // (`public`, `images`) win over `:slug`/`:id`; both are reserved slugs.
+    addModuleRoutes(resolver, [
+      { method: 'get', path: 'public', file: 'projects/public-projects.get' },
+      { method: 'get', path: 'public/:slug', file: 'projects/public-project.get' },
+      ...(imageUpload ? [{ method: 'get' as const, path: 'images/:projectId/:file', file: 'projects/image.get' }] : []),
+    ], { base: '/api/projects' })
+
+    addModuleRoutes(resolver, [
+      { method: 'get', path: '', file: 'admin/projects/projects.get' },
+      { method: 'post', path: '', file: 'admin/projects/projects.post' },
+      { method: 'get', path: ':id', file: 'admin/projects/project.get' },
+      { method: 'patch', path: ':id', file: 'admin/projects/project.patch' },
+      { method: 'delete', path: ':id', file: 'admin/projects/project.delete' },
+      ...(imageUpload
+        ? [
+            { method: 'put' as const, path: ':id/image', file: 'admin/projects/image.put' },
+            { method: 'delete' as const, path: ':id/image', file: 'admin/projects/image.delete' },
+            { method: 'post' as const, path: ':id/content-images', file: 'admin/projects/content-image.post' },
+          ]
+        : []),
+      { method: 'get', path: ':id/members', file: 'admin/projects/members.get' },
+      { method: 'post', path: ':id/members', file: 'admin/projects/member.post' },
+      { method: 'patch', path: ':id/members/:memberId', file: 'admin/projects/member.patch' },
+      { method: 'delete', path: ':id/members/:memberId', file: 'admin/projects/member.delete' },
+      { method: 'get', path: ':id/teams', file: 'admin/projects/teams.get' },
+      { method: 'post', path: ':id/teams', file: 'admin/projects/teams.post' },
+      { method: 'patch', path: ':id/teams/:linkId', file: 'admin/projects/team.patch' },
+      { method: 'delete', path: ':id/teams/:linkId', file: 'admin/projects/team.delete' },
+    ], { base: '/api/admin/projects' })
 
     inlineModuleRuntime(nuxt, resolver)
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils or plugins.
@@ -233,8 +271,8 @@ export default defineNuxtModule<ModuleOptions>({
     })
     // Stores the option's ladders on the first request (insert-if-missing).
     if (server) addNitroPlugin(resolver.resolve('./runtime/server/plugins/ladders'))
-    // Creates the `seed` teams whose slug is free, when `seed.enabled` is on at runtime (`NUXT_TEAMS_SEED_ENABLED`).
-    if (server && seedTeams.length) addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
+    // Creates the `seed` teams and projects whose slug is free, when `seed.enabled` is on at runtime (`NUXT_TEAMS_SEED_ENABLED`).
+    if (server && (seedTeams.length || seedProjects.length)) addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
 
     // Uploaded team images live in NuxtHub Blob; `#teams/image-blob` is `null` without `imageUpload`, so the shared
     // code stores and deletes nothing.
@@ -276,7 +314,9 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'useTeamActions', from: resolver.resolve('./runtime/app/composables/useTeamActions') },
       { name: 'useTeamMemberActions', from: resolver.resolve('./runtime/app/composables/useTeamMemberActions') },
       { name: 'useTeamMappingActions', from: resolver.resolve('./runtime/app/composables/useTeamMappingActions') },
-      { name: 'useTeamContributionActions', from: resolver.resolve('./runtime/app/composables/useTeamContributionActions') },
+      { name: 'useProjectActions', from: resolver.resolve('./runtime/app/composables/useProjectActions') },
+      { name: 'useProjectMemberActions', from: resolver.resolve('./runtime/app/composables/useProjectMemberActions') },
+      { name: 'useProjectTeamActions', from: resolver.resolve('./runtime/app/composables/useProjectTeamActions') },
       { name: 'useTeamsTranslate', from: resolver.resolve('./runtime/app/composables/useTeamsTranslate') },
     ])
     addComponentsDir({ path: resolver.resolve('./runtime/app/components') })
@@ -289,6 +329,10 @@ export default defineNuxtModule<ModuleOptions>({
       ]),
       { name: 'teams-admin', path: adminPath, file: './runtime/app/pages/admin.vue' },
       { name: 'teams-admin-team', path: adminTeamPath, file: './runtime/app/pages/admin-team.vue' },
+      { name: PROJECTS_LIST_ROUTE_NAME, path: projectPages?.list, file: './runtime/app/pages/projects.vue' },
+      { name: PROJECTS_PROJECT_ROUTE_NAME, path: projectPages?.project, file: './runtime/app/pages/project.vue' },
+      { name: 'teams-admin-projects', path: adminProjectsPath, file: './runtime/app/pages/admin-projects.vue' },
+      { name: 'teams-admin-project', path: adminProjectPath, file: './runtime/app/pages/admin-project.vue' },
     ])
 
     // A "Teams" tab on the staff operation page (`admin.operations`, owned by `@frigear-nu/operations`), without

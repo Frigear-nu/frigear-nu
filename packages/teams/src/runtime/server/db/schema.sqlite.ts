@@ -41,7 +41,7 @@ export const teams = sqliteTable('teams', {
   contactEmail: text(),
   /** A form of `@frigear-nu/forms` people apply with: its id (a slug is read too). No foreign key: forms is optional. */
   formRef: text(),
-  /** When the team (a project, say) starts and ends; informational, shown on the public page when set. */
+  /** When the team starts and ends; informational, shown on the public page when set. */
   startsAt: integer({ mode: 'timestamp' }),
   endsAt: integer({ mode: 'timestamp' }),
   createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
@@ -104,23 +104,80 @@ export const teamRoleMappings = sqliteTable('team_role_mappings', {
 ])
 
 /**
- * Teams working on a project (or on any other team): one row per pair. The section of `projectTeamId`'s kind only
- * drives the wording ("Teams on this project"); any team may be linked to any other, never to itself (checked in code).
+ * Projects: something several teams work on (a festival build, a film), led by its project leads. A project is not a
+ * team: it has its own small member list (`project_members`) and the teams working on it (`project_teams`); the
+ * volunteers belong to those teams.
  */
-export const teamContributions = sqliteTable('team_contributions', {
-  /** `tcb_` + random id. */
+export const projects = sqliteTable('projects', {
+  /** `prj_` + random id. */
   id: text().primaryKey(),
-  /** The team (a project, say) being worked on. */
-  projectTeamId: text().notNull().references(() => teams.id, { onDelete: 'cascade' }),
-  /** The team that works on it. */
+  /** `operation`, `platform`, ... (`OwnerType` of this module), as on teams. Never null. */
+  ownerType: text().notNull(),
+  /** The owner's id as text; `null` for the platform. */
+  ownerId: text(),
+  name: text({ mode: 'json' }).$type<Translated>().notNull(),
+  /** `name` in every language, folded for search (`searchText` of `@frigear-nu/module-kit/server`). */
+  searchText: text().notNull().default(''),
+  description: text({ mode: 'json' }).$type<Translated>(),
+  /** The project page's body: Markdown with MDC components, per language. Rendered with `<MDC>` by the host. */
+  content: text({ mode: 'json' }).$type<Translated>(),
+  /** The URL name of the public page (`/projects/<slug>`): unique, `null` until staff give one. */
+  slug: text(),
+  /** Listed on the public pages (with a slug). Off by default. */
+  public: integer({ mode: 'boolean' }).notNull().default(false),
+  /** The file name of the uploaded image (`teams.imageUpload`), stored in NuxtHub Blob under `teams/<id>/`. */
+  image: text(),
+  /** Shown on the public page as a "Contact" link. */
+  contactEmail: text(),
+  /** A form of `@frigear-nu/forms` people apply with: its id (a slug is read too). No foreign key: forms is optional. */
+  formRef: text(),
+  /** When the project starts and ends; shown on the pages when set, and the admin list's status filter. */
+  startsAt: integer({ mode: 'timestamp' }),
+  endsAt: integer({ mode: 'timestamp' }),
+  /** Lower first. */
+  sort: integer().notNull().default(0),
+  createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+}, t => [
+  index('project_owner_idx').on(t.ownerType, t.ownerId),
+  uniqueIndex('project_slug_unique').on(t.slug),
+])
+
+/** The project's own people: its leads and members. The volunteers belong to the teams working on it. */
+export const projectMembers = sqliteTable('project_members', {
+  /** `prm_` + random id. */
+  id: text().primaryKey(),
+  projectId: text().notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  userId: integer().notNull(),
+  /** `lead` or `member`. */
+  role: text().notNull(),
+  /** The user who added the membership, when it was added by someone. */
+  addedBy: integer(),
+  /** The member is listed on the project's public page. Off until the member (or staff) turns it on. */
+  showPublicly: integer({ mode: 'boolean' }).notNull().default(false),
+  /** Who last set `showPublicly`: the member themselves, or staff. `null` while nobody has. */
+  showPubliclySetBy: integer(),
+  showPubliclySetAt: integer({ mode: 'timestamp' }),
+  createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+}, t => [
+  uniqueIndex('project_member_unique').on(t.projectId, t.userId),
+  index('project_member_user_idx').on(t.userId),
+])
+
+/** The teams working on a project: one row per pair, managed on the project. */
+export const projectTeams = sqliteTable('project_teams', {
+  /** `ptm_` + random id. */
+  id: text().primaryKey(),
+  projectId: text().notNull().references(() => projects.id, { onDelete: 'cascade' }),
   teamId: text().notNull().references(() => teams.id, { onDelete: 'cascade' }),
-  /** What the team does there, shown on both public pages. */
+  /** What the team does on the project, shown on both public pages. */
   note: text({ mode: 'json' }).$type<Translated>(),
   /** Lower first on the project. */
   sort: integer().notNull().default(0),
   createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [
-  uniqueIndex('team_contribution_unique').on(t.projectTeamId, t.teamId),
-  index('team_contribution_team_idx').on(t.teamId),
+  uniqueIndex('project_team_unique').on(t.projectId, t.teamId),
+  index('project_team_team_idx').on(t.teamId),
 ])

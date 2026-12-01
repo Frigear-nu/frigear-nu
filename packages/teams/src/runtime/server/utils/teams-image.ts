@@ -33,9 +33,10 @@ export function teamsMaxImageBytes(event: H3Event): number {
  * Reads an image from a multipart request (field `file`) and stores it for `teamId`; answers the stored file name. A
  * PNG, JPEG or WebP by its bytes (415 `unsupported_media_type`), at most `teams.maxImageBytes` (413 `file_too_large`)
  * and at most {@link TEAMS_MAX_IMAGE_DIMENSION} pixels each way (400 `image_too_large`). 501 without `imageUpload`.
- * Authorize the caller before calling it.
+ * Authorize the caller before calling it. `name: 'content'` stores an image of a project's page body (`content-<random>`),
+ * served by the same route and deleted with the project's other files.
  */
-export async function storeTeamImage(event: H3Event, teamId: string): Promise<string> {
+export async function storeTeamImage(event: H3Event, teamId: string, options: { name?: 'image' | 'content' } = {}): Promise<string> {
   if (!blob) throw notConfigured('Team image uploads are not enabled.')
   if (!(getRequestHeader(event, 'content-type') ?? '').includes('multipart/form-data')) throw badRequest('Send the image as multipart/form-data.')
   // The body is read into memory: refuse a request that does not say how large it is, or says it is too large, first.
@@ -56,7 +57,7 @@ export async function storeTeamImage(event: H3Event, teamId: string): Promise<st
     throw apiError(400, 'image_too_large', `The image may be at most ${TEAMS_MAX_IMAGE_DIMENSION} pixels wide and high.`)
   }
   // A random suffix: every upload has a new name, so the route may let browsers cache an image for good.
-  const saved = await blob.put(`image.${IMAGE_EXTENSIONS[type]}`, file.data, { contentType: type, prefix: `teams/${teamId}`, addRandomSuffix: true })
+  const saved = await blob.put(`${options.name ?? 'image'}.${IMAGE_EXTENSIONS[type]}`, file.data, { contentType: type, prefix: `teams/${teamId}`, addRandomSuffix: true })
   return saved.pathname.split('/').pop()!
 }
 

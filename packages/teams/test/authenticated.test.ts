@@ -21,6 +21,16 @@ const ok = async (response: Response) => {
 
 let counter = 0
 
+/** The first bytes of a PNG of `width` by `height`: what the image upload reads its type and size from. */
+function pngBytes(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(64)
+  bytes.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width)
+  view.setUint32(20, height)
+  return bytes
+}
+
 async function createToken(cookie: string, scopes: string[]) {
   return (await ok(await json(cookie, 'POST', authApi.me.tokens, { name: 'test', scopes }))).token as string
 }
@@ -45,6 +55,11 @@ describe('teams (authenticated, database-backed)', async () => {
     ownerId: 'opr_summer',
     kind: 'bar',
     name: { en: `Bar ${++counter}`, da: `Bar ${counter}` },
+    ...overrides,
+  }))
+  const createProject = async (overrides: Json = {}): Promise<Json> => ok(await json(staff.cookie, 'POST', teamsApi.admin.projects, {
+    ownerType: 'platform',
+    name: { en: `Project ${++counter}`, da: `Projekt ${counter}` },
     ...overrides,
   }))
   const createRule = async (body: Json): Promise<Json> => ok(await json(staff.cookie, 'POST', teamsApi.admin.mappings, { ownerType: 'operation', ownerId: 'opr_summer', ...body }))
@@ -269,23 +284,19 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(await getOwner('team', 'tem_missing')).toEqual({ label: null, exists: false })
     })
 
-    it('deletes a team with its members, its own rules and its links to other teams (foreign key cascades)', async () => {
+    it('deletes a team with its members, its own rules and its project links (foreign key cascades)', async () => {
       const team = await createTeam()
       const someone = await user('Gone')
       await ok(await addMember(team.id, someone.id, 'volunteer'))
       await createRule({ teamId: team.id, match: { role: 'supervisor' }, teamRole: 'bartender' })
-      // Linked both ways: working on a project, and worked on by another team.
-      const project = await createTeam({ kind: 'project' })
-      const helper = await createTeam()
-      await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: team.id }))
-      await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(team.id), { teamId: helper.id }))
+      const project = await createProject()
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: team.id }))
       const rows = () => $fetch<Json>('/api/test/member-rows', { query: { teamId: team.id } })
-      expect(await rows()).toEqual({ members: 1, rules: 1, contributions: 2 })
+      expect(await rows()).toEqual({ members: 1, rules: 1, projects: 1 })
       expect((await json(staff.cookie, 'DELETE', teamsApi.admin.team(team.id))).status).toBe(204)
-      expect(await rows()).toEqual({ members: 0, rules: 0, contributions: 0 })
-      // Both other teams stay, without the link.
-      expect((await ok(await json(staff.cookie, 'GET', teamsApi.admin.contributions(project.id)))).contributors).toEqual([])
-      expect((await ok(await json(staff.cookie, 'GET', teamsApi.admin.contributions(helper.id)))).workingOn).toEqual([])
+      expect(await rows()).toEqual({ members: 0, rules: 0, projects: 0 })
+      // The project stays, without the team.
+      expect(await ok(await json(staff.cookie, 'GET', teamsApi.admin.projectTeams(project.id)))).toEqual([])
       await expectApiError(json(staff.cookie, 'GET', teamsApi.admin.team(team.id)), 404, 'not_found')
       expect((await myTeams(someone.cookie)).find(grant => grant.teamId === team.id)).toBeUndefined()
     })
@@ -678,7 +689,7 @@ describe('teams (authenticated, database-backed)', async () => {
     const anon = (path: string) => json(undefined, 'GET', path)
 
     it('lists only public teams with a slug to anonymous callers, with an allowlisted DTO', async () => {
-      const shown = await createTeam({ kind: 'project', slug: `open-${++counter}`, public: true, contactEmail: 'team@example.test', startsAt: '2027-06-01T00:00:00.000Z', endsAt: '2027-06-30T00:00:00.000Z' })
+      const shown = await createTeam({ kind: 'crew', slug: `open-${++counter}`, public: true, contactEmail: 'team@example.test', startsAt: '2027-06-01T00:00:00.000Z', endsAt: '2027-06-30T00:00:00.000Z' })
       const hidden = await createTeam({ slug: `closed-${++counter}`, public: false })
       const noSlug = await createTeam({ public: true })
       expect(shown).toMatchObject({ public: true, contactEmail: 'team@example.test', startsAt: '2027-06-01T00:00:00.000Z' })
@@ -689,8 +700,8 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(list.some(team => team.name?.en === noSlug.name.en)).toBe(false)
       const item = list.find(team => team.slug === shown.slug)!
       expect(Object.keys(item).sort()).toEqual(['description', 'endsAt', 'image', 'kind', 'kindLabel', 'name', 'section', 'slug', 'startsAt'])
-      // The shipped `project` ladder's label.
-      expect(item.kindLabel).toEqual({ en: 'Project', da: 'Projekt' })
+      // The `crew` ladder's label.
+      expect(item.kindLabel).toEqual({ en: 'Crew', da: 'Crew' })
     })
 
     it('answers 404 for a team that is not public, and for unknown or malformed slugs', async () => {
@@ -756,49 +767,51 @@ describe('teams (authenticated, database-backed)', async () => {
       expect((await json(staff.cookie, 'PATCH', teamsApi.admin.team(other.id), { startsAt: '2027-06-02T00:00:00.000Z', endsAt: '2027-06-01T00:00:00.000Z' })).status).toBe(400)
     })
 
-    it('seeds the option\'s teams once, by slug', async () => {
+    it('seeds the option\'s teams and projects once, by slug', async () => {
       const list = await ok(await anon(teamsApi.publicTeams)) as unknown as Json[]
-      expect(list.find(team => team.slug === 'seeded-project')).toMatchObject({ kind: 'project', name: { en: 'Seeded project' } })
+      expect(list.find(team => team.slug === 'seeded-crew')).toMatchObject({ kind: 'crew', name: { en: 'Seeded crew' } })
       expect(list.some(team => team.slug === 'seeded-hidden')).toBe(false)
-      const page = await ok(await anon(teamsApi.publicTeam('seeded-project')))
-      expect(page.contactEmail).toBe('projects@example.test')
+      expect((await ok(await anon(teamsApi.publicTeam('seeded-crew')))).contactEmail).toBe('crews@example.test')
+      const projects = await ok(await anon(teamsApi.publicProjects)) as unknown as Json[]
+      expect(projects.find(project => project.slug === 'seeded-project')).toMatchObject({ name: { en: 'Seeded project' } })
+      expect((await ok(await anon(teamsApi.publicProject('seeded-project')))).contactEmail).toBe('projects@example.test')
     })
 
-    it('lists a project in the projects section only, and filters by section', async () => {
-      const project = await createTeam({ kind: 'project', slug: `section-project-${++counter}`, public: true })
+    it('lists a crew in its own section only, and filters by section', async () => {
+      const project = await createTeam({ kind: 'crew', slug: `section-crew-${++counter}`, public: true })
       const bar = await createTeam({ slug: `section-bar-${++counter}`, public: true })
-      const projects = await ok(await anon(`${teamsApi.publicTeams}?section=projects`)) as unknown as Json[]
+      const projects = await ok(await anon(`${teamsApi.publicTeams}?section=crews`)) as unknown as Json[]
       const teams = await ok(await anon(`${teamsApi.publicTeams}?section=teams`)) as unknown as Json[]
       expect(projects.map(team => team.slug)).toContain(project.slug)
       expect(projects.map(team => team.slug)).not.toContain(bar.slug)
       expect(teams.map(team => team.slug)).toContain(bar.slug)
       expect(teams.map(team => team.slug)).not.toContain(project.slug)
-      expect(projects.find(team => team.slug === project.slug)!.section).toBe('projects')
-      expect((await ok(await anon(teamsApi.publicTeam(project.slug)))).section).toBe('projects')
+      expect(projects.find(team => team.slug === project.slug)!.section).toBe('crews')
+      expect((await ok(await anon(teamsApi.publicTeam(project.slug)))).section).toBe('crews')
       expect(await ok(await anon(`${teamsApi.publicTeams}?section=nothing-here`))).toEqual([])
       // The member's own teams carry the section to link with.
       const member = await user('Sectioned')
       await ok(await addMember(project.id, member.id, 'member'))
-      expect((await myTeams(member.cookie)).find(grant => grant.teamId === project.id)).toMatchObject({ section: 'projects' })
+      expect((await myTeams(member.cookie)).find(grant => grant.teamId === project.id)).toMatchObject({ section: 'crews' })
     })
 
     it('moves a team asked for under another section to its own (301)', async () => {
-      const project = await createTeam({ kind: 'project', name: { en: 'Redirected project' }, slug: `moved-${++counter}`, public: true })
+      const project = await createTeam({ kind: 'crew', name: { en: 'Redirected crew' }, slug: `moved-${++counter}`, public: true })
       const shown = await user('Shownmember')
       await ok(await addMember(project.id, shown.id, 'member'))
       await ok(await json(shown.cookie, 'PUT', teamsApi.me.visibility(project.id), { showPublicly: true }))
       const wrong = await fetch(`/teams/${project.slug}`, { redirect: 'manual' })
       expect(wrong.status).toBe(301)
-      expect(wrong.headers.get('location')).toBe(`/projects/${project.slug}`)
-      const right = await fetch(`/projects/${project.slug}`)
+      expect(wrong.headers.get('location')).toBe(`/crews/${project.slug}`)
+      const right = await fetch(`/crews/${project.slug}`)
       expect(right.status).toBe(200)
       const html = await right.text()
-      expect(html).toContain('Redirected project')
-      expect(html).toContain('Project members')
-      const list = await fetch('/projects')
+      expect(html).toContain('Redirected crew')
+      expect(html).toContain('Crew members')
+      const list = await fetch('/crews')
       expect(list.status).toBe(200)
-      expect(await list.text()).toContain('Redirected project')
-      expect(await (await fetch('/teams')).text()).not.toContain('Redirected project')
+      expect(await list.text()).toContain('Redirected crew')
+      expect(await (await fetch('/teams')).text()).not.toContain('Redirected crew')
     }, 180_000)
 
     it('renders the public list and a team page', async () => {
@@ -813,121 +826,281 @@ describe('teams (authenticated, database-backed)', async () => {
     }, 180_000)
   })
 
-  describe('teams working on a project', () => {
+  describe('projects', () => {
     const anon = (path: string) => json(undefined, 'GET', path)
 
-    it('links, edits and removes a team on a project, and lists both directions for staff', async () => {
-      const project = await createTeam({ kind: 'project', name: { en: 'Harbour build' } })
-      const bar = await createTeam({ name: { en: 'Harbour bar' } })
-      const added = await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: bar.id, note: { en: 'Runs the bar' } }))
+    it('creates, edits and deletes a project with a staff DTO', async () => {
+      const project = await createProject({ name: { en: 'Harbour build' }, slug: `harbour-${++counter}`, startsAt: '2027-06-01T00:00:00.000Z', endsAt: '2027-06-30T00:00:00.000Z' })
+      expect(project.id).toMatch(/^prj_/)
+      expect(project).toMatchObject({ ownerType: 'platform', ownerId: null, public: false, memberCount: 0, teamCount: 0, ownerLabel: null })
+      expect(Object.keys(project).sort()).toEqual(['contactEmail', 'content', 'createdAt', 'description', 'endsAt', 'formRef', 'id', 'image', 'memberCount', 'name', 'ownerId', 'ownerLabel', 'ownerType', 'public', 'slug', 'sort', 'startsAt', 'teamCount', 'updatedAt'])
+      const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { name: { en: 'Harbour build 2027' }, public: true }))
+      expect(edited).toMatchObject({ name: { en: 'Harbour build 2027' }, public: true })
+      const listed = await ok(await json(staff.cookie, 'GET', `${teamsApi.admin.projects}?q=harbour`))
+      expect(listed.items.map((item: Json) => item.id)).toContain(project.id)
+      // 409 for a URL name in use, 400 for a reserved one, an end before the start or an unknown owner.
+      await expectApiError(json(staff.cookie, 'POST', teamsApi.admin.projects, { ownerType: 'platform', name: 'Again', slug: project.slug }), 409, 'conflict')
+      expect((await json(staff.cookie, 'POST', teamsApi.admin.projects, { ownerType: 'platform', name: 'Reserved', slug: 'public' })).status).toBe(400)
+      expect((await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { startsAt: '2027-07-02T00:00:00.000Z' })).status).toBe(400)
+      expect((await json(staff.cookie, 'POST', teamsApi.admin.projects, { ownerType: 'operation', ownerId: 'opr_unknown', name: 'Nowhere' })).status).toBe(400)
+      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.project(project.id))).status).toBe(204)
+      await expectApiError(json(staff.cookie, 'GET', teamsApi.admin.project(project.id)), 404, 'not_found')
+    })
+
+    it('filters the staff list by status, from the dates', async () => {
+      const day = 24 * 60 * 60 * 1000
+      const iso = (offset: number) => new Date(Date.now() + offset * day).toISOString()
+      const upcoming = await createProject({ startsAt: iso(30), endsAt: iso(40) })
+      const running = await createProject({ startsAt: iso(-1), endsAt: iso(1) })
+      const undated = await createProject()
+      const ended = await createProject({ startsAt: iso(-40), endsAt: iso(-30) })
+      const ids = async (status: string) => (await ok(await json(staff.cookie, 'GET', `${teamsApi.admin.projects}?status=${status}&pageSize=100`))).items.map((item: Json) => item.id)
+      const active = await ids('active')
+      expect(active).toEqual(expect.arrayContaining([running.id, undated.id]))
+      expect(active).not.toContain(upcoming.id)
+      expect(active).not.toContain(ended.id)
+      expect(await ids('upcoming')).toContain(upcoming.id)
+      expect(await ids('ended')).toEqual(expect.arrayContaining([ended.id]))
+      expect(await ids('ended')).not.toContain(running.id)
+    })
+
+    it('adds, edits and removes project leads and members (409 for a duplicate, 400 for an unknown user or role)', async () => {
+      const project = await createProject()
+      const lead = await user('Projectlead')
+      const added = await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: lead.id, role: 'lead' }))
+      expect(added).toMatchObject({ projectId: project.id, userId: lead.id, role: 'lead', name: 'Projectlead', showPublicly: false })
+      expect(added.id).toMatch(/^prm_/)
+      expect(added.email).toMatch(/@example\.com$/)
+      await expectApiError(json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: lead.id, role: 'member' }), 409, 'conflict')
+      expect((await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: 999_999, role: 'member' })).status).toBe(400)
+      expect((await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: lead.id, role: 'boss' })).status).toBe(400)
+      const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.projectMember(project.id, added.id), { role: 'member', showPublicly: true }))
+      expect(edited).toMatchObject({ role: 'member', showPublicly: true, showPubliclySetBy: { userId: staff.id, self: false } })
+      expect((await ok(await json(staff.cookie, 'GET', teamsApi.admin.project(project.id)))).memberCount).toBe(1)
+      // A member is addressed under its project only.
+      const other = await createProject()
+      await expectApiError(json(staff.cookie, 'DELETE', teamsApi.admin.projectMember(other.id, added.id)), 404, 'not_found')
+      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.projectMember(project.id, added.id))).status).toBe(204)
+      expect(await ok(await json(staff.cookie, 'GET', teamsApi.admin.projectMembers(project.id)))).toEqual([])
+    })
+
+    it('lets a member show themselves on the project page through /me visibility', async () => {
+      const project = await createProject({ slug: `visible-project-${++counter}`, public: true })
+      const someone = await user('Selfshown')
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: someone.id, role: 'member' }))
+      const saved = await ok(await json(someone.cookie, 'PUT', teamsApi.me.visibility(project.id), { showPublicly: true }))
+      expect(saved).toMatchObject({ showPublicly: true, showPubliclySetBy: { userId: someone.id, self: true } })
+      expect(saved).not.toHaveProperty('email')
+      expect((await ok(await anon(teamsApi.publicProject(project.slug)))).members).toEqual([{ name: 'Selfshown', avatar: null, role: 'member' }])
+      const outsider = await user('Notonproject')
+      await expectApiError(json(outsider.cookie, 'PUT', teamsApi.me.visibility(project.id), { showPublicly: true }), 404, 'not_found')
+    })
+
+    it('links, edits and removes a team on a project, and lists the team\'s projects for staff', async () => {
+      const project = await createProject({ name: { en: 'Linked project' } })
+      const bar = await createTeam({ name: { en: 'Linked bar' } })
+      const added = await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: bar.id, note: { en: 'Runs the bar' } }))
       expect(added).toMatchObject({
-        projectTeamId: project.id,
+        projectId: project.id,
         teamId: bar.id,
         note: { en: 'Runs the bar' },
         sort: 0,
-        project: { id: project.id, kind: 'project', section: 'projects', public: false },
+        project: { id: project.id, public: false },
         team: { id: bar.id, kind: 'bar', section: 'teams' },
       })
-      expect(Object.keys(added).sort()).toEqual(['createdAt', 'id', 'note', 'project', 'projectTeamId', 'sort', 'team', 'teamId', 'updatedAt'])
+      expect(added.id).toMatch(/^ptm_/)
+      expect(Object.keys(added).sort()).toEqual(['createdAt', 'id', 'note', 'project', 'projectId', 'sort', 'team', 'teamId', 'updatedAt'])
+      expect((await ok(await json(staff.cookie, 'GET', teamsApi.admin.teamProjects(bar.id)))).map((link: Json) => link.id)).toEqual([added.id])
+      expect((await ok(await json(staff.cookie, 'GET', teamsApi.admin.project(project.id)))).teamCount).toBe(1)
 
-      const onProject = await ok(await json(staff.cookie, 'GET', teamsApi.admin.contributions(project.id)))
-      expect(onProject.contributors.map((item: Json) => item.id)).toEqual([added.id])
-      expect(onProject.workingOn).toEqual([])
-      const onBar = await ok(await json(staff.cookie, 'GET', teamsApi.admin.contributions(bar.id)))
-      expect(onBar.workingOn.map((item: Json) => item.id)).toEqual([added.id])
-      expect(onBar.contributors).toEqual([])
-
-      const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.contribution(project.id, added.id), { note: { en: 'Runs both bars' }, sort: 3 }))
+      const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.projectTeam(project.id, added.id), { note: { en: 'Runs both bars' }, sort: 3 }))
       expect(edited).toMatchObject({ id: added.id, note: { en: 'Runs both bars' }, sort: 3 })
-      // A link is addressed under its project only.
-      await expectApiError(json(staff.cookie, 'PATCH', teamsApi.admin.contribution(bar.id, added.id), { note: 'x' }), 404, 'not_found')
-      await expectApiError(json(staff.cookie, 'DELETE', teamsApi.admin.contribution(bar.id, added.id)), 404, 'not_found')
+      const other = await createProject()
+      await expectApiError(json(staff.cookie, 'PATCH', teamsApi.admin.projectTeam(other.id, added.id), { note: 'x' }), 404, 'not_found')
 
-      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.contribution(project.id, added.id))).status).toBe(204)
-      expect((await ok(await json(staff.cookie, 'GET', teamsApi.admin.contributions(project.id)))).contributors).toEqual([])
-      await expectApiError(json(staff.cookie, 'DELETE', teamsApi.admin.contribution(project.id, added.id)), 404, 'not_found')
+      // 409 for a duplicate, 400 for an unknown team or a bad body, 404 for an unknown project.
+      await expectApiError(json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: bar.id }), 409, 'conflict')
+      expect((await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: 'tem_missing' })).status).toBe(400)
+      expect((await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { note: 'x' })).status).toBe(400)
+      await expectApiError(json(staff.cookie, 'POST', teamsApi.admin.projectTeams('prj_missing'), { teamId: bar.id }), 404, 'not_found')
+
+      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.projectTeam(project.id, added.id))).status).toBe(204)
+      expect(await ok(await json(staff.cookie, 'GET', teamsApi.admin.projectTeams(project.id)))).toEqual([])
     })
 
-    it('refuses a duplicate (409), the team itself, an unknown team and a bad body (400)', async () => {
-      const project = await createTeam({ kind: 'project' })
+    it('deletes a project with its members and team links; the teams stay', async () => {
+      const project = await createProject()
       const bar = await createTeam()
-      await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: bar.id }))
-      await expectApiError(json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: bar.id }), 409, 'conflict')
-      expect((await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: project.id })).status).toBe(400)
-      expect((await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: 'tem_missing' })).status).toBe(400)
-      expect((await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { note: 'x' })).status).toBe(400)
-      await expectApiError(json(staff.cookie, 'POST', teamsApi.admin.contributions('tem_missing'), { teamId: bar.id }), 404, 'not_found')
-      // The other way round is a link of its own: a team may also work on a project's own team.
-      expect((await json(staff.cookie, 'POST', teamsApi.admin.contributions(bar.id), { teamId: project.id })).status).toBe(201)
+      const someone = await user('Projectgone')
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: someone.id, role: 'lead' }))
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: bar.id }))
+      const rows = () => $fetch<Json>('/api/test/member-rows', { query: { projectId: project.id } })
+      expect(await rows()).toEqual({ members: 1, teams: 1 })
+      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.project(project.id))).status).toBe(204)
+      expect(await rows()).toEqual({ members: 0, teams: 0 })
+      expect(await ok(await json(staff.cookie, 'GET', teamsApi.admin.team(bar.id)))).toMatchObject({ id: bar.id })
+      expect(await ok(await json(staff.cookie, 'GET', teamsApi.admin.teamProjects(bar.id)))).toEqual([])
     })
 
-    it('keeps the routes behind teams:manage', async () => {
-      const project = await createTeam({ kind: 'project' })
+    it('keeps the project routes behind teams:manage', async () => {
+      const project = await createProject()
       const bar = await createTeam()
-      const added = await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: bar.id }))
-      const nobody = await user('Nolinks')
-      expect((await json(undefined, 'GET', teamsApi.admin.contributions(project.id))).status).toBe(401)
-      await expectApiError(json(nobody.cookie, 'GET', teamsApi.admin.contributions(project.id)), 403, 'forbidden')
-      await expectApiError(json(nobody.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: bar.id }), 403, 'forbidden')
-      await expectApiError(json(nobody.cookie, 'PATCH', teamsApi.admin.contribution(project.id, added.id), { note: 'x' }), 403, 'forbidden')
-      await expectApiError(json(nobody.cookie, 'DELETE', teamsApi.admin.contribution(project.id, added.id)), 403, 'forbidden')
+      const link = await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: bar.id }))
+      const nobody = await user('Noprojects')
+      expect((await json(undefined, 'GET', teamsApi.admin.projects)).status).toBe(401)
+      expect((await json(undefined, 'GET', teamsApi.admin.project(project.id))).status).toBe(401)
+      await expectApiError(json(nobody.cookie, 'GET', teamsApi.admin.projects), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'POST', teamsApi.admin.projects, { ownerType: 'platform', name: 'x' }), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'PATCH', teamsApi.admin.project(project.id), { name: 'x' }), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'GET', teamsApi.admin.projectMembers(project.id)), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: bar.id }), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'DELETE', teamsApi.admin.projectTeam(project.id, link.id)), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'GET', teamsApi.admin.teamProjects(bar.id)), 403, 'forbidden')
       // Nothing answers 404 before 403.
-      await expectApiError(json(nobody.cookie, 'GET', teamsApi.admin.contributions('tem_missing')), 403, 'forbidden')
+      await expectApiError(json(nobody.cookie, 'GET', teamsApi.admin.project('prj_missing')), 403, 'forbidden')
       const readOnly = apiClient({ bearer: await createToken(staff.cookie, [teamsAccess.permissions.read]) })
-      await expectApiError(readOnly.json('GET', teamsApi.admin.contributions(project.id)), 403, 'insufficient_scope')
+      await expectApiError(readOnly.json('GET', teamsApi.admin.projects), 403, 'insufficient_scope')
+      const manage = apiClient({ bearer: await createToken(staff.cookie, [teamsAccess.permissions.manage]) })
+      expect((await manage.json<Json>('GET', teamsApi.admin.projects)).items).toBeDefined()
+      // teams:* manages projects but never sees emails (teams:pii).
+      const wild = apiClient({ bearer: await createToken(staff.cookie, ['teams:*']) })
+      const someone = await user('Wildseen')
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: someone.id, role: 'member' }))
+      const members = await wild.json<Json[]>('GET', teamsApi.admin.projectMembers(project.id))
+      expect(members.length).toBe(1)
+      expect(members.every(member => !('email' in member))).toBe(true)
     })
 
-    it('lists only the public teams on a public project, and the public projects a team works on', async () => {
-      const project = await createTeam({ kind: 'project', name: { en: 'Open project' }, slug: `links-project-${++counter}`, public: true })
-      const hiddenProject = await createTeam({ kind: 'project', slug: `links-hidden-${++counter}`, public: false })
+    it('shows only public projects, public teams and opted-in people on the public pages, with no ids', async () => {
+      const project = await createProject({ name: { en: 'Open project' }, slug: `open-project-${++counter}`, public: true, contactEmail: 'open@example.test' })
+      const hiddenProject = await createProject({ name: { en: 'Hidden project' }, slug: `hidden-project-${++counter}`, public: false })
+      const noSlug = await createProject({ name: { en: 'Slugless project' }, public: true })
       const shown = await createTeam({ name: { en: 'Shown crew' }, slug: `links-shown-${++counter}`, public: true })
       const hidden = await createTeam({ name: { en: 'Hidden crew' }, slug: `links-private-${++counter}`, public: false })
-      const noSlug = await createTeam({ name: { en: 'Slugless crew' }, public: true })
-      for (const teamId of [hidden.id, shown.id, noSlug.id]) {
-        await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId, note: teamId === shown.id ? { en: 'Builds the stage' } : null }))
+      for (const teamId of [hidden.id, shown.id]) {
+        await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId, note: teamId === shown.id ? { en: 'Builds the stage' } : null }))
       }
-      await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(hiddenProject.id), { teamId: shown.id }))
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(hiddenProject.id), { teamId: shown.id }))
+      const lead = await user('Openlead')
+      const shy = await user('Shylead')
+      const leadRow = await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: lead.id, role: 'lead' }))
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: shy.id, role: 'member' }))
+      await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.projectMember(project.id, leadRow.id), { showPublicly: true }))
 
-      const page = await ok(await anon(teamsApi.publicTeam(project.slug)))
-      expect(page.contributors).toEqual([{
-        slug: shown.slug,
-        section: 'teams',
-        kindLabel: 'Bar',
-        name: { en: 'Shown crew' },
-        image: null,
-        note: { en: 'Builds the stage' },
-      }])
-      expect(page.workingOn).toEqual([])
-      expect(JSON.stringify(page)).not.toContain('Hidden crew')
-      expect(JSON.stringify(page)).not.toContain('Slugless crew')
-      expect(JSON.stringify(page)).not.toContain(shown.id)
+      const list = await ok(await anon(teamsApi.publicProjects)) as unknown as Json[]
+      const slugs = list.map(item => item.slug)
+      expect(slugs).toContain(project.slug)
+      expect(slugs).not.toContain(hiddenProject.slug)
+      expect(list.some(item => item.name?.en === noSlug.name.en)).toBe(false)
+      expect(Object.keys(list.find(item => item.slug === project.slug)!).sort()).toEqual(['description', 'endsAt', 'image', 'name', 'slug', 'startsAt'])
 
-      // The team's page lists the public project only, in its own section.
+      const page = await ok(await anon(teamsApi.publicProject(project.slug)))
+      expect(page).toMatchObject({ slug: project.slug, contactEmail: 'open@example.test', form: null })
+      expect(page.members).toEqual([{ name: 'Openlead', avatar: null, role: 'lead' }])
+      expect(page.teams).toEqual([{ slug: shown.slug, section: 'teams', kindLabel: 'Bar', name: { en: 'Shown crew' }, image: null, note: { en: 'Builds the stage' } }])
+      const text = JSON.stringify(page)
+      for (const leak of ['Hidden crew', 'Shylead', shown.id, project.id, '@example.com']) expect(text).not.toContain(leak)
+      expect(page).not.toHaveProperty('id')
+      await expectApiError(anon(teamsApi.publicProject(hiddenProject.slug)), 404)
+      await expectApiError(anon(teamsApi.publicProject('no-such-project')), 404)
+      await expectApiError(anon(teamsApi.publicProject('Not A Slug')), 404)
+
+      // The team's public page lists its public projects only.
       const teamPage = await ok(await anon(teamsApi.publicTeam(shown.slug)))
-      expect(teamPage.workingOn).toEqual([expect.objectContaining({ slug: project.slug, section: 'projects', kindLabel: { en: 'Project', da: 'Projekt' }, note: { en: 'Builds the stage' } })])
-      expect(teamPage.workingOn).toHaveLength(1)
-      expect(teamPage.contributors).toEqual([])
+      expect(teamPage.projects).toEqual([{ slug: project.slug, name: { en: 'Open project' }, image: null, note: { en: 'Builds the stage' } }])
+      expect(teamPage).not.toHaveProperty('contributors')
+      expect(teamPage).not.toHaveProperty('workingOn')
+    })
 
-      const html = await (await fetch(`/projects/${project.slug}`)).text()
+    it('stores the page body per language, and shows it on the public page only', async () => {
+      const body = '## Plan\n\n::content-collapsible{label="Read more"}\nHidden text\n::\n\nCall :icon{name="i-lucide-phone"}'
+      const project = await createProject({ slug: `content-${++counter}`, public: true, content: { en: body, da: '' } })
+      expect(project.content).toEqual({ en: body })
+      const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: { en: body, da: '## Plan på dansk' } }))
+      expect(edited.content).toEqual({ en: body, da: '## Plan på dansk' })
+      const page = await ok(await json(undefined, 'GET', teamsApi.publicProject(project.slug)))
+      expect(page.content).toEqual({ en: body, da: '## Plan på dansk' })
+      const list = await ok(await json(undefined, 'GET', teamsApi.publicProjects)) as unknown as Json[]
+      expect(list.find(item => item.slug === project.slug)).not.toHaveProperty('content')
+      // Empty texts clear it; a text over the limit is refused.
+      expect((await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: { en: ' ', da: '' } }))).content).toBeNull()
+      expect((await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: 'Same everywhere' }))).content).toBe('Same everywhere')
+      expect((await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: null }))).content).toBeNull()
+      expect((await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: 'x'.repeat(100_001) })).status).toBe(400)
+    })
+
+    it('uploads images for the page body, serves them publicly and deletes them with the project', async () => {
+      const project = await createProject()
+      const upload = (cookie: string | undefined, bytes: Uint8Array, type = 'image/png', name = 'photo.png') => {
+        const body = new FormData()
+        body.append('file', new Blob([bytes as BlobPart], { type }), name)
+        return fetch(teamsApi.admin.projectContentImages(project.id), { method: 'POST', body, headers: cookie ? { cookie } : {} })
+      }
+      const response = await upload(staff.cookie, pngBytes(40, 30))
+      expect(response.status, await response.clone().text()).toBe(201)
+      const saved = await response.json() as Json
+      expect(saved.file).toMatch(/^content-[0-9a-f]+\.png$/)
+      expect(saved.url).toBe(teamsApi.projectImage(project.id, saved.file))
+      // Served publicly (also before the project is public), like the project's image.
+      const image = await fetch(saved.url)
+      expect(image.status).toBe(200)
+      expect(image.headers.get('content-type')).toBe('image/png')
+      expect(image.headers.get('x-content-type-options')).toBe('nosniff')
+
+      // Not an image: 415. No file: 400. Anonymous: 401. No rights: 403.
+      await expectApiError(upload(staff.cookie, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'image/svg+xml', 'x.svg'), 415, 'unsupported_media_type')
+      const empty = new FormData()
+      empty.append('other', 'x')
+      expect((await fetch(teamsApi.admin.projectContentImages(project.id), { method: 'POST', body: empty, headers: { cookie: staff.cookie } })).status).toBe(400)
+      await expectApiError(upload(undefined, pngBytes(10, 10)), 401)
+      const nobody = await user('Contentnobody')
+      await expectApiError(upload(nobody.cookie, pngBytes(10, 10)), 403, 'forbidden')
+      await expectApiError(json(staff.cookie, 'GET', teamsApi.projectImage(project.id, 'content-0000.svg')), 404)
+
+      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.project(project.id))).status).toBe(204)
+      expect((await fetch(saved.url)).status).toBe(404)
+    })
+
+    it('renders the public project pages, and links the team page to its project', async () => {
+      const project = await createProject({ name: { en: 'Rendered project' }, slug: `rendered-${++counter}`, public: true, content: { en: 'A **bold body** & more' } })
+      const team = await createTeam({ name: { en: 'Rendered crew' }, slug: `rendered-crew-${++counter}`, public: true })
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: team.id }))
+      const list = await fetch('/projects')
+      expect(list.status).toBe(200)
+      expect(await list.text()).toContain('Rendered project')
+      const page = await fetch(`/projects/${project.slug}`)
+      expect(page.status).toBe(200)
+      const html = await page.text()
+      expect(html).toContain('Rendered project')
       expect(html).toContain('Teams on this project')
-      expect(html).toContain('Shown crew')
-      expect(html).toContain(`/teams/${shown.slug}`)
-      const teamHtml = await (await fetch(`/teams/${shown.slug}`)).text()
-      expect(teamHtml).toContain('Working on')
+      // Without MDC in the app, the body goes through the safe plain renderer.
+      expect(html).toContain('<strong>bold body</strong> &amp; more')
+      expect(html).toContain(`/teams/${team.slug}`)
+      expect((await fetch('/projects/no-such-project')).status).toBe(404)
+      const teamHtml = await (await fetch(`/teams/${team.slug}`)).text()
       expect(teamHtml).toContain(`/projects/${project.slug}`)
     }, 180_000)
 
-    it('shows the section on the admin team page', async () => {
-      const project = await createTeam({ kind: 'project', name: { en: 'Admin linked project' } })
-      const bar = await createTeam({ name: { en: 'Admin linked bar' } })
-      await ok(await json(staff.cookie, 'POST', teamsApi.admin.contributions(project.id), { teamId: bar.id }))
-      const projectHtml = await (await fetch(`/admin/teams/${project.id}`, { headers: { cookie: staff.cookie } })).text()
+    it('renders the admin project list and page, and the projects on the admin team page', async () => {
+      const project = await createProject({ name: { en: 'Admin rendered project' } })
+      const bar = await createTeam({ name: { en: 'Admin rendered bar' } })
+      await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: bar.id }))
+      const list = await fetch('/admin/projects', { headers: { cookie: staff.cookie } })
+      expect(list.status).toBe(200)
+      const listHtml = await list.text()
+      expect(listHtml).toContain('Projects')
+      expect(listHtml).toContain('Admin rendered project')
+      const projectHtml = await (await fetch(`/admin/projects/${project.id}`, { headers: { cookie: staff.cookie } })).text()
       expect(projectHtml).toContain('Teams on this project')
-      expect(projectHtml).toContain('Admin linked bar')
+      expect(projectHtml).toContain('Project leads and members')
+      expect(projectHtml).toContain('No page yet')
+      expect(projectHtml).toContain('Write page')
+      expect(projectHtml).toContain('Admin rendered bar')
       const barHtml = await (await fetch(`/admin/teams/${bar.id}`, { headers: { cookie: staff.cookie } })).text()
-      expect(barHtml).toContain('Related teams')
-      expect(barHtml).toContain('Working on')
-      expect(barHtml).toContain('Admin linked project')
+      expect(barHtml).toContain('Admin rendered project')
+      expect(barHtml).not.toContain('Teams and projects')
+      const nobody = await user('Projectpagenobody')
+      expect(await (await fetch('/admin/projects', { headers: { cookie: nobody.cookie } })).text()).toContain('You do not have access to projects')
     }, 180_000)
   })
 

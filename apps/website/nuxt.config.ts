@@ -249,6 +249,14 @@ export default defineNuxtConfig({
       const wrangler = ((nitro.options.cloudflare ||= {}).wrangler ||= {})
       wrangler.triggers = { ...wrangler.triggers, crons: [...new Set([...(wrangler.triggers?.crons ?? []), ...crons])] }
     },
+    // Nuxt Content resolves `components/content` only inside its own `<ContentRenderer>`. Page bodies stored in the
+    // database (project pages) render through `<MDC>`, which finds components by name, so make them global too (each
+    // global component still gets its own chunk).
+    'components:extend': (components) => {
+      for (const component of components) {
+        if (/[\\/]app[\\/]components[\\/]content[\\/]/.test(component.filePath)) component.global = true
+      }
+    },
   },
   account: {
     settings: {
@@ -553,9 +561,9 @@ export default defineNuxtConfig({
     },
   },
   teams: {
-    // Ladders by team kind, lowest role first. The package ships `default` and `project` (member, lead) next to these.
-    // A kind is stored on the first request that sees it; edit a stored ladder in the admin, not here. Kinds without a
-    // `section` (board, team, bar) are listed at /teams; the shipped `project` kind at /projects.
+    // Ladders by team kind, lowest role first. The package ships `default` (member, lead) next to these. A kind is stored
+    // on the first request that sees it; edit a stored ladder in the admin, not here. Kinds without a `section` (board,
+    // team, bar) are listed at /teams. Projects are not a team kind: they are records of their own (/projects).
     ladders: {
       board: {
         label: { en: 'Board', da: 'Bestyrelse' },
@@ -599,8 +607,8 @@ export default defineNuxtConfig({
     },
     // Team images in the staff form, stored in R2 (the `BLOB` binding, shared with avatars).
     imageUpload: true,
-    // Opt-in: set `enabled` (NUXT_TEAMS_SEED_ENABLED=true) to create the platform teams below on the first request.
-    // A team whose slug exists is skipped and never updated, so staff edits stay.
+    // Opt-in: set `enabled` (NUXT_TEAMS_SEED_ENABLED=true) to create the platform teams and projects below on the first
+    // request. One whose slug exists is skipped and never updated, so staff edits stay.
     seed: {
       enabled: false,
       teams: [
@@ -627,27 +635,6 @@ export default defineNuxtConfig({
           },
         },
         {
-          slug: 'cph-b-roll',
-          kind: 'project',
-          // Not published until it has a real description.
-          public: false,
-          name: { en: 'CPH B-Roll', da: 'CPH B-Roll' },
-          description: {
-            en: 'CPH B-Roll is a project in Frigear. Soon you can read more here about what the project does and how to join.',
-            da: 'CPH B-Roll er et projekt i Frigear. Snart kan du læse mere her om, hvad projektet laver, og hvordan du kommer med.',
-          },
-        },
-        {
-          slug: 'promo',
-          kind: 'project',
-          public: true,
-          name: { en: 'Promo', da: 'Promo' },
-          description: {
-            en: 'Promo looks after Frigear\'s promotion and branding: brand material, logos and our social media channels. Get in touch with Promo about using Frigear\'s branding.',
-            da: 'Promo tager sig af Frigears promovering og branding: brandmateriale, logoer og vores sociale medier. Kontakt Promo om brug af Frigears branding.',
-          },
-        },
-        {
           slug: 'it-and-dev',
           kind: 'team',
           public: true,
@@ -658,8 +645,29 @@ export default defineNuxtConfig({
           },
         },
       ],
+      projects: [
+        {
+          slug: 'cph-b-roll',
+          // Not published until it has a real description.
+          public: false,
+          name: { en: 'CPH B-Roll', da: 'CPH B-Roll' },
+          description: {
+            en: 'CPH B-Roll is a project in Frigear. Soon you can read more here about what the project does and how to join.',
+            da: 'CPH B-Roll er et projekt i Frigear. Snart kan du læse mere her om, hvad projektet laver, og hvordan du kommer med.',
+          },
+        },
+        {
+          slug: 'promo',
+          public: true,
+          name: { en: 'Promo', da: 'Promo' },
+          description: {
+            en: 'Promo looks after Frigear\'s promotion and branding: brand material, logos and our social media channels. Get in touch with Promo about using Frigear\'s branding.',
+            da: 'Promo tager sig af Frigears promovering og branding: brandmateriale, logoer og vores sociale medier. Kontakt Promo om brug af Frigears branding.',
+          },
+        },
+      ],
     },
-    settings: { pages: { admin: true, adminTeam: true } },
+    settings: { pages: { admin: true, adminTeam: true, adminProjects: true, adminProject: true } },
   },
   users: {
     // People upload a photo on /account/profile; it is stored in R2 (the `BLOB` binding) and served by the users module.

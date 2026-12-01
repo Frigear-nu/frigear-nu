@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
-import { DEFAULT_TEAM_SECTION } from '../../utils/sections'
 import type { PublicTeamDto } from '../../../types'
 import { computed, createError, navigateTo, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamPublicPage' })
 
-// The public page of a team in its section (`/teams/:slug`, `/projects/:slug`, ...): image, description, dates, the
-// members who chose to be shown, and "Apply" (the linked form, while it is published) and "Contact" (the contact
-// address). Anything the API answers 404 for (unknown, or not public) is a 404 page. Slugs are unique across sections:
+// The public page of a team in its section (`/teams/:slug`, ...): image, description, dates, the members who chose to
+// be shown, the public projects it works on, and "Apply" (the linked form, while it is published) and "Contact" (the
+// contact address). Anything the API answers 404 for (unknown, or not public) is a 404 page. Slugs are unique across sections:
 // a team asked for under another section's path moves (301) to its own section.
 const t = useModuleT('teams')
 const tr = useTeamsTranslate()
@@ -43,17 +42,8 @@ const dates = computed(() => team.value && (team.value.startsAt || team.value.en
   : null)
 const listLink = links.publicList(section.value.path)
 
-// The linked public teams: those working on this one ("Teams on this project"; "Related teams" in the default
-// section), and those this one works on.
-const contributorsTitle = computed(() => section.value.path === DEFAULT_TEAM_SECTION.path
-  ? t('public.relatedTeams', 'Related teams')
-  : t('public.teamsOnThis', 'Teams on this {item}', { item: itemLower.value }))
-const linkGroups = computed(() => team.value
-  ? [
-      { key: 'contributors', title: contributorsTitle.value, items: team.value.contributors },
-      { key: 'workingOn', title: t('public.workingOn', 'Working on'), items: team.value.workingOn },
-    ].filter(group => group.items.length)
-  : [])
+// The public projects this team works on.
+const projects = computed(() => team.value?.projects ?? [])
 </script>
 
 <template>
@@ -156,26 +146,25 @@ const linkGroups = computed(() => team.value
           </section>
 
           <section
-            v-for="group in linkGroups"
-            :key="group.key"
+            v-if="projects.length"
             class="flex flex-col gap-3"
           >
             <h2 class="text-highlighted text-lg font-semibold">
-              {{ group.title }}
+              {{ t('public.projects', 'Projects') }}
             </h2>
             <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <li
-                v-for="link in group.items"
-                :key="link.slug"
+                v-for="project in projects"
+                :key="project.slug"
               >
                 <ULink
-                  :to="links.publicTeam(link.section, link.slug)"
+                  :to="links.publicProject(project.slug)"
                   :class="[surfaceClass, 'group flex h-full items-start gap-3 p-3 transition hover:ring-2 hover:ring-primary']"
                 >
                   <img
-                    v-if="link.image"
-                    :src="link.image"
-                    :alt="tr(link.name)"
+                    v-if="project.image"
+                    :src="project.image"
+                    :alt="tr(project.name)"
                     class="size-12 shrink-0 rounded-md object-cover"
                     loading="lazy"
                   >
@@ -184,17 +173,16 @@ const linkGroups = computed(() => team.value
                     class="bg-elevated flex size-12 shrink-0 items-center justify-center rounded-md"
                   >
                     <UIcon
-                      name="i-lucide-users-round"
+                      name="i-lucide-folder-kanban"
                       class="text-dimmed size-6"
                     />
                   </div>
                   <div class="flex min-w-0 flex-col gap-0.5">
-                    <span class="text-highlighted truncate font-medium group-hover:underline">{{ tr(link.name) }}</span>
-                    <span class="text-muted text-xs">{{ tr(link.kindLabel) }}</span>
+                    <span class="text-highlighted truncate font-medium group-hover:underline">{{ tr(project.name) }}</span>
                     <span
-                      v-if="tr(link.note)"
+                      v-if="tr(project.note)"
                       class="text-muted line-clamp-2 text-sm"
-                    >{{ tr(link.note) }}</span>
+                    >{{ tr(project.note) }}</span>
                   </div>
                 </ULink>
               </li>

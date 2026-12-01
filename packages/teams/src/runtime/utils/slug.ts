@@ -4,8 +4,9 @@
 export const TEAM_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
- * Slugs that would clash with a route of the teams API (`/api/teams/me`, `/api/teams/public`, `/api/teams/images`) or
- * read as an action in a URL.
+ * Slugs that would clash with a route of the teams or projects API (`/api/teams/me`, `/api/teams/public`,
+ * `/api/teams/images`, `/api/projects/public`, `/api/projects/images`) or read as an action in a URL. Projects use the
+ * same rules.
  */
 export const RESERVED_TEAM_SLUGS = ['me', 'public', 'images', 'new', 'edit', 'admin', 'api'] as const
 
@@ -30,3 +31,6 @@ export const slugifyTeamName = (value: string) => value.toLowerCase()
 
 /** The file name of an uploaded team image: `image-<random suffix>.<png|jpg|webp>`, new for every upload. */
 export const TEAM_IMAGE_FILE_PATTERN = /^image-[0-9a-f]{4,64}\.(?:png|jpg|webp)$/
+
+/** The file name of an image uploaded into a project's page body (`content-<random>.<ext>`), next to its image. */
+export const PROJECT_CONTENT_IMAGE_FILE_PATTERN = /^content-[0-9a-f]{4,64}\.(?:png|jpg|webp)$/

@@ -36,6 +36,20 @@
       "when": 1796062277416,
       "tag": "0004_teams_project_links",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796100335541,
+      "tag": "0005_teams_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796141981385,
+      "tag": "0006_project_content",
+      "breakpoints": true
     }
   ]
 }
