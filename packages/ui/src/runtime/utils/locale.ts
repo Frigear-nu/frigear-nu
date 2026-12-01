@@ -11,6 +11,17 @@ export function stripLocale(path: string, codes: readonly string[]): string {
   return trimmed.slice(first.length + 1) || '/'
 }
 
+/**
+ * `path` with the active locale's prefix from `localePath` (i18n's `$localePath`), keeping its query and hash:
+ * `localizeLink('/admin/documents?folder=a', p => `/en${p}`, ['en', 'da'])` is `/en/admin/documents?folder=a`. An empty
+ * result from `localePath` falls back to `path`.
+ */
+export function localizeLink(path: string, localePath: (path: string) => string, codes: readonly string[]): string {
+  const suffix = path.match(/[?#].*$/)?.[0] ?? ''
+  const localized = localePath(stripLocale(path, codes))
+  return localized ? `${localized}${suffix}` : path
+}
+
 /** Whether `to` points outside the app (`https://…`, `mailto:…`, protocol-relative `//…`). */
 export function isExternalPath(to: string): boolean {
   return /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(to)

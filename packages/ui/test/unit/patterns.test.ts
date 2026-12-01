@@ -8,6 +8,7 @@ import {
   formatTime,
   isExternalPath,
   statusColor,
+  localizeLink,
   stripLocale,
   tableUi,
   nextTableSort,
@@ -62,6 +63,21 @@ describe('stripLocale', () => {
     expect(isExternalPath('mailto:a@example.com')).toBe(true)
     expect(isExternalPath('//cdn.example.com')).toBe(true)
     expect(isExternalPath('/admin')).toBe(false)
+  })
+})
+
+describe('localizeLink', () => {
+  const codes = ['en', 'da']
+  const prefix = (path: string) => `/en${path === '/' ? '' : path}`
+
+  it('keeps the query and hash', () => {
+    expect(localizeLink('/admin/documents?folder=a', prefix, codes)).toBe('/en/admin/documents?folder=a')
+    expect(localizeLink('/da/help#top', prefix, codes)).toBe('/en/help#top')
+    expect(localizeLink('/admin', prefix, codes)).toBe('/en/admin')
+  })
+
+  it('falls back to the path when there is no localized one', () => {
+    expect(localizeLink('/admin?tab=a', () => '', codes)).toBe('/admin?tab=a')
   })
 })
 
