@@ -1,32 +1,12 @@
-import type { Permission } from '@frigear-nu/auth/access'
-
 // The subset of settings composables/pages need to read on the client, exposed through
 // `runtimeConfig.public.account`.
-/** A downloadable file listed on the documents page. */
-export type AccountDocument = {
-  id: string
-  /** A string, or a map of locale -> string (falls back to `en`, then the first value). */
-  label: string | Record<string, string>
-  /** Where the file is served from, e.g. `/assets/files/handbook.pdf`. */
-  path: string
-  icon?: string
-  /**
-   * The permission (`resource:action`) a user must hold to see the document listed. Omit to show it to every
-   * signed-in user. Needs `@frigear-nu/authorization`; without it a document with a permission is never listed. This only
-   * decides what is *listed*: a file in `public/` can still be fetched by anyone who knows its URL.
-   */
-  permission?: Permission
-}
-
 export type PublicModuleOptions = {
   pages: {
     index?: string
     profile?: string
     security?: string
-    documents?: string
     apiTokens?: string
   }
-  documents: AccountDocument[]
   /** `@frigear-nu/oauth-server` is installed: the Security page lists the applications the user is signed in to. */
   signedInApps?: boolean
 }
@@ -63,11 +43,8 @@ export type ModuleOptions = {
       index?: string | boolean
       profile?: string | boolean
       security?: string | boolean
-      // Lists `settings.documents` for download. Defaults to off.
-      documents?: string | boolean
       // Create and revoke personal API tokens (`@frigear-nu/auth`). Defaults to off.
       apiTokens?: string | boolean
     }
-    documents?: AccountDocument[]
   }
 }

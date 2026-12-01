@@ -22,6 +22,7 @@ to paying users only, put the `subscription` requirement on it (see [Permissions
   Staff routes need `users:read` from [Users](/modules/identity/users), and `subscriptions:manage` to change anything.
 - **Composables and helpers** (on by default): `useSubscription()`, `usePlans()` and a `subscription` route middleware
   in the app, and `hasActiveSubscription` on the server.
+- **Grant kind**: `plan`, the people with a membership, for records that store a grant list (see [Grants](#grants)).
 
 :module-runtime{server client}
 
@@ -185,6 +186,26 @@ export default defineNuxtConfig({
 A role with `auto: true` cannot be assigned or removed by hand, and it drops away as soon as the requirement stops
 holding, for example when a subscription ends.
 ::
+
+## Grants
+
+Subscriptions registers the `plan` kind of Auth's [record audiences](/contribute/writing-a-module/access-control#record-audiences),
+so a help center article, a mailbox or any other record with a grant list can be limited to members:
+
+| Kind | Keys | Admits | `members` |
+| --- | --- | --- | --- |
+| `plan` | `plans`: `'*'` or plan keys | Signed-in users with an active or trialing subscription on one of the plans, any plan for `'*'` (free grants count). | `listSubscribedUserIds(plans?)`. |
+
+```json
+[
+  { "kind": "plan", "plans": "*" },
+  { "kind": "plan", "plans": ["member", "patron"] }
+]
+```
+
+A grant naming a plan your config does not have is refused when it is stored. A stored grant whose plan you removed
+since admits nobody on that plan, and the record can still be edited. In `<GrantsEditor>` the kind offers "Any
+membership" or a choice of your configured plans, labelled like the membership pages (`catalog.<planKey>.label`).
 
 ## Module pages
 

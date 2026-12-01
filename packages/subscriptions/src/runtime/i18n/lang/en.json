@@ -146,6 +146,13 @@
       "placeholder": "Choose a plan",
       "search": "Search plans",
       "typed": "Plan key, for example member"
+    },
+    "grants": {
+      "plan": "Membership plan",
+      "anyPlan": "Any membership",
+      "somePlans": "Specific plans",
+      "scope": "Membership",
+      "choosePlans": "Choose plans"
     }
   }
 }
