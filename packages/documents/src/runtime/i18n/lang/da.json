@@ -19,11 +19,17 @@
       "deleteTitle": "Slet {name}?",
       "deleted": "{name} er slettet",
       "description": "Filer i mapper, og hvem der kan se hver enkelt. En fil eller mappe kan følge sin mappe eller indsnævre den.",
+      "dropFailed": "Kunne ikke uploade {name}",
+      "dropInto": "Slip for at uploade til {folder}",
+      "dropIntoHint": "Filerne følger, hvem der kan se mappen.",
+      "dropTop": "Slip for at uploade øverst",
+      "dropTopHint": "Kun administratorer kan se dem, indtil du deler dem.",
+      "dropUploaded": "{count} filer er uploadet",
       "editFile": "Redigér fil",
       "editFolder": "Redigér mappe",
       "empty": "Ingen dokumenter endnu",
-      "emptyDescription": "Upload en håndbog eller en guide, eller start med en mappe til en gruppe mennesker.",
-      "emptyFolderDescription": "Upload en fil til den, eller tilføj en mappe i den.",
+      "emptyDescription": "Upload en håndbog eller en guide (eller slip filer her), eller start med en mappe til en gruppe.",
+      "emptyFolderDescription": "Upload en fil hertil eller slip filer her, eller tilføj en mappe i den.",
       "folderCount": "Indhold: {count}",
       "forbidden": "Du har ikke adgang til dokumenter",
       "loadFailed": "Dokumenterne kunne ikke indlæses",
@@ -33,7 +39,7 @@
       "openFolder": "Åbn mappe",
       "title": "Dokumenter",
       "upload": "Upload dokument",
-      "uploadHint": "Tilføj en fil her og bestem, hvem der kan hente den"
+      "uploadHint": "Tilføj en fil her og bestem, hvem der kan hente den. Du kan også slippe filer på listen."
     },
     "browse": {
       "backToAll": "Tilbage til alle dokumenter",

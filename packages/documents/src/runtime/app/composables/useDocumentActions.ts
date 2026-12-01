@@ -4,7 +4,7 @@ import DocumentMoveModal from '../components/DocumentMoveModal.vue'
 import type { AdminDocumentDto, DocumentDto, DocumentKind } from '../../../types'
 import { documentsApi } from '../../utils/api'
 import { documentSubtree } from '../../utils/tree'
-import { $fetch, navigateTo, useAction, useConfirmDialog, useDocumentsTranslate, useModuleT, useOverlay } from '#imports'
+import { $fetch, navigateTo, useAction, useConfirmDialog, useDocumentsTranslate, useErrorToast, useModuleT, useOverlay, useToast } from '#imports'
 
 export type DocumentMenuOptions = {
   /** Every document, for the folder pickers and for what a folder delete removes. */
@@ -18,7 +18,8 @@ export type DocumentMenuOptions = {
 /**
  * What staff can do with documents: `create` (a folder, or an upload, in a slideover; resolves with the saved document,
  * or `false` when cancelled), `edit`, `move` (to another folder, in a dialog), `remove` (confirms first and says how
- * many documents a folder takes with it), `download` and `menu(document)`: Open, Edit, Move | Delete.
+ * many documents a folder takes with it), `drop` (uploads dropped files into a folder as they are: named after the file,
+ * same as the folder, or managers only at the top level), `download` and `menu(document)`: Open, Edit, Move | Delete.
  */
 export function useDocumentActions() {
   const t = useModuleT('documents')
@@ -26,6 +27,8 @@ export function useDocumentActions() {
   const overlay = useOverlay()
   const confirm = useConfirmDialog()
   const { run } = useAction()
+  const toast = useToast()
+  const showError = useErrorToast()
 
   async function create(kind: DocumentKind, parentId: string | null, documents: AdminDocumentDto[]): Promise<AdminDocumentDto | false> {
     return await overlay.create(DocumentFormSlideover, { destroyOnClose: true, props: { kind, parentId, documents } }).open() as AdminDocumentDto | false
@@ -37,6 +40,29 @@ export function useDocumentActions() {
 
   async function move(document: AdminDocumentDto, documents: AdminDocumentDto[]): Promise<AdminDocumentDto | false> {
     return await overlay.create(DocumentMoveModal, { destroyOnClose: true, props: { document, documents } }).open() as AdminDocumentDto | false
+  }
+
+  /**
+   * Uploads files dropped on a folder, one after the other, without a form: the server names each after its file and
+   * lets it follow the folder (managers only at the top level). One toast for what was uploaded, one per failure.
+   * Resolves with the uploaded documents.
+   */
+  async function drop(files: File[], parentId: string | null): Promise<AdminDocumentDto[]> {
+    const uploaded: AdminDocumentDto[] = []
+    for (const file of files) {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('meta', JSON.stringify({ parentId }))
+      try {
+        uploaded.push(await $fetch<AdminDocumentDto>(documentsApi.admin.files, { method: 'POST', body }))
+      }
+      catch (e) {
+        showError(e, t('admin.dropFailed', 'Could not upload {name}', { name: file.name }))
+      }
+    }
+    if (uploaded.length === 1) toast.add({ title: t('form.uploaded', 'Uploaded {name}', { name: tr(uploaded[0]!.title) || uploaded[0]!.filename || '' }), color: 'success', icon: 'i-lucide-check' })
+    else if (uploaded.length > 1) toast.add({ title: t('admin.dropUploaded', 'Uploaded {count} files', { count: uploaded.length }), color: 'success', icon: 'i-lucide-check' })
+    return uploaded
   }
 
   /** Downloads a file through the browser (the route answers with an attachment). */
@@ -86,5 +112,5 @@ export function useDocumentActions() {
     return [open, edits, destructive]
   }
 
-  return { create, edit, move, remove, download, menu }
+  return { create, edit, move, remove, drop, download, menu }
 }
