@@ -17,7 +17,7 @@ links: []
 ::u-container{.mt-12 .mb-16 .text-center}
 ## Frigear Medlemsgoodies og skide meget lov til
 
-:::perk-list{.mx-auto .max-w-3xl}
+:::perk-list
 - First in line til info, medindflydelse og deltagelse i upcoming frivilligprojekter.
 - Mulighed for at foreslå og ansøge om midler eller frivillige til interne Frigear projekter.
 - Stille forslag til støtte af eksterne non-profit projekter og foreninger.

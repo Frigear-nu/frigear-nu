@@ -34,6 +34,9 @@ export default defineAppConfig({
         label: { en: 'Perk cards', da: 'Fordelskort' },
         description: { en: 'A bullet list shown as a grid of cards.', da: 'En punktliste vist som et gitter af kort.' },
         icon: 'i-lucide-layout-grid',
+        props: [
+          { name: 'wide', type: 'boolean', label: { en: 'Full width', da: 'Fuld bredde' }, description: { en: 'Fill the width of the page instead of a narrow, centred column.', da: 'Fyld sidens bredde i stedet for en smal, centreret kolonne.' }, default: false },
+        ],
         snippet: '::perk-list\n- First perk\n- Second perk\n::',
       },
       'responsive-image': {
