@@ -1,15 +1,19 @@
-import type { AdminTeamDto, TeamContributionDto, TeamContributionsDto, TeamLadderDto, TeamMemberDto, TeamOwner, TeamRoleMappingDto, Translated } from '../../../types'
+import type { AdminProjectDto, AdminTeamDto, ProjectMemberDto, ProjectTeamDto, TeamLadderDto, TeamMemberDto, TeamOwner, TeamRoleMappingDto, Translated } from '../../../types'
 
 // The staff views of the admin API's DTOs.
 export type StaffTeam = AdminTeamDto
 export type StaffTeamMember = TeamMemberDto
 export type StaffTeamMapping = TeamRoleMappingDto
 export type StaffTeamLadder = TeamLadderDto
-export type StaffTeamContribution = TeamContributionDto
-export type StaffTeamContributions = TeamContributionsDto
+export type StaffProject = AdminProjectDto
+export type StaffProjectMember = ProjectMemberDto
+export type StaffProjectTeam = ProjectTeamDto
 
 /** One page of `GET /api/admin/teams`. */
 export type StaffTeamsPage = { items: AdminTeamDto[], total: number, page: number, pageSize: number }
+
+/** One page of `GET /api/admin/projects`. */
+export type StaffProjectsPage = { items: AdminProjectDto[], total: number, page: number, pageSize: number }
 
 type TranslateText = (value: Translated | null | undefined) => string
 

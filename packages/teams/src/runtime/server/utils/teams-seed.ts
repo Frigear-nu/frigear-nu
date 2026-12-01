@@ -1,11 +1,12 @@
 import { db, schema } from '@nuxthub/db'
 import { inArray } from 'drizzle-orm'
-import type { TeamSeed } from '../../../types'
+import type { ProjectSeed, TeamSeed } from '../../../types'
 import { newId } from '../../utils'
 import { DEFAULT_TEAM_KIND } from '../../utils/ladders'
 import { TEAM_SLUG_PATTERN, isReservedTeamSlug } from '../../utils/slug'
 import { teamSearchText } from './teams-search'
 import { teamsLadderOption } from './teams-ladders'
+import { seedProjects } from './teams-projects'
 
 const seedDate = (value: string | null | undefined): Date | null => {
   if (!value) return null
@@ -66,18 +67,24 @@ export async function seedTeams(teams: TeamSeed[]): Promise<{ inserted: string[]
 let seeding: Promise<void> | undefined
 
 /**
- * Runs the `teams.seed` option once per server when `teams.seed.enabled` is on (`NUXT_TEAMS_SEED_ENABLED=true`), after
+ * Runs the `teams.seed` option (teams, then projects) once per server when `teams.seed.enabled` is on (`NUXT_TEAMS_SEED_ENABLED=true`), after
  * the ladders are stored. A failure is logged and retried on the next request.
  */
 export function ensureTeamsSeeded(): Promise<void> {
   seeding ??= (async () => {
-    const config = useRuntimeConfig() as unknown as { teams?: { seed?: { enabled?: boolean | string, teams?: TeamSeed[] } } }
+    const config = useRuntimeConfig() as unknown as { teams?: { seed?: { enabled?: boolean | string, teams?: TeamSeed[], projects?: ProjectSeed[] } } }
     const seed = config.teams?.seed
     // An env override arrives as a string.
     const enabled = seed?.enabled === true || seed?.enabled === 'true'
-    if (!enabled || !seed?.teams?.length) return
-    const { inserted, skipped } = await seedTeams(seed.teams)
-    console.info(`[teams] seed: inserted ${inserted.length}, skipped ${skipped.length}`)
+    if (!enabled) return
+    if (seed?.teams?.length) {
+      const { inserted, skipped } = await seedTeams(seed.teams)
+      console.info(`[teams] seed: inserted ${inserted.length} teams, skipped ${skipped.length}`)
+    }
+    if (seed?.projects?.length) {
+      const { inserted, skipped } = await seedProjects(seed.projects)
+      console.info(`[teams] seed: inserted ${inserted.length} projects, skipped ${skipped.length}`)
+    }
   })().catch((error: unknown) => {
     seeding = undefined
     console.error('[teams] seed failed; retried on the next request', error)

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { pageQuery } from '@frigear-nu/module-kit/server'
 import { TEAM_KEY_PATTERN, teamLadderIssues } from '../../utils/ladders'
-import { TEAM_SLUG_PATTERN, isReservedTeamSlug } from '../../utils/slug'
+import { TEAM_IMAGE_FILE_PATTERN, TEAM_SLUG_PATTERN, isReservedTeamSlug } from '../../utils/slug'
 
 // One text for every language, or a locale -> text map. Empty entries are dropped and a map needs at least one text.
 export const teamsTranslated = z.union([
@@ -72,26 +72,86 @@ export const teamVisibilityInput = z.object({ showPublicly: z.boolean() })
 /** The router params of `/api/teams/me/:teamId/...`. */
 export const teamMeParams = z.object({ teamId: z.string().trim().min(1).max(64) })
 
-/** The body of `POST /api/admin/teams/:id/contributions`: the team that works on this one, and what it does there. */
-export const teamContributionInput = z.object({
+/** A project member's role: `lead` (a project lead) or `member`. */
+export const projectMemberRole = z.enum(['lead', 'member'])
+
+const projectFields = z.object({
+  ...ownerFields,
+  name: teamsTranslated,
+  description: teamsTranslated.nullish(),
+  sort: z.number().int().min(-100_000).max(100_000).optional(),
+  slug: teamSlug.nullish(),
+  public: z.boolean().optional(),
+  contactEmail: z.email().max(320).nullish(),
+  // A form id or slug of `@frigear-nu/forms`; only shown on the public page while that form is published.
+  formRef: z.string().trim().min(1).max(128).nullish(),
+  startsAt: teamsDate.nullish(),
+  endsAt: teamsDate.nullish(),
+})
+
+/** The body of `POST /api/admin/projects`. The owner is fixed once created. */
+export const projectInput = projectFields.refine(teamEndsAfterStart, endsAfterStartIssue)
+
+/** The body of `PATCH /api/admin/projects/:id`: everything but the owner. */
+export const projectPatchSchema = projectFields.omit({ ownerType: true, ownerId: true }).partial()
+  .refine(teamEndsAfterStart, endsAfterStartIssue)
+
+/** The status filter of the staff project list, by the dates: not started yet, running (or undated), or over. */
+export const PROJECT_STATUSES = ['upcoming', 'active', 'ended'] as const
+
+/** The query of `GET /api/admin/projects`. */
+export const projectListQuery = pageQuery({
+  sort: ['sort', 'createdAt', 'startsAt'],
+  defaultSort: 'sort',
+  defaultOrder: 'asc',
+  filters: {
+    ownerType: teamsKey.optional(),
+    ownerId: z.string().trim().min(1).max(128).optional(),
+    status: z.enum(PROJECT_STATUSES).optional(),
+  },
+})
+
+/** The body of `POST /api/admin/projects/:id/members`. */
+export const projectMemberInput = z.object({
+  userId: z.number().int().positive(),
+  role: projectMemberRole,
+})
+
+/** The body of `PATCH /api/admin/projects/:id/members/:memberId`: the role and the public visibility (recorded as set by staff). */
+export const projectMemberPatchSchema = z.object({ role: projectMemberRole, showPublicly: z.boolean() }).partial()
+
+/** The router params of `/api/admin/projects/:id/members/:memberId`. */
+export const projectMemberParams = z.object({
+  id: z.string().trim().min(1).max(64),
+  memberId: z.string().trim().min(1).max(64),
+})
+
+/** The body of `POST /api/admin/projects/:id/teams`: the team that works on the project, and what it does there. */
+export const projectTeamInput = z.object({
   teamId: z.string().trim().min(1).max(64),
   note: teamsTranslated.nullish(),
   sort: z.number().int().min(-100_000).max(100_000).optional(),
 })
 
-/** The body of `PATCH /api/admin/teams/:id/contributions/:contributionId`: the note and the order. */
-export const teamContributionPatchSchema = teamContributionInput.omit({ teamId: true }).partial()
+/** The body of `PATCH /api/admin/projects/:id/teams/:linkId`: the note and the order. */
+export const projectTeamPatchSchema = projectTeamInput.omit({ teamId: true }).partial()
 
-/** The router params of `/api/admin/teams/:id/contributions/:contributionId`. */
-export const teamContributionParams = z.object({
+/** The router params of `/api/admin/projects/:id/teams/:linkId`. */
+export const projectTeamParams = z.object({
   id: z.string().trim().min(1).max(64),
-  contributionId: z.string().trim().min(1).max(64),
+  linkId: z.string().trim().min(1).max(64),
+})
+
+/** The router params of `GET /api/projects/images/:projectId/:file`. */
+export const projectImageParams = z.object({
+  projectId: z.string().regex(/^prj_[0-9a-z]{1,64}$/i),
+  file: z.string().regex(TEAM_IMAGE_FILE_PATTERN),
 })
 
 /** The query of `GET /api/teams/public`: `section` keeps the teams of one public section. */
 export const teamPublicListQuery = z.object({ section: z.string().regex(TEAM_SLUG_PATTERN).max(64).optional() })
 
-/** The router params of `GET /api/teams/public/:slug`: anything else than a slug is a 404, never a 400. */
+/** The router params of `GET /api/teams/public/:slug` and `GET /api/projects/public/:slug`: anything else than a slug is a 404, never a 400. */
 export const teamPublicParams = z.object({ slug: z.string().regex(TEAM_SLUG_PATTERN).max(128) })
 
 /**

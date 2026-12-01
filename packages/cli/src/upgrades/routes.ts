@@ -116,3 +116,49 @@ export const oauthServerApplicationsPage: Migration = {
     return { manual }
   },
 }
+
+/**
+ * teams 0.2.0: projects are records of their own (`projects`, `project_members`, `project_teams`), not teams of the
+ * shipped `project` kind. The `project` ladder, the team-to-team links (`team_contributions`, the `contributions`
+ * routes) and the `contributors` / `workingOn` fields of the public team DTO are removed; the app's migration moves
+ * project teams over.
+ */
+export const teamsProjects: Migration = {
+  id: 'teams-projects',
+  package: '@frigear-nu/teams',
+  since: '0.2.0',
+  title: 'Projects are their own records, not a team kind',
+  docs: `${DOCS}/modules/organisation/teams#projects`,
+  schema: true,
+  rules: [
+    {
+      pattern: /\bPROJECT_TEAM_KIND\b/g,
+      message: 'Removed: projects are no team kind any more. Use the project routes (`teamsApi.admin.projects`, `teamsApi.publicProjects`) instead of teams of kind `project`.',
+    },
+    {
+      pattern: /\bkind:\s*['"]project['"]/g,
+      message: 'The shipped `project` ladder is gone: a seeded or created team of kind `project` fails (no ladder). Move seeds to `teams.seed.projects` (no `kind`), or define a `project` ladder of your own.',
+    },
+    {
+      pattern: /\/api\/admin\/teams\/[^'"`\s]*\/contributions\b|\bteamsApi\.admin\.contributions?\b/g,
+      message: 'The `contributions` routes are removed: teams are linked to a project with `/api/admin/projects/:id/teams` (`teamsApi.admin.projectTeams(id)`), and a team\'s projects are read with `teamsApi.admin.teamProjects(id)`.',
+    },
+    {
+      pattern: /\b(?:useTeamContributionActions|TeamContributionSlideover)\b/g,
+      message: 'Removed: use `useProjectTeamActions(project)` (and `ProjectTeamSlideover`) on the project page.',
+    },
+    {
+      pattern: /\.(?:contributors|workingOn)\b/g,
+      message: 'The public team DTO has `projects` (the public projects it works on) instead of `contributors` and `workingOn`. Check this is the teams DTO.',
+      files: /\.(?:vue|ts)$/,
+    },
+    {
+      pattern: /\bmultipleSections\b/g,
+      message: '`public.teams.multipleSections` is removed: the admin always says "Teams"; projects have their own admin page (`settings.pages.adminProjects`).',
+    },
+  ],
+  steps: [
+    'Turn on the project admin pages with `teams.settings.pages.adminProjects` and `adminProject` (`true`), next to `admin` and `adminTeam`.',
+    'Generate the app\'s migration and edit it to copy teams of kind `project` into `projects` (their members into `project_members`, their links into `project_teams`) before `team_contributions` is dropped, then delete those teams and the `project` ladder row. Uploaded images are not moved: upload them again.',
+  ],
+}

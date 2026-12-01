@@ -4,8 +4,9 @@
 export const TEAM_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
- * Slugs that would clash with a route of the teams API (`/api/teams/me`, `/api/teams/public`, `/api/teams/images`) or
- * read as an action in a URL.
+ * Slugs that would clash with a route of the teams or projects API (`/api/teams/me`, `/api/teams/public`,
+ * `/api/teams/images`, `/api/projects/public`, `/api/projects/images`) or read as an action in a URL. Projects use the
+ * same rules.
  */
 export const RESERVED_TEAM_SLUGS = ['me', 'public', 'images', 'new', 'edit', 'admin', 'api'] as const
 

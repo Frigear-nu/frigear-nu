@@ -367,6 +367,34 @@ describe('upgradeWorkspace', () => {
     expect(await read('apps/web/app/components/AppsLink.vue')).toContain('/account/applications')
   })
 
+  it('lists the removed project kind, contribution routes and composables when teams moves projects to their own records', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/teams": "0.1.5" } }\n')
+    await write('apps/web/nuxt.config.ts', [
+      'export default defineNuxtConfig({',
+      '  modules: [\'@frigear-nu/teams\'],',
+      '  teams: { seed: { teams: [{ slug: \'promo\', kind: \'project\', name: \'Promo\' }] } },',
+      '})',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/pages/project.vue', [
+      '<script setup lang="ts">',
+      'import { PROJECT_TEAM_KIND, teamsApi } from \'@frigear-nu/teams/api\'',
+      'const links = await $fetch(teamsApi.admin.contributions(id))',
+      'const actions = useTeamContributionActions(team)',
+      'const shown = page.workingOn',
+      '</script>',
+      '',
+    ].join('\n'))
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: async name => ({ ...latest, '@frigear-nu/teams': '0.2.0' })[name], dryRun: true, only: ['@frigear-nu/teams'] })
+    expect(report).toContain('Projects are their own records, not a team kind')
+    expect(report).toContain('apps/web/nuxt.config.ts:3')
+    for (const line of [2, 3, 4, 5]) expect(report).toContain(`apps/web/app/pages/project.vue:${line}`)
+    expect(report).toContain('teams.seed.projects')
+    expect(report).toContain('teamsApi.admin.projectTeams(id)')
+    // A dry run lists, it never rewrites (and these rules only list).
+    expect(await read('apps/web/app/pages/project.vue')).toContain('useTeamContributionActions')
+  })
+
   it('moves patched dependencies and their patch files', async () => {
     await write('pnpm-workspace.yaml', 'packages:\n  - \'apps/*\'\npatchedDependencies:\n  \'@frigear-nu/auth@0.5.0\': patches/@frigear-nu__auth@0.5.0.patch\n')
     await write('patches/@frigear-nu__auth@0.5.0.patch', 'diff\n')

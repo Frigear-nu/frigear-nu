@@ -5,7 +5,7 @@ import { errorMessage, surfaceClass, useFetch, useFormat, useModuleT, useSeoMeta
 
 defineOptions({ name: 'TeamsPublicPage' })
 
-// The public list of one section (`/teams`, `/projects`, ...; one page per section, see `useTeamSection`): every team
+// The public list of one section (`/teams`, ...; one page per section, see `useTeamSection`): every team
 // of the section's kinds that is public and has a URL name, as cards with the image, name, kind and description.
 const t = useModuleT('teams')
 const tr = useTeamsTranslate()

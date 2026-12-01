@@ -98,7 +98,7 @@ export type TeamLadder = {
 
 /**
  * A section of the public pages: its teams are listed at `/<path>` and shown at `/<path>/:slug`. `label` is the plural
- * ("Projects"), `itemLabel` the singular ("Project"), used in the page wording.
+ * ("Crews"), `itemLabel` the singular ("Crew"), used in the page wording.
  */
 export type TeamSection = {
   path: string
@@ -108,9 +108,9 @@ export type TeamSection = {
 
 /** A section with its page paths (`public.teams.sections`). */
 export type TeamPublicSection = TeamSection & {
-  /** The list page, e.g. `/projects`. */
+  /** The list page, e.g. `/teams`. */
   list: string
-  /** The team page, e.g. `/projects/:slug`. */
+  /** The team page, e.g. `/teams/:slug`. */
   team: string
 }
 
@@ -125,7 +125,8 @@ export type ModuleOptions = {
   /**
    * The built-in ladders, by team kind. They are stored in `team_role_ladders` on the first request when the kind has
    * no row yet, and admins may edit the row later. Merged over the one generic ladder the module ships, the `default`
-   * kind (`member`, `lead`; `lead` leads). The app defines its own kinds and roles here.
+   * kind (`member`, `lead`; `lead` leads). The app defines its own kinds and roles here. Projects are not a team kind:
+   * they are their own records (`seed.projects`, `/admin/projects`).
    *
    * Seed only: once a kind's row is stored, the stored row wins, whether or not an admin edited it. Changing a kind
    * here later (a new role, another `leadFrom`) does not change the stored ladder: edit it in the admin
@@ -133,32 +134,39 @@ export type ModuleOptions = {
    */
   ladders?: Record<string, TeamLadder>
   /**
-   * Image uploads in the staff team form, stored in NuxtHub Blob (`teams/<teamId>/`) and served publicly by
-   * `GET /api/teams/images/:teamId/:file`. Off by default; turns NuxtHub Blob on.
+   * Image uploads in the staff team and project forms, stored in NuxtHub Blob (`teams/<id>/`) and served publicly by
+   * `GET /api/teams/images/:teamId/:file` and `GET /api/projects/images/:projectId/:file`. Off by default; turns NuxtHub
+   * Blob on.
    */
   imageUpload?: boolean
   /** The largest image upload in bytes (2 MB by default). */
   maxImageBytes?: number
   /**
-   * Teams to create when their slug does not exist yet (never updated afterwards, so staff edits are safe). Only runs
-   * when `enabled` is true, e.g. through `NUXT_TEAMS_SEED_ENABLED=true`. The package ships no teams.
+   * Teams and projects to create when their slug does not exist yet (never updated afterwards, so staff edits are
+   * safe). Only runs when `enabled` is true, e.g. through `NUXT_TEAMS_SEED_ENABLED=true`. The package ships none.
    */
   seed?: {
     enabled?: boolean
     teams?: TeamSeed[]
+    projects?: ProjectSeed[]
   }
   settings?: {
     pages?: {
       /**
-       * The public pages, one list and one team page per section (`/teams`, `/teams/:slug`, `/projects`, ...; a kind
-       * picks its section with its ladder's `section`). On by default; a string puts every section under that prefix
-       * (`/crew` -> `/crew/teams`); `false` turns them off. Only teams that are `public` and have a slug are shown.
+       * The public pages: one list and one team page per section (`/teams`, `/teams/:slug`, ...; a kind picks its
+       * section with its ladder's `section`), and the projects (`/projects`, `/projects/:slug`). On by default; a string
+       * puts every page under that prefix (`/crew` -> `/crew/teams`, `/crew/projects`); `false` turns them off. Only
+       * teams and projects that are `public` and have a slug are shown.
        */
       public?: string | boolean
       /** Staff team list (needs `teams:manage`). `true` = `/admin/teams`. Off by default. */
       admin?: string | boolean
       /** Staff team page (members, mapping rules, ladder); must contain an `:id` param. `true` = `/admin/teams/:id`. Off by default. */
       adminTeam?: string | boolean
+      /** Staff project list (needs `teams:manage`). `true` = `/admin/projects`. Off by default. */
+      adminProjects?: string | boolean
+      /** Staff project page (teams on it, leads and members); must contain an `:id` param. `true` = `/admin/projects/:id`. Off by default. */
+      adminProject?: string | boolean
     }
     /**
      * Add a "Teams" tab to the `admin.operations` tab area (when `@frigear-nu/widget` is installed). Defaults to `true`;
@@ -169,11 +177,11 @@ export type ModuleOptions = {
 }
 
 export type PublicModuleOptions = {
-  pages: { admin?: string, adminTeam?: string }
+  pages: { admin?: string, adminTeam?: string, adminProjects?: string, adminProject?: string }
   /** The public sections and their pages; empty when the public pages are off. */
   sections: TeamPublicSection[]
-  /** The ladders name more than one section (teams and projects): the admin says "Teams and projects". */
-  multipleSections: boolean
+  /** The public project pages (`/projects`, `/projects/:slug`); `null` when the public pages are off. */
+  projects: ProjectPublicPages | null
   /** `teams.imageUpload`: the staff form offers an image upload. */
   imageUpload: boolean
   /** `@frigear-nu/forms` is installed: the staff form offers a form picker and the public page an "Apply" link. */
@@ -188,6 +196,30 @@ export type PublicModuleOptions = {
 export type TeamSeed = {
   slug: string
   kind?: string
+  ownerType?: OwnerType
+  ownerId?: string | null
+  name: Translated
+  description?: Translated | null
+  public?: boolean
+  contactEmail?: string | null
+  /** A form id or slug of `@frigear-nu/forms`. */
+  formRef?: string | null
+  /** ISO dates. */
+  startsAt?: string | null
+  endsAt?: string | null
+}
+
+/** The paths of the public project pages. */
+export type ProjectPublicPages = {
+  /** The list page, e.g. `/projects`. */
+  list: string
+  /** The project page, e.g. `/projects/:slug`. */
+  project: string
+}
+
+/** One project of the `teams.seed` option, created when no project has its slug. Platform-owned unless `ownerType` says otherwise. */
+export type ProjectSeed = {
+  slug: string
   ownerType?: OwnerType
   ownerId?: string | null
   name: Translated
@@ -257,12 +289,9 @@ export type PublicTeamFormDto = {
   name: string
 }
 
-/** A public team linked to another one (`team_contributions`), on the other team's public page. */
-export type PublicTeamLinkDto = {
+/** A public project a team works on, on the team's public page. */
+export type PublicTeamProjectDto = {
   slug: string
-  /** The section path of the linked team: build its link from it. */
-  section: string
-  kindLabel: Translated
   name: Translated
   image: string | null
   /** What the team does on the project. */
@@ -275,42 +304,8 @@ export type PublicTeamDto = PublicTeamSummaryDto & {
   /** Only when `@frigear-nu/forms` is installed and the linked form is published. */
   form: PublicTeamFormDto | null
   members: PublicTeamMemberDto[]
-  /** The public teams working on this one (a project). Teams that are not public are never listed. */
-  contributors: PublicTeamLinkDto[]
-  /** The public teams (projects) this one works on. */
-  workingOn: PublicTeamLinkDto[]
-}
-
-/** A team on either side of a contribution, as staff see it. */
-export type TeamContributionTeamDto = {
-  id: string
-  name: Translated
-  kind: string
-  slug: string | null
-  public: boolean
-  /** The public section path of the team's kind. */
-  section: string
-}
-
-/** A team working on a project (`/api/admin/teams/:id/contributions`). */
-export type TeamContributionDto = {
-  id: string
-  projectTeamId: string
-  teamId: string
-  note: Translated | null
-  sort: number
-  /** The team being worked on. */
-  project: TeamContributionTeamDto
-  /** The team that works on it. */
-  team: TeamContributionTeamDto
-  createdAt: string
-  updatedAt: string
-}
-
-/** `GET /api/admin/teams/:id/contributions`: the teams working on this one, and the teams this one works on. */
-export type TeamContributionsDto = {
-  contributors: TeamContributionDto[]
-  workingOn: TeamContributionDto[]
+  /** The public projects this team works on. Projects that are not public are never listed. */
+  projects: PublicTeamProjectDto[]
 }
 
 /** The staff view (`/api/admin/teams`): the same fields plus the audit dates, the owner's label and the member count. */
@@ -476,4 +471,133 @@ export type TeamsMembersCandidatesContext = {
   team: TeamsResolverTeam
   rules: TeamRoleMappingDto[]
   userIds: Set<number>
+}
+
+/** A project member's role: a project lead, or a member. */
+export type ProjectMemberRole = 'lead' | 'member'
+
+/** A project as staff see it (`/api/admin/projects`). */
+export type ProjectDto = TeamOwner & {
+  id: string
+  name: Translated
+  description: Translated | null
+  /** The URL name of the public page; `null` without one. */
+  slug: string | null
+  /** Listed on the public pages (when it has a slug). */
+  public: boolean
+  /** The URL of the uploaded image (`/api/projects/images/<id>/<file>`), or `null`. */
+  image: string | null
+  contactEmail: string | null
+  /** A form id or slug of `@frigear-nu/forms`, or `null`. */
+  formRef: string | null
+  startsAt: string | null
+  endsAt: string | null
+  sort: number
+}
+
+/** The staff view of a project: the owner's label, the counts and the audit dates. */
+export type AdminProjectDto = ProjectDto & {
+  /** The owner's label from `teams:owner:resolve`, `null` for the platform or an owner nobody answers for. */
+  ownerLabel: Translated | null
+  /** Leads and members of the project itself. */
+  memberCount: number
+  /** Teams working on the project. */
+  teamCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** A lead or member of a project (`/api/admin/projects/:id/members`). */
+export type ProjectMemberDto = {
+  /** `prm_...`. */
+  id: string
+  projectId: string
+  userId: number
+  name: string | null
+  avatar: string | null
+  /** Only with `teams:pii`; otherwise left out. */
+  email?: string | null
+  role: ProjectMemberRole
+  addedAt: string
+  /** Listed on the project's public page. */
+  showPublicly: boolean
+  /** Who last set `showPublicly` (the member, or staff), and when; `null` while nobody has. */
+  showPubliclySetBy: TeamVisibilitySetter | null
+  showPubliclySetAt: string | null
+}
+
+/** The project of a link, as staff see it. */
+export type ProjectRefDto = {
+  id: string
+  name: Translated
+  slug: string | null
+  public: boolean
+  startsAt: string | null
+  endsAt: string | null
+}
+
+/** The team of a link, as staff see it. */
+export type ProjectTeamRefDto = {
+  id: string
+  name: Translated
+  kind: string
+  slug: string | null
+  public: boolean
+  /** The public section path of the team's kind. */
+  section: string
+}
+
+/** A team working on a project (`/api/admin/projects/:id/teams`, `/api/admin/teams/:id/projects`). */
+export type ProjectTeamDto = {
+  /** `ptm_...`. */
+  id: string
+  projectId: string
+  teamId: string
+  /** What the team does on the project. */
+  note: Translated | null
+  sort: number
+  project: ProjectRefDto
+  team: ProjectTeamRefDto
+  createdAt: string
+  updatedAt: string
+}
+
+/** A project on the public list (`GET /api/projects/public`): an allowlist, no ids, no owner. */
+export type PublicProjectSummaryDto = {
+  slug: string
+  name: Translated
+  description: Translated | null
+  image: string | null
+  startsAt: string | null
+  endsAt: string | null
+}
+
+/** A lead or member shown on a public project page: only those who turned `showPublicly` on. */
+export type PublicProjectMemberDto = {
+  name: string | null
+  avatar: string | null
+  role: ProjectMemberRole
+}
+
+/** A public team working on a public project. */
+export type PublicProjectTeamDto = {
+  slug: string
+  /** The section path of the team: build its link from it. */
+  section: string
+  kindLabel: Translated
+  name: Translated
+  image: string | null
+  /** What the team does on the project. */
+  note: Translated | null
+}
+
+/** One public project (`GET /api/projects/public/:slug`). */
+export type PublicProjectDto = PublicProjectSummaryDto & {
+  contactEmail: string | null
+  /** Only when `@frigear-nu/forms` is installed and the linked form is published. */
+  form: PublicTeamFormDto | null
+  /** Leads first, then members, then by name. */
+  members: PublicProjectMemberDto[]
+  /** The public teams working on it. Teams that are not public are never listed. */
+  teams: PublicProjectTeamDto[]
 }

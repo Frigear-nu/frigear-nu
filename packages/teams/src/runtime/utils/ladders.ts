@@ -7,27 +7,15 @@ export const TEAM_KEY_PATTERN = /^[a-z0-9][a-z0-9_-]*$/
 /** The kind of the one ladder the module ships, and of a new team unless the app picks another. */
 export const DEFAULT_TEAM_KIND = 'default'
 
-/** The kind of a project: a team with a start and an end. */
-export const PROJECT_TEAM_KIND = 'project'
-
 /**
- * The ladders the module ships: the generic `default` kind and `project`, both `member` then `lead`, led from `lead`. An
- * app adds its own kinds and ladders with the module option `ladders` (a kind there replaces the shipped one).
+ * The ladder the module ships: the generic `default` kind, `member` then `lead`, led from `lead`. An app adds its own
+ * kinds and ladders with the module option `ladders` (a kind there replaces the shipped one). Projects are not a team
+ * kind: they are records of their own (`projects`).
  */
 export const DEFAULT_TEAM_LADDERS: Readonly<Record<string, TeamLadder>> = Object.freeze({
   [DEFAULT_TEAM_KIND]: {
     label: { en: 'Team', da: 'Team' },
     description: { en: 'A group of people working together.', da: 'En gruppe mennesker, der arbejder sammen.' },
-    roles: [
-      { key: 'member', label: { en: 'Member', da: 'Medlem' } },
-      { key: 'lead', label: { en: 'Lead', da: 'Leder' } },
-    ],
-    leadFrom: 'lead',
-  },
-  [PROJECT_TEAM_KIND]: {
-    label: { en: 'Project', da: 'Projekt' },
-    section: { path: 'projects', label: { en: 'Projects', da: 'Projekter' }, itemLabel: { en: 'Project', da: 'Projekt' } },
-    description: { en: 'A team with a goal, a start and an end.', da: 'Et team med et mål, en start og en slutning.' },
     roles: [
       { key: 'member', label: { en: 'Member', da: 'Medlem' } },
       { key: 'lead', label: { en: 'Lead', da: 'Leder' } },
