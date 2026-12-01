@@ -19,11 +19,17 @@
       "deleteTitle": "Delete {name}?",
       "deleted": "Deleted {name}",
       "description": "Files in folders, and who can see each one. A file or folder can follow its folder or narrow it.",
+      "dropFailed": "Could not upload {name}",
+      "dropInto": "Drop to upload into {folder}",
+      "dropIntoHint": "The files follow who can see the folder.",
+      "dropTop": "Drop to upload at the top level",
+      "dropTopHint": "Only managers see them until you share them.",
+      "dropUploaded": "Uploaded {count} files",
       "editFile": "Edit file",
       "editFolder": "Edit folder",
       "empty": "No documents yet",
-      "emptyDescription": "Upload a handbook or a guide, or start with a folder for a group of people.",
-      "emptyFolderDescription": "Upload a file into it, or add a folder inside it.",
+      "emptyDescription": "Upload a handbook or a guide (or drop files here), or start with a folder for a group of people.",
+      "emptyFolderDescription": "Upload a file into it or drop files here, or add a folder inside it.",
       "folderCount": "Contents: {count}",
       "forbidden": "You do not have access to documents",
       "loadFailed": "The documents could not be loaded",
@@ -33,7 +39,7 @@
       "openFolder": "Open folder",
       "title": "Documents",
       "upload": "Upload document",
-      "uploadHint": "Add a file here and decide who can download it"
+      "uploadHint": "Add a file here and decide who can download it. You can also drop files on the list."
     },
     "browse": {
       "backToAll": "Back to all documents",

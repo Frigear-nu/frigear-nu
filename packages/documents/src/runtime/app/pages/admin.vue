@@ -4,7 +4,7 @@ import type { AdminDocumentDto } from '../../../types'
 import { documentsApi } from '../../utils/api'
 import { compareDocuments, documentChain } from '../../utils/tree'
 import { documentAccessStatus, documentIconOf, formatDocumentSize } from '../../utils/display'
-import { computed, errorMessage, h, navigateTo, resolveComponent, tableUi, useDocumentActions, useDocumentsTranslate, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig } from '#imports'
+import { computed, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useDocumentActions, useDocumentsTranslate, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig } from '#imports'
 
 defineOptions({ name: 'DocumentsAdminPage' })
 
@@ -65,6 +65,41 @@ async function create(kind: 'folder' | 'file') {
   if (await actions.create(kind, folder.value?.id ?? null, documents.value)) await refresh()
 }
 
+// Files dropped on the list are uploaded into the folder on screen. `dragDepth` counts enter/leave pairs, since the
+// pointer crossing a child element fires both; only drags that carry files light the zone up.
+const canDrop = computed(() => !error.value && !missing.value)
+const dragDepth = ref(0)
+const dropping = ref(false)
+const hasFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes('Files')
+
+function onDragEnter(event: DragEvent) {
+  if (!canDrop.value || !hasFiles(event)) return
+  dragDepth.value++
+}
+
+function onDragLeave(event: DragEvent) {
+  if (!canDrop.value || !hasFiles(event)) return
+  dragDepth.value = Math.max(0, dragDepth.value - 1)
+}
+
+async function onDrop(event: DragEvent) {
+  dragDepth.value = 0
+  if (!canDrop.value || dropping.value) return
+  // A dropped folder shows up as an item without a file; only plain files are uploaded.
+  const files = [...(event.dataTransfer?.items ?? [])]
+    .filter(item => item.kind === 'file' && !item.webkitGetAsEntry?.()?.isDirectory)
+    .map(item => item.getAsFile())
+    .filter((file): file is File => !!file)
+  if (!files.length) return
+  dropping.value = true
+  try {
+    if ((await actions.drop(files, folder.value?.id ?? null)).length) await refresh()
+  }
+  finally {
+    dropping.value = false
+  }
+}
+
 const TableIdentity = resolveComponent('TableIdentity')
 const StatusBadge = resolveComponent('StatusBadge')
 const RowMenu = resolveComponent('RowMenu')
@@ -108,7 +143,14 @@ const columns = computed<TableColumn<AdminDocumentDto>[]>(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div
+    class="flex flex-col gap-4"
+    data-test="documents-drop-zone"
+    @dragenter.prevent="onDragEnter"
+    @dragover.prevent
+    @dragleave="onDragLeave"
+    @drop.prevent="onDrop"
+  >
     <PageHeading
       :title="folder ? tr(folder.title) : t('admin.title', 'Documents')"
       :description="folder ? tr(folder.description) || undefined : t('admin.description', 'Files in folders, and who can see each one. A file or folder can follow its folder or narrow it.')"
@@ -145,7 +187,7 @@ const columns = computed<TableColumn<AdminDocumentDto>[]>(() => [
         <TooltipButton
           icon="i-lucide-upload"
           :label="t('admin.upload', 'Upload document')"
-          :tooltip="t('admin.uploadHint', 'Add a file here and decide who can download it')"
+          :tooltip="t('admin.uploadHint', 'Add a file here and decide who can download it. You can also drop files on the list.')"
           @click="create('file')"
         />
       </template>
@@ -167,27 +209,44 @@ const columns = computed<TableColumn<AdminDocumentDto>[]>(() => [
       :actions="[{ label: t('browse.backToAll', 'Back to all documents'), icon: 'i-lucide-arrow-left', color: 'neutral', variant: 'outline', to: folderLink() }]"
     />
 
-    <TableCard
+    <div
       v-else
-      :loading="loading"
+      class="relative"
     >
-      <UTable
-        :data="rows"
-        :columns="columns"
-        :ui="tableUi()"
-        data-test="documents-admin"
-        @select="(_: Event, row: { original: AdminDocumentDto }) => open(row.original)"
+      <TableCard :loading="loading || dropping">
+        <UTable
+          :data="rows"
+          :columns="columns"
+          :ui="tableUi()"
+          data-test="documents-admin"
+          @select="(_: Event, row: { original: AdminDocumentDto }) => open(row.original)"
+        >
+          <template #empty>
+            <UEmpty
+              variant="naked"
+              icon="i-lucide-folder-open"
+              :title="folder ? t('browse.emptyFolder', 'This folder is empty') : t('admin.empty', 'No documents yet')"
+              :description="folder ? t('admin.emptyFolderDescription', 'Upload a file into it or drop files here, or add a folder inside it.') : t('admin.emptyDescription', 'Upload a handbook or a guide (or drop files here), or start with a folder for a group of people.')"
+              :actions="[{ label: t('admin.upload', 'Upload document'), icon: 'i-lucide-upload', onClick: () => create('file') }]"
+            />
+          </template>
+        </UTable>
+      </TableCard>
+      <div
+        v-if="dragDepth > 0"
+        class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary bg-default/90 text-center"
       >
-        <template #empty>
-          <UEmpty
-            variant="naked"
-            icon="i-lucide-folder-open"
-            :title="folder ? t('browse.emptyFolder', 'This folder is empty') : t('admin.empty', 'No documents yet')"
-            :description="folder ? t('admin.emptyFolderDescription', 'Upload a file into it, or add a folder inside it.') : t('admin.emptyDescription', 'Upload a handbook or a guide, or start with a folder for a group of people.')"
-            :actions="[{ label: t('admin.upload', 'Upload document'), icon: 'i-lucide-upload', onClick: () => create('file') }]"
-          />
-        </template>
-      </UTable>
-    </TableCard>
+        <UIcon
+          name="i-lucide-upload"
+          class="size-8 text-primary"
+        />
+        <p class="font-medium text-highlighted">
+          {{ folder ? t('admin.dropInto', 'Drop to upload into {folder}', { folder: tr(folder.title) }) : t('admin.dropTop', 'Drop to upload at the top level') }}
+        </p>
+        <p class="text-sm text-muted">
+          {{ folder ? t('admin.dropIntoHint', 'The files follow who can see the folder.') : t('admin.dropTopHint', 'Only managers see them until you share them.') }}
+        </p>
+      </div>
+    </div>
   </div>
 </template>
