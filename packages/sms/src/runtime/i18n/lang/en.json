@@ -189,7 +189,7 @@
         "editDescription": "What this phone does for the server.",
         "inboxSmsHint": "Texts it receives become inbox threads, and replies go out from it.",
         "iosNumber": "Phone number",
-        "iosNumberHint": "iOS cannot tell its own number: type it to give the phone its line (it sends from its default line). Empty keeps the current one.",
+        "iosNumberHint": "iOS cannot tell its own number: type it, and the phone gets its line, switched on (it sends from its default line). Empty keeps the current one.",
         "name": "Name",
         "nameHint": "Where it is or who carries it, e.g. “Info tent phone”.",
         "nameRequired": "Name the phone.",

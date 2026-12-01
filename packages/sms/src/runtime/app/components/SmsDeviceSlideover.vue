@@ -135,7 +135,7 @@ async function onSubmit(event: FormSubmitEvent<State>) {
         <UFormField
           name="number"
           :label="t('phones.form.iosNumber', 'Phone number')"
-          :description="t('phones.form.iosNumberHint', 'iOS cannot tell its own number: type it to give the phone its line (it sends from its default line). Empty keeps the current one.')"
+          :description="t('phones.form.iosNumberHint', 'iOS cannot tell its own number: type it, and the phone gets its line, switched on (it sends from its default line). Empty keeps the current one.')"
         >
           <UInput
             v-model="state.number"
