@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Frigear Sysgear</string>
+    <string name="title_activity_main">Frigear Sysgear</string>
+    <string name="package_name">nu.frigear.sysgear</string>
+    <string name="custom_url_scheme">nu.frigear.sysgear</string>
+    <string name="gateway_channel">SMS gateway</string>
+    <string name="gateway_title">SMS gateway is running</string>
+    <string name="gateway_text">Sends and receives text messages for Frigear.</string>
+</resources>

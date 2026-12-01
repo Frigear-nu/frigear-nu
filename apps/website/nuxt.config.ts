@@ -483,6 +483,17 @@ export default defineNuxtConfig({
       devRedirectUris: ['http://localhost:3001/auth/callback'],
       // Stays signed in while the app is opened at least every six months.
       refreshToken: { idleTtl: 60 * 60 * 24 * 180 },
+    }, {
+      // apps/sysgear (appId `nu.frigear.sysgear`): an admin signs in on the shared phone only to pair it or unlock its
+      // settings (`sms-pair`), and the app signs out again at once. Admins only; not in the users' application list.
+      id: 'sysgear',
+      name: 'Frigear Sysgear',
+      redirectUris: ['nu.frigear.sysgear:/auth/callback'],
+      devRedirectUris: ['http://localhost:3002/auth/callback'],
+      allowedRoles: ['admin'],
+      listed: false,
+      // Never kept: the app revokes it right after the one call it needs.
+      refreshToken: { idleTtl: 60 * 60, maxAge: 60 * 60 },
     }],
     settings: {
       mcp: true,

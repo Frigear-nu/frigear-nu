@@ -1,0 +1,292 @@
+{
+  "app": {
+    "tabs": {
+      "settings": "Indstillinger",
+      "home": "Hjem",
+      "sms": "SMS"
+    },
+    "scan": {
+      "instructions": "Ret kameraet mod QR-koden i admin",
+      "cancel": "Annullér",
+      "noCamera": "Giv adgang til kameraet i telefonens indstillinger for at scanne koden.",
+      "failed": "Kameraet kunne ikke læse koden.",
+      "pasteLabel": "Indholdet af QR-koden",
+      "pasteHint": "Intet kamera i en browser: indsæt kodens tekst fra admin.",
+      "usePasted": "Brug denne kode"
+    },
+    "pair": {
+      "title": "Par telefon",
+      "defaultName": "BA-telefon",
+      "intro": "Telefonen sender og modtager hjemmesidens SMS'er gennem sine SIM-kort. En admin parrer den én gang.",
+      "paired": "Parret som {name}",
+      "footer": "Telefonen gemmer kun sin egen nøgle. En admins login slutter lige efter parringen.",
+      "qr": {
+        "title": "Scan en parringskode",
+        "description": "I admin: Indstillinger → SMS → Telefoner → Par. Koden virker én gang i 10 minutter.",
+        "scan": "Scan parringskode"
+      },
+      "admin": {
+        "title": "Log ind som admin",
+        "description": "Tilføjer telefonen som en ny telefon. Du bliver logget ud igen lige efter.",
+        "name": "Telefonens navn",
+        "nameHint": "Det admin og crew ser, fx baren eller stedet.",
+        "signIn": "Log ind som admin"
+      },
+      "errors": {
+        "title": "Det er ikke en parringskode",
+        "notPairing": "Scan QR-koden fra admins Par-knap.",
+        "badServer": "Koden peger på en server, telefonen ikke vil tale med (den skal bruge https).",
+        "unlockCode": "Det er en oplåsningskode. Brug en parringskode her.",
+        "failed": "Telefonen kunne ikke parres",
+        "signIn": "Login kunne ikke starte",
+        "notAdmin": "Kun admins kan parre telefoner"
+      }
+    },
+    "push": {
+      "waiting": "Der venter SMS'er på at blive sendt"
+    },
+    "status": {
+      "thisPhone": "Denne telefon",
+      "checking": "Tjekker",
+      "online": "Online",
+      "offline": "Offline",
+      "queue": "Venter på at blive sendt",
+      "lastContact": "Seneste kontakt",
+      "pendingInbound": "{count} modtagne SMS'er venter på forbindelsen.",
+      "refresh": "Opdatér status",
+      "refreshTooltip": "Spørger serveren om køen og linjerne nu.",
+      "sendWaiting": "Send ventende beskeder",
+      "revoked": {
+        "title": "Telefonen er ikke længere parret",
+        "description": "En admin har tilbagekaldt eller slettet den. Par den igen for at sende og modtage.",
+        "pairAgain": "Par telefonen igen"
+      },
+      "gateway": {
+        "permissionsTitle": "Tillad SMS",
+        "permissionsDescription": "Telefonen skal kunne sende og modtage SMS og se sine SIM-kort for at virke som gateway.",
+        "allow": "Tillad SMS",
+        "stoppedTitle": "Gatewayen er stoppet",
+        "stoppedDescription": "Beskeder bliver ikke sendt eller modtaget, før den kører.",
+        "start": "Start gateway",
+        "startFailed": "Gatewayen kunne ikke starte"
+      },
+      "browser": {
+        "title": "Ikke på en telefon",
+        "description": "Afsendelse og modtagelse kører i appen på telefonen. Her ser du kun status."
+      },
+      "assisted": {
+        "description": "Ventende beskeder sendes af telefonens send-automatisering. Er den ikke sat op, så send dem her: hver åbner udfyldt, og du trykker Send.",
+        "tooltip": "Åbner hver ventende besked, så du kan sende den.",
+        "shortcut": "Opsæt afsendelse og modtagelse",
+        "failed": "De ventende beskeder kunne ikke hentes"
+      },
+      "lines": {
+        "title": "Linjer",
+        "sim": "SIM {id}",
+        "line": "Linje",
+        "noNumber": "Ukendt nummer",
+        "on": "Til",
+        "off": "Fra",
+        "offHint": "En admin slår nye linjer til i admin.",
+        "sentTo": "Sendt {when} til {to}",
+        "receivedFrom": "Modtaget {when} fra {from}",
+        "emptyTitle": "Ingen linjer endnu",
+        "emptyAndroid": "Tillad SMS, så telefonen kan melde sine SIM-kort.",
+        "empty": "En admin tilføjer telefonens nummer i admin."
+      }
+    },
+    "compose": {
+      "from": "Fra",
+      "fromHint": "Linjen beskeden sendes fra; svar kommer tilbage til den.",
+      "to": "Til",
+      "toHint": "I internationalt format, fx +45 12 34 56 78.",
+      "body": "Besked",
+      "counter": "{count} tegn, {segments} SMS",
+      "send": "Send SMS",
+      "sendTooltip": "Sætter beskeden i kø og sender den fra den valgte linje.",
+      "queued": "SMS til {to} er på vej",
+      "noLines": {
+        "title": "Ingen linje at sende fra",
+        "description": "En admin slår telefonens linjer til i admin.",
+        "refresh": "Tjek igen"
+      },
+      "errors": {
+        "from": "Vælg en linje.",
+        "to": "Skriv et telefonnummer.",
+        "body": "Skriv en besked.",
+        "long": "Højst 1600 tegn.",
+        "failed": "Beskeden kunne ikke sendes"
+      },
+      "title": "Skriv en sms"
+    },
+    "settings": {
+      "language": "Sprog",
+      "shortcutLink": "Opsætning på iPhone",
+      "unlock": {
+        "lockedTitle": "Låst",
+        "lockedDescription": "Kun en admin kan ændre, hvad telefonen gør.",
+        "unlockedTitle": "Låst op",
+        "unlockedDescription": "Lav ændringen nu: oplåsningen bruges én gang og udløber efter 10 minutter.",
+        "scan": "Scan oplåsningskode",
+        "signIn": "Log ind som admin",
+        "lock": "Lås indstillinger",
+        "done": "Indstillinger låst op",
+        "errors": {
+          "title": "Ikke låst op",
+          "wrongServer": "Koden hører til en anden server end telefonens.",
+          "notUnlock": "Det er en parringskode. Brug Lås op i admin.",
+          "invalid": "Scan QR-koden fra admins Lås op-knap.",
+          "needsCode": "Lås op igen for at lave en ændring til."
+        }
+      },
+      "channels": {
+        "title": "Hvad telefonen gør",
+        "description": "SMS'er skrevet fra dens linjer er altid tilladt.",
+        "save": "Gem telefonens indstillinger",
+        "saved": "{name} er gemt",
+        "failed": "Indstillingerne blev ikke gemt",
+        "needsUnlock": "Oplåsningen er brugt. Lås op igen for at ændre mere.",
+        "notifySms": {
+          "label": "Notifikationer som SMS",
+          "hint": "Hjemmesidens SMS-notifikationer må sendes fra telefonen."
+        },
+        "inboxSms": {
+          "label": "SMS-samtaler",
+          "hint": "SMS'er til dens numre lander i indbakken, og svar sendes herfra."
+        },
+        "push": {
+          "label": "Push til telefonen",
+          "hint": "Notifikationer for dens sted kommer også til telefonen."
+        }
+      },
+      "gateway": {
+        "title": "SMS-gateway",
+        "description": "Kører i baggrunden med en notifikation, også efter genstart.",
+        "running": "Kører",
+        "stopped": "Stoppet",
+        "restart": "Genstart gateway",
+        "restarted": "Gatewayen er genstartet"
+      },
+      "phone": {
+        "title": "Denne telefon",
+        "name": "Navn",
+        "server": "Server",
+        "id": "Telefon-id"
+      },
+      "unpair": {
+        "action": "Fjern parring",
+        "tooltip": "Fjerner parringen fra telefonen. Den holder op med at sende og modtage.",
+        "confirmTitle": "Fjern parringen af telefonen?",
+        "confirmDescription": "Den holder op med at sende og modtage SMS, til en admin parrer den igen. Tilbagekald den også i admin.",
+        "failed": "Parringen blev ikke fjernet"
+      }
+    },
+    "shortcut": {
+      "title": "Opsætning på iPhone",
+      "limitsTitle": "Hvad en iPhone kan",
+      "limits": "iOS lader ingen app sende eller læse SMS'er selv. To Genveje-automatiseringer gør det med Sysgears egne handlinger, lavet én gang på hver telefon (iOS 17 eller nyere). De sender kun fra standardlinjen og melder ikke om levering.",
+      "open": "Åbn Genveje",
+      "openTooltip": "Åbner appen Genveje, hvor du laver de to automatiseringer.",
+      "openFailed": "Genveje kunne ikke åbnes",
+      "safe": "Handlingerne bruger telefonens parring fra appen. Intet at indsætte: ingen URL'er og ingen nøgle.",
+      "send": {
+        "title": "1. Send: når serveren mailer",
+        "description": "Serveren mailer telefonens vække-adresse, når SMS'er venter. Automatiseringen henter dem og sender hver enkelt.",
+        "steps": {
+          "trigger": {
+            "title": "Automatisering → + → E-mail",
+            "text": "Vælg Kør med det samme og slå Giv besked ved kørsel fra. Tryk så Tilføj filter i automatiseringen, og sæt Emne indeholder {subject}."
+          },
+          "get": {
+            "title": "Tilføj Get Waiting Texts",
+            "text": "Tilføj handling, søg efter Sysgear og vælg Get Waiting Texts."
+          },
+          "repeat": {
+            "title": "Gentag med hvert",
+            "text": "Tilføj Gentag med hvert; den vælger selv Get Waiting Texts. Træk de næste to handlinger ind i den."
+          },
+          "message": {
+            "title": "Send besked",
+            "text": "Hold fingeren på Besked, vælg Gentaget emne og så Body. Hold på Modtagere, vælg Gentaget emne og så To. Slå Vis ved kørsel fra."
+          },
+          "mark": {
+            "title": "Mark Text Sent",
+            "text": "Sysgear-handlingen. Hold på Message ID, vælg Gentaget emne og så Message ID."
+          },
+          "test": {
+            "title": "Test den",
+            "text": "Send en test-SMS fra telefonens nummer i admin. Den bliver sendt inden for et minut eller to."
+          }
+        }
+      },
+      "receive": {
+        "title": "2. Modtag: når en SMS kommer",
+        "description": "Giver hver SMS, telefonen får, videre til serveren, hvor den lander i indbakken.",
+        "steps": {
+          "trigger": {
+            "title": "Automatisering → + → Besked",
+            "text": "Vælg Kør med det samme og slå Giv besked ved kørsel fra. Tilføj intet filter: alle SMS'er, telefonen får, meldes."
+          },
+          "action": {
+            "title": "Tilføj Report Text to Sysgear",
+            "text": "Ny tom automatisering → Tilføj handling, søg efter Sysgear og vælg Report Text to Sysgear."
+          },
+          "fields": {
+            "title": "Udfyld de to felter",
+            "text": "Hold på Sender og vælg Genvejsinput → Afsender. Hold på Content og vælg Genvejsinput → Indhold."
+          },
+          "test": {
+            "title": "Send en SMS til telefonen",
+            "text": "Den dukker op i admins beskedlog og i indbakken inden for få sekunder."
+          }
+        }
+      },
+      "picture": {
+        "label": "Færdig ser den sådan ud",
+        "send": {
+          "trigger": "Når jeg modtager en e-mail, hvor",
+          "repeat": "Gentag med hvert emne i {list}",
+          "message": "Send {body} til {to}",
+          "endRepeat": "Slut på gentagelse"
+        },
+        "receive": {
+          "trigger": "Når jeg modtager en besked, hvor",
+          "senderField": "Afsender",
+          "contentField": "Indhold"
+        },
+        "holdTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge variablen: Gentaget emne, derefter Body, To eller Message ID.",
+        "receiveTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge Genvejsinput, derefter Afsender eller Indhold.",
+        "subject": "Emne",
+        "subjectContains": "{field} indeholder {value}",
+        "addFilter": "Tilføj filter"
+      },
+      "guideLanguage": "Sprog i Genveje"
+    },
+    "signIn": {
+      "cancelled": "Login blev lukket, før det var færdigt.",
+      "failed": "Login kunne ikke gennemføres. Prøv igen.",
+      "timeout": "Login tog for lang tid. Prøv igen.",
+      "not_signed_in": "Ingen loggede ind. Prøv igen."
+    },
+    "home": {
+      "baPhone": "BA-telefon",
+      "pairedSince": "Parret siden",
+      "features": "På denne telefon",
+      "needsAttention": "Kræver handling",
+      "sms": {
+        "title": "SMS'er",
+        "summary": "{queued} venter på at blive sendt · {lines} linjer tændt",
+        "running": "Kører",
+        "assisted": "Via Genveje",
+        "notOnPhone": "Ikke på en telefon"
+      }
+    },
+    "sms": {
+      "title": "SMS",
+      "overview": "SMS'er",
+      "overviewHint": "Sendes og modtages via telefonens linjer",
+      "write": "Skriv en sms",
+      "writeTooltip": "Åbner en ny sms, der sendes fra en af telefonens linjer."
+    }
+  }
+}
