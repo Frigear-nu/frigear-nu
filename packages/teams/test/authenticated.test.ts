@@ -401,6 +401,25 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(listed.find(item => item.userId === outsider.id)).toBeUndefined()
     })
 
+    it('leaves the holders of an except role out of a rule, in the grants and the mapped members', async () => {
+      const team = await createTeam({ ownerType: 'platform', ownerId: null, name: 'Except bar' })
+      // `supervisor` inherits `member`; the rule leaves supervisors out.
+      const rule = await createRule({ ownerType: 'platform', ownerId: null, teamId: team.id, match: { role: 'member', except: ['supervisor', 'supervisor'] }, teamRole: 'volunteer' })
+      expect(rule.match).toEqual({ role: 'member', except: ['supervisor'] })
+      const supervisor = await user('Exceptsup', 'bar.test')
+      const member = await user('Exceptmember', 'member.test')
+      expect((await myTeams(supervisor.cookie)).find(grant => grant.teamId === team.id)).toBeUndefined()
+      expect((await myTeams(member.cookie)).find(grant => grant.teamId === team.id)).toMatchObject({ role: 'volunteer', source: 'mapped' })
+      const listed = await ok(await json(staff.cookie, 'GET', `${teamsApi.members(team.id)}?include=mapped`)) as unknown as Json[]
+      expect(listed.find(item => item.userId === supervisor.id)).toBeUndefined()
+      expect(listed.find(item => item.userId === member.id)).toMatchObject({ role: 'volunteer', source: 'mapped' })
+
+      // A rule cannot leave out its own role; an empty except list is not stored.
+      expect((await json(staff.cookie, 'PATCH', teamsApi.admin.mapping(rule.id as string), { match: { role: 'member', except: ['member'] } })).status).toBe(400)
+      const cleared = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.mapping(rule.id as string), { match: { role: 'member', except: [] } }))
+      expect(cleared.match).toEqual({ role: 'member' })
+    })
+
     it('resolves mapped candidates in bulk: the statement count does not grow with the candidates', async () => {
       const team = await createTeam({ ownerType: 'platform', ownerId: null, name: 'Bulk bar' })
       await createRule({ ownerType: 'platform', ownerId: null, teamId: team.id, match: { role: 'member' }, teamRole: 'volunteer' })

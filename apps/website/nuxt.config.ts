@@ -364,9 +364,10 @@ export default defineNuxtConfig({
     // The "Crew" team crew creates for an operation without teams (our teams are bar teams).
     defaultTeamKind: 'bar',
     // Global roles to team roles on an operation's teams when staff apply the presets. A member plan maps with
-    // `{ match: { plan: '<plan key>' }, teamRole: 'volunteer' }`.
+    // `{ match: { plan: '<plan key>' }, teamRole: 'volunteer' }`. The roles above barmanager (eventmanager and up, which
+    // inherit it) are left out of the bar lead preset: they join a team by hand when they lead one.
     rolePresets: [
-      { match: { role: 'barmanager' }, teamRole: 'ba' },
+      { match: { role: 'barmanager', except: ['eventmanager'] }, teamRole: 'ba' },
       { match: { role: 'crew' }, teamRole: 'bartender' },
     ],
   },

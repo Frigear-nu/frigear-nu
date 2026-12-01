@@ -23,7 +23,8 @@ export type CrewStatusEmails = Partial<Record<CrewStatus, CrewStatusEmail>>
 
 /** A role mapping preset: everyone matching `match` (a global role, or an active subscription to a plan) holds `teamRole`. */
 export type CrewRolePreset = {
-  match: { role: string } | { plan: string }
+  /** A global role (`except` leaves out the holders of other roles, inheritance included) or a subscription plan. */
+  match: { role: string, except?: string[] } | { plan: string }
   teamRole: string
 }
 

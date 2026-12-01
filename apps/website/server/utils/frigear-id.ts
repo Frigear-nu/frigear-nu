@@ -6,11 +6,14 @@ import type { FrigearIdVerification } from '#shared/types/frigear-id'
 /** Operation statuses after which a crew place no longer counts on a Frigear ID. */
 const OVER_STATUSES = new Set(['wrapped_up', 'archived'])
 
-/** The effective global roles of a user, highest first (most inherited roles), without the default roles (`user`). */
+/**
+ * The top global roles of a user, highest first (most inherited roles): their effective roles without the ones another
+ * of them inherits (an admin shows `admin`, not every role below it) and without the default roles (`user`).
+ */
 async function frigearIdRoles(event: H3Event, user: Parameters<typeof getEffectiveRoles>[1]): Promise<FrigearIdVerification['roles']> {
   const { table } = useAuthorizationAccessTables()
   const order = Object.keys(table.roles)
-  const roles = (await getEffectiveRoles(event, user)).flatMap((key) => {
+  const roles = withoutInheritedRoles(await getEffectiveRoles(event, user)).flatMap((key) => {
     const role = table.roles[key]
     return role && !role.default ? [{ key, label: role.label || key, rank: role.inherited.length }] : []
   })

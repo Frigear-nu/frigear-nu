@@ -7,7 +7,7 @@ type Translated = string | Record<string, string>
 // One role of a ladder, see `TeamLadderRole` in types.ts.
 type TeamLadderRole = { key: string, label: Translated }
 // What a mapping rule matches, see `TeamRoleMatch` in types.ts.
-type TeamRoleMatch = { role: string } | { plan: string }
+type TeamRoleMatch = { role: string, except?: string[] } | { plan: string }
 
 // User ids are plain integers with no foreign key: the users table belongs to another module (as in events and
 // authorization). Whoever deletes a user removes their memberships.

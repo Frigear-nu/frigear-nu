@@ -36,7 +36,9 @@ export async function assertTeamMappingTarget(event: H3Event, rule: TeamOwner & 
   }
 }
 
-/** The stored form of a match: one key, trimmed. */
+/** The stored form of a match: `role` (with its `except` roles, unique and sorted, when there are any) or `plan`. */
 export function normalizeTeamRoleMatch(match: TeamRoleMatch): TeamRoleMatch {
-  return 'role' in match ? { role: match.role } : { plan: match.plan }
+  if (!('role' in match)) return { plan: match.plan }
+  const except = [...new Set(match.except ?? [])].filter(role => role !== match.role).sort()
+  return except.length ? { role: match.role, except } : { role: match.role }
 }

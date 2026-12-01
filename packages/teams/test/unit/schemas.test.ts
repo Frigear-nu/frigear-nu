@@ -11,6 +11,13 @@ describe('schemas', () => {
     expect(teamRoleMatchSchema.safeParse({}).success).toBe(false)
   })
 
+  it('takes except roles on a role match only, never the rule\'s own role', () => {
+    expect(teamRoleMatchSchema.safeParse({ role: 'supervisor', except: ['admin'] }).success).toBe(true)
+    expect(teamRoleMatchSchema.safeParse({ role: 'supervisor', except: ['supervisor'] }).success).toBe(false)
+    expect(teamRoleMatchSchema.safeParse({ role: 'supervisor', except: [''] }).success).toBe(false)
+    expect(teamRoleMatchSchema.safeParse({ plan: 'yearly', except: ['admin'] }).success).toBe(false)
+  })
+
   it('keeps role keys and kinds lower case', () => {
     expect(teamMappingInput.safeParse({ ownerType: 'operation', ownerId: 'opr_1', match: { role: 'x' }, teamRole: 'Lead' }).success).toBe(false)
     expect(teamInput.safeParse({ ownerType: 'platform', kind: 'Bar', name: 'x' }).success).toBe(false)

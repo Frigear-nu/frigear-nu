@@ -30,9 +30,13 @@ const hasPlanSelect = typeof PlanSelect !== 'string'
 const schema = z.object({
   matchType: z.enum(['role', 'plan']),
   matchValue: z.string().trim().min(1, t('admin.matchRequired', 'Choose a role or a plan.')),
+  except: z.array(z.string().trim().min(1)),
   scope: z.enum(['team', 'owner']),
   teamRole: z.string().min(1, t('admin.roleRequired', 'Choose a role.')),
   priority: z.number().int().min(-1000).max(1000),
+}).refine(data => data.matchType !== 'role' || !data.except.includes(data.matchValue.trim()), {
+  path: ['except'],
+  message: t('admin.exceptOwnRole', 'A rule cannot leave out its own role.'),
 })
 type State = z.output<typeof schema>
 
@@ -40,6 +44,7 @@ const match = props.mapping?.match
 const state = reactive<State>({
   matchType: match && 'plan' in match ? 'plan' : 'role',
   matchValue: match ? ('plan' in match ? match.plan : match.role) : '',
+  except: match && 'role' in match ? [...(match.except ?? [])] : [],
   scope: props.mapping ? (props.mapping.teamId ? 'team' : 'owner') : (props.team ? 'team' : 'owner'),
   teamRole: props.mapping?.teamRole ?? '',
   priority: props.mapping?.priority ?? 0,
@@ -69,7 +74,7 @@ const roleOptions = computed(() => {
 async function save(event: FormSubmitEvent<State>) {
   const data = event.data
   const body = {
-    match: data.matchType === 'plan' ? { plan: data.matchValue } : { role: data.matchValue },
+    match: data.matchType === 'plan' ? { plan: data.matchValue } : { role: data.matchValue, ...(data.except.length ? { except: data.except } : {}) },
     teamRole: data.teamRole,
     priority: data.priority,
     teamId: data.scope === 'team' ? (props.team?.id ?? props.mapping?.teamId ?? null) : null,
@@ -114,7 +119,7 @@ async function save(event: FormSubmitEvent<State>) {
       <UFormField
         name="matchValue"
         :label="state.matchType === 'plan' ? t('admin.plan', 'Plan') : t('admin.globalRole', 'Global role')"
-        :description="state.matchType === 'plan' ? t('admin.planHelp', 'People with an active subscription on this plan. Needs the subscriptions module.') : t('admin.globalRoleHelp', 'People who hold this global role. Roles that inherit it match too.')"
+        :description="state.matchType === 'plan' ? t('admin.planHelp', 'People with an active subscription on this plan. Needs the subscriptions module.') : t('admin.globalRoleHelp', 'People who hold this global role. Roles that inherit it match too, unless you leave them out below.')"
         required
       >
         <component
@@ -130,6 +135,17 @@ async function save(event: FormSubmitEvent<State>) {
         <UInput
           v-else
           v-model="state.matchValue"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        v-if="state.matchType === 'role'"
+        name="except"
+        :label="t('admin.exceptRoles', 'Except holders of')"
+        :description="t('admin.exceptRolesHelp', 'Global role keys to leave out, such as admin. Roles that inherit them are left out too.')"
+      >
+        <UInputTags
+          v-model="state.except"
           class="w-full"
         />
       </UFormField>
