@@ -75,9 +75,21 @@ export type PushRuntimeConfig = {
   }
 }
 
+/**
+ * What owns a device that is not a user's (a shared phone): `type` names the kind, in the registering module's terms
+ * (`sms-device`), and `id` the record. `user` is not a valid `type`: a user's devices are registered by user id.
+ */
+export type PushDeviceOwner = {
+  type: string
+  id: string
+}
+
 export type PushDeviceDto = {
   id: string
-  userId: number
+  /** The user the device belongs to; `null` for a device of another owner (`owner`). */
+  userId: number | null
+  /** The owner of a device that is not a user's; `null` for a user's device. */
+  owner: PushDeviceOwner | null
   platform: PushPlatform
   /** Where its pushes go. `null` only for a device registered before providers were stored: `push.ios` decides. */
   provider: PushProvider | null
@@ -120,6 +132,11 @@ export type PushMessage = {
   url?: string
   /** Extra string data delivered with the notification. */
   data?: Record<string, string>
+}
+
+/** {@link PushMessage} for {@link PushDeviceOwner}s instead of users (`sendPushToOwners`). */
+export type PushOwnerMessage = Omit<PushMessage, 'userIds'> & {
+  owners: PushDeviceOwner[]
 }
 
 export type SendPushResult = {

@@ -44,12 +44,12 @@ export async function getProviderCalls(reset = false): Promise<ProviderCall[]> {
   return $fetch<ProviderCall[]>(`/api/test/provider-calls${reset ? '?reset=1' : ''}`)
 }
 
-export type HookCall = { hook: string, deviceId: string, userId: number, platform: string }
+export type HookCall = { hook: string, deviceId: string, userId: number | null, platform: string }
 
 export async function getHookCalls(reset = false): Promise<HookCall[]> {
   return $fetch<HookCall[]>(`/api/test/hooks${reset ? '?reset=1' : ''}`)
 }
 
-export type DeviceRow = { id: string, userId: number, platform: string, provider: string | null, token: string, revokedAt: string | null, secretHash: string | null, failures: number }
+export type DeviceRow = { id: string, userId: number | null, ownerType: string | null, ownerId: string | null, platform: string, provider: string | null, token: string, revokedAt: string | null, secretHash: string | null, failures: number }
 
 export const deviceRows = () => $fetch<DeviceRow[]>('/api/test/devices')
