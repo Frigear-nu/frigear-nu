@@ -331,7 +331,9 @@ describe('sms with its database', async () => {
 
       const broadcast = await admin.json<SmsBroadcastDto>('POST', smsApi.admin.broadcasts, { audience, body: 'Doors open at 18' })
       expect(broadcast).toMatchObject({ total: 2, queued: 2, sent: 0 })
-      expect((await runTask('sms:deliver')).result).toMatchObject({ processed: 2, sent: 2 })
+      // Sent right after the answer, without waiting for the `sms:deliver` cron (previews never run it).
+      await expect.poll(async () => (await admin.json<SmsBroadcastDto[]>('GET', smsApi.admin.broadcasts))[0]?.sent).toBe(2)
+      expect((await runTask('sms:deliver')).result).toMatchObject({ processed: 0 })
       expect((await admin.json<{ items: SmsMessageDto[] }>('GET', `${smsApi.admin.messages}?direction=out&source=sms-broadcast`)).items).toHaveLength(2)
       const [listed] = await admin.json<SmsBroadcastDto[]>('GET', smsApi.admin.broadcasts)
       expect(listed).toMatchObject({ id: broadcast.id, sent: 2, failed: 0, queued: 0 })
