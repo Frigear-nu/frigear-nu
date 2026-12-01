@@ -11,22 +11,29 @@ import type { CampaignRow } from './campaigns-campaigns'
 
 const notResolved = () => apiError(400, 'audience_not_resolved', 'Nobody matches this audience: its grants list no people. Check the roles, teams or operations, or send to explicit userIds.')
 
+const everyone = (grant: Grant) => grant.kind === 'public' || grant.kind === 'signed-in'
+
 /**
- * The user ids (as text) a message's audience stands for. The grants are checked first: an unknown kind or a reference
- * that does not exist is a 400, and so is `public` or `signed-in` (to reach everyone, send to lists). An audience
- * that lists nobody is 400 `audience_not_resolved`, so the sender finds out instead of believing it went out.
+ * The user ids (as text) a message's audience stands for. In a request the grants are checked first: an unknown kind or
+ * a reference that does not exist is a 400, and so is `public` or `signed-in` (to reach everyone, send to lists). An
+ * audience that lists nobody is 400 `audience_not_resolved`, so the sender finds out instead of believing it went out,
+ * unless `allowEmpty`. Without a request (`null`: the deliver task starting a managed message) invalid grants and
+ * everyone-grants add nobody.
  */
-export async function campaignsResolveUserAudience(event: H3Event, audience: CampaignAudience): Promise<string[]> {
+export async function campaignsResolveUserAudience(event: H3Event | null, audience: CampaignAudience, options: { allowEmpty?: boolean } = {}): Promise<string[]> {
   const userIds = (audience.userIds ?? []).map(String)
   if (audience.grants?.length) {
-    const grants = await grantsValidate(event, audience.grants as Grant[], { field: 'audience' })
-    if (grants.some(grant => grant.kind === 'public' || grant.kind === 'signed-in')) {
-      throw validationError([{ path: ['audience', 'grants'], message: 'A message cannot go to everyone: name the roles, teams or people instead.' }])
+    let grants = audience.grants as Grant[]
+    if (event) {
+      grants = await grantsValidate(event, grants, { field: 'audience' })
+      if (grants.some(everyone)) {
+        throw validationError([{ path: ['audience', 'grants'], message: 'A message cannot go to everyone: name the roles, teams or people instead.' }])
+      }
     }
-    userIds.push(...await grantsMembers(event, grants))
+    userIds.push(...await grantsMembers(event, grants.filter(grant => !everyone(grant))))
   }
   const ids = [...new Set(userIds)].filter(id => /^\d+$/.test(id))
-  if (!ids.length) throw notResolved()
+  if (!ids.length && !options.allowEmpty) throw notResolved()
   return ids.sort((a, b) => Number(a) - Number(b))
 }
 
@@ -67,8 +74,11 @@ export async function campaignsAudienceContactsPage(row: CampaignRow, afterConta
  */
 export async function campaignsPreview(event: H3Event, row: CampaignRow): Promise<CampaignPreviewDto> {
   if (row.kind === 'people') {
-    // Once scheduled, a message goes to the people resolved then, not whoever matches its groups now.
-    const ids = row.status !== 'draft' && row.recipientUserIds ? row.recipientUserIds : await campaignsResolveUserAudience(event, row.audience)
+    // Once scheduled, a message goes to the people resolved then, not whoever matches its groups now. A managed one
+    // resolves when it starts (or, armed, goes to whom its owner names): the count is who it would reach now.
+    const ids = row.status !== 'draft' && row.recipientUserIds
+      ? row.recipientUserIds
+      : await campaignsResolveUserAudience(event, row.audience, { allowEmpty: !!row.ownerType })
     return { recipients: ids.length, channels: Object.fromEntries(row.channels.map(channel => [channel, ids.length])) }
   }
   const s = schema.campaignSubscriptions

@@ -4,7 +4,7 @@ import type { Page } from '@frigear-nu/module-kit/server'
 import type { CampaignDto, CampaignListDto } from '../../../types'
 import { campaignsApi } from '../../utils/api'
 import { CAMPAIGN_STATUS_COLORS, CAMPAIGN_STATUSES, campaignTotals } from '../utils/admin-campaign'
-import { computed, emptyCell, errorMessage, h, navigateTo, numericColumn, resolveComponent, tableUi, useCampaignActions, useCampaignsAccess, useCampaignsLinks, useCampaignsTranslate, useFetch, useFormat, useLazyFetch, useModuleT, useTableQuery } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, numericColumn, resolveComponent, tableUi, useCampaignActions, useCampaignOwners, useCampaignsAccess, useCampaignsLinks, useCampaignsTranslate, useFetch, useFormat, useLazyFetch, useModuleT, useTableQuery } from '#imports'
 
 defineOptions({ name: 'CampaignsAdminCampaignsPage' })
 
@@ -18,7 +18,7 @@ const actions = useCampaignActions()
 // Paginated on the server; page, search (name), status, kind and sort live in the URL. `all` stands for no filter.
 const { page, pageSize, search, query, filters, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
-  filters: { status: 'all', kind: 'all', listId: 'all' },
+  filters: { status: 'all', kind: 'all', listId: 'all', owner: 'all' },
 })
 const { data, status, error, refresh } = await useFetch<Page<CampaignDto>>(campaignsApi.admin.campaigns, { query })
 
@@ -34,7 +34,15 @@ const showToolbar = computed(() => filtered.value || (data.value?.total ?? 0) > 
 const { data: lists } = useLazyFetch<CampaignListDto[]>(campaignsApi.admin.lists, { key: 'campaigns:lists:names', default: () => [] })
 const listNames = computed(() => new Map((lists.value ?? []).map(list => [list.id, tr(list.name)])))
 
-const statusLabel = (value: string) => t(`campaign.statuses.${value}`, { draft: 'Draft', scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', cancelled: 'Cancelled' }[value] ?? value)
+const statusLabel = (value: string) => t(`campaign.statuses.${value}`, { draft: 'Draft', scheduled: 'Scheduled', held: 'Held', active: 'On', paused: 'Paused', sending: 'Sending', sent: 'Sent', cancelled: 'Cancelled' }[value] ?? value)
+// Managed campaigns: read-only here, with a link to the record that manages them.
+const owners = useCampaignOwners()
+const ownerOptions = computed(() => [
+  { value: 'all', label: t('owner.filterAll', 'Any owner') },
+  { value: 'own', label: t('owner.filterOwn', 'Not managed') },
+  { value: 'managed', label: t('owner.filterManaged', 'Managed') },
+  ...owners.owners.map(owner => ({ value: owner.type, label: tr(owner.label) })),
+])
 const kindLabel = (value: string) => t(`campaign.kinds.${value}`, value === 'people' ? 'To people' : 'To lists')
 const channelLabel = (channel: string) => t(`campaign.channels.${channel}`, { email: 'Email', sms: 'SMS', push: 'Push' }[channel] ?? channel)
 const statusOptions = computed(() => [
@@ -53,6 +61,7 @@ const kindOptions = computed(() => [
 
 function audienceSummary(campaign: CampaignDto): string {
   const { audience } = campaign
+  if (campaign.owner) return owners.audienceLabel(campaign)
   if (campaign.kind === 'lists') {
     const names = (audience.listIds ?? []).map(id => listNames.value.get(id) ?? '').filter(Boolean)
     if (names.length) return names.join(', ')
@@ -71,6 +80,9 @@ function audienceSummary(campaign: CampaignDto): string {
 const whenOf = (campaign: CampaignDto) => ({
   draft: campaign.updatedAt,
   scheduled: campaign.scheduledAt,
+  held: campaign.scheduledAt,
+  active: campaign.startedAt,
+  paused: campaign.startedAt,
   sending: campaign.startedAt,
   sent: campaign.finishedAt,
   cancelled: campaign.cancelledAt,
@@ -91,9 +103,14 @@ const columns = computed<TableColumn<CampaignDto>[]>(() => [
   {
     id: 'name',
     header: t('campaign.fields.name', 'Name'),
-    cell: ({ row }) => h(TableIdentity, { title: row.original.name, description: kindLabel(row.original.kind) }, row.original.important
-      ? { badges: () => h(UBadge, { color: 'warning', variant: 'subtle', size: 'sm', label: t('campaign.important', 'Important') }) }
-      : undefined),
+    cell: ({ row }) => {
+      const { owner, important } = row.original
+      const badges = [
+        ...(important ? [h(UBadge, { color: 'warning', variant: 'subtle', size: 'sm', label: t('campaign.important', 'Important') })] : []),
+        ...(owner ? [h(UBadge, { 'color': 'neutral', 'variant': 'outline', 'size': 'sm', 'icon': 'i-lucide-link', 'label': t('owner.managedBy', 'Managed by {name}', { name: owner.name ?? owner.type }), 'data-campaign-managed': '' })] : []),
+      ]
+      return h(TableIdentity, { title: row.original.name, description: owner ? owners.triggerLabel(row.original.trigger, owner.type) : kindLabel(row.original.kind) }, badges.length ? { badges: () => badges } : undefined)
+    },
   },
   {
     id: 'status',
@@ -181,6 +198,13 @@ function open(campaign: CampaignDto) {
           v-model="filters.kind"
           :items="kindOptions"
           :aria-label="t('campaign.fields.kind', 'Kind')"
+          class="w-40"
+        />
+        <USelect
+          v-if="owners.owners.length || filters.owner !== 'all'"
+          v-model="filters.owner"
+          :items="ownerOptions"
+          :aria-label="t('owner.filter', 'Owner')"
           class="w-40"
         />
         <USelect

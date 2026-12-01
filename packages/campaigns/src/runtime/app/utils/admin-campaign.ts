@@ -5,11 +5,15 @@ import type {
   CampaignCounts,
   CampaignDto,
   CampaignKind,
+  CampaignOwnerDefinition,
+  CampaignOwnerPreset,
   CampaignSendChannel,
   CampaignStatus,
+  CampaignTrigger,
   Translated,
 } from '../../../types'
 import { campaignKindChannels, translatedTexts } from '../../utils/delivery'
+import { campaignOffsetMinutes, campaignOffsetParts } from '../../utils/owners'
 import { CAMPAIGN_SEND_CHANNELS, campaignKindSchema } from '../../utils/schemas'
 
 // The staff screens of campaigns, without Vue: what the viewer may do with a campaign, the form's state, schema and
@@ -27,6 +31,8 @@ export type CampaignPermissions = {
   sendImportant: boolean
   /** `campaigns:pii`: see who each delivery went to. */
   pii: boolean
+  /** Every permission the viewer holds, for an owner's permission (`events:manage`). */
+  permissions: readonly string[]
 }
 
 export function campaignPermissions(permissions: readonly string[]): CampaignPermissions {
@@ -36,6 +42,7 @@ export function campaignPermissions(permissions: readonly string[]): CampaignPer
     send: has('campaigns:send'),
     sendImportant: has('campaigns:send-important'),
     pii: has('campaigns:pii'),
+    permissions,
   }
 }
 
@@ -44,19 +51,46 @@ export type CampaignAvailableActions = {
   edit: boolean
   send: boolean
   schedule: boolean
+  /** Arm a managed draft that goes out on its own (relative to a date, or on a happening). */
+  activate: boolean
+  pause: boolean
+  resume: boolean
   cancel: boolean
   duplicate: boolean
   remove: boolean
 }
 
+const NONE: CampaignAvailableActions = { edit: false, send: false, schedule: false, activate: false, pause: false, resume: false, cancel: false, duplicate: false, remove: false }
+
+/**
+ * What can be done with a campaign now, by its status and the viewer's permissions (mirrors the routes). A managed
+ * campaign is read-only here unless `owner` says the viewer manages it through its owner (its Messages tab).
+ */
 export function campaignAvailableActions(
-  campaign: Pick<CampaignDto, 'status' | 'important'>,
+  campaign: Pick<CampaignDto, 'status' | 'important'> & Partial<Pick<CampaignDto, 'owner' | 'trigger'>>,
   can: CampaignPermissions,
+  options: { owner?: boolean } = {},
 ): CampaignAvailableActions {
   const draft = campaign.status === 'draft'
   // Changing, sending or copying an important message needs `campaigns:send-important` as well.
   const important = !campaign.important || can.sendImportant
+  if (campaign.owner) {
+    if (!options.owner) return NONE
+    const manual = !campaign.trigger || campaign.trigger.type === 'manual'
+    return {
+      ...NONE,
+      edit: draft && important,
+      send: ((draft && manual) || campaign.status === 'held') && important,
+      schedule: draft && manual && important,
+      activate: draft && !manual && important,
+      pause: campaign.status === 'active',
+      resume: campaign.status === 'paused' && important,
+      cancel: ['scheduled', 'held', 'active', 'paused', 'sending'].includes(campaign.status),
+      remove: draft,
+    }
+  }
   return {
+    ...NONE,
     edit: draft && can.manage && important,
     send: draft && can.send && important,
     schedule: draft && can.send && important,
@@ -68,10 +102,10 @@ export function campaignAvailableActions(
 
 // --- Statuses --------------------------------------------------------------------------------------------------------
 
-export const CAMPAIGN_STATUSES = ['draft', 'scheduled', 'sending', 'sent', 'cancelled'] as const satisfies readonly CampaignStatus[]
+export const CAMPAIGN_STATUSES = ['draft', 'scheduled', 'held', 'active', 'paused', 'sending', 'sent', 'cancelled'] as const satisfies readonly CampaignStatus[]
 
 /** Badge colours past `statusColor`'s defaults (`scheduled` is already amber, `draft` and `cancelled` neutral). */
-export const CAMPAIGN_STATUS_COLORS = { sending: 'info', sent: 'success' } as const
+export const CAMPAIGN_STATUS_COLORS = { sending: 'info', sent: 'success', held: 'warning', active: 'primary', paused: 'neutral' } as const
 
 /** Grant kinds a message cannot go to: everyone is the audience of a campaign to lists. */
 export const CAMPAIGN_EXCLUDED_GRANT_KINDS = ['public', 'signed-in'] as const
@@ -149,6 +183,16 @@ export type CampaignFormState = {
   trackClicks: boolean
   trackOpens: boolean
   important: boolean
+  /** A managed message: the key of the owner's audience. */
+  ownerAudience: string
+  /** A managed message: when it goes out. */
+  triggerType: CampaignTrigger['type']
+  anchor: string
+  offsetAmount: number
+  offsetUnit: 'days' | 'hours' | 'minutes'
+  offsetDirection: 'before' | 'after'
+  ifLate: 'hold' | 'send'
+  eventKey: string
 }
 
 const hasText = (value: Translated | null | undefined) => translatedTexts(value).some(text => !!text.trim())
@@ -160,6 +204,17 @@ function cleanTranslated(value: Translated | null | undefined): Translated | und
   const entries = Object.entries(value).filter(([, text]) => text.trim())
   return entries.length ? Object.fromEntries(entries) : undefined
 }
+
+const managedDefaults = (): Pick<CampaignFormState, 'ownerAudience' | 'triggerType' | 'anchor' | 'offsetAmount' | 'offsetUnit' | 'offsetDirection' | 'ifLate' | 'eventKey'> => ({
+  ownerAudience: '',
+  triggerType: 'manual',
+  anchor: '',
+  offsetAmount: 1,
+  offsetUnit: 'days',
+  offsetDirection: 'before',
+  ifLate: 'hold',
+  eventKey: '',
+})
 
 export const emptyCampaignForm = (kind: CampaignKind = 'lists', listIds: string[] = []): CampaignFormState => ({
   kind,
@@ -178,7 +233,58 @@ export const emptyCampaignForm = (kind: CampaignKind = 'lists', listIds: string[
   trackClicks: true,
   trackOpens: false,
   important: false,
+  ...managedDefaults(),
 })
+
+/** The form's trigger fields of a trigger. */
+function triggerToForm(trigger: CampaignTrigger | null | undefined): Partial<CampaignFormState> {
+  if (!trigger || trigger.type === 'manual') return { triggerType: 'manual' }
+  if (trigger.type === 'event') return { triggerType: 'event', eventKey: trigger.key }
+  const parts = campaignOffsetParts(trigger.offsetMinutes)
+  return { triggerType: 'relative', anchor: trigger.anchor, offsetAmount: parts.amount, offsetUnit: parts.unit, offsetDirection: parts.direction, ifLate: trigger.ifLate ?? 'hold' }
+}
+
+/**
+ * A new managed message's form: kind `people`, the owner's first audience, date and happening picked, or what `preset`
+ * says.
+ */
+export function emptyOwnerCampaignForm(definition: CampaignOwnerDefinition, preset?: CampaignOwnerPreset): CampaignFormState {
+  const form: CampaignFormState = {
+    ...emptyCampaignForm('people'),
+    ownerAudience: definition.audiences[0]?.key ?? '',
+    anchor: definition.anchors?.[0]?.key ?? '',
+    eventKey: definition.triggers?.[0]?.key ?? '',
+  }
+  if (!preset) return form
+  return {
+    ...form,
+    name: preset.name,
+    channels: [...(preset.channels ?? ['email'])],
+    ownerAudience: preset.audience,
+    ...triggerToForm(preset.trigger),
+    emailSubject: preset.content.email?.subject,
+    emailBody: preset.content.email?.body,
+    smsBody: preset.content.sms?.body,
+    pushTitle: preset.content.push?.title,
+    pushBody: preset.content.push?.body,
+    pushUrl: preset.content.push?.url ?? '',
+  }
+}
+
+/** The trigger of a managed message's form. */
+export function campaignFormTrigger(state: CampaignFormState): CampaignTrigger {
+  if (state.triggerType === 'event') return { type: 'event', key: state.eventKey }
+  if (state.triggerType === 'relative') {
+    return { type: 'relative', anchor: state.anchor, offsetMinutes: campaignOffsetMinutes({ amount: state.offsetAmount, unit: state.offsetUnit, direction: state.offsetDirection }), ifLate: state.ifLate }
+  }
+  return { type: 'manual' }
+}
+
+/** The body of a managed message's create (`POST`) or edit (`PATCH`) on its owner's route. */
+export function campaignOwnerFormBody(state: CampaignFormState) {
+  const { name, channels, content, trackClicks, trackOpens, important } = campaignFormBody({ ...state, kind: 'people' })
+  return { name, channels, content, trackClicks, trackOpens, important, audience: state.ownerAudience, trigger: campaignFormTrigger(state) }
+}
 
 export const campaignToForm = (campaign: CampaignDto): CampaignFormState => ({
   kind: campaign.kind,
@@ -197,6 +303,9 @@ export const campaignToForm = (campaign: CampaignDto): CampaignFormState => ({
   trackClicks: campaign.trackClicks,
   trackOpens: campaign.trackOpens,
   important: campaign.important,
+  ...managedDefaults(),
+  ownerAudience: campaign.audience.ownerAudience ?? '',
+  ...triggerToForm(campaign.trigger),
 })
 
 /**
@@ -271,6 +380,14 @@ export function campaignFormSchema(t: T) {
     trackClicks: z.boolean(),
     trackOpens: z.boolean(),
     important: z.boolean(),
+    ownerAudience: z.string(),
+    triggerType: z.enum(['manual', 'relative', 'event']),
+    anchor: z.string(),
+    offsetAmount: z.number().min(0, t('campaign.form.offsetInvalid', 'Use a number of 0 or more.')).max(366 * 24 * 60),
+    offsetUnit: z.enum(['days', 'hours', 'minutes']),
+    offsetDirection: z.enum(['before', 'after']),
+    ifLate: z.enum(['hold', 'send']),
+    eventKey: z.string(),
   }).superRefine((state, ctx) => {
     const allowed = campaignKindChannels(state.kind)
     if (state.channels.some(channel => !allowed.includes(channel))) {

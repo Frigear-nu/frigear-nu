@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import { H3Event } from 'h3'
 import { validationError } from '@frigear-nu/module-kit/server'
 import { kinds } from '#auth/grant-kinds'
 import {
@@ -40,9 +40,27 @@ export function grantsMatch(event: H3Event, user: GrantUser | null, value: unkno
   return matchGrantList(grantsRegistry(), event, user, value)
 }
 
-/** The ids (as text) of the users matching the list: the union of each kind's `members`. */
-export function grantsMembers(event: H3Event, value: unknown): Promise<string[]> {
-  return listGrantMembers(grantsRegistry(), event, value)
+/**
+ * An event without a request, for code that runs outside one (a task, a hook of another module): no session, no
+ * headers, no cookies, an empty `context`. Grant kinds' `members` get it from `grantsMembers(null, ...)`, so they must
+ * not read the request (they get the users from their own tables, or hooks that do the same).
+ */
+export function grantsSystemEvent(): H3Event {
+  // h3 v2 (Nitro 3) takes a web `Request`. h3 v1 keeps what it is given as `node.req` and reads its `method`, `url` (the
+  // path) and `headers` (a plain object): it gets a node-like request instead.
+  const request = new Request('http://localhost/')
+  const event = new (H3Event as unknown as new (request: Request) => H3Event)(request)
+  const v1 = event as unknown as { node?: { req?: unknown } }
+  if (v1.node?.req === request) v1.node.req = { method: 'GET', url: '/', headers: {} }
+  return event
+}
+
+/**
+ * The ids (as text) of the users matching the list: the union of each kind's `members`. `null` for `event` outside a
+ * request (a task): the kinds get {@link grantsSystemEvent}.
+ */
+export function grantsMembers(event: H3Event | null, value: unknown): Promise<string[]> {
+  return listGrantMembers(grantsRegistry(), event ?? grantsSystemEvent(), value)
 }
 
 /**

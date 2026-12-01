@@ -205,3 +205,61 @@ export const campaignPatchInput = z.object({
 export const campaignScheduleInput = z.object({
   scheduledAt: z.coerce.date().refine(value => value.getTime() > Date.now(), 'Pick a time in the future.'),
 })
+
+// --- Managed campaigns -----------------------------------------------------------------------------------------------
+
+/** An offset of at most a year before or after the owner's date. */
+const MAX_OFFSET_MINUTES = 366 * 24 * 60
+
+/** When a managed campaign goes out (`CampaignTrigger`); the anchor and event keys are checked against the owner. */
+export const campaignTriggerInput = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('manual') }),
+  z.strictObject({
+    type: z.literal('relative'),
+    anchor: z.string().trim().min(1).max(64),
+    offsetMinutes: z.number().int().min(-MAX_OFFSET_MINUTES).max(MAX_OFFSET_MINUTES),
+    ifLate: z.enum(['hold', 'send']).default('hold'),
+  }),
+  z.strictObject({ type: z.literal('event'), key: z.string().trim().min(1).max(64) }),
+])
+
+const ownerChannelList = z.array(z.enum(CAMPAIGN_SEND_CHANNELS)).min(1).max(3)
+  .refine(value => new Set(value).size === value.length, 'Pick each channel once.')
+
+/**
+ * `POST /api/admin/campaigns/owners/:type/:id/campaigns`: a draft message of the owner, to one of its audiences
+ * (`audience`, a key of the owner's `audiences`), sent by hand, relative to one of its dates or on one of its happenings.
+ */
+export const campaignOwnerCreateInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  audience: z.string().trim().min(1).max(64),
+  trigger: campaignTriggerInput.default({ type: 'manual' }),
+  channels: ownerChannelList.default(['email']),
+  content: campaignContentInput.default({}),
+  locale: localeInput.nullish(),
+  trackClicks: z.boolean().default(true),
+  trackOpens: z.boolean().default(false),
+  important: z.boolean().default(false),
+})
+
+/** `PATCH /api/admin/campaigns/owners/:type/:id/campaigns/:campaignId`: any of the create fields, on a draft only. */
+export const campaignOwnerPatchInput = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  audience: z.string().trim().min(1).max(64).optional(),
+  trigger: campaignTriggerInput.optional(),
+  channels: ownerChannelList.optional(),
+  content: campaignContentInput.optional(),
+  locale: localeInput.nullable().optional(),
+  trackClicks: z.boolean().optional(),
+  trackOpens: z.boolean().optional(),
+  important: z.boolean().optional(),
+})
+
+/** `type` and `id` router params of the owner routes. */
+export const campaignOwnerParams = z.object({
+  type: z.string().trim().min(1).max(64).regex(/^[a-z][a-z0-9-]*$/),
+  id: z.string().trim().min(1).max(128),
+})
+
+/** `type`, `id` and `campaignId` router params. */
+export const campaignOwnerCampaignParams = campaignOwnerParams.extend({ campaignId: z.string().trim().min(1).max(64) })

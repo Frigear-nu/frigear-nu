@@ -25,7 +25,7 @@ import { extendNotificationTopics } from '@frigear-nu/notify/utils'
 import { campaignsAccess } from './runtime/access'
 import { campaignsNotificationTopics } from './runtime/notifications'
 import { CAMPAIGNS_DEFAULT_PAGES } from './runtime/utils/links'
-import type { CampaignsRuntimeConfig, ModuleOptions, PublicModuleOptions } from './types'
+import type { CampaignOwnerDefinition, CampaignOwnerResolveContext, CampaignsRuntimeConfig, ModuleOptions, PublicModuleOptions } from './types'
 
 export type * from './types'
 
@@ -40,6 +40,21 @@ declare module '@nuxt/schema' {
 
   interface RuntimeConfig {
     campaigns: CampaignsRuntimeConfig
+  }
+
+  interface NuxtHooks {
+    /**
+     * Declare an owner of managed campaigns (an event, an operation, a team): push its definition. Called once every
+     * module is set up (`modules:done`), so a module hooks it without importing campaigns, and a host can add presets.
+     */
+    'campaigns:owners': (owners: CampaignOwnerDefinition[]) => void | Promise<void>
+  }
+}
+
+declare module 'nitropack' {
+  interface NitroRuntimeHooks {
+    /** Provider: the owner module of `ctx.type` sets `ctx.owner` (its name, staff URL, dates, variables, whether it is live). */
+    'campaigns:owner:resolve': (ctx: CampaignOwnerResolveContext) => void | Promise<void>
   }
 }
 
@@ -133,6 +148,8 @@ export default defineNuxtModule<ModuleOptions>({
       i18n,
       forms: hasNuxtModule('@frigear-nu/forms'),
       sms,
+      // Filled in `modules:done`, from the `campaigns:owners` hook.
+      owners: [],
     }
     // Server only. `NUXT_CAMPAIGNS_SIGNING_KEY` and `NUXT_CAMPAIGNS_CORS_ORIGINS` override at run time.
     const existing = (nuxt.options.runtimeConfig as { campaigns?: Partial<CampaignsRuntimeConfig> }).campaigns ?? {}
@@ -193,6 +210,15 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: ':id/cancel', file: 'admin/campaigns/cancel.post' },
       { method: 'get', path: ':id/stats', file: 'admin/campaigns/stats.get' },
       { method: 'get', path: ':id/deliveries', file: 'admin/campaigns/deliveries.get' },
+      // Managed campaigns: arming one by its trigger, and pausing or resuming an armed one.
+      { method: 'post', path: ':id/activate', file: 'admin/campaigns/activate.post' },
+      { method: 'post', path: ':id/pause', file: 'admin/campaigns/pause.post' },
+      { method: 'post', path: ':id/resume', file: 'admin/campaigns/resume.post' },
+      // An owner's messages, behind the owner's permission (`events:manage`).
+      { method: 'get', path: 'owners/:type/:id/campaigns', file: 'admin/owners/campaigns.get' },
+      { method: 'post', path: 'owners/:type/:id/campaigns', file: 'admin/owners/campaigns.post' },
+      { method: 'patch', path: 'owners/:type/:id/campaigns/:campaignId', file: 'admin/owners/campaign.patch' },
+      { method: 'delete', path: 'owners/:type/:id/campaigns/:campaignId', file: 'admin/owners/campaign.delete' },
     ], { base: '/api/admin/campaigns' })
 
     // Other sites calling the subscribe route from the browser: CORS for `corsOrigins` only, without credentials.
@@ -257,6 +283,7 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'useCampaignListActions', from: resolver.resolve('./runtime/app/composables/useCampaignListActions') },
       { name: 'useCampaignActions', from: resolver.resolve('./runtime/app/composables/useCampaignActions') },
       { name: 'useCampaignsAccess', from: resolver.resolve('./runtime/app/composables/useCampaignsAccess') },
+      { name: 'useCampaignOwners', from: resolver.resolve('./runtime/app/composables/useCampaignOwners') },
     ])
     addComponentsDir({ path: resolver.resolve('./runtime/app/components') })
     // Global, so Nuxt Content resolves `::list-signup{list="…"}` too.
@@ -282,5 +309,42 @@ export default defineNuxtModule<ModuleOptions>({
 
     // The Campaigns item of the admin sidebar (Manage) and the Subscriptions item of the account menu.
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'admin.nav' })
+
+    // --- Managed campaigns: the owners other modules declare ------------------------------------------------------------
+    // Once every module is set up: each owner's topic ("Event messages") joins notify's topics, its Messages tab goes on
+    // its staff page (with widget and admin), and its definition reaches the server and the editor (public config).
+    const withTabs = hasNuxtModule('@frigear-nu/widget') && hasNuxtModule('@frigear-nu/admin')
+    nuxt.hook('modules:done', async () => {
+      const owners: CampaignOwnerDefinition[] = []
+      await nuxt.callHook('campaigns:owners', owners)
+      const valid = owners.filter((owner, index) => {
+        if (!/^[a-z][a-z0-9-]*$/.test(owner.type)) throw new Error(`[${MODULE_NAME}] The campaign owner type "${owner.type}" must be lower case letters, digits and "-".`)
+        return owners.findIndex(other => other.type === owner.type) === index
+      })
+      nuxt.options.runtimeConfig.public.campaigns.owners = valid
+      if (!valid.length) return
+      extendNotificationTopics(nuxt, valid.map(owner => ({
+        id: owner.topic.key,
+        label: owner.topic.label,
+        ...(owner.topic.description ? { description: owner.topic.description } : {}),
+        defaults: { email: true, sms: false, push: true, ...owner.topic.defaults },
+        channels: ['email', 'sms', 'push'],
+      })))
+      if (!withTabs) return
+      const { extendTabs } = await import('@frigear-nu/widget/utils')
+      for (const owner of valid) {
+        if (!owner.tabArea) continue
+        extendTabs(nuxt, owner.tabArea, {
+          id: 'messages',
+          component: resolver.resolve('./runtime/app/tabs/Messages.vue'),
+          order: owner.tabOrder ?? 80,
+          label: 'Messages',
+          labelKey: 'campaigns.owner.tab',
+          icon: 'i-lucide-send',
+          permission: owner.permission as never,
+          props: { ownerType: owner.type, contextKey: owner.contextKey ?? owner.type },
+        })
+      }
+    })
   },
 })
