@@ -252,16 +252,7 @@ export default defineNuxtConfig({
   },
   account: {
     settings: {
-      pages: { index: true, profile: true, security: true, documents: true, apiTokens: true },
-      // Ported from the old `account/documents.vue`. `permission` only decides what is listed: the files are static
-      // assets under public/, so anyone with the URL can fetch them (as before). `documents:crew` is held by crew and
-      // every role above it (`authorization.roles`).
-      documents: [
-        { id: 'handbook', label: { da: 'Frivillig Håndbog', en: 'Volunteer Handbook' }, path: '/assets/files/Frivillig håndbog.docx' },
-        { id: 'ba-folder', label: { da: 'BA-mappe', en: 'BA folder' }, path: '/assets/files/BA-mappe.pdf', permission: 'documents:crew' },
-        { id: 'shift-overview', label: 'Vagtoversigt', path: '/assets/files/Vagtoversigt.pdf', permission: 'documents:crew' },
-        { id: 'ba-coordinator-meeting', label: { da: 'BA Koordinatormøde 25.03.2026', en: 'BA coordinator meeting 25.03.2026' }, path: '/assets/files/BA-Koordinatormøde-2503-2026.docx', permission: 'documents:crew' },
-      ],
+      pages: { index: true, profile: true, security: true, apiTokens: true },
     },
   },
   admin: {
@@ -274,7 +265,6 @@ export default defineNuxtConfig({
   authentication: {
     // The app's own permissions; roles grant them in `authorization.roles`.
     permissions: [
-      { name: 'documents:crew', label: 'Read crew documents', labelKey: 'permissions.documentsCrew', description: 'See the crew documents on the account page.', group: 'documents' },
       // Frigear ID (server/api/account/id-code*): show your own (every signed-in user), and scan someone else's (crew and
       // up, `authorization.roles`). Both are OAuth scopes by these names (the mobile app asks for them).
       { name: 'frigear-id:read', label: 'Show your Frigear ID', labelKey: 'permissions.frigearIdRead', description: 'Show your own Frigear ID code.', group: 'frigear-id', implicit: true },
@@ -357,7 +347,7 @@ export default defineNuxtConfig({
       eventmanager: { label: 'Event manager', labelKey: 'roles.eventmanager', grant: ['events:manage', 'events:refund', 'events:pii'], inherit: ['barmanager'] },
       // Bar managers and up scan anyone's shift pass on any shift (`POST /api/shifts/check-in`).
       barmanager: { label: 'Bar manager', labelKey: 'roles.barmanager', grant: ['shifts:checkin'], inherit: ['crew'] },
-      crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['documents:crew', 'frigear-id:verify'], inherit: ['member'] },
+      crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['frigear-id:verify'], inherit: ['member'] },
       member: { label: 'Member', labelKey: 'roles.member', inherit: ['user'] },
       supplier: { label: 'Supplier', labelKey: 'roles.supplier', inherit: ['user'] },
       partner: { label: 'Partner', labelKey: 'roles.partner', inherit: ['user'] },

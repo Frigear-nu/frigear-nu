@@ -1,6 +1,6 @@
 # @frigear-nu/account
 
-A module for the account area (profile, security, documents, API tokens pages) in the main frigear app. Migrated from
+A module for the account area (profile, security, API tokens pages) in the main frigear app. Migrated from
 [`nuxt-frigear-nu`](https://github.com/Frigear-nu/nuxt-frigear-nu)'s `app/pages/account/**`.
 
 ## Features

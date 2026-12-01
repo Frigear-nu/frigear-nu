@@ -9,7 +9,7 @@ describe('account pages (guarded with @frigear-nu/authorization)', async () => {
   })
 
   // `/da/...`: the guard covers every i18n locale prefix (auth's `guardPages`).
-  it.each(['/account', '/account/profile', '/account/security', '/account/documents', '/account/api-tokens', '/account/membership', '/da/account', '/da/account/profile'])(
+  it.each(['/account', '/account/profile', '/account/security', '/account/api-tokens', '/account/membership', '/da/account', '/da/account/profile'])(
     'does not serve %s to guests',
     async (path) => {
       const response = await fetch(path, { redirect: 'manual' })

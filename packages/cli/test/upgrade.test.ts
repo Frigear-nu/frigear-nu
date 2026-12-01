@@ -367,6 +367,42 @@ describe('upgradeWorkspace', () => {
     expect(await read('apps/web/app/components/AppsLink.vue')).toContain('/account/applications')
   })
 
+  it('removes the account documents options and lists the files to move into @frigear-nu/documents', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/account": "0.6.4" } }\n')
+    await write('apps/web/nuxt.config.ts', [
+      'export default defineNuxtConfig({',
+      '  modules: [\'@frigear-nu/account\'],',
+      '  account: {',
+      '    settings: {',
+      '      pages: { profile: true, documents: true },',
+      '      documents: [{ id: \'handbook\', label: \'Handbook\', path: \'/assets/files/handbook.pdf\' }],',
+      '    },',
+      '  },',
+      '})',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/components/DocsLink.vue', '<template><ULink to="/account/documents">Documents</ULink></template>\n')
+    await write('apps/site/package.json', '{ "dependencies": { "@frigear-nu/account": "0.6.4" } }\n')
+    const site = 'export default defineNuxtConfig({ account: { settings: { pages: { profile: true } } } })\n'
+    await write('apps/site/nuxt.config.ts', site)
+    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/account': '0.7.0' })[name]
+
+    const dry = await upgradeWorkspace({ cwd: root, resolveLatest: resolve, dryRun: true })
+    expect(dry.report).toContain('The account documents page moved to @frigear-nu/documents')
+    expect(await read('apps/web/nuxt.config.ts')).toContain('documents: true')
+
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: resolve })
+    const config = await read('apps/web/nuxt.config.ts')
+    expect(config).not.toContain('documents')
+    expect(config).toContain('profile: true')
+    expect(report).toContain('apps/web/nuxt.config.ts: removed `account.settings.documents` and `account.settings.pages.documents`')
+    expect(report).toContain('`/assets/files/handbook.pdf`')
+    expect(report).toContain('apps/web/app/components/DocsLink.vue:1')
+    expect(report).toContain('/admin/documents')
+    expect(await read('apps/site/nuxt.config.ts')).toBe(site)
+    expect(report).not.toContain('apps/site/nuxt.config.ts')
+  })
+
   it('moves patched dependencies and their patch files', async () => {
     await write('pnpm-workspace.yaml', 'packages:\n  - \'apps/*\'\npatchedDependencies:\n  \'@frigear-nu/auth@0.5.0\': patches/@frigear-nu__auth@0.5.0.patch\n')
     await write('patches/@frigear-nu__auth@0.5.0.patch', 'diff\n')
