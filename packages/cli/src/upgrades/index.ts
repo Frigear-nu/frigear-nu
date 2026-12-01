@@ -1,6 +1,7 @@
 import type { Migration } from '../upgrade/migrate.ts'
 import { authApi } from './api.ts'
 import { accountComponents, adminComponents } from './components.ts'
+import { accountDocuments } from './documents.ts'
 import {
   accountPermission,
   adminPermission,
@@ -37,4 +38,5 @@ export const migrations: Migration[] = [
   moduleKitPreload,
   uiPreload,
   authBootstrapRoute,
+  accountDocuments,
 ]

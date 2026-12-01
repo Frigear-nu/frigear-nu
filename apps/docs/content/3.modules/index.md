@@ -75,7 +75,7 @@ Who your users are, how they sign in and what they may do.
 | --- | --- | :---: | :---: | :---: |
 | [Auth](/modules/identity/auth) | Signs people in and tells every server route who is calling. In [client mode](/modules/identity/auth/client-mode) it signs in at an issuer instead, for single-page apps (SPAs) and Capacitor apps. | ✓ | ✓ | ✓ |
 | [Users](/modules/identity/users) | The users table, staff administration of users, and self-service profile, email and password changes. | ✓ | ✓ |  |
-| [Account](/modules/identity/account) | Profile, security, documents and API token pages for signed-in users. |  | ✓ |  |
+| [Account](/modules/identity/account) | Profile, security and API token pages for signed-in users. |  | ✓ |  |
 | [Authorization](/modules/identity/authorization) | Roles, permissions, policies, route rules and `<Can>`. Works in both Auth modes. | ✓ | ✓ | ✓ |
 | [Preferences](/modules/identity/preferences) | Typed per-user preferences, optionally sent to OAuth applications as claims, and the account page where users choose their notification channels. | ✓ | ✓ |  |
 | [OAuth Server](/modules/identity/oauth-server) | Makes your app an OAuth 2.0 / OpenID Connect issuer that your other apps sign in through. | ✓ | ✓ |  |
