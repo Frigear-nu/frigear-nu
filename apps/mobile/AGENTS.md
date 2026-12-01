@@ -11,7 +11,7 @@ or the root `mobile:*` scripts), never from this folder. Docs: `apps/docs/conten
 ## Layout
 
 ```
-identity.ts                     app id (nu.frigear.app), name, OAuth client id, callback path, dev port, scopes
+identity.ts                     app id (nu.frigear.app.v1), name, OAuth client id, callback path, dev port, scopes
 nuxt.config.ts                  modules, tabs (`mobile.tabs`), host, splash, sign-in and guards (`routeRules`)
 .env.example                    the website the app signs in at and calls (issuer and API base)
 app/pages/index.vue             signed out: public home (events, contact form, sign in, create account); signed in: Home tab

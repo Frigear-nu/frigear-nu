@@ -474,12 +474,12 @@ export default defineNuxtConfig({
       origins: ['capacitor://localhost', 'https://localhost'],
       paths: ['/api/'],
     },
-    // apps/mobile (appId `nu.frigear.app`) signs in with PKCE as this public client. Its dev server's redirect URI,
+    // apps/mobile (appId `nu.frigear.app.v1`) signs in with PKCE as this public client. Its dev server's redirect URI,
     // and so its origin `http://localhost:3001` for CORS, is accepted under `nuxt dev` only.
     clients: [{
       id: 'mobile',
       name: 'Frigear app',
-      redirectUris: ['nu.frigear.app:/auth/callback'],
+      redirectUris: ['nu.frigear.app.v1:/auth/callback', 'nu.frigear.app:/auth/callback'],
       devRedirectUris: ['http://localhost:3001/auth/callback'],
       // Stays signed in while the app is opened at least every six months.
       refreshToken: { idleTtl: 60 * 60 * 24 * 180 },
