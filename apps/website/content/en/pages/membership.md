@@ -17,7 +17,7 @@ links: []
 ::u-container{.mt-12 .mb-16 .text-center}
 ## Frigear member goodies and a whole lot of perks
 
-:::perk-list
+:::perk-list{.mx-auto .max-w-3xl}
 - First in line for updates, influence, and participation in upcoming volunteer projects.
 - The opportunity to propose and apply for funding or volunteers for internal Frigear projects.
 - Suggest supporting external non-profit projects and organizations.
