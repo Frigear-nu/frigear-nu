@@ -105,8 +105,8 @@
       "operationOf": "Operation {id}",
       "owner": "Owner",
       "ownerHelp": "The platform, or an operation or team the category belongs to.",
-      "ownerId": "Owner id",
-      "ownerIdRequired": "Enter the id of the owner.",
+      "ownerId": "Owner",
+      "ownerIdRequired": "Choose the owner.",
       "ownerTypes": {
         "operation": "Operation",
         "platform": "Platform",

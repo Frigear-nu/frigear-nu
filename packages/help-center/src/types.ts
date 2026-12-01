@@ -179,6 +179,8 @@ export type PublicModuleOptions = {
   }
   /** How the site puts locales in paths, or `null` without i18n. Used for links in emails. */
   i18n: { strategy: string, defaultLocale: string | null, locales: string[] } | null
+  /** `@frigear-nu/teams` is installed: the category form picks its owner with `OwnerSelect`. */
+  teams: boolean
 }
 
 /** A category as the viewer who may read it sees it. */

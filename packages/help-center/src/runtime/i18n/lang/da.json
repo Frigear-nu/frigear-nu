@@ -105,8 +105,8 @@
       "operationOf": "Operation {id}",
       "owner": "Ejer",
       "ownerHelp": "Platformen, eller en operation eller et hold, kategorien hører til.",
-      "ownerId": "Ejerens id",
-      "ownerIdRequired": "Skriv ejerens id.",
+      "ownerId": "Ejer",
+      "ownerIdRequired": "Vælg ejeren.",
       "ownerTypes": {
         "operation": "Operation",
         "platform": "Platformen",

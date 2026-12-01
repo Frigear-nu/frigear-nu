@@ -142,6 +142,13 @@ export const teamMembersQuery = z.object({ include: z.enum(['mapped']).optional(
 /** The query of the staff user lookup. */
 export const teamUserLookupQuery = z.object({ q: z.string().trim().min(1).max(200) })
 
+/** The query of the owner picker (`GET /api/admin/teams/owners`): owners of `type` by name (`q`), or one owner (`id`). */
+export const teamOwnerOptionsQuery = z.object({
+  type: teamsKey,
+  q: z.string().trim().max(200).optional(),
+  id: z.string().trim().min(1).max(128).optional(),
+})
+
 /** The query of `GET /api/admin/teams`. */
 export const teamListQuery = pageQuery({
   sort: ['sort', 'createdAt', 'kind'],

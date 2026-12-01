@@ -3,7 +3,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { StaffTeam, StaffTeamLadder, StaffTeamsPage } from '../utils/admin-team'
 import { TEAM_OWNER_TYPES, teamOwnerText } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useLazyFetch, useRuntimeConfig, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useLazyFetch, useRuntimeConfig, useTableQuery, useTableSort, useTeamActions, useTeamLinks, useTeamsTranslate, watch } from '#imports'
 
 defineOptions({ name: 'TeamsAdminPage' })
 
@@ -19,6 +19,10 @@ const { page, pageSize, search, sort: sortState, filters, query, filtered, reset
   filters: { ownerType: 'all', ownerId: '', kind: 'all' },
 })
 const { sorting, header } = useTableSort(null, sortState)
+// An owner id belongs to one owner type.
+watch(() => filters.ownerType, () => {
+  filters.ownerId = ''
+})
 
 const apiQuery = computed(() => {
   const { ownerType, kind, ...rest } = query.value as Record<string, unknown>
@@ -127,13 +131,17 @@ const create = () => actions.create(ownerFixed.value ? { owner: { ownerType: fil
           :aria-label="t('admin.ownerType', 'Owner')"
           class="w-44"
         />
-        <UInput
+        <div
           v-if="filters.ownerType !== 'all' && filters.ownerType !== 'platform'"
-          v-model="filters.ownerId"
-          :placeholder="t('admin.ownerId', 'Owner id')"
-          :aria-label="t('admin.ownerId', 'Owner id')"
           class="w-56"
-        />
+        >
+          <OwnerSelect
+            :model-value="filters.ownerId || null"
+            :type="filters.ownerType"
+            :aria-label="t('admin.ownerId', 'Owner')"
+            @update:model-value="(value: string | null | undefined) => filters.ownerId = value ?? ''"
+          />
+        </div>
         <USelect
           v-model="filters.kind"
           :items="kindFilterOptions"
