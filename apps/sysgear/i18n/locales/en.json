@@ -203,15 +203,15 @@
           },
           "repeat": {
             "title": "Repeat with Each",
-            "text": "Add Repeat with Each on Waiting Texts. The next two actions go inside it."
+            "text": "Add Repeat with Each; it picks Get Waiting Texts by itself. Drag the next two actions inside it."
           },
           "message": {
             "title": "Send Message",
-            "text": "Message: Repeat Item → Body. Recipients: Repeat Item → To. Turn Show When Run off."
+            "text": "Hold the Message field, pick Repeat Item and choose Body. Hold Recipients, pick Repeat Item and choose To. Turn Show When Run off."
           },
           "mark": {
             "title": "Mark Text Sent",
-            "text": "The Sysgear action, with Message ID: Repeat Item → Message ID."
+            "text": "The Sysgear action. Hold Message ID, pick Repeat Item and choose Message ID."
           },
           "test": {
             "title": "Test it",
@@ -233,7 +233,7 @@
           },
           "fields": {
             "title": "Fill in the two fields",
-            "text": "Sender: Shortcut Input → Sender. Content: Shortcut Input → Content."
+            "text": "Hold Sender and pick Shortcut Input → Sender. Hold Content and pick Shortcut Input → Content."
           },
           "test": {
             "title": "Send a text to the phone",
@@ -245,8 +245,6 @@
         "label": "When it is done, it looks like this",
         "runImmediately": "Run Immediately",
         "notifyWhenRun": "Notify When Run",
-        "repeatItem": "Repeat Item",
-        "shortcutInput": "Shortcut Input",
         "send": {
           "trigger": "When I get an email from {sender} with subject containing {subject}",
           "sender": "the server's address",
@@ -259,7 +257,9 @@
           "anyone": "Anyone",
           "senderField": "Sender",
           "contentField": "Content"
-        }
+        },
+        "holdTip": "To fill a blue field, hold it (a long press) and pick the variable: Repeat Item, then Body, To or Message ID.",
+        "receiveTip": "To fill a blue field, hold it (a long press) and pick Shortcut Input, then Sender or Content."
       }
     },
     "signIn": {

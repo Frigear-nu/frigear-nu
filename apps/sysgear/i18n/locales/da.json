@@ -203,15 +203,15 @@
           },
           "repeat": {
             "title": "Gentag med hvert",
-            "text": "Tilføj Gentag med hvert på Waiting Texts. De næste to handlinger skal ligge inden i den."
+            "text": "Tilføj Gentag med hvert; den vælger selv Get Waiting Texts. Træk de næste to handlinger ind i den."
           },
           "message": {
             "title": "Send besked",
-            "text": "Besked: Gentaget emne → Body. Modtagere: Gentaget emne → To. Slå Vis ved kørsel fra."
+            "text": "Hold fingeren på Besked, vælg Gentaget emne og så Body. Hold på Modtagere, vælg Gentaget emne og så To. Slå Vis ved kørsel fra."
           },
           "mark": {
             "title": "Mark Text Sent",
-            "text": "Sysgear-handlingen, med Message ID: Gentaget emne → Message ID."
+            "text": "Sysgear-handlingen. Hold på Message ID, vælg Gentaget emne og så Message ID."
           },
           "test": {
             "title": "Test den",
@@ -233,7 +233,7 @@
           },
           "fields": {
             "title": "Udfyld de to felter",
-            "text": "Sender: Genvejsinput → Afsender. Content: Genvejsinput → Indhold."
+            "text": "Hold på Sender og vælg Genvejsinput → Afsender. Hold på Content og vælg Genvejsinput → Indhold."
           },
           "test": {
             "title": "Send en SMS til telefonen",
@@ -245,8 +245,6 @@
         "label": "Færdig ser den sådan ud",
         "runImmediately": "Kør med det samme",
         "notifyWhenRun": "Giv besked ved kørsel",
-        "repeatItem": "Gentaget emne",
-        "shortcutInput": "Genvejsinput",
         "send": {
           "trigger": "Når jeg får en e-mail fra {sender} med emne der indeholder {subject}",
           "sender": "serverens adresse",
@@ -259,7 +257,9 @@
           "anyone": "Alle",
           "senderField": "Afsender",
           "contentField": "Indhold"
-        }
+        },
+        "holdTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge variablen: Gentaget emne, derefter Body, To eller Message ID.",
+        "receiveTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge Genvejsinput, derefter Afsender eller Indhold."
       }
     },
     "signIn": {

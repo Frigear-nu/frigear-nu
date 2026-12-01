@@ -10,12 +10,19 @@ export interface ShortcutBlock {
   tone: 'sysgear' | 'mail' | 'message' | 'control'
   /** The block's line, with `{name}` where a variable pill goes. */
   text: string
-  /** The pills: name in `text` → what the pill says. */
-  tokens?: Record<string, string>
+  /** The pills: name in `text` → what the pill says, with the small icon Shortcuts puts in front of a variable. */
+  tokens?: Record<string, string | ShortcutToken>
   /** Inside a Repeat. */
   indent?: boolean
-  /** Settings rows under a trigger: label and whether the switch is on. */
-  settings?: { label: string, on: boolean }[]
+  /** Rows under the block's line: a switch (`on`) or a value. */
+  settings?: { label: string, on?: boolean, value?: string }[]
+}
+
+export interface ShortcutToken {
+  label: string
+  icon?: string
+  /** A tile behind the icon (an action's output), else the bare icon (a Repeat Item property, Shortcut Input). */
+  tone?: ShortcutBlock['tone']
 }
 
 defineProps<{
@@ -25,20 +32,22 @@ defineProps<{
   steps: { title: string, text: string }[]
   blocks: ShortcutBlock[]
   pictureLabel: string
+  pictureTip?: string
 }>()
 
 const tones: Record<ShortcutBlock['tone'], string> = {
-  // Sysgear's own actions: the app icon's look, so they stand apart from Messages' green.
-  sysgear: 'bg-neutral-900 text-primary ring ring-white/10',
+  sysgear: 'bg-emerald-500 text-white',
   mail: 'bg-sky-500 text-white',
   message: 'bg-green-500 text-white',
   control: 'bg-neutral-500 text-white',
 }
 
-function parts(block: ShortcutBlock) {
+function parts(block: ShortcutBlock): { text?: string, token?: ShortcutToken }[] {
   return block.text.split(/(\{\w+\})/).filter(Boolean).map((part) => {
     const name = /^\{(\w+)\}$/.exec(part)?.[1]
-    return name && block.tokens?.[name] ? { token: block.tokens[name] } : { text: part }
+    const token = name ? block.tokens?.[name] : undefined
+    if (!token) return { text: part }
+    return { token: typeof token === 'string' ? { label: token } : token }
   })
 }
 </script>
@@ -71,16 +80,16 @@ function parts(block: ShortcutBlock) {
       <figcaption class="text-xs font-medium uppercase tracking-wide text-muted">
         {{ pictureLabel }}
       </figcaption>
-      <div class="flex flex-col gap-2 rounded-2xl bg-elevated p-3 pl-5">
+      <div class="flex flex-col gap-3 rounded-2xl bg-neutral-100 p-3 pl-5 dark:bg-black">
         <div
           v-for="(block, index) in blocks"
           :key="index"
-          class="relative rounded-xl bg-default p-3 shadow-xs ring ring-default"
+          class="relative rounded-3xl bg-white p-3.5 shadow-xs dark:bg-neutral-800"
           :class="block.indent ? 'ml-5' : ''"
         >
           <span
             v-if="block.step"
-            class="absolute -left-3 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-inverted px-1 text-[0.65rem] font-bold text-inverted ring-2 ring-[var(--ui-bg-elevated)]"
+            class="absolute -left-3 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-inverted px-1 text-[0.65rem] font-bold text-inverted ring-2 ring-neutral-100 dark:ring-black"
           >
             {{ block.step }}
           </span>
@@ -100,9 +109,20 @@ function parts(block: ShortcutBlock) {
                 :key="partIndex"
               >
                 <span
-                  v-if="'token' in part"
-                  class="mx-0.5 inline-block whitespace-nowrap rounded-md bg-info/15 px-1.5 leading-6 font-medium text-info"
-                >{{ part.token }}</span>
+                  v-if="part.token"
+                  class="mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-info/15 px-1.5 align-middle leading-6 text-info"
+                ><span
+                  v-if="part.token.icon && part.token.tone"
+                  class="flex size-4 items-center justify-center rounded"
+                  :class="tones[part.token.tone]"
+                ><UIcon
+                  :name="part.token.icon"
+                  class="size-3"
+                /></span><UIcon
+                  v-else-if="part.token.icon"
+                  :name="part.token.icon"
+                  class="size-3.5"
+                />{{ part.token.label }}</span>
                 <template v-else>
                   {{ part.text }}
                 </template>
@@ -120,6 +140,11 @@ function parts(block: ShortcutBlock) {
             >
               <span>{{ setting.label }}</span>
               <span
+                v-if="setting.value"
+                class="text-muted"
+              >{{ setting.value }}</span>
+              <span
+                v-else
                 class="flex h-5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors"
                 :class="setting.on ? 'justify-end bg-green-500' : 'justify-start bg-accented'"
                 aria-hidden="true"
@@ -130,6 +155,16 @@ function parts(block: ShortcutBlock) {
           </ul>
         </div>
       </div>
+      <p
+        v-if="pictureTip"
+        class="flex items-start gap-2 text-sm text-muted"
+      >
+        <UIcon
+          name="i-lucide-pointer"
+          class="mt-0.5 size-4 shrink-0 text-info"
+        />
+        {{ pictureTip }}
+      </p>
     </figure>
 
     <ol class="flex flex-col gap-3">

@@ -29,6 +29,10 @@ const runSettings = computed(() => [
   { label: t('app.shortcut.picture.runImmediately'), on: true },
   { label: t('app.shortcut.picture.notifyWhenRun'), on: false },
 ])
+// Sysgear's actions: the app's green tile. The pills are what Shortcuts shows after you hold a field and pick the
+// variable (the repeat arrows mark a Repeat Item property).
+const SYSGEAR_ICON = 'i-lucide-message-square-dot'
+const item = (label: string) => ({ label, icon: 'i-lucide-repeat' })
 const sendBlocks = computed((): ShortcutBlock[] => [
   {
     step: 1,
@@ -38,28 +42,28 @@ const sendBlocks = computed((): ShortcutBlock[] => [
     tokens: { sender: t('app.shortcut.picture.send.sender'), subject: SMS_WAKE_EMAIL_SUBJECT },
     settings: runSettings.value,
   },
-  { step: 2, icon: 'i-lucide-smartphone', tone: 'sysgear', text: 'Get Waiting Texts' },
+  { step: 2, icon: SYSGEAR_ICON, tone: 'sysgear', text: 'Get Waiting Texts', settings: [{ label: 'Limit', value: '10' }] },
   {
     step: 3,
     icon: 'i-lucide-repeat',
     tone: 'control',
     text: line('send.repeat', 'list'),
-    tokens: { list: 'Waiting Texts' },
+    tokens: { list: { label: 'Get Waiting Texts', icon: SYSGEAR_ICON, tone: 'sysgear' } },
   },
   {
     step: 4,
     icon: 'i-lucide-message-circle',
     tone: 'message',
     text: line('send.message', 'body', 'to'),
-    tokens: { body: `${t('app.shortcut.picture.repeatItem')} · Body`, to: `${t('app.shortcut.picture.repeatItem')} · To` },
+    tokens: { body: item('Body'), to: item('To') },
     indent: true,
   },
   {
     step: 5,
-    icon: 'i-lucide-smartphone',
+    icon: SYSGEAR_ICON,
     tone: 'sysgear',
     text: 'Mark {id} as sent',
-    tokens: { id: `${t('app.shortcut.picture.repeatItem')} · Message ID` },
+    tokens: { id: item('Message ID') },
     indent: true,
   },
   { icon: 'i-lucide-repeat', tone: 'control', text: t('app.shortcut.picture.send.endRepeat') },
@@ -75,12 +79,12 @@ const receiveBlocks = computed((): ShortcutBlock[] => [
   },
   {
     step: '2–3',
-    icon: 'i-lucide-smartphone',
+    icon: SYSGEAR_ICON,
     tone: 'sysgear',
     text: 'Report text from {sender} with {content}',
     tokens: {
-      sender: `${t('app.shortcut.picture.shortcutInput')} · ${t('app.shortcut.picture.receive.senderField')}`,
-      content: `${t('app.shortcut.picture.shortcutInput')} · ${t('app.shortcut.picture.receive.contentField')}`,
+      sender: { label: t('app.shortcut.picture.receive.senderField'), icon: 'i-lucide-workflow' },
+      content: { label: t('app.shortcut.picture.receive.contentField'), icon: 'i-lucide-workflow' },
     },
   },
 ])
@@ -131,6 +135,7 @@ async function openShortcuts() {
       :steps="sendSteps"
       :blocks="sendBlocks"
       :picture-label="t('app.shortcut.picture.label')"
+      :picture-tip="t('app.shortcut.picture.holdTip')"
     />
 
     <ShortcutGuide
@@ -141,6 +146,7 @@ async function openShortcuts() {
       :steps="receiveSteps"
       :blocks="receiveBlocks"
       :picture-label="t('app.shortcut.picture.label')"
+      :picture-tip="t('app.shortcut.picture.receiveTip')"
     />
   </div>
 </template>
