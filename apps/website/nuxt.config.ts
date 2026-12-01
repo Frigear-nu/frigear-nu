@@ -322,7 +322,7 @@ export default defineNuxtConfig({
     //   (setting a user's role was a user write; a role is assigned only by someone strictly above it, so a manager
     //   assigns event manager and below, a coordinator manager and below);
     // - coordinator: the volunteering staff permissions only, which the modules grant to `admin` (`grantTo`):
-    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts and help-center management
+    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts, help-center and documents management
     //   with their `:pii` (`crew:pii` included), crew
     //   invites, shift broadcasts, and inbox assign/hide; inbox manage/channels/`:pii`/audit and push manage/send stay
     //   with `admin`;
@@ -341,7 +341,7 @@ export default defineNuxtConfig({
         grant: [
           'operations:manage', 'operation-wristbands:pii', 'teams:manage', 'teams:pii', 'crew:manage', 'crew:invite', 'crew:pii',
           'shifts:manage', 'shifts:broadcast', 'shifts:pii', 'help-center:manage', 'help-center:send', 'help-center:pii',
-          'inbox:assign', 'inbox:hide',
+          'inbox:assign', 'inbox:hide', 'documents:manage',
         ],
         inherit: ['manager'],
       },
