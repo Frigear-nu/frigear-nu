@@ -3,26 +3,33 @@
 // shows it (trigger, then action blocks with blue variable pills), each block marked with the step that adds it, and
 // the numbered steps under it.
 
+export type ShortcutTone = 'sysgear' | 'trigger' | 'message' | 'control'
+
 export interface ShortcutBlock {
   /** The step (or steps, "2–3") that adds this block: the badge on it matches the numbered list. */
   step?: number | string
   icon: string
-  tone: 'sysgear' | 'mail' | 'message' | 'control'
+  tone: ShortcutTone
   /** The block's line, with `{name}` where a variable pill goes. */
   text: string
   /** The pills: name in `text` → what the pill says, with the small icon Shortcuts puts in front of a variable. */
   tokens?: Record<string, string | ShortcutToken>
+  /** The round › after the line (more options). */
+  more?: boolean
+  /** A trigger's filters ("Subject contains …"), then its "Add Filter" row when `addFilter` is set. */
+  filters?: { text: string, tokens?: Record<string, string | ShortcutToken> }[]
+  addFilter?: string
   /** Inside a Repeat. */
   indent?: boolean
-  /** Rows under the block's line: a switch (`on`) or a value. */
-  settings?: { label: string, on?: boolean, value?: string }[]
+  /** Rows under the block's line: a label and its value. */
+  settings?: { label: string, value: string }[]
 }
 
 export interface ShortcutToken {
   label: string
   icon?: string
   /** A tile behind the icon (an action's output), else the bare icon (a Repeat Item property, Shortcut Input). */
-  tone?: ShortcutBlock['tone']
+  tone?: ShortcutTone
 }
 
 defineProps<{
@@ -35,20 +42,12 @@ defineProps<{
   pictureTip?: string
 }>()
 
-const tones: Record<ShortcutBlock['tone'], string> = {
+const tones: Record<ShortcutTone, string> = {
   sysgear: 'bg-emerald-500 text-white',
-  mail: 'bg-sky-500 text-white',
+  // A trigger's icon has no tile.
+  trigger: 'text-sky-500',
   message: 'bg-green-500 text-white',
   control: 'bg-neutral-500 text-white',
-}
-
-function parts(block: ShortcutBlock): { text?: string, token?: ShortcutToken }[] {
-  return block.text.split(/(\{\w+\})/).filter(Boolean).map((part) => {
-    const name = /^\{(\w+)\}$/.exec(part)?.[1]
-    const token = name ? block.tokens?.[name] : undefined
-    if (!token) return { text: part }
-    return { token: typeof token === 'string' ? { label: token } : token }
-  })
 }
 </script>
 
@@ -104,31 +103,44 @@ function parts(block: ShortcutBlock): { text?: string, token?: ShortcutToken }[]
               />
             </div>
             <p class="min-w-0 pt-0.5 text-sm leading-6">
-              <template
-                v-for="(part, partIndex) in parts(block)"
-                :key="partIndex"
-              >
-                <span
-                  v-if="part.token"
-                  class="mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-info/15 px-1.5 align-middle leading-6 text-info"
-                ><span
-                  v-if="part.token.icon && part.token.tone"
-                  class="flex size-4 items-center justify-center rounded"
-                  :class="tones[part.token.tone]"
-                ><UIcon
-                  :name="part.token.icon"
-                  class="size-3"
-                /></span><UIcon
-                  v-else-if="part.token.icon"
-                  :name="part.token.icon"
-                  class="size-3.5"
-                />{{ part.token.label }}</span>
-                <template v-else>
-                  {{ part.text }}
-                </template>
-              </template>
+              <ShortcutLine
+                :text="block.text"
+                :tokens="block.tokens"
+                :tones="tones"
+              />
+              <UIcon
+                v-if="block.more"
+                name="i-lucide-circle-chevron-right"
+                class="ml-1 size-5 align-middle text-info"
+              />
             </p>
           </div>
+          <ul
+            v-if="block.filters?.length || block.addFilter"
+            class="mt-3 divide-y divide-default border-t border-default text-sm leading-6"
+          >
+            <li
+              v-for="(filter, filterIndex) in block.filters"
+              :key="filterIndex"
+              class="py-2"
+            >
+              <ShortcutLine
+                :text="filter.text"
+                :tokens="filter.tokens"
+                :tones="tones"
+              />
+            </li>
+            <li
+              v-if="block.addFilter"
+              class="flex items-center gap-2 pt-2 text-info"
+            >
+              <UIcon
+                name="i-lucide-circle-plus"
+                class="size-5"
+              />
+              {{ block.addFilter }}
+            </li>
+          </ul>
           <ul
             v-if="block.settings?.length"
             class="mt-3 divide-y divide-default border-t border-default"
@@ -139,18 +151,7 @@ function parts(block: ShortcutBlock): { text?: string, token?: ShortcutToken }[]
               class="flex items-center justify-between gap-3 pt-2 text-sm [&:not(:last-child)]:pb-2"
             >
               <span>{{ setting.label }}</span>
-              <span
-                v-if="setting.value"
-                class="text-muted"
-              >{{ setting.value }}</span>
-              <span
-                v-else
-                class="flex h-5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors"
-                :class="setting.on ? 'justify-end bg-green-500' : 'justify-start bg-accented'"
-                aria-hidden="true"
-              >
-                <span class="size-4 rounded-full bg-white shadow-sm" />
-              </span>
+              <span class="text-muted">{{ setting.value }}</span>
             </li>
           </ul>
         </div>

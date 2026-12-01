@@ -10,25 +10,37 @@ import { SysgearSms } from '~/utils/sysgear-native'
 // The actions read the pairing from the Keychain, so the device token never goes into a shortcut.
 definePageMeta({ mobile: { titleKey: 'app.shortcut.title', largeTitle: false, back: true, tab: 'settings' } })
 
-const { t } = useI18n()
+const { t, loadLocaleMessages } = useI18n()
 const showError = useErrorToast()
 const { isIos } = useCapacitor()
 
+// Shortcuts names its actions and fields in the iPhone's language, which need not be the app's: the guide below the
+// header follows the language picked here, starting from the phone's own.
+const guideLocale = ref<'da' | 'en'>(import.meta.client && navigator.language.toLowerCase().startsWith('da') ? 'da' : 'en')
+// Only the app's language is loaded at start; the other one is fetched when picked.
+// vue-i18n does not redraw a `t` call for another locale when its messages arrive, so `loaded` does.
+const loaded = ref<string[]>([])
+watch(guideLocale, async (value) => {
+  await loadLocaleMessages(value)
+  if (!loaded.value.includes(value)) loaded.value = [...loaded.value, value]
+}, { immediate: true })
+const guideLocales = [{ label: 'Dansk', value: 'da' }, { label: 'English', value: 'en' }]
+function gt(key: string, params: Record<string, unknown> = {}) {
+  if (!loaded.value.includes(guideLocale.value)) return ''
+  return t(`app.shortcut.${key}`, params, { locale: guideLocale.value })
+}
+
 const sendSteps = computed(() => (['trigger', 'get', 'repeat', 'message', 'mark', 'test'] as const)
-  .map(key => ({ title: t(`app.shortcut.send.steps.${key}.title`), text: t(`app.shortcut.send.steps.${key}.text`, { subject: SMS_WAKE_EMAIL_SUBJECT }) })))
+  .map(key => ({ title: gt(`send.steps.${key}.title`), text: gt(`send.steps.${key}.text`, { subject: SMS_WAKE_EMAIL_SUBJECT }) })))
 const receiveSteps = computed(() => (['trigger', 'action', 'fields', 'test'] as const)
-  .map(key => ({ title: t(`app.shortcut.receive.steps.${key}.title`), text: t(`app.shortcut.receive.steps.${key}.text`) })))
+  .map(key => ({ title: gt(`receive.steps.${key}.title`), text: gt(`receive.steps.${key}.text`) })))
 
 // The finished automations, as the Shortcuts editor shows them. Sysgear's own actions keep their English names on
 // every phone (`SysgearIntents.swift`), the rest follow the phone's language.
 // A block's line keeps its `{name}` markers for the pills (vue-i18n would fill them in).
 function line(key: string, ...names: string[]) {
-  return t(`app.shortcut.picture.${key}`, Object.fromEntries(names.map(name => [name, `{${name}}`])))
+  return gt(`picture.${key}`, Object.fromEntries(names.map(name => [name, `{${name}}`])))
 }
-const runSettings = computed(() => [
-  { label: t('app.shortcut.picture.runImmediately'), on: true },
-  { label: t('app.shortcut.picture.notifyWhenRun'), on: false },
-])
 // Sysgear's actions: the app's green tile. The pills are what Shortcuts shows after you hold a field and pick the
 // variable (the repeat arrows mark a Repeat Item property).
 const SYSGEAR_ICON = 'i-lucide-message-square-dot'
@@ -37,10 +49,11 @@ const sendBlocks = computed((): ShortcutBlock[] => [
   {
     step: 1,
     icon: 'i-lucide-mail',
-    tone: 'mail',
-    text: line('send.trigger', 'sender', 'subject'),
-    tokens: { sender: t('app.shortcut.picture.send.sender'), subject: SMS_WAKE_EMAIL_SUBJECT },
-    settings: runSettings.value,
+    tone: 'trigger',
+    text: gt('picture.send.trigger'),
+    more: true,
+    filters: [{ text: line('subjectContains', 'field', 'value'), tokens: { field: gt('picture.subject'), value: SMS_WAKE_EMAIL_SUBJECT } }],
+    addFilter: gt('picture.addFilter'),
   },
   { step: 2, icon: SYSGEAR_ICON, tone: 'sysgear', text: 'Get Waiting Texts', settings: [{ label: 'Limit', value: '10' }] },
   {
@@ -56,6 +69,7 @@ const sendBlocks = computed((): ShortcutBlock[] => [
     tone: 'message',
     text: line('send.message', 'body', 'to'),
     tokens: { body: item('Body'), to: item('To') },
+    more: true,
     indent: true,
   },
   {
@@ -66,16 +80,16 @@ const sendBlocks = computed((): ShortcutBlock[] => [
     tokens: { id: item('Message ID') },
     indent: true,
   },
-  { icon: 'i-lucide-repeat', tone: 'control', text: t('app.shortcut.picture.send.endRepeat') },
+  { icon: 'i-lucide-repeat', tone: 'control', text: gt('picture.send.endRepeat') },
 ])
 const receiveBlocks = computed((): ShortcutBlock[] => [
   {
     step: 1,
     icon: 'i-lucide-message-circle',
     tone: 'message',
-    text: line('receive.trigger', 'sender'),
-    tokens: { sender: t('app.shortcut.picture.receive.anyone') },
-    settings: runSettings.value,
+    text: gt('picture.receive.trigger'),
+    more: true,
+    addFilter: gt('picture.addFilter'),
   },
   {
     step: '2–3',
@@ -83,8 +97,8 @@ const receiveBlocks = computed((): ShortcutBlock[] => [
     tone: 'sysgear',
     text: 'Report text from {sender} with {content}',
     tokens: {
-      sender: { label: t('app.shortcut.picture.receive.senderField'), icon: 'i-lucide-workflow' },
-      content: { label: t('app.shortcut.picture.receive.contentField'), icon: 'i-lucide-workflow' },
+      sender: { label: gt('picture.receive.senderField'), icon: 'i-lucide-workflow' },
+      content: { label: gt('picture.receive.contentField'), icon: 'i-lucide-workflow' },
     },
   },
 ])
@@ -127,26 +141,39 @@ async function openShortcuts() {
       />
     </UCard>
 
+    <div class="flex items-center justify-between gap-3 px-1">
+      <p class="text-sm text-muted">
+        {{ t('app.shortcut.guideLanguage') }}
+      </p>
+      <UTabs
+        v-model="guideLocale"
+        :items="guideLocales"
+        :content="false"
+        size="xs"
+        data-shortcut-language
+      />
+    </div>
+
     <ShortcutGuide
       data-shortcut-send
-      :title="t('app.shortcut.send.title')"
-      :description="t('app.shortcut.send.description')"
+      :title="gt('send.title')"
+      :description="gt('send.description')"
       icon="i-lucide-send"
       :steps="sendSteps"
       :blocks="sendBlocks"
-      :picture-label="t('app.shortcut.picture.label')"
-      :picture-tip="t('app.shortcut.picture.holdTip')"
+      :picture-label="gt('picture.label')"
+      :picture-tip="gt('picture.holdTip')"
     />
 
     <ShortcutGuide
       data-shortcut-receive
-      :title="t('app.shortcut.receive.title')"
-      :description="t('app.shortcut.receive.description')"
+      :title="gt('receive.title')"
+      :description="gt('receive.description')"
       icon="i-lucide-message-square-text"
       :steps="receiveSteps"
       :blocks="receiveBlocks"
-      :picture-label="t('app.shortcut.picture.label')"
-      :picture-tip="t('app.shortcut.picture.receiveTip')"
+      :picture-label="gt('picture.label')"
+      :picture-tip="gt('picture.receiveTip')"
     />
   </div>
 </template>

@@ -195,7 +195,7 @@
         "steps": {
           "trigger": {
             "title": "Automation → + → Email",
-            "text": "Sender: the address the server's emails come from. Subject contains: {subject}. Run Immediately, Notify When Run off."
+            "text": "Pick Run Immediately and turn Notify When Run off. Then, in the automation, tap Add Filter and set Subject contains {subject}."
           },
           "get": {
             "title": "Add Get Waiting Texts",
@@ -225,7 +225,7 @@
         "steps": {
           "trigger": {
             "title": "Automation → + → Message",
-            "text": "Leave Sender and Message Contains empty, choose Run Immediately and turn off Notify When Run."
+            "text": "Pick Run Immediately and turn Notify When Run off. Add no filter: every text the phone gets is reported."
           },
           "action": {
             "title": "Add Report Text to Sysgear",
@@ -243,24 +243,24 @@
       },
       "picture": {
         "label": "When it is done, it looks like this",
-        "runImmediately": "Run Immediately",
-        "notifyWhenRun": "Notify When Run",
         "send": {
-          "trigger": "When I get an email from {sender} with subject containing {subject}",
-          "sender": "the server's address",
+          "trigger": "When I receive an email where",
           "repeat": "Repeat with each item in {list}",
           "message": "Send {body} to {to}",
           "endRepeat": "End Repeat"
         },
         "receive": {
-          "trigger": "When I get a message from {sender}",
-          "anyone": "Anyone",
+          "trigger": "When I receive a message where",
           "senderField": "Sender",
           "contentField": "Content"
         },
         "holdTip": "To fill a blue field, hold it (a long press) and pick the variable: Repeat Item, then Body, To or Message ID.",
-        "receiveTip": "To fill a blue field, hold it (a long press) and pick Shortcut Input, then Sender or Content."
-      }
+        "receiveTip": "To fill a blue field, hold it (a long press) and pick Shortcut Input, then Sender or Content.",
+        "subject": "Subject",
+        "subjectContains": "{field} contains {value}",
+        "addFilter": "Add Filter"
+      },
+      "guideLanguage": "Language in Shortcuts"
     },
     "signIn": {
       "cancelled": "The sign-in was closed before it finished.",

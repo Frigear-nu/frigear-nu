@@ -195,7 +195,7 @@
         "steps": {
           "trigger": {
             "title": "Automatisering → + → E-mail",
-            "text": "Afsender: adressen serverens mails kommer fra. Emne indeholder: {subject}. Kør med det samme, Giv besked ved kørsel fra."
+            "text": "Vælg Kør med det samme og slå Giv besked ved kørsel fra. Tryk så Tilføj filter i automatiseringen, og sæt Emne indeholder {subject}."
           },
           "get": {
             "title": "Tilføj Get Waiting Texts",
@@ -225,7 +225,7 @@
         "steps": {
           "trigger": {
             "title": "Automatisering → + → Besked",
-            "text": "Lad Afsender og Beskeden indeholder være tomme, vælg Kør med det samme og slå Giv besked ved kørsel fra."
+            "text": "Vælg Kør med det samme og slå Giv besked ved kørsel fra. Tilføj intet filter: alle SMS'er, telefonen får, meldes."
           },
           "action": {
             "title": "Tilføj Report Text to Sysgear",
@@ -243,24 +243,24 @@
       },
       "picture": {
         "label": "Færdig ser den sådan ud",
-        "runImmediately": "Kør med det samme",
-        "notifyWhenRun": "Giv besked ved kørsel",
         "send": {
-          "trigger": "Når jeg får en e-mail fra {sender} med emne der indeholder {subject}",
-          "sender": "serverens adresse",
+          "trigger": "Når jeg modtager en e-mail, hvor",
           "repeat": "Gentag med hvert emne i {list}",
           "message": "Send {body} til {to}",
           "endRepeat": "Slut på gentagelse"
         },
         "receive": {
-          "trigger": "Når jeg får en besked fra {sender}",
-          "anyone": "Alle",
+          "trigger": "Når jeg modtager en besked, hvor",
           "senderField": "Afsender",
           "contentField": "Indhold"
         },
         "holdTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge variablen: Gentaget emne, derefter Body, To eller Message ID.",
-        "receiveTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge Genvejsinput, derefter Afsender eller Indhold."
-      }
+        "receiveTip": "Et blåt felt udfyldes ved at holde fingeren på det og vælge Genvejsinput, derefter Afsender eller Indhold.",
+        "subject": "Emne",
+        "subjectContains": "{field} indeholder {value}",
+        "addFilter": "Tilføj filter"
+      },
+      "guideLanguage": "Sprog i Genveje"
     },
     "signIn": {
       "cancelled": "Login blev lukket, før det var færdigt.",
