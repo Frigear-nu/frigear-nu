@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { pageQuery } from '@frigear-nu/module-kit/server'
 import { TEAM_KEY_PATTERN, teamLadderIssues } from '../../utils/ladders'
-import { TEAM_IMAGE_FILE_PATTERN, TEAM_SLUG_PATTERN, isReservedTeamSlug } from '../../utils/slug'
+import { PROJECT_CONTENT_IMAGE_FILE_PATTERN, TEAM_IMAGE_FILE_PATTERN, TEAM_SLUG_PATTERN, isReservedTeamSlug } from '../../utils/slug'
 
 // One text for every language, or a locale -> text map. Empty entries are dropped and a map needs at least one text.
 export const teamsTranslated = z.union([
@@ -10,6 +10,19 @@ export const teamsTranslated = z.union([
     .transform(value => Object.fromEntries(Object.entries(value).filter(([, text]) => text.trim())))
     .refine(value => Object.keys(value).length > 0, 'Add a text in at least one language.'),
 ])
+
+/** The longest project page body, per language. */
+export const TEAMS_CONTENT_MAX_LENGTH = 100_000
+
+// The project page body: Markdown in one text or per language. Empty texts are dropped; nothing left clears it (`null`).
+export const teamsContent = z.union([
+  z.string().max(TEAMS_CONTENT_MAX_LENGTH),
+  z.record(z.string(), z.string().max(TEAMS_CONTENT_MAX_LENGTH)),
+]).transform((value) => {
+  if (typeof value === 'string') return value.trim() ? value : null
+  const filled = Object.fromEntries(Object.entries(value).filter(([, text]) => text.trim()))
+  return Object.keys(filled).length ? filled : null
+})
 
 /** A role key, a team kind or an owner type: lower case, as stored. */
 export const teamsKey = z.string().trim().min(1).max(64).regex(TEAM_KEY_PATTERN, 'Use lower case letters, digits, - and _.')
@@ -79,6 +92,7 @@ const projectFields = z.object({
   ...ownerFields,
   name: teamsTranslated,
   description: teamsTranslated.nullish(),
+  content: teamsContent.nullish(),
   sort: z.number().int().min(-100_000).max(100_000).optional(),
   slug: teamSlug.nullish(),
   public: z.boolean().optional(),
@@ -145,7 +159,7 @@ export const projectTeamParams = z.object({
 /** The router params of `GET /api/projects/images/:projectId/:file`. */
 export const projectImageParams = z.object({
   projectId: z.string().regex(/^prj_[0-9a-z]{1,64}$/i),
-  file: z.string().regex(TEAM_IMAGE_FILE_PATTERN),
+  file: z.union([z.string().regex(TEAM_IMAGE_FILE_PATTERN), z.string().regex(PROJECT_CONTENT_IMAGE_FILE_PATTERN)]),
 })
 
 /** The query of `GET /api/teams/public`: `section` keeps the teams of one public section. */

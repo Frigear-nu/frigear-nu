@@ -21,6 +21,16 @@ const ok = async (response: Response) => {
 
 let counter = 0
 
+/** The first bytes of a PNG of `width` by `height`: what the image upload reads its type and size from. */
+function pngBytes(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(64)
+  bytes.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width)
+  view.setUint32(20, height)
+  return bytes
+}
+
 async function createToken(cookie: string, scopes: string[]) {
   return (await ok(await json(cookie, 'POST', authApi.me.tokens, { name: 'test', scopes }))).token as string
 }
@@ -823,7 +833,7 @@ describe('teams (authenticated, database-backed)', async () => {
       const project = await createProject({ name: { en: 'Harbour build' }, slug: `harbour-${++counter}`, startsAt: '2027-06-01T00:00:00.000Z', endsAt: '2027-06-30T00:00:00.000Z' })
       expect(project.id).toMatch(/^prj_/)
       expect(project).toMatchObject({ ownerType: 'platform', ownerId: null, public: false, memberCount: 0, teamCount: 0, ownerLabel: null })
-      expect(Object.keys(project).sort()).toEqual(['contactEmail', 'createdAt', 'description', 'endsAt', 'formRef', 'id', 'image', 'memberCount', 'name', 'ownerId', 'ownerLabel', 'ownerType', 'public', 'slug', 'sort', 'startsAt', 'teamCount', 'updatedAt'])
+      expect(Object.keys(project).sort()).toEqual(['contactEmail', 'content', 'createdAt', 'description', 'endsAt', 'formRef', 'id', 'image', 'memberCount', 'name', 'ownerId', 'ownerLabel', 'ownerType', 'public', 'slug', 'sort', 'startsAt', 'teamCount', 'updatedAt'])
       const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { name: { en: 'Harbour build 2027' }, public: true }))
       expect(edited).toMatchObject({ name: { en: 'Harbour build 2027' }, public: true })
       const listed = await ok(await json(staff.cookie, 'GET', `${teamsApi.admin.projects}?q=harbour`))
@@ -1002,8 +1012,57 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(teamPage).not.toHaveProperty('workingOn')
     })
 
+    it('stores the page body per language, and shows it on the public page only', async () => {
+      const body = '## Plan\n\n::content-collapsible{label="Read more"}\nHidden text\n::\n\nCall :icon{name="i-lucide-phone"}'
+      const project = await createProject({ slug: `content-${++counter}`, public: true, content: { en: body, da: '' } })
+      expect(project.content).toEqual({ en: body })
+      const edited = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: { en: body, da: '## Plan på dansk' } }))
+      expect(edited.content).toEqual({ en: body, da: '## Plan på dansk' })
+      const page = await ok(await json(undefined, 'GET', teamsApi.publicProject(project.slug)))
+      expect(page.content).toEqual({ en: body, da: '## Plan på dansk' })
+      const list = await ok(await json(undefined, 'GET', teamsApi.publicProjects)) as unknown as Json[]
+      expect(list.find(item => item.slug === project.slug)).not.toHaveProperty('content')
+      // Empty texts clear it; a text over the limit is refused.
+      expect((await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: { en: ' ', da: '' } }))).content).toBeNull()
+      expect((await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: 'Same everywhere' }))).content).toBe('Same everywhere')
+      expect((await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: null }))).content).toBeNull()
+      expect((await json(staff.cookie, 'PATCH', teamsApi.admin.project(project.id), { content: 'x'.repeat(100_001) })).status).toBe(400)
+    })
+
+    it('uploads images for the page body, serves them publicly and deletes them with the project', async () => {
+      const project = await createProject()
+      const upload = (cookie: string | undefined, bytes: Uint8Array, type = 'image/png', name = 'photo.png') => {
+        const body = new FormData()
+        body.append('file', new Blob([bytes as BlobPart], { type }), name)
+        return fetch(teamsApi.admin.projectContentImages(project.id), { method: 'POST', body, headers: cookie ? { cookie } : {} })
+      }
+      const response = await upload(staff.cookie, pngBytes(40, 30))
+      expect(response.status, await response.clone().text()).toBe(201)
+      const saved = await response.json() as Json
+      expect(saved.file).toMatch(/^content-[0-9a-f]+\.png$/)
+      expect(saved.url).toBe(teamsApi.projectImage(project.id, saved.file))
+      // Served publicly (also before the project is public), like the project's image.
+      const image = await fetch(saved.url)
+      expect(image.status).toBe(200)
+      expect(image.headers.get('content-type')).toBe('image/png')
+      expect(image.headers.get('x-content-type-options')).toBe('nosniff')
+
+      // Not an image: 415. No file: 400. Anonymous: 401. No rights: 403.
+      await expectApiError(upload(staff.cookie, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'image/svg+xml', 'x.svg'), 415, 'unsupported_media_type')
+      const empty = new FormData()
+      empty.append('other', 'x')
+      expect((await fetch(teamsApi.admin.projectContentImages(project.id), { method: 'POST', body: empty, headers: { cookie: staff.cookie } })).status).toBe(400)
+      await expectApiError(upload(undefined, pngBytes(10, 10)), 401)
+      const nobody = await user('Contentnobody')
+      await expectApiError(upload(nobody.cookie, pngBytes(10, 10)), 403, 'forbidden')
+      await expectApiError(json(staff.cookie, 'GET', teamsApi.projectImage(project.id, 'content-0000.svg')), 404)
+
+      expect((await json(staff.cookie, 'DELETE', teamsApi.admin.project(project.id))).status).toBe(204)
+      expect((await fetch(saved.url)).status).toBe(404)
+    })
+
     it('renders the public project pages, and links the team page to its project', async () => {
-      const project = await createProject({ name: { en: 'Rendered project' }, slug: `rendered-${++counter}`, public: true })
+      const project = await createProject({ name: { en: 'Rendered project' }, slug: `rendered-${++counter}`, public: true, content: { en: 'A **bold body** & more' } })
       const team = await createTeam({ name: { en: 'Rendered crew' }, slug: `rendered-crew-${++counter}`, public: true })
       await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectTeams(project.id), { teamId: team.id }))
       const list = await fetch('/projects')
@@ -1014,6 +1073,8 @@ describe('teams (authenticated, database-backed)', async () => {
       const html = await page.text()
       expect(html).toContain('Rendered project')
       expect(html).toContain('Teams on this project')
+      // Without MDC in the app, the body goes through the safe plain renderer.
+      expect(html).toContain('<strong>bold body</strong> &amp; more')
       expect(html).toContain(`/teams/${team.slug}`)
       expect((await fetch('/projects/no-such-project')).status).toBe(404)
       const teamHtml = await (await fetch(`/teams/${team.slug}`)).text()
@@ -1032,6 +1093,7 @@ describe('teams (authenticated, database-backed)', async () => {
       const projectHtml = await (await fetch(`/admin/projects/${project.id}`, { headers: { cookie: staff.cookie } })).text()
       expect(projectHtml).toContain('Teams on this project')
       expect(projectHtml).toContain('Project leads and members')
+      expect(projectHtml).toContain('Save page')
       expect(projectHtml).toContain('Admin rendered bar')
       const barHtml = await (await fetch(`/admin/teams/${bar.id}`, { headers: { cookie: staff.cookie } })).text()
       expect(barHtml).toContain('Admin rendered project')

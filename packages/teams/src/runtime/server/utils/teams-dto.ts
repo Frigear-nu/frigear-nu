@@ -133,6 +133,7 @@ export function toProjectDto(row: ProjectRow): ProjectDto {
     ownerId: row.ownerId ?? null,
     name: row.name,
     description: row.description ?? null,
+    content: row.content ?? null,
     slug: row.slug ?? null,
     public: !!row.public,
     image: projectImageUrl(row),

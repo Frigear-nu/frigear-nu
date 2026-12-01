@@ -18,6 +18,7 @@ export type {
   MyTeamDto,
   OwnerRef,
   OwnerType,
+  ProjectContentImageDto,
   ProjectDto,
   ProjectMemberDto,
   ProjectMemberRole,

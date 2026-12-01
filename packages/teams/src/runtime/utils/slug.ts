@@ -31,3 +31,6 @@ export const slugifyTeamName = (value: string) => value.toLowerCase()
 
 /** The file name of an uploaded team image: `image-<random suffix>.<png|jpg|webp>`, new for every upload. */
 export const TEAM_IMAGE_FILE_PATTERN = /^image-[0-9a-f]{4,64}\.(?:png|jpg|webp)$/
+
+/** The file name of an image uploaded into a project's page body (`content-<random>.<ext>`), next to its image. */
+export const PROJECT_CONTENT_IMAGE_FILE_PATTERN = /^content-[0-9a-f]{4,64}\.(?:png|jpg|webp)$/

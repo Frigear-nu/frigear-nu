@@ -54,6 +54,8 @@ export const teamsApi = {
     project: (id: string) => `${ADMIN_PROJECTS_BASE}/${enc(id)}`,
     /** `PUT` (multipart `file`) / `DELETE` the project's image (`teams.imageUpload`). */
     projectImage: (id: string) => `${ADMIN_PROJECTS_BASE}/${enc(id)}/image`,
+    /** `POST` (multipart `file`) an image for the project's page body; answers its public URL (`teams.imageUpload`). */
+    projectContentImages: (id: string) => `${ADMIN_PROJECTS_BASE}/${enc(id)}/content-images`,
     /** `GET` the project's leads and members / `POST` `{ userId, role }` to add one. */
     projectMembers: (id: string) => `${ADMIN_PROJECTS_BASE}/${enc(id)}/members`,
     /** `PATCH` `{ role?, showPublicly? }` / `DELETE` one lead or member, by its id (`prm_...`). */

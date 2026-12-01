@@ -373,7 +373,17 @@
         "removeMemberDescription": "{name} is no longer on {project}. Their teams and their roles there stay.",
         "removeMemberAction": "Remove from project",
         "memberRemoved": "Removed {name}",
-        "removeMemberFailed": "Could not remove the person from the project"
+        "removeMemberFailed": "Could not remove the person from the project",
+        "content": "Page",
+        "contentDescription": "The body of the public project page, under the name and description. Type / for headings, lists, images and components.",
+        "contentDiscard": "Discard changes",
+        "contentSave": "Save page",
+        "contentSaveHint": "Save the page in every language you changed",
+        "contentSaveUploading": "Wait until the images are uploaded",
+        "contentSaved": "Saved the page of {name}",
+        "contentSaveFailed": "Could not save the page",
+        "contentUploadFailed": "The image could not be uploaded.",
+        "contentPlaceholder": "Tell visitors about the project. Type / for blocks and components…"
       },
       "public": {
         "title": "Projects",

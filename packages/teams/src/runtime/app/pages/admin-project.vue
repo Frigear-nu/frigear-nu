@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
+import ProjectContentSection from '../components/ProjectContentSection.vue'
 import type { StaffProject, StaffProjectMember, StaffProjectTeam, StaffTeamLadder } from '../utils/admin-team'
 import { teamOwnerText } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
@@ -168,6 +169,11 @@ async function addMember() {
       <SectionCard :title="t('projects.admin.keyFacts', 'Project')">
         <DescriptionList :items="facts" />
       </SectionCard>
+
+      <ProjectContentSection
+        :project="project"
+        @saved="refresh()"
+      />
 
       <TableCard
         :title="t('projects.admin.teamsOnProject', 'Teams on this project')"

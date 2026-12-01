@@ -105,7 +105,7 @@ export async function toPublicProjectDto(event: H3Event, row: PublicProjectRow):
     publishedTeamForm(event, row.formRef),
     publicProjectTeams(event, row.id),
   ])
-  return { ...toPublicProjectSummaryDto(row), contactEmail: row.contactEmail ?? null, form, members, teams }
+  return { ...toPublicProjectSummaryDto(row), content: row.content ?? null, contactEmail: row.contactEmail ?? null, form, members, teams }
 }
 
 /** The public teams working on a project (a team that is not public, or has no slug, is left out). By `sort`, then added first. */

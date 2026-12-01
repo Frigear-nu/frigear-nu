@@ -337,6 +337,13 @@
       "when": 1796101109042,
       "tag": "0047_teams_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1796142028722,
+      "tag": "0048_project_content",
+      "breakpoints": true
     }
   ]
 }

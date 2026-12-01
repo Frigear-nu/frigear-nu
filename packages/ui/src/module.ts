@@ -62,3 +62,16 @@ export default defineNuxtModule({
     },
   },
 })
+
+declare module '@nuxt/schema' {
+  interface AppConfigInput {
+    frigearUi?: {
+      /** The app's IANA time zone for `useFormat()`, e.g. `Europe/Copenhagen`. */
+      timeZone?: string
+      /** The country preselected in `PhoneInput` (ISO 3166-1 alpha-2). */
+      phoneCountry?: string
+      /** The MDC components `ContentEditor` offers, keyed by their Markdown name (`perk-list`); `false` removes one. */
+      contentComponents?: import('./runtime/content/registry').ContentComponentRegistry
+    }
+  }
+}

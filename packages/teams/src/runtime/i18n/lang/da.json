@@ -373,7 +373,17 @@
         "removeMemberDescription": "{name} er ikke længere på {project}. Vedkommendes hold og roller der bliver.",
         "removeMemberAction": "Fjern fra projektet",
         "memberRemoved": "Fjernede {name}",
-        "removeMemberFailed": "Kunne ikke fjerne personen fra projektet"
+        "removeMemberFailed": "Kunne ikke fjerne personen fra projektet",
+        "content": "Side",
+        "contentDescription": "Brødteksten på projektets offentlige side, under navnet og beskrivelsen. Tast / for overskrifter, lister, billeder og komponenter.",
+        "contentDiscard": "Kassér ændringer",
+        "contentSave": "Gem side",
+        "contentSaveHint": "Gem siden på alle de sprog, du har ændret",
+        "contentSaveUploading": "Vent, til billederne er uploadet",
+        "contentSaved": "Gemte siden for {name}",
+        "contentSaveFailed": "Kunne ikke gemme siden",
+        "contentUploadFailed": "Billedet kunne ikke uploades.",
+        "contentPlaceholder": "Fortæl besøgende om projektet. Tast / for blokke og komponenter…"
       },
       "public": {
         "title": "Projekter",

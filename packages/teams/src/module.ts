@@ -153,6 +153,8 @@ export default defineNuxtModule<ModuleOptions>({
       sections,
       projects: projectPages,
       imageUpload,
+      // What the page editor checks before uploading (the server checks `teams.maxImageBytes` again): 2 MB by default.
+      maxImageBytes: options.maxImageBytes || 2 * 1024 * 1024,
       forms: false,
       roles: false,
       plans: false,
@@ -235,6 +237,7 @@ export default defineNuxtModule<ModuleOptions>({
         ? [
             { method: 'put' as const, path: ':id/image', file: 'admin/projects/image.put' },
             { method: 'delete' as const, path: ':id/image', file: 'admin/projects/image.delete' },
+            { method: 'post' as const, path: ':id/content-images', file: 'admin/projects/content-image.post' },
           ]
         : []),
       { method: 'get', path: ':id/members', file: 'admin/projects/members.get' },

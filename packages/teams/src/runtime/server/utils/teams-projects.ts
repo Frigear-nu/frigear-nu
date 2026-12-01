@@ -104,6 +104,7 @@ export async function createProjectRow(event: H3Event, input: ProjectInput): Pro
     name: input.name,
     searchText: teamSearchText(input.name),
     description: input.description ?? null,
+    content: input.content ?? null,
     sort: input.sort ?? 0,
     slug: input.slug ?? null,
     public: input.public ?? false,
@@ -123,6 +124,7 @@ export async function patchProjectRow(existing: ProjectRow, patch: ProjectPatch)
     values.searchText = teamSearchText(patch.name)
   }
   if (patch.description !== undefined) values.description = patch.description ?? null
+  if (patch.content !== undefined) values.content = patch.content ?? null
   if (patch.sort !== undefined) values.sort = patch.sort
   if (patch.slug !== undefined && (patch.slug ?? null) !== (existing.slug ?? null)) {
     await assertProjectSlugFree(patch.slug, existing.id)

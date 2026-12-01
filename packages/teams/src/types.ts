@@ -184,6 +184,8 @@ export type PublicModuleOptions = {
   projects: ProjectPublicPages | null
   /** `teams.imageUpload`: the staff form offers an image upload. */
   imageUpload: boolean
+  /** The largest image upload in bytes, as built (`teams.maxImageBytes`); the project page editor checks it first. */
+  maxImageBytes: number
   /** `@frigear-nu/forms` is installed: the staff form offers a form picker and the public page an "Apply" link. */
   forms: boolean
   /** `@frigear-nu/authorization` is installed: a mapping rule picks the global role with its `RoleSelect`. */
@@ -481,6 +483,8 @@ export type ProjectDto = TeamOwner & {
   id: string
   name: Translated
   description: Translated | null
+  /** The project page's body: Markdown with MDC components, per language; `null` without one. */
+  content: Translated | null
   /** The URL name of the public page; `null` without one. */
   slug: string | null
   /** Listed on the public pages (when it has a slug). */
@@ -493,6 +497,14 @@ export type ProjectDto = TeamOwner & {
   startsAt: string | null
   endsAt: string | null
   sort: number
+}
+
+/** An image uploaded into a project's page body (`POST /api/admin/projects/:id/content-images`). */
+export type ProjectContentImageDto = {
+  /** The stored file name (`content-<random>.<ext>`). */
+  file: string
+  /** The public URL the page shows it from (`GET /api/projects/images/:projectId/:file`). */
+  url: string
 }
 
 /** The staff view of a project: the owner's label, the counts and the audit dates. */
@@ -593,6 +605,8 @@ export type PublicProjectTeamDto = {
 
 /** One public project (`GET /api/projects/public/:slug`). */
 export type PublicProjectDto = PublicProjectSummaryDto & {
+  /** The page body: Markdown with MDC components, per language; `null` without one. `description` stays the summary. */
+  content: Translated | null
   contactEmail: string | null
   /** Only when `@frigear-nu/forms` is installed and the linked form is published. */
   form: PublicTeamFormDto | null

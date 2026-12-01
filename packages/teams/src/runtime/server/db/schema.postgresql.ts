@@ -119,6 +119,8 @@ export const projects = pgTable('projects', {
   /** `name` in every language, folded for search (`searchText` of `@frigear-nu/module-kit/server`). */
   searchText: text().notNull().default(''),
   description: jsonb().$type<Translated>(),
+  /** The project page's body: Markdown with MDC components, per language. Rendered with `<MDC>` by the host. */
+  content: jsonb().$type<Translated>(),
   /** The URL name of the public page (`/projects/<slug>`): unique, `null` until staff give one. */
   slug: text(),
   /** Listed on the public pages (with a slug). Off by default. */

@@ -35,8 +35,11 @@ export default defineNuxtConfig({
       applyMigrationsDuringBuild: false,
     },
     kv: true,
+    // Uploaded project images and page body images (`teams.imageUpload`).
+    blob: true,
   },
   teams: {
+    imageUpload: true,
     settings: { pages: { admin: true, adminTeam: true, adminProjects: true, adminProject: true } },
     // Seeded on the first request (fixture-only data): one public crew, one team that stays private, and one public project.
     seed: {

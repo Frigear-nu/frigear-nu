@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { PublicProjectDto } from '../../../types'
-import { computed, createError, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
+import { renderMarkdown } from '@frigear-nu/ui/markdown'
+import { computed, createError, resolveComponent, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'ProjectPublicPage' })
 
@@ -35,6 +36,13 @@ const dates = computed(() => project.value && (project.value.startsAt || project
   ? format.dateRange(project.value.startsAt ?? project.value.endsAt, project.value.startsAt ? project.value.endsAt : null, { dateStyle: 'long' })
   : null)
 const listLink = links.publicProjects()
+
+// The page body in the visitor's language: Markdown with the app's content components through `<MDC>` (Nuxt Content or
+// `@nuxtjs/mdc`, provided by the host app); without it, the safe plain renderer (components then show as text).
+const content = computed(() => (project.value ? tr(project.value.content) : ''))
+const MdcComponent = resolveComponent('MDC')
+const hasMdc = typeof MdcComponent !== 'string'
+const contentHtml = computed(() => (hasMdc || !content.value ? '' : renderMarkdown(content.value)))
 const roleLabel = (role: string) => role === 'lead' ? t('projects.roles.lead', 'Project lead') : t('projects.roles.member', 'Project member')
 </script>
 
@@ -101,6 +109,23 @@ const roleLabel = (role: string) => role === 'lead' ? t('projects.roles.lead', '
               </div>
             </div>
           </div>
+
+          <!-- eslint-disable vue/no-v-html -- renderMarkdown escapes all input -->
+          <div
+            v-if="content.trim()"
+            class="prose dark:prose-invert max-w-none"
+          >
+            <component
+              :is="MdcComponent"
+              v-if="hasMdc"
+              :value="content"
+            />
+            <div
+              v-else
+              v-html="contentHtml"
+            />
+          </div>
+          <!-- eslint-enable vue/no-v-html -->
 
           <section
             v-if="project.teams.length"
