@@ -19,10 +19,6 @@
         "label": "Sikkerhed",
         "description": "Skift din adgangskode og administrer adgangsnøgler."
       },
-      "documents": {
-        "label": "Dokumenter",
-        "description": "Håndbøger og andre filer til dig."
-      },
       "apiTokens": {
         "label": "API-nøgler",
         "description": "Opret nøgler til scripts og værktøjer."
@@ -129,13 +125,6 @@
         "saved": "Fotovalg gemt",
         "saveFailed": "Kunne ikke gemme dine fotovalg."
       }
-    },
-    "documents": {
-      "title": "Dokumenter",
-      "description": "Dine dokumenter.",
-      "download": "Download",
-      "downloadNamed": "Download {name}",
-      "empty": "Ingen dokumenter til dig endnu."
     },
     "security": {
       "title": "Sikkerhed",

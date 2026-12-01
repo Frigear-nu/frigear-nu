@@ -101,21 +101,11 @@ describe('account pages (opt-in, with menus installed)', () => {
     expect(html).toContain('Security')
   })
 
-  it('renders the documents page listing unrestricted documents', async () => {
-    const html = await $fetch('/account/documents')
-    expect(html).toContain('Volunteer Handbook')
-    expect(html).toContain('/assets/handbook.docx')
-  })
-
   it('renders the API tokens page and lists it on the overview', async () => {
     const html = await $fetch('/account/api-tokens')
     expect(html).toContain('Create API token')
     expect(html).toContain('Your tokens')
     expect(html).toContain('You have not created any tokens yet.')
     expect(await $fetch('/account')).toContain('API tokens')
-  })
-
-  it('shows a Documents shortcut on the overview', async () => {
-    expect(await $fetch('/account')).toContain('Documents')
   })
 })
