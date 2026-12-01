@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "128df96e-f1e5-4c9c-81ef-278654b96740",
-  "prevId": "c79197bc-772e-47b8-9f7f-58f2ab78f3e8",
+  "id": "c79197bc-772e-47b8-9f7f-58f2ab78f3e8",
+  "prevId": "6793ef88-c16d-48bd-bfd8-ce24a197d0eb",
   "tables": {
     "account_email_changes": {
       "name": "account_email_changes",
@@ -4169,6 +4169,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "integer",
@@ -4276,6 +4283,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "expires_at": {
@@ -4524,20 +4538,6 @@
         "revoked_at": {
           "name": "revoked_at",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "revoked_by": {
-          "name": "revoked_by",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "revoked_reason": {
-          "name": "revoked_reason",
-          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

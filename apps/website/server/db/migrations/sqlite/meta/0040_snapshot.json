@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c79197bc-772e-47b8-9f7f-58f2ab78f3e8",
+  "id": "6793ef88-c16d-48bd-bfd8-ce24a197d0eb",
   "prevId": "331c0dcd-e7f9-4105-983a-12238f83f5c1",
   "tables": {
     "account_email_changes": {
@@ -4169,6 +4169,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "integer",
@@ -4276,6 +4283,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "signed_in_at": {
+          "name": "signed_in_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "expires_at": {
@@ -4463,22 +4477,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "number_hash": {
-          "name": "number_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "nfc_uid": {
           "name": "nfc_uid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "nfc_uid_hash": {
-          "name": "nfc_uid_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -4541,7 +4541,7 @@
           "name": "operation_wristband_number_unique",
           "columns": [
             "operation_id",
-            "number_hash"
+            "number"
           ],
           "isUnique": true
         },
@@ -4549,7 +4549,7 @@
           "name": "operation_wristband_nfc_unique",
           "columns": [
             "operation_id",
-            "nfc_uid_hash"
+            "nfc_uid"
           ],
           "isUnique": true
         },

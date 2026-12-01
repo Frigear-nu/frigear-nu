@@ -285,15 +285,22 @@
     {
       "idx": 40,
       "version": "6",
-      "when": 1796069597197,
-      "tag": "0040_operation_wristbands_sealed",
+      "when": 1796073085678,
+      "tag": "0040_oauth_signed_in_at",
       "breakpoints": true
     },
     {
       "idx": 41,
       "version": "6",
-      "when": 1796086040728,
-      "tag": "0041_operation_wristbands_revoked_by",
+      "when": 1796079597197,
+      "tag": "0041_operation_wristbands_sealed",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1796096040728,
+      "tag": "0042_operation_wristbands_revoked_by",
       "breakpoints": true
     }
   ]
