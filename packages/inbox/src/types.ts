@@ -64,6 +64,11 @@ export type InboxInboundMessage = {
    * starts a new thread.
    */
   authenticated?: boolean
+  /**
+   * The sender's address is a caller ID (an SMS number): without `authenticated`, the message joins the sender's latest
+   * open or pending thread on the same channel account, and nothing else (no named thread, no rename, no account link).
+   */
+  callerId?: boolean
 }
 
 /** What a channel's `send` gets to deliver a reply. */

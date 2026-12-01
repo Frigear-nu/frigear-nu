@@ -115,7 +115,9 @@ async function referencedThreads(account: InboxChannelAccountRow, references: re
  * thread on this channel that is not closed. Anything else starts a new thread.
  */
 async function threadFor(account: InboxChannelAccountRow, contact: InboxContactRow, inbound: InboxInboundMessage, authenticated: boolean, now: Date): Promise<InboxThreadRow> {
-  let joinLatest = authenticated
+  let joinLatest = authenticated || inbound.callerId === true
+  // A caller ID only joins a thread of the same channel account (the number it was sent to).
+  const sameAccount = !authenticated && inbound.callerId === true
   if (authenticated) {
     const named = threadCandidates({
       threadHint: inbound.threadHint,
@@ -133,7 +135,7 @@ async function threadFor(account: InboxChannelAccountRow, contact: InboxContactR
   }
   if (joinLatest) {
     const [latest] = await db.select().from(schema.inboxThreads)
-      .where(and(eq(schema.inboxThreads.mailboxId, account.mailboxId), eq(schema.inboxThreads.contactId, contact.id), eq(schema.inboxThreads.channel, account.channel), inArray(schema.inboxThreads.status, ['open', 'pending']), isNull(schema.inboxThreads.anonymisedAt)))
+      .where(and(eq(schema.inboxThreads.mailboxId, account.mailboxId), eq(schema.inboxThreads.contactId, contact.id), eq(schema.inboxThreads.channel, account.channel), inArray(schema.inboxThreads.status, ['open', 'pending']), isNull(schema.inboxThreads.anonymisedAt), sameAccount ? eq(schema.inboxThreads.channelAccountId, account.id) : undefined))
       .orderBy(desc(schema.inboxThreads.lastMessageAt)).limit(1)
     if (latest) return latest
   }
