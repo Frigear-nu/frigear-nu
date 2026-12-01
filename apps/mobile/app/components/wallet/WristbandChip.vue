@@ -4,7 +4,7 @@
 // Shown only on a phone that reads NFC chips (`useNfc().isSupported()`, checked by the page). A failed read shows a
 // toast; cancelling keeps the chip read before.
 const chip = defineModel<string | null>({ default: null })
-// `label` / `tooltip` name the read button (the station's "Tap a wristband"); the user's own band by default.
+// `label` / `tooltip` name the read button (the scanner's wristband modes); the user's own band by default.
 defineProps<{ disabled?: boolean, label?: string, tooltip?: string }>()
 
 const { t } = useI18n()
@@ -67,30 +67,28 @@ defineExpose({ read })
     </div>
     <div
       v-else-if="reading && isAndroid"
-      class="flex items-center gap-3 rounded-md bg-elevated p-3"
+      class="flex flex-col gap-4 rounded-xl bg-elevated p-4"
     >
-      <UIcon
-        name="i-lucide-nfc"
-        class="size-6 shrink-0 animate-pulse text-primary"
-      />
-      <p class="flex-1 text-sm">
-        {{ t('app.wallet.wristband.nfc.androidHint') }}
-      </p>
-      <UButton
+      <div class="flex items-center gap-4">
+        <UIcon
+          name="i-lucide-nfc"
+          class="size-12 shrink-0 animate-pulse text-primary"
+        />
+        <p class="flex-1 text-xl font-semibold text-highlighted">
+          {{ t('app.wallet.wristband.nfc.androidHint') }}
+        </p>
+      </div>
+      <WalletScanAction
+        secondary
         :label="t('app.wallet.wristband.nfc.cancel')"
-        color="neutral"
-        variant="outline"
-        size="sm"
         @click="reading?.abort()"
       />
     </div>
-    <TooltipButton
+    <WalletScanAction
       v-else
       :label="label ?? t('app.wallet.wristband.readChip')"
       :tooltip="tooltip ?? t('app.wallet.wristband.readChipTooltip')"
       icon="i-lucide-nfc"
-      size="xl"
-      block
       :disabled="disabled"
       :loading="!!reading"
       @click="read"

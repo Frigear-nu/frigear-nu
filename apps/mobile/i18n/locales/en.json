@@ -92,22 +92,16 @@
         "noPermission": "The camera is not allowed. Allow it for Frigear in Settings, or type the code.",
         "cameraFailed": "The camera could not start. Type the code instead.",
         "modes": {
-          "frigear-id": "Frigear ID",
-          "ticket": "Ticket",
-          "shift": "Shift",
-          "wristband": "Wristband"
-        },
-        "hints": {
-          "frigear-id": "Scan someone's Frigear ID to see who they are, their membership and their crew teams.",
-          "ticket": "Scan a ticket at the door to check it in.",
-          "shift": "Scan a volunteer's shift pass to check them in on their shift.",
-          "wristband": "Pair a festival wristband with a person: scan their Frigear ID, hold their wristband to the phone and type the number on the back."
+          "frigear-id": "Check ID",
+          "ticket": "Tickets",
+          "shift": "Shifts",
+          "wristband": "Give wristband",
+          "band-owner": "Whose band?"
         },
         "manual": {
-          "label": "Code",
-          "placeholder": "Or type the code",
-          "submit": "Check code",
-          "placeholderNumber": "Or type the code, Frigear ID number, email or name"
+          "code": "Type the code",
+          "lookup": "Type Frigear ID number, email or name",
+          "submit": "Check"
         },
         "none": {
           "title": "Nothing to scan for you",
@@ -185,10 +179,12 @@
           "none": "No one found",
           "noneHint": "An email must match exactly. Check the spelling, or scan their Frigear ID.",
           "failed": "The search did not work",
-          "pick": "Pick the right person",
-          "close": "Close matches",
-          "closeTooltip": "Hides the people found, so you can search again."
-        }
+          "pick": "Pick the right person"
+        },
+        "back": "All scans",
+        "next": "Scan next",
+        "typeInstead": "Type instead",
+        "useCamera": "Use the camera"
       },
       "wristbands": {
         "title": "My wristbands",
@@ -266,13 +262,7 @@
           "description": "Wristbands are paired for an operation that is planned or running and not yet over."
         },
         "pickOperation": "Choose the operation",
-        "at": "At {operation}",
-        "scanPerson": "Scan the person's Frigear ID",
-        "otherPerson": "Scan another person",
-        "otherPersonTooltip": "Starts over with the next person, without pairing a wristband.",
-        "chipHint": "Hold the person's wristband to the phone to read its chip.",
-        "noNfc": "This phone cannot read chips: the wristband is paired by its number only.",
-        "numberHint": "The number written on the back of the wristband.",
+        "noNfc": "This phone cannot read chips. The number is enough.",
         "submit": "Pair wristband",
         "submitTooltip": "Links this wristband to {name} at the operation.",
         "replace": {
@@ -297,14 +287,11 @@
           "failed": "The wristband could not be paired."
         },
         "lookup": {
-          "tap": "Tap a wristband",
-          "tapTooltip": "Reads a wristband's chip to see who it belongs to, or pairs it if nobody has it.",
           "unassigned": "Not assigned",
           "unassignedHint": "Nobody has this wristband. Scan or find the person, type the number on the back and pair it.",
           "failed": "The wristband could not be looked up"
         },
         "holder": {
-          "title": "This wristband belongs to",
           "source": "Added",
           "sources": {
             "manual": "By staff",
@@ -312,19 +299,36 @@
             "self": "By the person",
             "station": "At a station"
           },
-          "status": {
-            "active": "Active",
-            "lost": "Lost",
-            "revoked": "Revoked"
-          },
           "revoke": "Revoke wristband",
           "revokeTooltip": "Takes the wristband out of use. Its number and chip cannot be given to anyone else.",
           "revokeTitle": "Revoke the wristband of {name}?",
           "revokeDescription": "The wristband stops working at this operation. Its number and chip stay with it, so they cannot be paired again.",
           "revoked": "Wristband revoked",
           "revokeFailed": "The wristband could not be revoked",
-          "next": "Next wristband",
-          "nextTooltip": "Clears this wristband so you can tap or pair the next one."
+          "next": "Next wristband"
+        },
+        "changeOperation": "Change",
+        "steps": {
+          "find": "Find the person",
+          "chip": "Tap the wristband",
+          "number": "Type the number"
+        },
+        "chipPrompt": "Hold the wristband to the back of the phone",
+        "readChip": "Read wristband",
+        "numberPrompt": "The number on the back of the wristband",
+        "nextPerson": "Next person",
+        "startOver": "Start over",
+        "tryAgain": "Try again"
+      },
+      "owner": {
+        "prompt": "Hold a wristband to the back of the phone",
+        "noNfc": "This phone cannot read wristbands",
+        "pair": "Give it to someone",
+        "pairTooltip": "Opens the wristband station with this wristband, to pair it with a person.",
+        "status": {
+          "active": "Active wristband",
+          "lost": "Lost wristband",
+          "revoked": "Revoked wristband"
         }
       }
     }

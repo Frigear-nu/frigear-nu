@@ -1,28 +1,19 @@
 <script setup lang="ts">
-import { operationsApi } from '@frigear-nu/operations/api'
-import {
-  OPERATION_WRISTBAND_NUMBER_MAX_LENGTH,
-  type OperationWristbandDto,
-  type OperationWristbandLookupDto,
-  type OperationWristbandOperationDto,
-  type OperationWristbandStatus,
-} from '@frigear-nu/operations/utils'
-import { translate } from '@frigear-nu/ui/translated'
+import { OPERATION_WRISTBAND_NUMBER_MAX_LENGTH } from '@frigear-nu/operations/utils'
 import type { FrigearIdMatch, FrigearIdVerification } from '#shared/types/frigear-id'
 import type { ScanOutcome } from '~/composables/useScanCheck'
 import { isFrigearIdSearch } from '~/composables/useFrigearIdSearch'
 import type { WristbandPairingOutcome } from '~/composables/useWristbandPairing'
 
-// The scanner's wristband mode: a station where staff pair festival wristbands with people, one after another. Staff
-// pick the operation (remembered on this phone; `?operation=` picks one), scan the person's Frigear ID (checked by the
-// website, so the band goes to the person who showed it), hold the person's band to the phone to read its chip (on a
-// phone without NFC the number alone), type the number written on the back and pair it. The result shows with a haptic,
-// then the station is ready for the next person. A person with a band already can have it replaced (after a confirm);
-// a number or chip that is another band's says which. Instead of scanning, staff may type the person's Frigear ID
-// number, email or name (a name lists the matches to pick from). On a phone with NFC, "Tap a wristband" looks a band
-// up first: its holder (with Revoke for an active band), or "Not assigned" and the pairing goes on with that chip.
-const { t, locale } = useI18n()
-const format = useFormat()
+// The scanner's wristband station (`/wallet/scan/wristband`), one step per screen: (1) find the person: scan their
+// Frigear ID (checked by the website, so the band goes to the person who showed it) or "Type instead" their Frigear ID
+// number, email or name and pick them; (2) hold their band to the phone to read its chip (skipped on a phone without
+// NFC, and when `?chip=` brings a band looked up as not assigned); (3) type the number written on the back and pair
+// it. The result fills the screen with a haptic, then "Next person" starts over. A person with a band already can have
+// it replaced (after a confirm); a number or chip that is another band's sends staff back to that step.
+const props = defineProps<{ operationId: string }>()
+
+const { t } = useI18n()
 const route = useRoute()
 const native = useNative()
 const nfc = useNfc()
@@ -30,46 +21,7 @@ const host = useMobileHost()
 const check = useScanCheck()
 const search = useFrigearIdSearch()
 const pair = useWristbandPairing()
-
-const { data: operations, status, error, refresh } = useLazyFetch<OperationWristbandOperationDto[]>(operationsApi.admin.wristbandOperations, {
-  key: 'wallet-pairing-operations',
-  default: () => [],
-})
-
-const name = (operation: OperationWristbandOperationDto) => translate(operation.name, locale.value)
-const operationItems = computed(() => (operations.value ?? []).map(operation => ({
-  label: name(operation),
-  description: operation.endsAt ? `${format.date(operation.startsAt)} – ${format.date(operation.endsAt)}` : format.date(operation.startsAt),
-  value: operation.id,
-})))
-
-// The operation from `?operation=`, the last one used on this phone, or the only one.
-const STORAGE_KEY = 'frigear:wallet:pairing-operation'
-const remembered = (): string | undefined => {
-  try {
-    return localStorage.getItem(STORAGE_KEY) ?? undefined
-  }
-  catch {
-    return undefined
-  }
-}
-const requested = typeof route.query.operation === 'string' ? route.query.operation : undefined
-const operationId = ref<string | undefined>()
-watch(operations, (list) => {
-  if (!list?.length || list.some(operation => operation.id === operationId.value)) return
-  const preferred = [requested, remembered()].find(id => id && list.some(operation => operation.id === id))
-  operationId.value = preferred ?? (list.length === 1 ? list[0]!.id : undefined)
-}, { immediate: true })
-watch(operationId, (id) => {
-  if (!id) return
-  try {
-    localStorage.setItem(STORAGE_KEY, id)
-  }
-  catch {
-    // Private mode or storage off: the station asks again next time.
-  }
-})
-const operation = computed(() => (operations.value ?? []).find(item => item.id === operationId.value))
+const { isNative } = useCapacitor()
 
 // Whether this phone reads NFC chips: `null` while checking.
 const nfcSupported = ref<boolean | null>(null)
@@ -77,27 +29,58 @@ onMounted(async () => {
   nfcSupported.value = await nfc.isSupported()
 })
 
+// A band looked up as not assigned (`?operation=…&chip=…` from "Whose band?"), for that operation only.
+const queryChip = typeof route.query.chip === 'string' && route.query.chip && route.query.operation === props.operationId ? route.query.chip : null
+
 const person = ref<FrigearIdVerification | null>(null)
 const personName = computed(() => person.value?.user.name ?? t('app.wallet.scan.id.noName'))
 const avatar = computed(() => person.value?.user.avatar ? host.url(person.value.user.avatar) : undefined)
-const chip = ref<string | null>(null)
+const chip = ref<string | null>(queryChip)
 const number = ref('')
+// The result screen (paired, a band they have already, or a refusal) and a clash shown on its own step.
 const outcome = ref<WristbandPairingOutcome | ScanOutcome | null>(null)
+const clash = ref<WristbandPairingOutcome | null>(null)
 const pairing = computed(() => outcome.value && !('mode' in outcome.value) ? outcome.value : null)
+const finding = ref<'camera' | 'type'>('camera')
 const manual = ref('')
 const matches = ref<FrigearIdMatch[]>([])
 const busy = ref(false)
-// A clash shows on its field until that value changes.
-watch([number, chip], ([nextNumber, nextChip], [previousNumber, previousChip]) => {
-  const field = pairing.value?.field
-  if ((field === 'number' && nextNumber !== previousNumber) || (field === 'nfcUid' && nextChip && nextChip !== previousChip)) outcome.value = null
+
+const steps = computed(() => nfcSupported.value === false ? 2 : 3)
+const step = computed<'find' | 'chip' | 'number'>(() => {
+  if (!person.value) return 'find'
+  if (nfcSupported.value !== false && !chip.value) return 'chip'
+  return 'number'
+})
+const stepNumber = computed(() => step.value === 'find' ? 1 : step.value === 'chip' ? 2 : steps.value)
+const stepTitle = computed(() => t(`app.wallet.pairing.steps.${step.value}`))
+
+// A clash clears when its value changes.
+watch(number, () => {
+  if (clash.value?.field === 'number') clash.value = null
+})
+watch(chip, (value) => {
+  if (value && clash.value?.field === 'nfcUid') clash.value = null
+})
+
+// On a phone, the chip step starts reading straight away: one tap less with wet fingers.
+const chipReader = useTemplateRef<{ read: () => Promise<void> }>('chipReader')
+watch(step, async (value) => {
+  if (value !== 'chip' || !isNative) return
+  await nextTick()
+  void chipReader.value?.read()
 })
 
 // The camera reads the same code many times a second: a repeat within a few seconds is ignored.
 const REPEAT_MS = 3000
 let last: { code: string, at: number } | null = null
 
-async function scanPerson(value: string, typed = false) {
+function show(result: WristbandPairingOutcome | ScanOutcome) {
+  outcome.value = result
+  void native.haptic(result.tone)
+}
+
+async function findPerson(value: string, typed = false) {
   const code = value.trim()
   if (!code || busy.value) return
   if (!typed && last && last.code === code && Date.now() - last.at < REPEAT_MS) return
@@ -109,11 +92,10 @@ async function scanPerson(value: string, typed = false) {
       const found = await search(code)
       if ('matches' in found) {
         matches.value = found.matches
-        outcome.value = null
+        void native.haptic('selection')
       }
       else {
-        outcome.value = found.outcome
-        void native.haptic(found.outcome.tone)
+        show(found.outcome)
       }
       return
     }
@@ -121,12 +103,10 @@ async function scanPerson(value: string, typed = false) {
     manual.value = ''
     if (result.identity) {
       person.value = result.identity
-      outcome.value = null
-      void native.haptic('selection')
+      void native.haptic('success')
     }
     else {
-      outcome.value = result
-      void native.haptic(result.tone)
+      show(result)
     }
   }
   finally {
@@ -136,118 +116,41 @@ async function scanPerson(value: string, typed = false) {
 
 // A person picked from the matches of a typed email or name: verified by their Frigear ID number.
 function pickMatch(match: FrigearIdMatch) {
-  void scanPerson(match.id, true)
+  void findPerson(match.id, true)
 }
 
-function reset() {
+function startOver() {
   person.value = null
   chip.value = null
   number.value = ''
+  manual.value = ''
   matches.value = []
-  unassigned.value = false
+  outcome.value = null
+  clash.value = null
+  finding.value = 'camera'
   last = null
 }
 
-// "Tap a wristband": the chip read, then whose band it is at the operation. A band nobody has is "Not assigned" and
-// its chip stays filled in for the pairing.
-const tapped = ref<string | null>(null)
-const holder = ref<OperationWristbandDto | null>(null)
-const unassigned = ref(false)
-const holderName = computed(() => holder.value?.user?.name ?? holder.value?.user?.nickname ?? t('app.wallet.scan.id.noName'))
-const holderAvatar = computed(() => holder.value?.user?.avatar ? host.url(holder.value.user.avatar) : undefined)
-const statusColors: Record<OperationWristbandStatus, 'success' | 'warning' | 'error'> = { active: 'success', lost: 'warning', revoked: 'error' }
-
-watch(tapped, (uid) => {
-  if (uid) void lookup(uid)
-})
-// Another operation: a band looked up at the last one says nothing about this one.
-watch(operationId, () => {
-  holder.value = null
-  if (unassigned.value) clearTapped()
-})
-
-async function lookup(uid: string) {
-  const id = operationId.value
-  if (!id || busy.value) return
-  busy.value = true
-  outcome.value = null
-  try {
-    const { wristband } = await $fetch<OperationWristbandLookupDto>(operationsApi.admin.wristbandLookup(id), { method: 'POST', body: { nfcUid: uid } })
-    if (wristband) {
-      holder.value = wristband
-      void native.haptic('selection')
-    }
-    else {
-      chip.value = uid
-      unassigned.value = true
-      void native.haptic('success')
-    }
-  }
-  catch (error) {
-    outcome.value = { tone: 'error', title: t('app.wallet.pairing.lookup.failed'), description: errorMessage(error, '') || undefined }
-    void native.haptic('error')
-  }
-  finally {
-    tapped.value = null
-    busy.value = false
-  }
-}
-
-function clearTapped() {
-  chip.value = null
-  unassigned.value = false
-}
-
-function nextBand() {
-  holder.value = null
-  outcome.value = null
-}
-
-async function revokeHolder() {
-  const band = holder.value
-  const id = operationId.value
-  if (!band || !id || busy.value) return
-  const confirmed = await native.confirm({
-    title: t('app.wallet.pairing.holder.revokeTitle', { name: holderName.value }),
-    description: t('app.wallet.pairing.holder.revokeDescription'),
-    confirmLabel: t('app.wallet.pairing.holder.revoke'),
-    destructive: true,
-  })
-  if (!confirmed) return
-  busy.value = true
-  try {
-    holder.value = await $fetch<OperationWristbandDto>(operationsApi.admin.wristbandRevoke(id, band.id), { method: 'POST', body: { status: 'revoked' } })
-    outcome.value = { tone: 'success', title: t('app.wallet.pairing.holder.revoked'), details: [{ label: t('app.wallet.pairing.person'), value: holderName.value }] }
-    void native.haptic('success')
-  }
-  catch (error) {
-    outcome.value = { tone: 'error', title: t('app.wallet.pairing.holder.revokeFailed'), description: errorMessage(error, '') || undefined }
-    void native.haptic('error')
-  }
-  finally {
-    busy.value = false
-  }
-}
-
-const canPair = computed(() => !!operationId.value && !!person.value && !!number.value.trim() && (!!chip.value || nfcSupported.value === false))
-
 async function submit(replace = false) {
-  const id = operationId.value
-  if (!id || !person.value || !canPair.value || busy.value) return
+  if (!person.value || !number.value.trim() || busy.value) return
+  if (!chip.value && nfcSupported.value !== false) return
   busy.value = true
   try {
     const result = await pair({
-      operationId: id,
+      operationId: props.operationId,
       userId: Number(person.value.user.id),
       name: personName.value,
       number: number.value,
       nfcUid: chip.value,
       replace,
     })
-    outcome.value = result
-    void native.haptic(result.tone)
-    if (result.wristband) reset()
-    else if (result.field === 'nfcUid') chip.value = null
+    if (result.field) {
+      clash.value = result
+      void native.haptic('error')
+      if (result.field === 'nfcUid') chip.value = null
+      return
+    }
+    show(result)
   }
   finally {
     busy.value = false
@@ -263,296 +166,245 @@ async function replaceBand() {
   })
   if (confirmed) await submit(true)
 }
+
+// After a refusal that is not about the person or the band: back to the step it came from.
+function tryAgain() {
+  outcome.value = null
+}
 </script>
 
 <template>
   <div
-    class="flex flex-col gap-4"
+    class="flex flex-col gap-5"
     data-wristband-pairing
   >
-    <div
-      v-if="status === 'pending' && !operations?.length"
-      class="flex flex-col gap-3"
+    <WalletScanResult
+      v-if="outcome"
+      :outcome="outcome"
+      fill
     >
-      <USkeleton class="h-10 w-full" />
-      <USkeleton class="h-12 w-full" />
-    </div>
-
-    <UAlert
-      v-else-if="error && !operations?.length"
-      color="warning"
-      variant="subtle"
-      icon="i-lucide-triangle-alert"
-      :title="t('app.wallet.pairing.loadError')"
-      :actions="[{ label: t('app.wallet.wristbands.retry'), color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
-    />
-
-    <UEmpty
-      v-else-if="!operations?.length"
-      icon="i-lucide-tent"
-      :title="t('app.wallet.pairing.none.title')"
-      :description="t('app.wallet.pairing.none.description')"
-      data-wristband-pairing-none
-    />
-
-    <template v-else>
-      <UFormField
-        v-if="operationItems.length > 1"
-        :label="t('app.wallet.wristband.operation')"
-        required
-      >
-        <USelect
-          v-model="operationId"
-          :items="operationItems"
-          :placeholder="t('app.wallet.pairing.pickOperation')"
-          size="xl"
-          class="w-full"
-          data-wristband-pairing-operation
+      <template v-if="pairing?.wristband">
+        <WalletScanAction
+          :label="t('app.wallet.pairing.nextPerson')"
+          icon="i-lucide-user-plus"
+          data-wristband-pairing-next
+          @click="startOver"
         />
-      </UFormField>
-      <p
-        v-else-if="operation"
-        class="text-sm text-muted"
-      >
-        {{ t('app.wallet.pairing.at', { operation: name(operation) }) }}
-      </p>
-
-      <template v-if="operationId">
-        <WalletScanResult
-          v-if="outcome"
-          :outcome="outcome"
-        />
-        <TooltipButton
-          v-if="pairing?.code === 'wristband_active_exists' && person"
+      </template>
+      <template v-else-if="pairing?.code === 'wristband_active_exists' && person">
+        <WalletScanAction
           :label="t('app.wallet.pairing.replace.confirm')"
           :tooltip="t('app.wallet.pairing.replace.tooltip')"
           icon="i-lucide-replace"
           color="error"
-          variant="outline"
-          size="xl"
-          block
           :loading="busy"
           data-wristband-pairing-replace
           @click="replaceBand"
         />
+        <WalletScanAction
+          secondary
+          :label="t('app.wallet.pairing.startOver')"
+          icon="i-lucide-rotate-ccw"
+          @click="startOver"
+        />
+      </template>
+      <WalletScanAction
+        v-else
+        :label="t('app.wallet.pairing.tryAgain')"
+        icon="i-lucide-rotate-ccw"
+        @click="tryAgain"
+      />
+    </WalletScanResult>
 
-        <section
-          v-if="!person && holder"
-          class="flex flex-col gap-4 rounded-lg border border-default p-3"
-          data-wristband-pairing-holder
-        >
-          <p class="text-sm font-medium text-muted">
-            {{ t('app.wallet.pairing.holder.title') }}
-          </p>
-          <div class="flex items-center gap-3">
-            <UAvatar
-              :src="holderAvatar"
-              :alt="holderName"
-              icon="i-lucide-user"
-              size="xl"
-            />
-            <div class="min-w-0 flex-1">
-              <p class="truncate font-semibold text-highlighted">
-                {{ holderName }}
-              </p>
-              <p class="text-sm text-muted tabular-nums">
-                {{ t('app.wallet.id.number', { id: holder.userId }) }}
-              </p>
-            </div>
-            <UBadge
-              :color="statusColors[holder.status]"
-              variant="subtle"
-              :label="t(`app.wallet.pairing.holder.status.${holder.status}`)"
-            />
-          </div>
-          <dl class="grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <dt class="text-muted">
-                {{ t('app.wallet.wristband.number') }}
-              </dt>
-              <dd class="font-medium text-highlighted tabular-nums">
-                {{ holder.number }}
-              </dd>
-            </div>
-            <div>
-              <dt class="text-muted">
-                {{ t('app.wallet.pairing.holder.source') }}
-              </dt>
-              <dd class="font-medium text-highlighted">
-                {{ t(`app.wallet.pairing.holder.sources.${holder.source}`) }}
-              </dd>
-            </div>
-          </dl>
-          <TooltipButton
-            v-if="holder.status === 'active'"
-            :label="t('app.wallet.pairing.holder.revoke')"
-            :tooltip="t('app.wallet.pairing.holder.revokeTooltip')"
-            icon="i-lucide-trash-2"
-            color="error"
-            variant="outline"
-            size="xl"
-            block
-            :loading="busy"
-            data-wristband-pairing-revoke
-            @click="revokeHolder"
-          />
-          <TooltipButton
-            :label="t('app.wallet.pairing.holder.next')"
-            :tooltip="t('app.wallet.pairing.holder.nextTooltip')"
-            icon="i-lucide-arrow-right"
-            size="xl"
-            block
-            :disabled="busy"
-            data-wristband-pairing-next
-            @click="nextBand"
-          />
-        </section>
+    <template v-else>
+      <div
+        class="flex items-center gap-4"
+        data-wristband-pairing-step
+      >
+        <span class="shrink-0 rounded-xl bg-inverted px-4 py-2 text-3xl font-black text-inverted tabular-nums">
+          {{ stepNumber }} / {{ steps }}
+        </span>
+        <span class="text-2xl font-bold leading-tight text-highlighted">{{ stepTitle }}</span>
+      </div>
 
-        <template v-else-if="!person">
-          <UAlert
-            v-if="unassigned"
-            color="info"
-            variant="subtle"
-            icon="i-lucide-nfc"
-            :title="t('app.wallet.pairing.lookup.unassigned')"
-            :description="t('app.wallet.pairing.lookup.unassignedHint')"
-            close
-            data-wristband-pairing-unassigned
-            @update:open="clearTapped"
-          />
-          <WalletWristbandChip
-            v-else-if="nfcSupported"
-            v-model="tapped"
-            :label="t('app.wallet.pairing.lookup.tap')"
-            :tooltip="t('app.wallet.pairing.lookup.tapTooltip')"
-            :disabled="busy"
-            data-wristband-pairing-tap
-          />
-          <p class="font-medium text-highlighted">
-            {{ t('app.wallet.pairing.scanPerson') }}
+      <div
+        v-if="person"
+        class="flex items-center gap-4 rounded-xl border-2 border-default p-4"
+      >
+        <UAvatar
+          :src="avatar"
+          :alt="personName"
+          icon="i-lucide-user"
+          size="3xl"
+        />
+        <div class="min-w-0 flex-1">
+          <p class="text-2xl font-bold leading-tight break-words text-highlighted">
+            {{ personName }}
           </p>
+          <p class="text-lg text-toned tabular-nums">
+            {{ t('app.wallet.id.number', { id: person.user.id }) }}
+          </p>
+        </div>
+      </div>
+
+      <!-- 1: find the person -->
+      <template v-if="step === 'find'">
+        <template v-if="finding === 'camera'">
           <WalletScanCamera
             :paused="busy"
-            @detect="scanPerson"
+            @detect="findPerson"
           />
+          <WalletScanAction
+            secondary
+            :label="t('app.wallet.scan.typeInstead')"
+            icon="i-lucide-keyboard"
+            data-scan-type
+            @click="finding = 'type'"
+          />
+        </template>
+        <template v-else>
+          <form
+            class="flex flex-col gap-4"
+            @submit.prevent="findPerson(manual, true)"
+          >
+            <label
+              for="pairing-manual"
+              class="text-xl font-bold text-highlighted"
+            >
+              {{ t('app.wallet.scan.manual.lookup') }}
+            </label>
+            <UInput
+              id="pairing-manual"
+              v-model="manual"
+              autocomplete="off"
+              autocapitalize="off"
+              autofocus
+              size="xl"
+              class="w-full"
+              :ui="{ base: 'min-h-16 text-2xl' }"
+              data-scan-manual
+            />
+            <WalletScanAction
+              type="submit"
+              :label="t('app.wallet.scan.manual.submit')"
+              icon="i-lucide-search"
+              :loading="busy"
+              :disabled="!manual.trim()"
+            />
+          </form>
           <WalletFrigearIdMatches
             v-if="matches.length"
             :matches="matches"
             :disabled="busy"
             @pick="pickMatch"
-            @close="matches = []"
           />
-          <form
-            class="flex gap-2"
-            @submit.prevent="scanPerson(manual, true)"
-          >
-            <UInput
-              v-model="manual"
-              :placeholder="t('app.wallet.scan.manual.placeholderNumber')"
-              :aria-label="t('app.wallet.scan.manual.label')"
-              autocomplete="off"
-              autocapitalize="off"
-              class="flex-1"
-            />
-            <UButton
-              type="submit"
-              color="neutral"
-              variant="outline"
-              :loading="busy"
-              :disabled="!manual.trim()"
-              :label="t('app.wallet.scan.manual.submit')"
-            />
-          </form>
+          <WalletScanAction
+            secondary
+            :label="t('app.wallet.scan.useCamera')"
+            icon="i-lucide-camera"
+            @click="finding = 'camera'"
+          />
         </template>
-
-        <form
-          v-else
-          class="flex flex-col gap-5"
-          data-wristband-pairing-form
-          @submit.prevent="submit()"
-        >
-          <div class="flex items-center gap-3 rounded-lg border border-default p-3">
-            <UAvatar
-              :src="avatar"
-              :alt="personName"
-              icon="i-lucide-user"
-              size="xl"
-            />
-            <div class="min-w-0 flex-1">
-              <p class="truncate font-semibold text-highlighted">
-                {{ personName }}
-              </p>
-              <p class="text-sm text-muted tabular-nums">
-                {{ t('app.wallet.id.number', { id: person.user.id }) }}
-              </p>
-            </div>
-            <TooltipButton
-              :label="t('app.wallet.pairing.otherPerson')"
-              :tooltip="t('app.wallet.pairing.otherPersonTooltip')"
-              icon="i-lucide-x"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              :disabled="busy"
-              @click="reset(); outcome = null"
-            />
-          </div>
-
-          <UFormField
-            :label="t('app.wallet.wristband.chip')"
-            :description="nfcSupported === false ? undefined : t('app.wallet.pairing.chipHint')"
-            :error="pairing?.field === 'nfcUid' ? pairing.title : undefined"
-            :required="nfcSupported !== false"
-          >
-            <USkeleton
-              v-if="nfcSupported === null"
-              class="h-12 w-full"
-            />
-            <UAlert
-              v-else-if="!nfcSupported"
-              color="neutral"
-              variant="subtle"
-              icon="i-lucide-nfc"
-              :description="t('app.wallet.pairing.noNfc')"
-            />
-            <WalletWristbandChip
-              v-else
-              v-model="chip"
-              :disabled="busy"
-            />
-          </UFormField>
-
-          <UFormField
-            :label="t('app.wallet.wristband.number')"
-            :description="t('app.wallet.pairing.numberHint')"
-            :error="pairing?.field === 'number' ? pairing.title : undefined"
-            required
-          >
-            <UInput
-              v-model="number"
-              :placeholder="t('app.wallet.wristband.numberPlaceholder')"
-              :maxlength="OPERATION_WRISTBAND_NUMBER_MAX_LENGTH"
-              autocomplete="off"
-              autocapitalize="off"
-              size="xl"
-              class="w-full"
-              data-wristband-pairing-number
-            />
-          </UFormField>
-
-          <TooltipButton
-            type="submit"
-            :label="t('app.wallet.pairing.submit')"
-            :tooltip="t('app.wallet.pairing.submitTooltip', { name: personName })"
-            icon="i-lucide-link"
-            size="xl"
-            block
-            :loading="busy"
-            :disabled="!canPair"
-            data-wristband-pairing-submit
-          />
-        </form>
       </template>
+
+      <!-- 2: read the band's chip -->
+      <template v-else-if="step === 'chip'">
+        <UAlert
+          v-if="clash?.field === 'nfcUid'"
+          color="error"
+          variant="solid"
+          icon="i-lucide-circle-x"
+          :title="clash.title"
+          :description="clash.description"
+          :ui="{ title: 'text-xl font-bold', description: 'text-lg', icon: 'size-8' }"
+        />
+        <USkeleton
+          v-if="nfcSupported === null"
+          class="h-48 w-full"
+        />
+        <template v-else>
+          <div class="flex flex-col items-center gap-4 rounded-2xl bg-elevated p-6 text-center">
+            <UIcon
+              name="i-lucide-nfc"
+              class="size-28 text-primary"
+            />
+            <p class="text-2xl font-bold text-highlighted">
+              {{ t('app.wallet.pairing.chipPrompt') }}
+            </p>
+          </div>
+          <WalletWristbandChip
+            ref="chipReader"
+            v-model="chip"
+            :label="t('app.wallet.pairing.readChip')"
+            :disabled="busy"
+            data-wristband-pairing-chip
+          />
+        </template>
+        <WalletScanAction
+          secondary
+          :label="t('app.wallet.pairing.startOver')"
+          icon="i-lucide-rotate-ccw"
+          @click="startOver"
+        />
+      </template>
+
+      <!-- 3: the number on the back, then pair -->
+      <form
+        v-else
+        class="flex flex-col gap-4"
+        data-wristband-pairing-form
+        @submit.prevent="submit()"
+      >
+        <p
+          v-if="nfcSupported === false"
+          class="text-lg font-semibold text-highlighted"
+        >
+          {{ t('app.wallet.pairing.noNfc') }}
+        </p>
+        <label
+          for="pairing-number"
+          class="text-xl font-bold text-highlighted"
+        >
+          {{ t('app.wallet.pairing.numberPrompt') }}
+        </label>
+        <UInput
+          id="pairing-number"
+          v-model="number"
+          :maxlength="OPERATION_WRISTBAND_NUMBER_MAX_LENGTH"
+          inputmode="numeric"
+          autocomplete="off"
+          autocapitalize="off"
+          autofocus
+          size="xl"
+          class="w-full"
+          :ui="{ base: 'min-h-20 text-center text-4xl font-bold tracking-widest tabular-nums' }"
+          data-wristband-pairing-number
+        />
+        <UAlert
+          v-if="clash?.field === 'number'"
+          color="error"
+          variant="solid"
+          icon="i-lucide-circle-x"
+          :title="clash.title"
+          :description="clash.description"
+          :ui="{ title: 'text-xl font-bold', description: 'text-lg', icon: 'size-8' }"
+        />
+        <WalletScanAction
+          type="submit"
+          :label="t('app.wallet.pairing.submit')"
+          :tooltip="t('app.wallet.pairing.submitTooltip', { name: personName })"
+          icon="i-lucide-link"
+          :loading="busy"
+          :disabled="!number.trim()"
+          data-wristband-pairing-submit
+        />
+        <WalletScanAction
+          secondary
+          :label="t('app.wallet.pairing.startOver')"
+          icon="i-lucide-rotate-ccw"
+          @click="startOver"
+        />
+      </form>
     </template>
   </div>
 </template>

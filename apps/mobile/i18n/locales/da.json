@@ -92,22 +92,16 @@
         "noPermission": "Kameraet er ikke tilladt. Tillad det for Frigear i Indstillinger, eller skriv koden.",
         "cameraFailed": "Kameraet kunne ikke starte. Skriv koden i stedet.",
         "modes": {
-          "frigear-id": "Frigear ID",
-          "ticket": "Billet",
-          "shift": "Vagt",
-          "wristband": "Armbånd"
-        },
-        "hints": {
-          "frigear-id": "Scan en persons Frigear ID for at se, hvem de er, deres medlemskab og deres crewhold.",
-          "ticket": "Scan en billet ved indgangen for at tjekke den ind.",
-          "shift": "Scan en frivilligs vagtpas for at tjekke dem ind på deres vagt.",
-          "wristband": "Par et festivalarmbånd med en person: scan deres Frigear ID, hold deres armbånd op mod telefonen, og skriv nummeret fra bagsiden."
+          "frigear-id": "Tjek ID",
+          "ticket": "Billetter",
+          "shift": "Vagter",
+          "wristband": "Giv armbånd",
+          "band-owner": "Hvis armbånd?"
         },
         "manual": {
-          "label": "Kode",
-          "placeholder": "Eller skriv koden",
-          "submit": "Tjek kode",
-          "placeholderNumber": "Eller skriv koden, Frigear ID-nummer, e-mail eller navn"
+          "code": "Skriv koden",
+          "lookup": "Skriv Frigear ID-nummer, e-mail eller navn",
+          "submit": "Tjek"
         },
         "none": {
           "title": "Du har intet at scanne",
@@ -185,10 +179,12 @@
           "none": "Ingen fundet",
           "noneHint": "En e-mail skal passe præcist. Tjek stavningen, eller scan deres Frigear ID.",
           "failed": "Søgningen virkede ikke",
-          "pick": "Vælg den rigtige person",
-          "close": "Luk resultater",
-          "closeTooltip": "Skjuler de fundne personer, så du kan søge igen."
-        }
+          "pick": "Vælg den rigtige person"
+        },
+        "back": "Alle scanninger",
+        "next": "Scan næste",
+        "typeInstead": "Skriv i stedet",
+        "useCamera": "Brug kameraet"
       },
       "wristbands": {
         "title": "Mine armbånd",
@@ -266,13 +262,7 @@
           "description": "Armbånd parres til en operation, der er planlagt eller i gang og ikke slut endnu."
         },
         "pickOperation": "Vælg operationen",
-        "at": "Til {operation}",
-        "scanPerson": "Scan personens Frigear ID",
-        "otherPerson": "Scan en anden person",
-        "otherPersonTooltip": "Starter forfra med den næste person uden at parre et armbånd.",
-        "chipHint": "Hold personens armbånd op mod telefonen for at læse chippen.",
-        "noNfc": "Telefonen kan ikke læse chips: armbåndet parres kun med nummeret.",
-        "numberHint": "Nummeret, der står skrevet på bagsiden af armbåndet.",
+        "noNfc": "Telefonen kan ikke læse chips. Nummeret er nok.",
         "submit": "Par armbånd",
         "submitTooltip": "Knytter armbåndet til {name} på operationen.",
         "replace": {
@@ -297,14 +287,11 @@
           "failed": "Armbåndet kunne ikke parres."
         },
         "lookup": {
-          "tap": "Hold et armbånd til telefonen",
-          "tapTooltip": "Læser et armbånds chip for at se, hvem det tilhører, eller parrer det, hvis ingen har det.",
           "unassigned": "Ikke tildelt",
           "unassignedHint": "Ingen har dette armbånd. Scan eller find personen, skriv nummeret på bagsiden og par det.",
           "failed": "Armbåndet kunne ikke slås op"
         },
         "holder": {
-          "title": "Dette armbånd tilhører",
           "source": "Tilføjet",
           "sources": {
             "manual": "Af personalet",
@@ -312,19 +299,36 @@
             "self": "Af personen selv",
             "station": "Ved en station"
           },
-          "status": {
-            "active": "Aktivt",
-            "lost": "Mistet",
-            "revoked": "Inddraget"
-          },
           "revoke": "Inddrag armbånd",
           "revokeTooltip": "Tager armbåndet ud af brug. Dets nummer og chip kan ikke gives til andre.",
           "revokeTitle": "Inddrag armbåndet fra {name}?",
           "revokeDescription": "Armbåndet holder op med at virke ved denne operation. Nummer og chip bliver ved armbåndet, så de ikke kan parres igen.",
           "revoked": "Armbånd inddraget",
           "revokeFailed": "Armbåndet kunne ikke inddrages",
-          "next": "Næste armbånd",
-          "nextTooltip": "Rydder dette armbånd, så du kan holde det næste til telefonen eller parre det."
+          "next": "Næste armbånd"
+        },
+        "changeOperation": "Skift",
+        "steps": {
+          "find": "Find personen",
+          "chip": "Hold armbåndet til",
+          "number": "Skriv nummeret"
+        },
+        "chipPrompt": "Hold armbåndet mod bagsiden af telefonen",
+        "readChip": "Læs armbånd",
+        "numberPrompt": "Nummeret på bagsiden af armbåndet",
+        "nextPerson": "Næste person",
+        "startOver": "Start forfra",
+        "tryAgain": "Prøv igen"
+      },
+      "owner": {
+        "prompt": "Hold et armbånd mod bagsiden af telefonen",
+        "noNfc": "Telefonen kan ikke læse armbånd",
+        "pair": "Giv det til en person",
+        "pairTooltip": "Åbner armbåndsstationen med dette armbånd, så du kan parre det med en person.",
+        "status": {
+          "active": "Aktivt armbånd",
+          "lost": "Mistet armbånd",
+          "revoked": "Inddraget armbånd"
         }
       }
     }
