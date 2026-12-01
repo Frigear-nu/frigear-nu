@@ -47,6 +47,12 @@ export type ModuleOptions = {
   }
 }
 
+/**
+ * A `plan` grant (grant lists of `@frigear-nu/auth`): the users holding an entitled subscription (`active` / `trialing`,
+ * not ended) on one of `plans`, or on any plan for `'*'`.
+ */
+export type PlanGrant = { kind: 'plan', plans: '*' | string[] }
+
 export type PublicPlan = {
   key: string
   label: string
