@@ -62,6 +62,9 @@ export default defineNuxtConfig({
     '@frigear-nu/short-links',
     // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
     '@frigear-nu/campaigns',
+    // Documents: files in folders in Blob, who sees each one by grant list; browsed at /dashboard/documents, managed at
+    // /admin/documents.
+    '@frigear-nu/documents',
   ],
 
   $development: {
@@ -90,7 +93,8 @@ export default defineNuxtConfig({
         binding: 'KV',
         namespaceId: process.env.NUXT_HUB_CLOUDFLARE_KV_NAMESPACE_ID,
       },
-      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays and uploaded avatars (@frigear-nu/users).
+      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays, uploaded avatars (@frigear-nu/users) and
+      // documents (@frigear-nu/documents).
       blob: {
         driver: 'cloudflare-r2',
         binding: 'BLOB',
