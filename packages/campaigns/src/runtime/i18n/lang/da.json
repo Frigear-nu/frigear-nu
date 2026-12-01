@@ -562,8 +562,11 @@
         "manual": "Sendes manuelt"
       },
       "units": {
+        "day": "{count} dag",
         "days": "{count} dage",
+        "hour": "{count} time",
         "hours": "{count} timer",
+        "minute": "{count} minut",
         "minutes": "{count} minutter"
       },
       "upcoming": "Kommende",

@@ -27,7 +27,8 @@ export function useCampaignOwners() {
     const anchorLabel = anchor ? tr(anchor.label) : trigger.anchor
     if (!trigger.offsetMinutes) return t('owner.trigger.at', 'At {anchor}', { anchor: anchorLabel })
     const parts = campaignOffsetParts(trigger.offsetMinutes)
-    const amount = t(`owner.units.${parts.unit}`, { days: '{count} days', hours: '{count} hours', minutes: '{count} minutes' }[parts.unit], { count: parts.amount })
+    const unit = parts.amount === 1 ? parts.unit.slice(0, -1) : parts.unit
+    const amount = t(`owner.units.${unit}`, { day: '{count} day', days: '{count} days', hour: '{count} hour', hours: '{count} hours', minute: '{count} minute', minutes: '{count} minutes' }[unit] ?? '{count}', { count: parts.amount })
     return parts.direction === 'before'
       ? t('owner.trigger.before', '{amount} before {anchor}', { amount, anchor: anchorLabel })
       : t('owner.trigger.after', '{amount} after {anchor}', { amount, anchor: anchorLabel })
