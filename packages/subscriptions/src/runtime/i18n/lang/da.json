@@ -141,6 +141,11 @@
     "permissions": {
       "read": "Se dit medlemskab",
       "manage": "Administrere medlemskaber"
+    },
+    "planSelect": {
+      "placeholder": "Vælg en plan",
+      "search": "Søg i planer",
+      "typed": "Plan-nøgle, for eksempel member"
     }
   }
 }

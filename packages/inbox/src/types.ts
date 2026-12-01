@@ -531,6 +531,8 @@ export type PublicModuleOptions = {
   pages: { admin?: string, adminThread?: string, adminSettings?: string }
   /** Whether replies can shorten their links (`shortLinks` on and `@frigear-nu/short-links` installed). */
   shortLinks: boolean
+  /** `@frigear-nu/teams` is installed: the mailbox form picks its team with `OwnerSelect`. */
+  teams: boolean
 }
 
 /** The server-only runtime config (`runtimeConfig.inbox`). */

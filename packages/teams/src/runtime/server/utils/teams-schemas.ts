@@ -94,9 +94,15 @@ export const teamPublicListQuery = z.object({ section: z.string().regex(TEAM_SLU
 /** The router params of `GET /api/teams/public/:slug`: anything else than a slug is a 404, never a 400. */
 export const teamPublicParams = z.object({ slug: z.string().regex(TEAM_SLUG_PATTERN).max(128) })
 
-/** What a rule matches: exactly one of `role` (a global role) or `plan` (a subscription plan key). Unknown keys fail. */
+/**
+ * What a rule matches: exactly one of `role` (a global role, optionally leaving out the holders of the `except` roles)
+ * or `plan` (a subscription plan key). Unknown keys fail.
+ */
 export const teamRoleMatchSchema = z.union([
-  z.strictObject({ role: z.string().trim().min(1).max(64) }),
+  z.strictObject({
+    role: z.string().trim().min(1).max(64),
+    except: z.array(z.string().trim().min(1).max(64)).max(32).optional(),
+  }).refine(match => !match.except?.includes(match.role), { path: ['except'], message: 'A rule cannot leave out its own role.' }),
   z.strictObject({ plan: z.string().trim().min(1).max(128) }),
 ])
 
@@ -141,6 +147,13 @@ export const teamMembersQuery = z.object({ include: z.enum(['mapped']).optional(
 
 /** The query of the staff user lookup. */
 export const teamUserLookupQuery = z.object({ q: z.string().trim().min(1).max(200) })
+
+/** The query of the owner picker (`GET /api/admin/teams/owners`): owners of `type` by name (`q`), or one owner (`id`). */
+export const teamOwnerOptionsQuery = z.object({
+  type: teamsKey,
+  q: z.string().trim().max(200).optional(),
+  id: z.string().trim().min(1).max(128).optional(),
+})
 
 /** The query of `GET /api/admin/teams`. */
 export const teamListQuery = pageQuery({

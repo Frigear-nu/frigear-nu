@@ -17,7 +17,7 @@ export type FrigearIdCode = {
 export type FrigearIdVerification = {
   valid: true
   user: { id: string, name: string | null, avatar: string | null }
-  /** Effective global roles, highest first, without `user`. `label` is the configured (English) label. */
+  /** Top global roles (those another of them inherits left out), highest first, without `user`. `label` is the configured (English) label. */
   roles: { key: string, label: string }[]
   membership: {
     /** Whether the person holds an entitled membership now (`active` or `trialing`, not ended). */

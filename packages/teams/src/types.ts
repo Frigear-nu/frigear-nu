@@ -55,6 +55,28 @@ export type TeamsOwnerResolveContext = {
   exists: boolean | null
 }
 
+/** One owner found by `teams:owner:search`: its id (stored as `ownerId`) and its label. */
+export type TeamsOwnerSearchResult = {
+  id: string
+  label: Translated
+}
+
+/**
+ * Context of `teams:owner:search`: the module that knows `type` sets `searchable` and pushes at most `limit` owners
+ * whose name contains `q` (case-insensitive; an empty `q` lists the first ones), ordered by name. Teams answers `team`
+ * and `operation` (when `@frigear-nu/operations` is installed) itself. `searchable` stays `false` when nobody answers,
+ * and pickers then fall back to typing the id.
+ */
+export type TeamsOwnerSearchContext = {
+  event: H3Event | undefined
+  type: OwnerType
+  q: string
+  limit: number
+  results: TeamsOwnerSearchResult[]
+  /** Set to `true` by the listener that knows `type`, even when nothing matches. */
+  searchable: boolean
+}
+
 /** One role of a ladder: a lower-case `key` (stored on members and mapping rules) and its label. */
 export type TeamLadderRole = {
   key: string
@@ -92,8 +114,12 @@ export type TeamPublicSection = TeamSection & {
   team: string
 }
 
-/** What a mapping rule matches: a global role (with inheritance), or an active subscription to a plan. */
-export type TeamRoleMatch = { role: string } | { plan: string }
+/**
+ * What a mapping rule matches: a global role (with inheritance), or an active subscription to a plan. A role match can
+ * leave out the holders of other roles (`except`, inheritance included): `{ role: 'barmanager', except: ['eventmanager'] }`
+ * matches the barmanagers but not the roles above them that inherit it.
+ */
+export type TeamRoleMatch = { role: string, except?: string[] } | { plan: string }
 
 export type ModuleOptions = {
   /**
@@ -152,6 +178,10 @@ export type PublicModuleOptions = {
   imageUpload: boolean
   /** `@frigear-nu/forms` is installed: the staff form offers a form picker and the public page an "Apply" link. */
   forms: boolean
+  /** `@frigear-nu/authorization` is installed: a mapping rule picks the global role with its `RoleSelect`. */
+  roles: boolean
+  /** `@frigear-nu/subscriptions` is installed: a mapping rule picks the plan with its `PlanSelect`. */
+  plans: boolean
 }
 
 /** One team of the `teams.seed` option, created when no team has its slug. Platform-owned unless `ownerType` says otherwise. */
@@ -359,6 +389,21 @@ export type TeamLadderDto = TeamLadder & {
   leadFrom: string | null
   /** `stored`: a row of `team_role_ladders`. `default`: the module option, not stored yet. */
   source: 'stored' | 'default'
+}
+
+/** One owner of the owner picker (`GET /api/admin/teams/owners`). */
+export type TeamsOwnerOptionDto = {
+  id: string
+  label: Translated
+}
+
+/**
+ * `GET /api/admin/teams/owners?type=&q=` (or `&id=` for one owner's label): the owners found, and whether any module
+ * can search owners of `type` (`false`: the picker falls back to typing the id).
+ */
+export type TeamsOwnerOptionsDto = {
+  items: TeamsOwnerOptionDto[]
+  searchable: boolean
 }
 
 /** A user found by the staff lookup (`GET /api/admin/teams/users?q=`). `email` only with `teams:pii`. */

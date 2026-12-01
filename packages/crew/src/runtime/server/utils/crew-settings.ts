@@ -8,7 +8,7 @@ import { newId } from '../../utils'
 import { toCrewSettingsDto } from './crew-dto'
 import type { crewSettingsInput } from './crew-schemas'
 
-type TeamRoleMatchLike = { role: string } | { plan: string }
+type TeamRoleMatchLike = { role: string, except?: string[] } | { plan: string }
 
 export type CrewSettingsRow = typeof schema.crewSettings.$inferSelect
 export type CrewTeamRow = typeof schema.teams.$inferSelect
@@ -90,11 +90,12 @@ export async function crewEnsurePresets(event: H3Event, operationId: string): Pr
   const owner = { ownerType: 'operation', ownerId: operationId }
   const existing = await db.select().from(schema.teamRoleMappings)
     .where(and(eq(schema.teamRoleMappings.ownerType, owner.ownerType), eq(schema.teamRoleMappings.ownerId, operationId), isNull(schema.teamRoleMappings.teamId)))
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  // The same role or plan; `except` is left aside, so a rule whose except list staff changed is not added again.
+  const key = (match: TeamRoleMatchLike) => 'role' in match ? `role:${match.role}` : `plan:${match.plan}`
   for (const preset of presets) {
     const match = normalizeTeamRoleMatch(preset.match)
     // By match alone: a rule staff changed (another role, a priority) or removed-and-readded is theirs, not added again.
-    if (existing.some(row => same(normalizeTeamRoleMatch(row.match as TeamRoleMatchLike), match))) continue
+    if (existing.some(row => key(row.match as TeamRoleMatchLike) === key(match))) continue
     try {
       await assertTeamMappingTarget(event, { ...owner, teamId: null, teamRole: preset.teamRole })
     }

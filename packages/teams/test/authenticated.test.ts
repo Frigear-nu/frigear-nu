@@ -195,6 +195,41 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(await found(`øltelt æble ${marker}`)).toEqual([])
     })
 
+    it('finds owners for the owner picker by name (teams:owner:search) and labels one by id (teams:owner:resolve)', async () => {
+      const marker = `own${++counter}`
+      const team = await createTeam({ name: { da: `ØLBAR ${marker}`, en: `Beer bar ${marker}` } })
+      const owners = async (query: string) => ok(await json(staff.cookie, 'GET', `${teamsApi.admin.owners}?${query}`))
+
+      for (const q of [`ølbar ${marker}`, `BEER BAR ${marker}`]) {
+        expect(await owners(`type=team&q=${encodeURIComponent(q)}`), q).toEqual({ items: [{ id: team.id, label: team.name }], searchable: true })
+      }
+      expect(await owners(`type=team&q=${marker}zzz`)).toEqual({ items: [], searchable: true })
+      // No term lists the first owners, at most 20.
+      const first = await owners('type=team')
+      expect(first.searchable).toBe(true)
+      expect(first.items.length).toBeGreaterThan(0)
+      expect(first.items.length).toBeLessThanOrEqual(20)
+
+      // `id`: that one owner's label, for an edit form; an unknown id gives no items.
+      expect(await owners(`type=team&id=${team.id}`)).toEqual({ items: [{ id: team.id, label: team.name }], searchable: true })
+      expect(await owners('type=team&id=tem_missing')).toEqual({ items: [], searchable: true })
+      expect(await owners('type=operation&id=opr_summer')).toEqual({ items: [{ id: 'opr_summer', label: 'Summer Festival 2030' }], searchable: true })
+      // Nobody searches operations here (operations is not installed), nor an unknown type: the picker takes a typed id.
+      expect(await owners('type=operation&q=summer')).toEqual({ items: [], searchable: false })
+      expect(await owners('type=planet&q=x')).toEqual({ items: [], searchable: false })
+      expect((await json(staff.cookie, 'GET', `${teamsApi.admin.owners}?type=Not%20A%20Type`)).status).toBe(400)
+    })
+
+    it('keeps the owner picker to staff: anonymous 401, non-staff 403, a token without teams:manage insufficient_scope', async () => {
+      const nobody = await user('NoOwners')
+      expect((await json(undefined, 'GET', `${teamsApi.admin.owners}?type=team`)).status).toBe(401)
+      await expectApiError(json(nobody.cookie, 'GET', `${teamsApi.admin.owners}?type=team`), 403, 'forbidden')
+      const readOnly = apiClient({ bearer: await createToken(staff.cookie, [teamsAccess.permissions.read]) })
+      await expectApiError(readOnly.json('GET', `${teamsApi.admin.owners}?type=team`), 403, 'insufficient_scope')
+      const manage = apiClient({ bearer: await createToken(staff.cookie, [teamsAccess.permissions.manage]) })
+      expect((await manage.json<Json>('GET', `${teamsApi.admin.owners}?type=team`)).searchable).toBe(true)
+    })
+
     it('search:reindex refolds teams.searchText left by the ASCII-only SQL backfill, and a second run changes nothing', async () => {
       const marker = `rx${++counter}`
       const team = await createTeam({ name: { da: `ØLTELT ÆBLE ÅS ${marker}`, en: `Beer tent ${marker}` } })
@@ -364,6 +399,25 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(listed.find(item => item.userId === member.id)).toMatchObject({ role: 'volunteer', source: 'mapped' })
       expect(listed.find(item => item.userId === subscriber.id)).toMatchObject({ role: 'bartender', source: 'mapped' })
       expect(listed.find(item => item.userId === outsider.id)).toBeUndefined()
+    })
+
+    it('leaves the holders of an except role out of a rule, in the grants and the mapped members', async () => {
+      const team = await createTeam({ ownerType: 'platform', ownerId: null, name: 'Except bar' })
+      // `supervisor` inherits `member`; the rule leaves supervisors out.
+      const rule = await createRule({ ownerType: 'platform', ownerId: null, teamId: team.id, match: { role: 'member', except: ['supervisor', 'supervisor'] }, teamRole: 'volunteer' })
+      expect(rule.match).toEqual({ role: 'member', except: ['supervisor'] })
+      const supervisor = await user('Exceptsup', 'bar.test')
+      const member = await user('Exceptmember', 'member.test')
+      expect((await myTeams(supervisor.cookie)).find(grant => grant.teamId === team.id)).toBeUndefined()
+      expect((await myTeams(member.cookie)).find(grant => grant.teamId === team.id)).toMatchObject({ role: 'volunteer', source: 'mapped' })
+      const listed = await ok(await json(staff.cookie, 'GET', `${teamsApi.members(team.id)}?include=mapped`)) as unknown as Json[]
+      expect(listed.find(item => item.userId === supervisor.id)).toBeUndefined()
+      expect(listed.find(item => item.userId === member.id)).toMatchObject({ role: 'volunteer', source: 'mapped' })
+
+      // A rule cannot leave out its own role; an empty except list is not stored.
+      expect((await json(staff.cookie, 'PATCH', teamsApi.admin.mapping(rule.id as string), { match: { role: 'member', except: ['member'] } })).status).toBe(400)
+      const cleared = await ok(await json(staff.cookie, 'PATCH', teamsApi.admin.mapping(rule.id as string), { match: { role: 'member', except: [] } }))
+      expect(cleared.match).toEqual({ role: 'member' })
     })
 
     it('resolves mapped candidates in bulk: the statement count does not grow with the candidates', async () => {

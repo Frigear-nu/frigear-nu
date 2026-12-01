@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import type { OwnerRef, TeamRoleGrant, TeamMemberDto, TeamOwner, TeamRoleMappingDto, TeamsMembersCandidatesContext, TeamsResolverTeam, TeamsRolesResolveContext } from '../../../types'
 import { isLeadRole } from '../../utils/ladders'
-import { grantsOfOwner, isPlanMatch, isRoleMatch, mappedGrantsFor, mappingCoversTeam, mergeTeamGrants } from '../../utils/resolve'
+import { grantsOfOwner, isPlanMatch, isRoleMatch, mappedGrantsFor, mappingCoversTeam, mergeTeamGrants, roleMatchMet } from '../../utils/resolve'
 import { teamsSubscriptionCandidatesQuery, teamsSubscriptionEntitles, teamsSubscriptionRowsQuery } from '../candidates'
 import { toMappedTeamMemberDto, toTeamMemberDto, toTeamRoleMappingDto } from './teams-dto'
 import { loadTeamLadders, teamLadderKeyMap } from './teams-ladders'
@@ -139,7 +139,7 @@ async function computeTeamGrants(event: H3Event | undefined, userId: number, opt
 
   const globalRoles = options.globalRoles ?? await teamsGlobalRolesOf(event, userId)
   const held = new Set(globalRoles)
-  const roleRules = rules.filter(rule => isRoleMatch(rule.match) && held.has(rule.match.role))
+  const roleRules = rules.filter(rule => isRoleMatch(rule.match) && roleMatchMet(rule.match, held))
   // Rules teams does not answer itself (`plan`, or a match a listener adds) stay in play for the listeners.
   const otherRules = rules.filter(rule => !isRoleMatch(rule.match))
   const inPlay = [...roleRules, ...otherRules]
@@ -228,7 +228,8 @@ async function candidateSource(name: string, run: () => Promise<unknown>): Promi
 /**
  * The candidates teams knows itself: the holders of a role a rule names, inheritance included (auth's
  * `listRoleHolders`, through the role provider; nobody without `@frigear-nu/authorization`), and users with an entitled
- * subscription to a plan a rule names (`subscriptions`).
+ * subscription to a plan a rule names (`subscriptions`). A rule's `except` roles are checked later, per candidate
+ * (`mappedRolesOn`).
  */
 async function builtInCandidates(event: H3Event, rules: readonly TeamRoleMappingDto[]): Promise<number[]> {
   const ids: number[] = []
@@ -294,7 +295,7 @@ async function mappedRolesOn(event: H3Event, team: TeamsResolverTeam, rules: rea
     const globalRoles = await getEffectiveRoles(event, user)
     const has = new Set(globalRoles)
     const met = [
-      ...roleRules.filter(rule => has.has((rule.match as { role: string }).role)),
+      ...roleRules.filter(rule => isRoleMatch(rule.match) && roleMatchMet(rule.match, has)),
       ...planRules.filter(rule => held.get(userId)?.has((rule.match as { plan: string }).plan)),
     ]
     const own = mappedGrantsFor([team], met, ladders)

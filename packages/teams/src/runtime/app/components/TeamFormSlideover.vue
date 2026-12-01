@@ -50,7 +50,7 @@ const schema = z.object({
   startsAt: z.string().optional(),
   endsAt: z.string().optional(),
 })
-  .refine(value => value.ownerType === 'platform' || !!value.ownerId, { message: t('admin.ownerIdRequired', 'Enter the owner\'s id.'), path: ['ownerId'] })
+  .refine(value => value.ownerType === 'platform' || !!value.ownerId, { message: t('admin.ownerIdRequired', 'Choose the owner.'), path: ['ownerId'] })
   .refine(value => !value.public || !!value.slug, { message: t('admin.slugRequiredPublic', 'A public team needs a URL name.'), path: ['slug'] })
   .refine(value => !value.startsAt || !value.endsAt || new Date(value.endsAt) >= new Date(value.startsAt), { message: t('admin.endsBeforeStart', 'The end cannot be before the start.'), path: ['endsAt'] })
 
@@ -67,6 +67,11 @@ const state = reactive<State>(team
       name: undefined, description: undefined, kind: DEFAULT_TEAM_KIND, ownerType: props.owner?.ownerType ?? 'platform', ownerId: props.owner?.ownerId ?? '',
       capacity: undefined, sort: 0, slug: '', public: false, contactEmail: '', formRef: '', startsAt: '', endsAt: '',
     })
+
+// An owner id belongs to one owner type.
+watch(() => state.ownerType, () => {
+  state.ownerId = ''
+})
 
 // The URL name follows the name until someone edits it (or the team had one already).
 const slugTouched = ref(!!team?.slug)
@@ -174,13 +179,14 @@ async function save(event: FormSubmitEvent<State>) {
         <UFormField
           v-if="state.ownerType !== 'platform'"
           name="ownerId"
-          :label="t('admin.ownerId', 'Owner id')"
-          :description="t('admin.ownerIdHelp', 'The id of the operation the team works at.')"
+          :label="t('admin.ownerId', 'Owner')"
+          :description="t('admin.ownerIdHelp', 'The operation the team works at.')"
           required
         >
-          <UInput
-            v-model="state.ownerId"
-            class="w-full"
+          <OwnerSelect
+            :model-value="state.ownerId || null"
+            :type="state.ownerType"
+            @update:model-value="(value: string | null | undefined) => state.ownerId = value ?? ''"
           />
         </UFormField>
       </template>

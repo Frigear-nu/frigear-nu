@@ -3,7 +3,7 @@ import { db, schema } from '@nuxthub/db'
 import { and, count, eq, inArray } from 'drizzle-orm'
 import { conflict, isUniqueViolation, notFound, validationError } from '@frigear-nu/module-kit/server'
 import type { z } from 'zod'
-import type { AdminTeamDto, OwnerRef, TeamMemberDto, TeamOwner, Translated } from '../../../types'
+import type { AdminTeamDto, OwnerRef, OwnerType, TeamMemberDto, TeamOwner, TeamsOwnerSearchResult, Translated } from '../../../types'
 import { newId } from '../../utils'
 import { sameTeamOwner } from '../../utils/resolve'
 import { toAdminTeamDto, toTeamMemberDto } from './teams-dto'
@@ -78,6 +78,17 @@ export async function resolveTeamsOwner(event: H3Event | undefined, owner: Owner
   const ctx = { event, owner: { ...owner }, label: null as Translated | null, exists: null as boolean | null }
   await useNitroApp().hooks.callHook('teams:owner:resolve', ctx)
   return { label: ctx.label, exists: ctx.exists }
+}
+
+/**
+ * Owners of `type` whose name contains `q` (at most `limit`, ordered by name; an empty `q` lists the first ones), through
+ * `teams:owner:search` (teams answers `team` and `operation`). `searchable` is `false` when no module answers for the
+ * type. It answers nothing about access.
+ */
+export async function searchTeamsOwners(event: H3Event | undefined, type: OwnerType, q: string, limit: number): Promise<{ results: TeamsOwnerSearchResult[], searchable: boolean }> {
+  const ctx = { event, type, q, limit, results: [] as TeamsOwnerSearchResult[], searchable: false }
+  await useNitroApp().hooks.callHook('teams:owner:search', ctx)
+  return { results: ctx.results.slice(0, limit), searchable: ctx.searchable }
 }
 
 /**

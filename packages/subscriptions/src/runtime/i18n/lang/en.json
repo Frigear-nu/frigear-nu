@@ -141,6 +141,11 @@
     "permissions": {
       "read": "Read your membership",
       "manage": "Manage memberships"
+    },
+    "planSelect": {
+      "placeholder": "Choose a plan",
+      "search": "Search plans",
+      "typed": "Plan key, for example member"
     }
   }
 }
