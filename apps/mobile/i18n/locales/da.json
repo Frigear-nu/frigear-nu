@@ -267,7 +267,8 @@
         "submitTooltip": "Knytter armbåndet til {name} på operationen.",
         "replace": {
           "title": "Skift armbåndet for {name}?",
-          "description": "Deres nuværende armbånd til operationen markeres som mistet, og dette parres i stedet.",
+          "titleBand": "Skift armbåndet …{last4} for {name}?",
+          "description": "Det gamle armbånd holder op med at virke: det markeres som mistet, og dette parres i stedet.",
           "confirm": "Skift armbånd",
           "tooltip": "Markerer personens nuværende armbånd som mistet og parrer dette."
         },
@@ -343,6 +344,12 @@
           "active": "Aktivt armbånd",
           "lost": "Mistet armbånd",
           "revoked": "Inddraget armbånd"
+        },
+        "revokedBy": {
+          "lost": "Markeret som mistet af",
+          "revoked": "Inddraget af",
+          "replaced": "Skiftet af",
+          "taken_over": "Overtaget af"
         }
       }
     }

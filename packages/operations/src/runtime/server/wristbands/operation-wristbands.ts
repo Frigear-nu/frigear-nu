@@ -18,6 +18,7 @@ import type {
   OperationStatus,
   OperationWristbandDto,
   OperationWristbandRegisterOption,
+  OperationWristbandRevokedReason,
   OperationWristbandSource,
   OperationWristbandStatus,
   Translated,
@@ -188,12 +189,13 @@ export async function openOperationWristbandRows(rows: OperationWristbandRow[]):
 // --- DTOs ---------------------------------------------------------------------------------------------------------------
 
 /** The staff view of a band (its values opened: {@link openOperationWristbandRows}), with the person (`null` when the user is gone). */
-export function toOperationWristbandDto(row: OperationWristbandRow, person: PersonRef | null | undefined): OperationWristbandDto {
+export function toOperationWristbandDto(row: OperationWristbandRow, person: PersonRef | null | undefined, revokedBy?: PersonRef | null): OperationWristbandDto {
+  const ref = (p: PersonRef) => ({ id: p.id, name: p.name, nickname: p.nickname, email: p.email, avatar: p.avatar })
   return {
     id: row.id,
     operationId: row.operationId,
     userId: row.userId,
-    user: person ? { id: person.id, name: person.name, nickname: person.nickname, email: person.email, avatar: person.avatar } : null,
+    user: person ? ref(person) : null,
     number: row.number,
     nfcUid: row.nfcUid ?? null,
     status: row.status as OperationWristbandStatus,
@@ -202,14 +204,18 @@ export function toOperationWristbandDto(row: OperationWristbandRow, person: Pers
     createdAt: isoDate(row.createdAt),
     createdBy: row.createdBy ?? null,
     revokedAt: isoDate(row.revokedAt),
+    revokedBy: row.revokedBy ?? null,
+    revokedByUser: revokedBy ? ref(revokedBy) : null,
+    revokedReason: (row.revokedReason as OperationWristbandRevokedReason | null) ?? null,
     updatedAt: isoDate(row.updatedAt),
   }
 }
 
-/** The staff DTOs of stored `rows` (opened here), with their people loaded in one go. */
+/** The staff DTOs of stored `rows` (opened here), with their people (and who revoked them) loaded in one go. */
 export async function operationWristbandDtos(rows: OperationWristbandRow[]): Promise<OperationWristbandDto[]> {
-  const [opened, people] = await Promise.all([openOperationWristbandRows(rows), loadUserRefs(rows.map(row => row.userId))])
-  return opened.map(row => toOperationWristbandDto(row, people.get(row.userId)))
+  const ids = rows.flatMap(row => row.revokedBy ? [row.userId, row.revokedBy] : [row.userId])
+  const [opened, people] = await Promise.all([openOperationWristbandRows(rows), loadUserRefs([...new Set(ids)])])
+  return opened.map(row => toOperationWristbandDto(row, people.get(row.userId), row.revokedBy ? people.get(row.revokedBy) : null))
 }
 
 /** The staff DTO of one band. */
@@ -307,6 +313,7 @@ export type OperationWristbandCreateInput = {
   /** Take the number and UID over from the bands that have them (see {@link createOperationWristband}). */
   force?: boolean
   source?: OperationWristbandSource
+  /** The user adding it; also recorded as `revokedBy` on the bands it replaces or takes over. */
   createdBy?: number | null
 }
 
@@ -327,14 +334,16 @@ async function clashingOperationWristbands(operationId: string, values: { number
 }
 
 /**
- * Gives a person a band at an operation. When they wear one already, `replace` marks that one `lost` (with
- * `revokedAt`) first; without it the answer is 409 `wristband_active_exists`. 400 `user_not_found` for an unknown user,
- * 409 `wristband_number_taken` / `wristband_nfc_taken` when the number or UID is another band's.
+ * Gives a person a band at an operation. When they wear one already, `replace` marks that one `lost` first (with
+ * `revokedAt`, `revokedBy` = `createdBy` and `revokedReason: 'replaced'`); without it the answer is 409
+ * `wristband_active_exists`. 400 `user_not_found` for an unknown user, 409 `wristband_number_taken` /
+ * `wristband_nfc_taken` when the number or UID is another band's.
  *
  * With `force`, a band that has the number or the UID is released instead: an active one is `revoked` (with
- * `revokedAt`), and the hash of each clashing value is replaced ({@link releasedOperationWristbandHash}), so the value
- * is free while the old band keeps it in its history. When that band is the person's own active band, no `replace` is
- * needed. If the new band then cannot be saved, the released bands are put back.
+ * `revokedAt`, `revokedBy` and `revokedReason: 'taken_over'`; a band already out of use keeps its own), and the hash of
+ * each clashing value is replaced ({@link releasedOperationWristbandHash}), so the value is free while the old band
+ * keeps it in its history. When that band is the person's own active band, no `replace` is needed. If the new band then
+ * cannot be saved, the released bands are put back.
  */
 export async function createOperationWristband(input: OperationWristbandCreateInput): Promise<OperationWristbandRow> {
   const table = schema.operationWristbands
@@ -349,16 +358,19 @@ export async function createOperationWristband(input: OperationWristbandCreateIn
   const sealed = await sealOperationWristbandColumns(await operationWristbandKeys(), input.operationId, { number: input.number, nfcUid: input.nfcUid ?? null })
 
   const now = new Date()
+  const revokedBy = input.createdBy ?? null
   for (const clash of clashes) {
     const released = releasedOperationWristbandHash(clash.row.id)
+    const wasActive = clash.row.status === 'active'
     await db.update(table).set({
-      status: clash.row.status === 'active' ? 'revoked' : clash.row.status,
+      status: wasActive ? 'revoked' : clash.row.status,
       revokedAt: clash.row.revokedAt ?? now,
+      ...(wasActive ? { revokedBy, revokedReason: 'taken_over' } : {}),
       ...(clash.number ? { numberHash: released } : {}),
       ...(clash.nfcUid ? { nfcUidHash: released } : {}),
     }).where(eq(table.id, clash.row.id))
   }
-  if (active) await db.update(table).set({ status: 'lost', revokedAt: now }).where(eq(table.id, active.id))
+  if (active) await db.update(table).set({ status: 'lost', revokedAt: now, revokedBy, revokedReason: 'replaced' }).where(eq(table.id, active.id))
   try {
     const [row] = await db.insert(table).values({
       id: newId('owb'),
@@ -379,9 +391,16 @@ export async function createOperationWristband(input: OperationWristbandCreateIn
   }
   catch (error) {
     // Put the replaced and released bands back: nothing changed after all.
-    if (active) await db.update(table).set({ status: 'active', revokedAt: null }).where(eq(table.id, active.id))
+    if (active) await db.update(table).set({ status: 'active', revokedAt: null, revokedBy: null, revokedReason: null }).where(eq(table.id, active.id))
     for (const { row } of clashes) {
-      await db.update(table).set({ status: row.status, revokedAt: row.revokedAt, numberHash: row.numberHash, nfcUidHash: row.nfcUidHash }).where(eq(table.id, row.id))
+      await db.update(table).set({
+        status: row.status,
+        revokedAt: row.revokedAt,
+        revokedBy: row.revokedBy,
+        revokedReason: row.revokedReason,
+        numberHash: row.numberHash,
+        nfcUidHash: row.nfcUidHash,
+      }).where(eq(table.id, row.id))
     }
     return await rethrowOperationWristbandConflict(error, input.operationId, { userId: input.userId, number: input.number, nfcUid: input.nfcUid })
   }

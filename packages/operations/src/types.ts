@@ -148,6 +148,12 @@ export type OperationGrant = { kind: 'operation', operationId: string }
 export type OperationWristbandStatus = 'active' | 'lost' | 'revoked'
 
 /**
+ * Why a band left use: `lost` / `revoked` (staff marked it so), `replaced` (the person got a new band) or `taken_over`
+ * (another band took its number or chip).
+ */
+export type OperationWristbandRevokedReason = 'lost' | 'revoked' | 'replaced' | 'taken_over'
+
+/**
  * How a wristband was added: by staff by hand (`manual`), by a CSV import, by the person themselves (`self`), or by
  * staff at a pairing station who scanned the person's Frigear ID and tapped the band (`station`).
  */
@@ -179,6 +185,11 @@ export type OperationWristbandDto = {
   createdAt: string
   createdBy: number | null
   revokedAt: string | null
+  /** The user who marked it lost, revoked it or released it; `null` while active and for older bands. */
+  revokedBy: number | null
+  /** That user (`null` when unknown or the user no longer exists): "Revoked by <name>". */
+  revokedByUser: OperationWristbandPerson | null
+  revokedReason: OperationWristbandRevokedReason | null
   updatedAt: string
 }
 

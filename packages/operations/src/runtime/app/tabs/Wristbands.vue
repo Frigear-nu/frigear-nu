@@ -53,6 +53,13 @@ const RowMenu = resolveComponent('RowMenu')
 const TableIdentity = resolveComponent('TableIdentity')
 const StatusBadge = resolveComponent('StatusBadge')
 const UBadge = resolveComponent('UBadge')
+
+// The status badge, and under a band out of use who took it out and when.
+function statusCell(band: OperationWristbandDto) {
+  const badge = h(StatusBadge, { status: band.status, label: statusLabel(band.status), colors: STATUS_COLORS })
+  const note = actions.revokedNote(band)
+  return note ? h('div', { class: 'flex flex-col items-start gap-1' }, [badge, h('span', { 'class': 'text-muted text-xs whitespace-nowrap', 'data-wristband-revoked-by': '' }, note)]) : badge
+}
 const columns = computed<TableColumn<OperationWristbandDto>[]>(() => [
   {
     id: 'person',
@@ -84,7 +91,7 @@ const columns = computed<TableColumn<OperationWristbandDto>[]>(() => [
   {
     id: 'status',
     header: header('status', t('wristbands.status', 'Status')),
-    cell: ({ row }) => h(StatusBadge, { status: row.original.status, label: statusLabel(row.original.status), colors: STATUS_COLORS }),
+    cell: ({ row }) => statusCell(row.original),
   },
   {
     id: 'createdAt',

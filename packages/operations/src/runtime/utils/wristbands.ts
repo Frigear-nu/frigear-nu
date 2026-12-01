@@ -1,6 +1,6 @@
 // Pure wristband helpers, shared by the routes and the forms: the statuses, the NFC UID rule and the CSV reader of the
 // import. Safe to import from the Vue app as well as Nitro code.
-import type { OperationWristbandImportAction, OperationWristbandSource, OperationWristbandStatus } from '../../types'
+import type { OperationWristbandImportAction, OperationWristbandRevokedReason, OperationWristbandSource, OperationWristbandStatus } from '../../types'
 
 /** Every wristband status. */
 export const OPERATION_WRISTBAND_STATUSES = ['active', 'lost', 'revoked'] as const satisfies readonly OperationWristbandStatus[]
@@ -10,6 +10,17 @@ export const OPERATION_WRISTBAND_STATUS_LABELS: Readonly<Record<OperationWristba
   active: 'Active',
   lost: 'Lost',
   revoked: 'Revoked',
+}
+
+/**
+ * The English line of who took a band out of use, by reason (`{name}` the staff member, `{date}` when): the fallback of
+ * `operations.wristbands.revokedBy.<reason>`.
+ */
+export const OPERATION_WRISTBAND_REVOKED_BY_LABELS: Readonly<Record<OperationWristbandRevokedReason, string>> = {
+  lost: 'Marked lost by {name} · {date}',
+  revoked: 'Revoked by {name} · {date}',
+  replaced: 'Replaced by {name} · {date}',
+  taken_over: 'Taken over by {name} · {date}',
 }
 
 /** Every way a band is added. */

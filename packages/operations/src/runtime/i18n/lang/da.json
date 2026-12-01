@@ -200,6 +200,12 @@
       "revokeDescription": "{name} bærer det ikke længere. Nummeret og NFC UID'et forbliver optaget på denne operation. Det kan ikke fortrydes.",
       "revokeAction": "Inddrag armbånd",
       "revoked": "Inddrog armbånd {number} for {name}",
+      "revokedBy": {
+        "lost": "Markeret som mistet af {name} · {date}",
+        "revoked": "Inddraget af {name} · {date}",
+        "replaced": "Erstattet af {name} · {date}",
+        "taken_over": "Overtaget af {name} · {date}"
+      },
       "revokeFailed": "Armbåndet kunne ikke ændres",
       "deleteTitle": "Slet armbånd {number}?",
       "deleteDescription": "Fjerner armbåndet fra {name} og frigiver nummeret og NFC UID'et. Markér et udleveret armbånd som mistet, eller inddrag det i stedet.",

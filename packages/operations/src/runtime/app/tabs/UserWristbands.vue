@@ -2,8 +2,8 @@
 import type { TableColumn } from '@nuxt/ui'
 import { operationsApi } from '../../utils/api'
 import { OPERATION_WRISTBAND_SOURCE_LABELS, OPERATION_WRISTBAND_STATUS_LABELS } from '../../utils/wristbands'
-import type { OperationWristbandStatus, UserOperationWristbandDto } from '../../../types'
-import { computed, emptyCell, errorMessage, h, resolveComponent, tableUi, useFormat, useLazyFetch, useModuleT, useOperationLinks, useOperationsTranslate } from '#imports'
+import type { OperationWristbandDto, OperationWristbandStatus, UserOperationWristbandDto } from '../../../types'
+import { computed, emptyCell, errorMessage, h, resolveComponent, tableUi, useFormat, useLazyFetch, useModuleT, useOperationLinks, useOperationWristbandActions, useOperationsTranslate } from '#imports'
 
 defineOptions({ name: 'UsersAdminWristbands' })
 
@@ -15,6 +15,7 @@ const t = useModuleT('operations')
 const tr = useOperationsTranslate()
 const format = useFormat()
 const links = useOperationLinks()
+const actions = useOperationWristbandActions()
 
 const { data, status, error, refresh } = useLazyFetch<UserOperationWristbandDto[]>(
   () => operationsApi.admin.userWristbands(props.user.id),
@@ -27,6 +28,13 @@ const STATUS_COLORS = { active: 'success', lost: 'warning', revoked: 'neutral' }
 const ULink = resolveComponent('ULink')
 const StatusBadge = resolveComponent('StatusBadge')
 const UBadge = resolveComponent('UBadge')
+
+// The status badge, and under a band out of use who took it out and when.
+function statusCell(band: OperationWristbandDto) {
+  const badge = h(StatusBadge, { status: band.status, label: statusLabel(band.status), colors: STATUS_COLORS })
+  const note = actions.revokedNote(band)
+  return note ? h('div', { class: 'flex flex-col items-start gap-1' }, [badge, h('span', { 'class': 'text-muted text-xs whitespace-nowrap', 'data-wristband-revoked-by': '' }, note)]) : badge
+}
 const columns = computed<TableColumn<UserOperationWristbandDto>[]>(() => [
   {
     id: 'operation',
@@ -51,7 +59,7 @@ const columns = computed<TableColumn<UserOperationWristbandDto>[]>(() => [
     ]),
   },
   { id: 'nfcUid', header: t('wristbands.nfcUid', 'NFC UID'), cell: ({ row }) => row.original.nfcUid ? h('span', { class: 'text-muted font-mono text-xs' }, row.original.nfcUid) : emptyCell() },
-  { id: 'status', header: t('wristbands.status', 'Status'), cell: ({ row }) => h(StatusBadge, { status: row.original.status, label: statusLabel(row.original.status), colors: STATUS_COLORS }) },
+  { id: 'status', header: t('wristbands.status', 'Status'), cell: ({ row }) => statusCell(row.original) },
   { id: 'createdAt', header: t('wristbands.added', 'Added'), cell: ({ row }) => h('span', { class: 'text-muted whitespace-nowrap' }, format.dateTime(row.original.createdAt)) },
 ])
 </script>

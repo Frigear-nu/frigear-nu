@@ -5,7 +5,7 @@ import type { ScanOutcome, ScanTone } from '~/composables/useScanCheck'
 
 // "Whose band?" (`/wallet/scan/band-owner`): hold a wristband to the phone and see whose it is at the operation
 // (`POST /api/admin/operations/:id/wristbands/lookup`), as a full-screen result: green for an active band (with Revoke,
-// after a confirm), amber for a lost one, red for a revoked one. A band nobody has is "Not assigned", with a button
+// after a confirm), amber for a lost one, red for a revoked one, with who took a band out of use and when. A band nobody has is "Not assigned", with a button
 // that pairs it at the wristband station (`/wallet/scan/wristband?operation=…&chip=…`). On a phone the reader opens
 // straight away, and again after "Next wristband".
 const props = defineProps<{ operationId: string }>()
@@ -13,6 +13,7 @@ const props = defineProps<{ operationId: string }>()
 const { t } = useI18n()
 const localePath = useLocalePath()
 const native = useNative()
+const format = useFormat()
 const nfc = useNfc()
 const { isNative } = useCapacitor()
 
@@ -38,6 +39,14 @@ onMounted(async () => {
 const holderName = computed(() => holder.value?.user?.name ?? holder.value?.user?.nickname ?? t('app.wallet.scan.id.noName'))
 const statusTones: Record<OperationWristbandStatus, ScanTone> = { active: 'success', lost: 'warning', revoked: 'error' }
 
+// Who marked the band lost, revoked it, replaced it or took it over, and when (none while active or when not recorded).
+function revokedDetail(band: OperationWristbandDto) {
+  if (band.status === 'active' || !band.revokedBy || !band.revokedAt) return []
+  const by = band.revokedByUser
+  const name = by?.name ?? by?.nickname ?? by?.email ?? `#${band.revokedBy}`
+  return [{ label: t(`app.wallet.owner.revokedBy.${band.revokedReason ?? band.status}`), value: `${name} · ${format.dateTime(band.revokedAt)}` }]
+}
+
 const holderOutcome = computed<Omit<ScanOutcome, 'mode'> | null>(() => {
   const band = holder.value
   if (!band) return null
@@ -48,6 +57,7 @@ const holderOutcome = computed<Omit<ScanOutcome, 'mode'> | null>(() => {
       { label: t('app.wallet.pairing.person'), value: holderName.value },
       { label: t('app.wallet.wristband.number'), value: band.number },
       { label: t('app.wallet.pairing.holder.source'), value: t(`app.wallet.pairing.holder.sources.${band.source}`) },
+      ...revokedDetail(band),
     ],
   }
 })

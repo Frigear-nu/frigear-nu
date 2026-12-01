@@ -809,6 +809,9 @@ describe('operations (authenticated, database-backed)', async () => {
       expect(bands.items.map(band => [band.number, band.status])).toEqual(expect.arrayContaining([['1001', 'lost'], ['1002', 'active']]))
       expect(bands.items).toHaveLength(2)
       expect(bands.items.find(band => band.number === '1001')!.revokedAt).toBeTruthy()
+      // Who replaced it is recorded, with their name for the list.
+      expect(bands.items.find(band => band.number === '1001')).toMatchObject({ revokedBy: staff.id, revokedReason: 'replaced', revokedByUser: { id: staff.id, name: 'Staff' } })
+      expect(bands.items.find(band => band.number === '1002')).toMatchObject({ revokedBy: null, revokedByUser: null, revokedReason: null })
       expect((await json(staff.cookie, 'GET', `${operationsApi.admin.wristbands(operation.id)}?sort=number`)).status).toBe(400)
 
       // The same person may wear a band at another operation.
@@ -923,6 +926,7 @@ describe('operations (authenticated, database-backed)', async () => {
         ['4100', fresh.id, 'active', 'import'],
         ['4101', swapper.id, 'active', 'import'],
       ])
+      expect(bands.items.find(band => band.number === '4001')).toMatchObject({ revokedBy: staff.id, revokedReason: 'replaced' })
 
       // Running it again changes nothing: the two rows are the people's bands now.
       const again = await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv, dryRun: false }))
@@ -1101,6 +1105,8 @@ describe('operations (authenticated, database-backed)', async () => {
       expect(moved).toMatchObject({ userId: newcomer.id, number: 'FO-1', nfcUid: '04FF0001', status: 'active' })
       const [released] = (await listBands(operation.id, `?userId=${holder.id}`)).items
       expect(released).toMatchObject({ id: old.id, status: 'revoked', number: 'FO-1', nfcUid: '04FF0001', revokedAt: expect.any(String) })
+      // Who took it over is recorded.
+      expect(released).toMatchObject({ revokedBy: staff.id, revokedReason: 'taken_over', revokedByUser: { id: staff.id } })
       // The values are found as the new band's now.
       const lookup = operationsApi.admin.wristbandLookup(operation.id)
       expect(await ok(await json(staff.cookie, 'POST', lookup, { nfcUid: '04FF0001' }))).toEqual({ wristband: expect.objectContaining({ id: moved.id, userId: newcomer.id }) })
@@ -1114,8 +1120,9 @@ describe('operations (authenticated, database-backed)', async () => {
       await expectApiError(addBand(operation.id, { userId: third.id, number: 'FO-3', nfcUid: '04FF0001', replace: true }), 409, 'wristband_number_taken')
       const taken = await ok(await addBand(operation.id, { userId: third.id, number: 'FO-3', nfcUid: '04FF0001', force: true }))
       const bands = new Map((await listBands(operation.id, '?pageSize=50')).items.map(item => [item.id, item]))
-      expect(bands.get(lostBand.id)).toMatchObject({ status: 'lost' })
-      expect(bands.get(moved.id)).toMatchObject({ status: 'revoked' })
+      // The lost band keeps who marked it lost; the taken-over one records the take-over.
+      expect(bands.get(lostBand.id)).toMatchObject({ status: 'lost', revokedBy: staff.id, revokedReason: 'lost' })
+      expect(bands.get(moved.id)).toMatchObject({ status: 'revoked', revokedBy: staff.id, revokedReason: 'taken_over' })
       expect(bands.get(taken.id)).toMatchObject({ userId: third.id, status: 'active' })
 
       // Taking over the person's own band needs no replace; another band of theirs still does.
@@ -1144,7 +1151,10 @@ describe('operations (authenticated, database-backed)', async () => {
       expect((found.wristband as Json).user).toMatchObject({ id: holder.id })
       // A revoked band is still found, with its status.
       await ok(await json(staff.cookie, 'POST', operationsApi.admin.wristbandRevoke(operation.id, band.id as string), { status: 'revoked' }))
-      expect(await station.json<Json>('POST', route, { nfcUid: '04CC0001' })).toEqual({ wristband: expect.objectContaining({ id: band.id, status: 'revoked' }) })
+      // ... and who revoked it.
+      expect(await station.json<Json>('POST', route, { nfcUid: '04CC0001' })).toEqual({
+        wristband: expect.objectContaining({ id: band.id, status: 'revoked', revokedBy: staff.id, revokedReason: 'revoked', revokedByUser: expect.objectContaining({ id: staff.id }) }),
+      })
       // Not assigned: another chip, or the same chip at another operation.
       expect(await station.json<Json>('POST', route, { nfcUid: '04CC0002' })).toEqual({ wristband: null })
       expect(await station.json<Json>('POST', operationsApi.admin.wristbandLookup(otherOperation.id), { nfcUid: '04CC0001' })).toEqual({ wristband: null })

@@ -55,12 +55,12 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   remembered in `localStorage`), scan the person's Frigear ID (`/api/account/id-code/verify`), tap their band (number
   only without NFC), type the number, and `POST /api/admin/operations/:id/wristbands` with the verified user id and
   `source: 'station'`. Clashes show as early as they are known: a band the person wears already on step 1 (the list
-  filtered by `userId`; "Replace it" sends `replace: true`), a chip or typed number that is someone's band on step 2 or 3
+  filtered by `userId`; "Replace it", after a confirm, sends `replace: true`), a chip or typed number that is someone's band on step 2 or 3
   (lookup by `nfcUid` or `number`; "Use it anyway", after a confirm, sends `force: true` and that band is revoked). Instead of the QR
   code, staff with `operation-wristbands:pii` may type the person's Frigear ID number (verify), email or name
   (`POST /api/account/id-code/search`, then pick a match); anyone else gets `scan_required` (the Frigear ID mode too).
   The "Whose band?" tile (`/wallet/scan/band-owner`, NFC phones only) looks a tapped chip up
-  (`POST /api/admin/operations/:id/wristbands/lookup`): its holder, with Revoke for an active band, or "Not assigned"
+  (`POST /api/admin/operations/:id/wristbands/lookup`): its holder (and who took a band out of use), with Revoke for an active band, or "Not assigned"
   with a button to the station that carries the chip (`?operation=…&chip=…`). `@frigear-nu/operations` is a dependency
   for its `operationsApi` and types only, not a module. A second band or one that is someone else's is refused: staff
   sort it out. The scope is `wristbands`. NFC reads only on a real phone; the App ID needs the NFC Tag Reading

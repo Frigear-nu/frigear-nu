@@ -33,6 +33,13 @@ export const operationWristbands = sqliteTable('operation_wristbands', {
   createdBy: integer(),
   /** When it was marked lost or revoked. */
   revokedAt: integer({ mode: 'timestamp' }),
+  /** The user who marked it lost, revoked it or released it (staff). Null for bands from before it was recorded. */
+  revokedBy: integer(),
+  /**
+   * Why it left use: `lost | revoked` (staff marked it), `replaced` (the person got a new band) or `taken_over` (another
+   * band took its number or chip). Null while active, and for bands from before it was recorded.
+   */
+  revokedReason: text(),
   updatedAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [
   uniqueIndex('operation_wristband_number_unique').on(t.operationId, t.numberHash),

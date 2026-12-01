@@ -200,6 +200,12 @@
       "revokeDescription": "{name} no longer wears it. Its number and NFC UID stay taken at this operation. This cannot be undone.",
       "revokeAction": "Revoke wristband",
       "revoked": "Revoked wristband {number} of {name}",
+      "revokedBy": {
+        "lost": "Marked lost by {name} · {date}",
+        "revoked": "Revoked by {name} · {date}",
+        "replaced": "Replaced by {name} · {date}",
+        "taken_over": "Taken over by {name} · {date}"
+      },
       "revokeFailed": "The wristband could not be changed",
       "deleteTitle": "Delete wristband {number}?",
       "deleteDescription": "Removes the band from {name} and frees its number and NFC UID. For a band that was handed out, mark it lost or revoke it instead.",

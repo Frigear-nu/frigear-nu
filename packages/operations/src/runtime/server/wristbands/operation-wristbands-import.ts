@@ -205,16 +205,19 @@ export async function importOperationWristbands(operationId: string, csv: string
   }
 }
 
-/** Writes the `create` and `replace` rows: the replaced bands become `lost` first, then the new bands go in. */
+/**
+ * Writes the `create` and `replace` rows: the replaced bands become `lost` first (`revokedBy` the importing user,
+ * `revokedReason: 'replaced'`), then the new bands go in.
+ */
 async function applyOperationWristbandImport(operationId: string, planned: Planned[], createdBy: number | null, keys: OperationWristbandKeys): Promise<number> {
   const table = schema.operationWristbands
   const rows = planned.filter(row => row.action === 'create' || row.action === 'replace')
   if (!rows.length) return 0
   const now = new Date()
   const replaced = rows.flatMap(row => row.replaces ? [row.replaces] : [])
-  // Two bound parameters for the values, the rest for the ids.
+  // A few bound parameters for the values, the rest for the ids.
   for (const part of chunkParams(replaced, 80)) {
-    await db.update(table).set({ status: 'lost', revokedAt: now, updatedAt: now }).where(inArray(table.id, part))
+    await db.update(table).set({ status: 'lost', revokedAt: now, revokedBy: createdBy, revokedReason: 'replaced', updatedAt: now }).where(inArray(table.id, part))
   }
   const values = await Promise.all(rows.map(async row => ({ row, sealed: await sealOperationWristbandColumns(keys, operationId, { number: row.number, nfcUid: row.nfcUid }) })))
   // Fourteen columns a row: seven rows a statement stay under D1's 100 bound parameters.

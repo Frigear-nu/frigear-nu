@@ -14,10 +14,11 @@ import type { WristbandPairingOutcome } from '~/composables/useWristbandPairing'
 // it. The result fills the screen with a haptic, then "Next person" starts over.
 //
 // Clashes show up as early as they can be known, so nobody types a number for nothing: a person who wears a band at the
-// operation already gets an amber warning on step 1 ("Replace it" goes on and the pairing replaces it); a chip that is
-// someone's band (any status) gets a warning on step 2 right after the tap, and a typed number that is someone's band one
-// on step 3. "Use it anyway" (after a confirm) pairs with `force`: the website revokes that band and the new one takes
-// its number and chip.
+// operation already gets an amber warning on step 1 ("Replace it", after a confirm, goes on and the pairing replaces
+// it); a chip that is someone's band (any status) gets a warning on step 2 right after the tap, and a typed number that
+// is someone's band one on step 3. "Use it anyway" (after a confirm) pairs with `force`: the website revokes that band
+// and the new one takes its number and chip. Every way of taking a band out of use asks exactly once: a band of the
+// person's own that was confirmed on step 1 is not asked about again.
 const props = defineProps<{ operationId: string }>()
 
 const { t } = useI18n()
@@ -123,9 +124,32 @@ async function checkChip(uid: string) {
   if (chipHolder.value) void native.haptic(chipHolder.value.status === 'active' ? 'error' : 'warning')
 }
 
-// "Use it anyway": the band is taken from its holder (a confirm when that is someone else).
+// Replacing the person's active band (`band`, when known): it stops working, so ask first.
+async function confirmReplace(band?: OperationWristbandDto | null) {
+  return await native.confirm({
+    title: band
+      ? t('app.wallet.pairing.replace.titleBand', { name: personName.value, last4: operationWristbandNumberLast4(band.number) })
+      : t('app.wallet.pairing.replace.title', { name: personName.value }),
+    description: t('app.wallet.pairing.replace.description'),
+    confirmLabel: t('app.wallet.pairing.replace.confirm'),
+    destructive: true,
+  })
+}
+
+// Step 1's "Replace it".
+async function replaceExisting() {
+  if (await confirmReplace(existing.value)) replacing.value = true
+}
+
+// "Use it anyway": the band is taken from its holder. Someone else's band asks; the person's own active band asks as a
+// replacement unless that was confirmed on step 1; a band of theirs that is no longer active is not in use, so no ask.
 async function confirmTakeOver(band: OperationWristbandDto) {
-  if (person.value && band.userId === Number(person.value.user.id)) return true
+  if (person.value && band.userId === Number(person.value.user.id)) {
+    if (band.status !== 'active' || replacing.value) return true
+    if (!await confirmReplace(band)) return false
+    replacing.value = true
+    return true
+  }
   return await native.confirm({
     title: t('app.wallet.pairing.taken.confirmTitle', { name: holderName(band) }),
     description: t('app.wallet.pairing.taken.confirmDescription', { name: personName.value }),
@@ -276,14 +300,9 @@ async function submit(replace = false, takenNumber?: string) {
   }
 }
 
+// The website said the person wears a band already (step 1 could not tell): replace it, after a confirm.
 async function replaceBand() {
-  const confirmed = await native.confirm({
-    title: t('app.wallet.pairing.replace.title', { name: personName.value }),
-    description: t('app.wallet.pairing.replace.description'),
-    confirmLabel: t('app.wallet.pairing.replace.confirm'),
-    destructive: true,
-  })
-  if (confirmed) await submit(true)
+  if (await confirmReplace()) await submit(true)
 }
 
 // The warning of a band that is someone else's: red while it is active, amber when it is lost or revoked.
@@ -396,7 +415,7 @@ function tryAgain() {
             :tooltip="t('app.wallet.pairing.replace.tooltip')"
             icon="i-lucide-replace"
             data-wristband-pairing-replace
-            @click="replacing = true"
+            @click="replaceExisting"
           />
           <WalletScanAction
             secondary

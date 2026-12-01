@@ -267,7 +267,8 @@
         "submitTooltip": "Links this wristband to {name} at the operation.",
         "replace": {
           "title": "Replace the wristband of {name}?",
-          "description": "Their current wristband at this operation is marked as lost and this one is paired instead.",
+          "titleBand": "Replace the wristband …{last4} of {name}?",
+          "description": "The old band stops working: it is marked as lost, and this one is paired instead.",
           "confirm": "Replace wristband",
           "tooltip": "Marks the person's current wristband as lost and pairs this one."
         },
@@ -343,6 +344,12 @@
           "active": "Active wristband",
           "lost": "Lost wristband",
           "revoked": "Revoked wristband"
+        },
+        "revokedBy": {
+          "lost": "Marked lost by",
+          "revoked": "Revoked by",
+          "replaced": "Replaced by",
+          "taken_over": "Taken over by"
         }
       }
     }
