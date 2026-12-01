@@ -7,7 +7,7 @@
  * URL scheme of the OAuth redirect, so stick to lowercase letters, digits, `.` and `-`. After changing it, delete
  * `ios/` and `android/` and run `pnpm mobile:native` again.
  */
-export const appId = 'nu.frigear.app'
+export const appId = 'nu.frigear.app.v1'
 
 /** The name under the home screen icon and the fallback page title. */
 export const appName = 'Frigear'
