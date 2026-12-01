@@ -1,0 +1,128 @@
+{
+  "documents": {
+    "access": {
+      "inherit": "Samme som mappen",
+      "managers": "Kun administratorer",
+      "public": "Offentlig",
+      "restricted": "Begrænset"
+    },
+    "admin": {
+      "access": "Hvem kan se den",
+      "createFolder": "Tilføj mappe",
+      "createFolderHint": "Opret en mappe her; det der lægges i den, kan følge hvem der ser mappen",
+      "deleteEmptyFolderDescription": "Den tomme mappe slettes permanent.",
+      "deleteFailed": "Kunne ikke slette {name}",
+      "deleteFile": "Slet fil",
+      "deleteFileDescription": "Filen slettes permanent. Links til den holder op med at virke.",
+      "deleteFolder": "Slet mappe",
+      "deleteFolderDescription": "Mappen og de {count} mapper og filer i den slettes permanent, med deres filer.",
+      "deleteTitle": "Slet {name}?",
+      "deleted": "{name} er slettet",
+      "description": "Filer i mapper, og hvem der kan se hver enkelt. En fil eller mappe kan følge sin mappe eller indsnævre den.",
+      "dropFailed": "Kunne ikke uploade {name}",
+      "dropInto": "Slip for at uploade til {folder}",
+      "dropIntoHint": "Filerne følger, hvem der kan se mappen.",
+      "dropTop": "Slip for at uploade øverst",
+      "dropTopHint": "Kun administratorer kan se dem, indtil du deler dem.",
+      "dropUploaded": "{count} filer er uploadet",
+      "editFile": "Redigér fil",
+      "editFolder": "Redigér mappe",
+      "empty": "Ingen dokumenter endnu",
+      "emptyDescription": "Upload en håndbog eller en guide (eller slip filer her), eller start med en mappe til en gruppe.",
+      "emptyFolderDescription": "Upload en fil hertil eller slip filer her, eller tilføj en mappe i den.",
+      "folderCount": "Indhold: {count}",
+      "forbidden": "Du har ikke adgang til dokumenter",
+      "loadFailed": "Dokumenterne kunne ikke indlæses",
+      "missingDescription": "Den er flyttet eller slettet.",
+      "move": "Flyt til mappe",
+      "name": "Navn",
+      "openFolder": "Åbn mappe",
+      "title": "Dokumenter",
+      "upload": "Upload dokument",
+      "uploadHint": "Tilføj en fil her og bestem, hvem der kan hente den. Du kan også slippe filer på listen."
+    },
+    "browse": {
+      "backToAll": "Tilbage til alle dokumenter",
+      "description": "Håndbøger, guides og filer, der er delt med dig.",
+      "empty": "Ingen dokumenter til dig endnu",
+      "emptyDescription": "Dokumenter, der deles med dig, vises her.",
+      "emptyFolder": "Mappen er tom",
+      "emptyFolderDescription": "Intet i den er delt med dig endnu.",
+      "loadFailed": "Dokumenterne kunne ikke indlæses",
+      "missing": "Mappen findes ikke her",
+      "missingDescription": "Den er flyttet eller slettet, eller den er ikke delt med dig.",
+      "name": "Navn",
+      "openFolder": "Åbn mappe",
+      "size": "Størrelse",
+      "title": "Dokumenter",
+      "toDashboard": "Tilbage til oversigten",
+      "up": "Op i mappen over",
+      "updated": "Opdateret"
+    },
+    "download": "Hent",
+    "form": {
+      "atTopLevel": "Øverst",
+      "createFailed": "Kunne ikke tilføje den",
+      "createFolder": "Tilføj mappe",
+      "description": "Beskrivelse",
+      "descriptionHelp": "En linje under titlen.",
+      "editFile": "Redigér fil",
+      "editFolder": "Redigér mappe",
+      "file": "Fil",
+      "fileDrop": "Slip en fil her",
+      "fileHelp": "En PDF, et billede, et kontordokument eller en tekstfil, højst {size}.",
+      "fileRequired": "Vælg en fil at uploade.",
+      "fileTooLarge": "Filen må højst være {size}.",
+      "folderCreated": "Mappen {name} er tilføjet",
+      "grants": "Hvem kan se den",
+      "grantsEmpty": "Ingen endnu: kun dem, der administrerer dokumenter, ser den.",
+      "grantsFolderHelp": "Alt i mappen er skjult for dem, der ikke kan se mappen.",
+      "grantsInherit": "Samme som mappen",
+      "grantsInheritHelp": "Synlig for dem, der kan se {folder}. Slå det fra for at indsnævre det yderligere.",
+      "icon": "Ikon",
+      "iconHelp": "Lad den stå tom for et ikon efter filtypen.",
+      "inFolder": "I {folder}",
+      "replaceFile": "Udskift filen",
+      "replaceFileHelp": "Nu {name} ({size}). Vælg en fil, der skal erstatte den; linket forbliver det samme.",
+      "saveFailed": "Kunne ikke gemme ændringerne",
+      "saveFile": "Gem fil",
+      "saveFolder": "Gem mappe",
+      "saved": "{name} er gemt",
+      "title": "Titel",
+      "titleFromFile": "Lad den stå tom for at bruge filnavnet.",
+      "titleRequired": "Giv den en titel.",
+      "uploadFile": "Upload dokument",
+      "uploaded": "{name} er uploadet"
+    },
+    "move": {
+      "action": "Flyt til mappe",
+      "description": "Vælg mappen, den skal ligge i. Hvem der kan se den, følger den nye mappe, når den er sat til samme som mappen.",
+      "failed": "Kunne ikke flytte {name}",
+      "folder": "Mappe",
+      "moved": "{name} er flyttet",
+      "title": "Flyt {name}",
+      "topLevel": "Øverst"
+    },
+    "tryAgain": "Prøv igen",
+    "permissions": {
+      "manage": "Administrér dokumenter",
+      "manageDescription": "Upload, redigér, flyt og slet dokumenter og mapper, bestem hvem der må se dem, og se dem alle.",
+      "read": "Læs dokumenter",
+      "readDescription": "Gennemse og hent de dokumenter, du har adgang til."
+    },
+    "scopes": {
+      "documents": "Dokumenter",
+      "documentsDescription": "Gennemse og hent de dokumenter, du har adgang til."
+    },
+    "menu": {
+      "browse": {
+        "label": "Dokumenter",
+        "description": "Håndbøger, guides og filer, der er delt med dig."
+      },
+      "admin": {
+        "label": "Dokumenter",
+        "description": "Upload filer til mapper og bestem, hvem der må se dem."
+      }
+    }
+  }
+}

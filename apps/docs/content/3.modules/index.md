@@ -47,6 +47,7 @@ rarely add more than one at a time. Module Kit is left out of the last column, s
 | Manage questions and answers once and show them on pages, in the app and on custom pages | [Help center](/modules/content/help-center#faq-accordion-categories) | Auth, Notify, UI |
 | Take applications for an operation's crew, approve them and invite people straight onto a team | [Crew](/modules/volunteering/crew) | Operations, Teams, Forms, Notify, Auth, Users, UI |
 | Publish help articles, public or per role, and track an onboarding checklist | [Help center](/modules/content/help-center) | Auth, Notify, UI |
+| Share files in folders with the people allowed to see them, public or by role, team or plan | [Documents](/modules/content/documents) | Auth, UI |
 | Plan an operation's shifts, let volunteers swap them, check them in by pass, station or location and earn perks | [Shifts](/modules/volunteering/shifts) | Crew, Teams, Operations, Notify, Auth, Users, Maps, UI |
 | Let a module store a location or a venue layout, with a picker, an editor and viewers | [Maps](/modules/interface/maps) | UI |
 | Answer the contact form, email, WhatsApp, Messenger and Instagram from shared inboxes | [Inbox](/modules/communication/inbox) | Auth, Notify, UI |
@@ -105,11 +106,12 @@ Taking money through Stripe.
 
 ### Content
 
-What people read: questions and answers, and help articles.
+What people read: questions and answers, help articles and documents.
 
 | Module | What it does | Server | Client | Mobile |
 | --- | --- | :---: | :---: | :---: |
 | [Help center](/modules/content/help-center) | Bilingual help articles in categories, public or per role, FAQ accordions with content components for pages, onboarding checklists with read tracking, and articles from the database or Nuxt Content. | ✓ | ✓ | ✓ |
+| [Documents](/modules/content/documents) | Files in nested folders in Blob, visible by grant list and inherited from the folder, browsed in the dashboard. | ✓ | ✓ |  |
 
 ### Features
 

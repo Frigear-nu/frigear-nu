@@ -62,6 +62,9 @@ export default defineNuxtConfig({
     '@frigear-nu/short-links',
     // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
     '@frigear-nu/campaigns',
+    // Documents: files in folders in Blob, who sees each one by grant list; browsed at /dashboard/documents, managed at
+    // /admin/documents.
+    '@frigear-nu/documents',
   ],
 
   $development: {
@@ -90,7 +93,8 @@ export default defineNuxtConfig({
         binding: 'KV',
         namespaceId: process.env.NUXT_HUB_CLOUDFLARE_KV_NAMESPACE_ID,
       },
-      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays and uploaded avatars (@frigear-nu/users).
+      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays, uploaded avatars (@frigear-nu/users) and
+      // documents (@frigear-nu/documents).
       blob: {
         driver: 'cloudflare-r2',
         binding: 'BLOB',
@@ -318,7 +322,7 @@ export default defineNuxtConfig({
     //   (setting a user's role was a user write; a role is assigned only by someone strictly above it, so a manager
     //   assigns event manager and below, a coordinator manager and below);
     // - coordinator: the volunteering staff permissions only, which the modules grant to `admin` (`grantTo`):
-    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts and help-center management
+    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts, help-center and documents management
     //   with their `:pii` (`crew:pii` included), crew
     //   invites, shift broadcasts, and inbox assign/hide; inbox manage/channels/`:pii`/audit and push manage/send stay
     //   with `admin`;
@@ -337,7 +341,7 @@ export default defineNuxtConfig({
         grant: [
           'operations:manage', 'operation-wristbands:pii', 'teams:manage', 'teams:pii', 'crew:manage', 'crew:invite', 'crew:pii',
           'shifts:manage', 'shifts:broadcast', 'shifts:pii', 'help-center:manage', 'help-center:send', 'help-center:pii',
-          'inbox:assign', 'inbox:hide',
+          'inbox:assign', 'inbox:hide', 'documents:manage',
         ],
         inherit: ['manager'],
       },
