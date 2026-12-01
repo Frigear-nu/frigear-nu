@@ -13,5 +13,6 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.eventTickets.eventId, id), eq(schema.eventTickets.status, 'paid')))
   if (Number(sold?.count ?? 0) > 0) throw conflict('This event has paid tickets. Archive it instead.')
   await db.delete(schema.events).where(eq(schema.events.id, id))
+  await useNitroApp().hooks.callHook('events:deleted', { event: toAdminEventDto(existing) })
   return noContent(event)
 })

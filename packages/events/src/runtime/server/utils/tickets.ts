@@ -124,7 +124,7 @@ export async function purchaseTicket(event: H3Event, userId: number, slug: strin
 
   // --- Free: done. Paid: hand off to payments -------------------------------------------------
   if (amount === 0) {
-    await useNitroApp().hooks.callHook('events:ticket:paid', { ticket: dto! })
+    await useNitroApp().hooks.callHook('events:ticket:paid', { ticket: dto!, userId })
     return { ticket: dto! }
   }
 

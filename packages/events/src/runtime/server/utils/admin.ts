@@ -10,7 +10,8 @@ import { loadCatalog } from './catalog'
 import { eventInput, ticketTypeInput } from './admin-schemas'
 import { eventsAccess } from '../../access'
 import type { addonGroupInput } from './admin-schemas'
-import type { EventsListFilterContext } from '../../../types'
+import type { EventsListFilterContext, EventUpdatedContext } from '../../../types'
+import { toAdminEventDto } from './admin-dto'
 
 type TicketTypeInput = z.output<typeof ticketTypeInput>
 type AddonGroupInput = z.output<typeof addonGroupInput>
@@ -140,9 +141,34 @@ export async function patchEventRow(id: string, patch: z.output<typeof eventPatc
     const [taken] = await db.select({ id: schema.events.id }).from(schema.events).where(eq(schema.events.slug, patch.slug)).limit(1)
     if (taken && taken.id !== id) throw conflict('An event with this slug already exists.', { field: 'slug' })
   }
+  const [previous] = await db.select().from(schema.events).where(eq(schema.events.id, id)).limit(1)
+  if (!previous) throw notFound('Event not found.')
   const [row] = await db.update(schema.events).set(patch).where(eq(schema.events.id, id)).returning()
   if (!row) throw notFound('Event not found.')
+  await eventsEmitUpdate(previous, row)
   return row
+}
+
+const dateOf = (value: Date | null | undefined) => (value ? value.toISOString() : null)
+
+/**
+ * The hooks of a changed event: `events:updated` (with the dates that changed) after every update, then
+ * `events:status-changed` when its status did. Owners of the event's other data (campaigns' messages) follow from them.
+ */
+export async function eventsEmitUpdate(previous: typeof schema.events.$inferSelect, row: typeof schema.events.$inferSelect) {
+  const hooks = useNitroApp().hooks
+  const event = toAdminEventDto(row)
+  const before = toAdminEventDto(previous)
+  const changedDates: EventUpdatedContext['changedDates'] = {}
+  for (const key of ['startsAt', 'endsAt'] as const) {
+    const from = dateOf(previous[key])
+    const to = dateOf(row[key])
+    if (from !== to) changedDates[key] = { from, to }
+  }
+  await hooks.callHook('events:updated', { event, previous: before, changedDates })
+  if (previous.status !== row.status) {
+    await hooks.callHook('events:status-changed', { event, from: before.status, to: event.status })
+  }
 }
 
 // Addon groups have their own endpoints; a ticket type patch only changes the type's own fields.
