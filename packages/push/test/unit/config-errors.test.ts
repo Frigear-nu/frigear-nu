@@ -83,4 +83,19 @@ describe('push with invalid settings', () => {
     expect(inserted.values).toMatchObject({ platform: 'ios', provider: 'apns' })
     expect(device).toMatchObject({ platform: 'ios', provider: 'apns' })
   })
+
+  it('sends to owners through the same delivery, and skips owners that are not valid', async () => {
+    const { sendPushToOwners } = await import('../../src/runtime/server/utils/push-send')
+    settings({})
+    await expect(sendPushToOwners(undefined, { owners: [{ type: 'sms-device', id: 'smd_1' }], title: 'Hi', body: 'There' })).resolves.toEqual({ sent: 2, failed: 0, revoked: 0 })
+    await expect(sendPushToOwners(undefined, { owners: [{ type: 'user', id: '1' }, { type: '', id: 'x' }], title: 'Hi', body: 'There' })).resolves.toEqual({ sent: 0, failed: 0, revoked: 0 })
+  })
+
+  it('registers a device for an owner without a user, and refuses the owner type user', async () => {
+    const { registerPushDeviceForOwner } = await import('../../src/runtime/server/utils/push-devices')
+    settings({})
+    await registerPushDeviceForOwner({} as never, { type: 'sms-device', id: 'smd_1' }, { platform: 'android', token: 'tok-owner' })
+    expect(inserted.values).toMatchObject({ userId: null, ownerType: 'sms-device', ownerId: 'smd_1', provider: 'fcm' })
+    expect(() => registerPushDeviceForOwner({} as never, { type: 'user', id: '1' }, { platform: 'android', token: 'tok-owner' })).toThrow(/owner/)
+  })
 })

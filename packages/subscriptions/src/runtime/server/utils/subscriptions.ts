@@ -1,5 +1,6 @@
 import { db, schema } from '@nuxthub/db'
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { chunkGrantParams, GRANT_PARAM_CHUNK } from '@frigear-nu/auth/grants'
 import { isoDate } from '@frigear-nu/module-kit/server'
 import type { MeResponse, SubscriptionDto } from '../../../types'
 import { DEFAULT_ENTITLED_STATUSES, isEntitledRow } from '../../utils/plans'
@@ -68,4 +69,29 @@ export async function hasActiveSubscription(userId: number, options: HasActiveSu
     isEntitledRow(row, statuses)
     && (!options.plans?.length || (row.planKey !== null && options.plans.includes(row.planKey))),
   )
+}
+
+/**
+ * The ids of the users holding an entitled subscription (default statuses `active`/`trialing`, not ended, a free
+ * membership not past its end date) on one of `plans`, or on any plan when `plans` is left out. Plan keys are queried
+ * in chunks, under D1's 100 bound parameters. The `plan` grant kind lists its members with it.
+ */
+export async function listSubscribedUserIds(plans?: string[], options: Pick<HasActiveSubscriptionOptions, 'statuses'> = {}): Promise<number[]> {
+  const statuses = options.statuses ?? DEFAULT_ENTITLED_STATUSES
+  const columns = {
+    userId: schema.subscriptions.userId,
+    status: schema.subscriptions.status,
+    endedAt: schema.subscriptions.endedAt,
+    source: schema.subscriptions.source,
+    currentPeriodEnd: schema.subscriptions.currentPeriodEnd,
+  }
+  const live = and(inArray(schema.subscriptions.status, statuses), isNull(schema.subscriptions.endedAt))
+  const listAll = () => db.select(columns).from(schema.subscriptions).where(live)
+  const rows: Array<Awaited<ReturnType<typeof listAll>>[number]> = []
+  if (plans === undefined) rows.push(...await listAll())
+  // The statuses are bound parameters too, so the plan keys get what is left of the chunk.
+  else for (const chunk of chunkGrantParams([...new Set(plans)], Math.max(1, GRANT_PARAM_CHUNK - statuses.length))) {
+    rows.push(...await db.select(columns).from(schema.subscriptions).where(and(live, inArray(schema.subscriptions.planKey, chunk))))
+  }
+  return [...new Set(rows.filter(row => isEntitledRow(row, statuses)).map(row => row.userId))].sort((a, b) => a - b)
 }

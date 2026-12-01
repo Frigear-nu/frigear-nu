@@ -2,14 +2,16 @@ import type { H3Event } from 'h3'
 import { apiError } from '@frigear-nu/module-kit/server'
 import { resolvers } from '#auth/resolvers'
 import { configured as storeConfigured } from '#auth/user-store'
-import type { AuthPrincipal, AuthUser, RequireUserOptions } from '../../types'
+import type { AuthCaller, AuthDevicePrincipal, AuthPrincipal, AuthUser, RequireUserOptions } from '../../types'
 import { looksLikeJwt, parseBearer } from '../../utils/tokens'
-import { resolveCredentialPermissions } from './access'
+import { resolveCredentialPermissions, resolveDevicePermissions } from './access'
 
 declare module 'h3' {
   interface H3EventContext {
-    /** The authenticated caller, once resolved by `getAuth`. */
+    /** The authenticated caller, once resolved by `getAuth`. Never a device (`authDevice`). */
     auth?: AuthPrincipal
+    /** The device a bearer credential belongs to (`getAuthDevice`). Set instead of `auth`, never with it. */
+    authDevice?: AuthDevicePrincipal
     /** A bearer credential was presented and claimed by a resolver, but it was not valid. */
     authRejected?: boolean
   }
@@ -29,7 +31,17 @@ export async function resolveBearer(event: H3Event): Promise<void> {
   if (!claimed.length) return
 
   for (const resolver of claimed) {
-    const principal = await resolver.resolve(event, token)
+    const principal: AuthCaller | null = await resolver.resolve(event, token)
+    if (principal?.kind === 'device') {
+      // A device has no user: it is kept apart from `auth`, so nothing that reads a user ever sees one. Its list keeps
+      // only registered device permissions (fail closed on anything else).
+      if (typeof principal.deviceId !== 'string' || !principal.deviceId) {
+        event.context.authRejected = true
+        return
+      }
+      event.context.authDevice = { ...principal, permissions: resolveDevicePermissions(principal.permissions) }
+      return
+    }
     if (principal) {
       // A bearer credential acts within its user's current permissions. They are decided from the stored user, as for
       // a cookie session: `principal.user` went through the host's session mapper. Without a user store the
@@ -60,16 +72,31 @@ export async function resolveBearer(event: H3Event): Promise<void> {
  */
 export async function getAuth(event: H3Event): Promise<AuthPrincipal | null> {
   if (event.context.auth) return event.context.auth
-  if (event.context.authRejected) return null
+  if (event.context.authRejected || event.context.authDevice) return null
   // The middleware normally ran already; this keeps the helper correct when it did not (e.g. direct calls in tests).
   await resolveBearer(event)
   if (event.context.auth) return event.context.auth
-  if (event.context.authRejected) return null
+  // A device credential never falls back to the cookie session: it is no user.
+  if (event.context.authRejected || event.context.authDevice) return null
   if (useRuntimeConfig(event).public.authentication?.mode === 'resource') return null
 
   const principal = await resolveAuthSession(event)
   if (principal) event.context.auth = principal
   return principal
+}
+
+/**
+ * The device a bearer credential belongs to (an `AuthDevicePrincipal` from a resolver), or `null` when the caller is
+ * no device. Check what it may do with `authorizeDevice`.
+ */
+export async function getAuthDevice(event: H3Event): Promise<AuthDevicePrincipal | null> {
+  if (!event.context.authDevice && !event.context.auth && !event.context.authRejected) await resolveBearer(event)
+  return event.context.authDevice ?? null
+}
+
+/** The caller, a user principal or a device, or `null`. What `inspect` / `allows` decide on. */
+export async function getAuthCaller(event: H3Event): Promise<AuthCaller | null> {
+  return (await getAuthDevice(event)) ?? getAuth(event)
 }
 
 const sameEmail = (a: unknown, b: unknown) =>
@@ -119,11 +146,15 @@ export async function resolveAuthSession(event: H3Event): Promise<AuthPrincipal 
 /**
  * The route entry point for "who is calling" (authentication only). Returns the caller's principal, or throws
  * 401 `unauthorized` without a valid credential, 403 `session_required` for bearer credentials when `sessionOnly` is
- * set. Check what the caller may do with `authorize(event, permission)`. The code is in `data.code` (and, for the
+ * set, 403 `forbidden` for a device (it has no user: device routes use `authorizeDevice`). Check what the caller may do with `authorize(event, permission)`. The code is in `data.code` (and, for the
  * 403s, also in `data.error`, kept for existing clients).
  */
 export async function requireAuth(event: H3Event, options: RequireUserOptions = {}): Promise<AuthPrincipal> {
   const principal = await getAuth(event)
+  if (!principal && event.context.authDevice) {
+    if (options.sessionOnly) throw apiError(403, 'session_required', 'Forbidden', { error: 'session_required' })
+    throw apiError(403, 'forbidden', 'A device cannot do that.', { error: 'forbidden' })
+  }
   if (!principal) {
     setResponseHeader(event, 'www-authenticate', event.context.authRejected ? 'Bearer error="invalid_token"' : 'Bearer')
     throw apiError(401, 'unauthorized', 'Unauthorized')

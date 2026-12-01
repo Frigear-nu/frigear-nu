@@ -15,6 +15,8 @@ A Capacitor app shell for Nuxt. It turns a Nuxt app into an iOS / Android app wi
   `useMobileSplash()`
 - `useNative()`: haptics, action sheets, confirms and sharing with web fallbacks
 - deep links (custom schemes, universal links) routed into the app, the Android back button
+- data that shows at once after a restart: `useCachedFetch` responses (`@frigear-nu/ui`) kept per user in the app's
+  Cache directory (`@capacitor/filesystem`, `persistentCache`), refreshed in the background
 - sign-in through [`@frigear-nu/auth`](../auth) in client mode (installed for you when `authentication` is configured);
   the app picks its guards with [`@frigear-nu/authorization`](../authorization): nothing is protected by default
 - the `frigear-mobile` CLI: adds the iOS / Android projects and registers the URL schemes in them; `doctor` checks them
@@ -29,7 +31,7 @@ pnpm add @frigear-nu/mobile @nuxt/ui @capacitor/core @capacitor/app @capacitor/i
 pnpm add -D @capacitor/cli
 # optional, for the features that use them:
 pnpm add @capgo/capacitor-native-navigation @capacitor/haptics @capacitor/action-sheet @capacitor/dialog \
-  @capacitor/share @capacitor/status-bar @capacitor/keyboard @capacitor/splash-screen
+  @capacitor/share @capacitor/status-bar @capacitor/keyboard @capacitor/splash-screen @capacitor/filesystem
 # with sign-in:
 pnpm add @capacitor/browser @aparajita/capacitor-secure-storage
 ```
@@ -108,6 +110,7 @@ Suggested scripts: `"ios:run": "frigear-mobile native --if-missing && nuxt gener
 | `dev.lanHost` | `true` | for `MOBILE_LAN` builds, see [Device development](#device-development) |
 | `ios.allowLocalNetworking` | `true` | `NSAllowsLocalNetworking` in Info.plist (plain http to the LAN) |
 | `doctor` | `true` | warnings on dev / build start |
+| `nfc` | `false` | `useNfc()` reads NFC tags (`@capgo/capacitor-nfc` in the app); `true` or `{ usageDescription }`: `native` adds the iOS usage description and `TAG` reader entitlement, and the Android permission |
 
 `mobile` sets these `nuxt-capacitor` defaults (yours win): `capacitor.autoSync: false`, `capacitor.config.appId` /
 `appName`, the Keyboard plugin's `resize: 'native'` and, with the splash screen's `native` on, the SplashScreen plugin's
@@ -184,6 +187,11 @@ background).
   (native alert / action sheet; `useConfirmDialog` of `@frigear-nu/ui` or a small modal in a browser),
   `share({ title, text, url })`.
 - `useMobileToaster()`: props for `<UApp :toaster>`.
+- `useNfc()` (with `mobile.nfc`): `isSupported()` (`false` in a browser and without the plugin), `readTagId({ alertMessage,
+  signal, timeout })`: the next tag's id (UID) as uppercase hex, `null` when cancelled (the iOS sheet closed, the signal
+  aborted); rejects with an `NfcError` (`unsupported`, `disabled`, `denied`, `unreadable`, `isNfcError(error, code)`).
+  iOS reads with a tag reader session, so tags without NDEF data work too. Android shows no sheet of its own: offer a
+  cancel button that aborts the signal. Only a real phone reads tags (not the iOS simulator).
 - Components: `MobileHeader` (slots `leading`, `trailing`), `MobileTabBar`, `MobileFab` (`label`, `icon`, `to`,
   `items`: an action sheet on a device, a dropdown in a browser).
 - Layout `mobile`: header, page, tab bar. Override it with your own `layouts/mobile.vue`.
@@ -204,7 +212,11 @@ frigear-mobile watch [--name <Target>] [--bundle-id <id>] [--force]  # Apple Wat
 platforms that have `@capacitor/ios` / `@capacitor/android` installed and no folder yet, and patches
 `ios/App/App/Info.plist` (`CFBundleURLTypes` with the OAuth redirect scheme and the deep-link schemes,
 `NSAllowsLocalNetworking`) and `android/app/src/main/AndroidManifest.xml` (VIEW intent filters, verified app links).
-Running it again changes nothing. `--if-missing` returns right away when every platform folder exists.
+With `mobile.nfc` it also adds `NFCReaderUsageDescription`, the
+`com.apple.developer.nfc.readersession.formats` entitlement (`TAG`) in the file `CODE_SIGN_ENTITLEMENTS` names (else a
+new `App/App.entitlements`, set on the app target) and, on Android, the `NFC` permission and the optional
+`android.hardware.nfc` feature. The App ID needs the NFC Tag Reading capability in the Apple developer portal
+(automatic signing adds it). Running it again changes nothing. `--if-missing` returns right away when every platform folder exists.
 
 `watch` adds an Apple Watch (watchOS 10, SwiftUI) companion app to the Capacitor iOS project, adding `ios/` first when
 it is missing. It copies `templates/apple-watch` to `watch/<Target>/` in the app, outside `ios/` (`<Target>App.swift`,

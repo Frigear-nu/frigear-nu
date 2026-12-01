@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '../utils/phone'
 import { USER_LOCALE_MAX_LENGTH, normalizeUserLocale } from '../utils/locale'
+import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH } from '../utils/profile'
+import { isUploadedUserAvatar } from '../utils/avatar'
 
 // Body schemas shared by the users routes. Kept out of `server/utils` so they are not auto-imported into the host app.
 
@@ -10,9 +12,31 @@ export const emailField = () => z.string().trim().toLowerCase().email().max(254)
 /** A display name. */
 export const nameField = () => z.string().trim().min(1).max(120)
 
-/** An avatar: an absolute http(s) URL, or `null` to clear it. */
-export const avatarField = () => z.string().trim().max(2048).url()
-  .refine(value => /^https?:$/.test(new URL(value).protocol), { message: 'The avatar must be an http(s) URL.' })
+// No control characters (line breaks, tabs, zero-width marks) in one-line text.
+const singleLine = /^[^\p{Cc}\p{Cf}]*$/u
+
+/** A nickname: trimmed, at most 50 characters, or `null` to clear it. An empty string clears it too. */
+export const nicknameField = () => z.string().trim().max(USER_NICKNAME_MAX_LENGTH)
+  .regex(singleLine, { message: 'Enter the nickname on one line.' })
+  .transform(value => value || null)
+  .nullable()
+
+/**
+ * A people number (the person's id in an external system): trimmed, at most 64 characters, or `null` to clear it. An
+ * empty string clears it too. Not unique: two users may type the same number.
+ */
+export const peopleNumberField = () => z.string().trim().max(USER_PEOPLE_NUMBER_MAX_LENGTH)
+  .regex(singleLine, { message: 'Enter the number on one line.' })
+  .transform(value => value || null)
+  .nullable()
+
+/**
+ * An avatar: an absolute http(s) URL, or `null` to clear it. An uploaded avatar's bare path (`/api/users/avatars/...`)
+ * passes too. The route accepts an uploaded avatar only as it is stored, so a form can send it back unchanged (an
+ * avatar is uploaded through `PUT /api/users/me/avatar`).
+ */
+export const avatarField = () => z.string().trim().max(2048)
+  .refine(value => isUploadedUserAvatar(value) || (URL.canParse(value) && /^https?:$/.test(new URL(value).protocol)), { message: 'The avatar must be an http(s) URL.' })
   .nullable()
 
 /**

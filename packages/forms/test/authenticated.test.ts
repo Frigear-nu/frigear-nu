@@ -198,6 +198,20 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('FormSelectField', () => {
+    it('renders inside UFormField, with the picked form and a link to it in the admin', async () => {
+      const empty = await $fetch<string>('/select')
+      expect(empty).toContain('data-testid="form-select-field"')
+      expect(empty).toContain('Choose a form')
+      expect(empty).not.toContain('data-testid="form-select-field-open"')
+
+      const picked = await $fetch<string>('/select?id=f-1&slug=picked-form&name=Picked%20form&key=slug&value=picked-form')
+      expect(picked).toContain('Picked form')
+      expect(picked).toContain('data-testid="form-select-field-open"')
+      expect(picked).toContain('href="/admin/forms/f-1"')
+    })
+  })
+
   describe('FormEmbed', () => {
     const embed = (formSlug: string, title = false) => $fetch<string>(`/embed?slug=${formSlug}${title ? '&title=1' : ''}`)
 
@@ -648,6 +662,62 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('company lookup', () => {
+    // The fixture's `custom` driver answers through `forms:company:lookup` (`server/plugins/company-register.ts`), so
+    // no network is used.
+    const lookup = (query: string) => json(undefined, 'GET', `${formsApi.lookupCompany}?${query}`)
+
+    it('finds a company by number, in any common notation', async () => {
+      expect(await ok(await lookup('country=DK&number=12345674'))).toEqual([
+        { country: 'DK', number: '12345674', name: 'Example Holding ApS', address: 'Eksempelvej 12', postalCode: '0800', city: 'Høje Taastrup', active: true },
+      ])
+      expect(await ok(await lookup(`country=DK&number=${encodeURIComponent('DK 12 34 56 74')}`))).toHaveLength(1)
+      expect((await ok(await lookup('country=DK&number=22222228')))[0]).toMatchObject({ number: '22222228', active: false })
+    })
+
+    it('answers an empty list for a valid number the register does not know', async () => {
+      expect(await ok(await lookup('country=DK&number=33333331'))).toEqual([])
+    })
+
+    it('checks the country and the number format before looking anything up', async () => {
+      const bad = ['country=DK&number=12345675', 'country=DK&number=1234', 'country=DK&number=1234567a', 'country=DK', '',
+        'country=DK&number=12345674&name=Example', 'country=DK&name=E', 'number=12345674', 'country=XX&number=12345674']
+      for (const query of bad) expect((await lookup(query)).status, query).toBe(400)
+      const calls = await $fetch<string[]>('/api/test/company-calls')
+      expect(calls).not.toContain('DK:12345675')
+      expect(calls).not.toContain('DK:1234')
+    })
+
+    it('searches companies by the start of their name', async () => {
+      const found = await ok(await lookup('country=DK&name=Example'))
+      expect(found.map((company: Json) => company.number)).toEqual(['12345674', '22222228'])
+      expect(await ok(await lookup('country=DK&name=Nothing'))).toEqual([])
+    })
+
+    it('asks a driver module set by path, and caches what it finds', async () => {
+      const company = { country: 'NO', number: '987654325', name: 'Eksempel Holding AS', address: 'Eksempelveien 50', postalCode: '4035', city: 'Stavanger', active: true }
+      expect(await ok(await lookup(`country=NO&number=${encodeURIComponent('NO 987 654 325 MVA')}`))).toEqual([company])
+      expect(await ok(await lookup('country=NO&number=987654325'))).toEqual([company])
+      expect(await ok(await lookup('country=NO&name=eksempel'))).toEqual([company])
+      expect((await lookup('country=NO&number=987654326')).status).toBe(400)
+      const calls = await $fetch<string[]>('/api/test/company-calls')
+      expect(calls.filter(call => call === 'NO:987654325')).toHaveLength(1)
+      expect(calls).not.toContain('NO:987654326')
+    })
+
+    it('answers 502 when the register cannot be reached', async () => {
+      expect((await lookup('country=NO&number=987654333')).status).toBe(502)
+    })
+
+    it('rejects a lookup on a non-text field or a fill target that does not exist', async () => {
+      const bad = (fields: FormDefinition['steps'][number]['fields']) =>
+        json(staff.cookie, 'POST', formsApi.admin.forms, { slug: slug('cvr-bad'), name: 'Bad', definition: { mode: 'single', storage: 'db', steps: [{ id: 'main', fields }] } })
+      expect((await bad([{ key: 'cvr', type: 'text', lookup: { type: 'company', country: 'DK', fill: { name: 'missing' } } }])).status).toBe(400)
+      expect((await bad([{ key: 'cvr', type: 'number', lookup: { type: 'company', country: 'DK' } }])).status).toBe(400)
+      expect((await bad([{ key: 'cvr', type: 'text', lookup: { type: 'company', country: 'DK', fill: { name: 'company' } } }, { key: 'company', type: 'text' }])).status).toBe(201)
+    })
+  })
+
   describe('delivery', () => {
     const single = (storage: 'db' | 'none'): FormDefinition => ({
       mode: 'single',
@@ -823,6 +893,11 @@ describe('forms (authenticated, database-backed)', async () => {
       const unarchived = (await list('archived=false')).items.map(form => form.id)
       expect(unarchived).toHaveLength(2)
       expect(unarchived).not.toContain(a.id)
+
+      // `id` / `slug` match one form exactly, whatever its status (`FormSelectField` resolves its value with them).
+      expect((await list(`id=${a.id}`)).items.map(form => form.id)).toEqual([a.id])
+      expect((await staffApi.json<FormsList>('GET', `${formsApi.admin.forms}?slug=${c.slug}`)).items.map(form => form.id)).toEqual([c.id])
+      expect((await staffApi.json<FormsList>('GET', `${formsApi.admin.forms}?slug=${c.slug.slice(0, -1)}`)).total).toBe(0)
       await expectApiError(staffApi.json('GET', `${formsApi.admin.forms}?pageSize=101`), 400)
     })
 
@@ -853,6 +928,56 @@ describe('forms (authenticated, database-backed)', async () => {
       expect((await staffApi.fetch('DELETE', formsApi.admin.form(form.id))).status).toBe(204)
       expect(await staffApi.json<Json>('GET', formsApi.admin.form(form.id))).toMatchObject({ id: form.id, status: 'archived' })
       expect((await json(undefined, 'GET', formsApi.form(form.slug))).status).toBe(404)
+    })
+  })
+
+  describe('record policies', () => {
+    // `server/policies.ts`: staff on `@scoped.test` may only manage `scoped-*` forms. Every record check of
+    // `forms:manage` and `forms:credentials` passes the FORM row, also for submissions, tokens, passwords and secrets.
+    // `server/plugins/list-filter.ts` mirrors the rule on the lists, which check without a record.
+    it('hands the form row to every record check, and narrows the lists through forms:list:filter', async () => {
+      const scoped = await registerUser('Scoped', 'scoped@scoped.test')
+      const tag = `Policy${++counter}`
+      const own = await ok(await json(staff.cookie, 'POST', formsApi.admin.forms, { slug: slug('scoped'), name: `${tag} own`, status: 'published', definition }))
+      const other = await create(`${tag} other`, definition)
+      const submitted = await ok(await submit(other.slug, { secret: 'x' }))
+
+      // One form, and its children.
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.form(own.id))).status).toBe(200)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.form(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'PATCH', formsApi.admin.form(other.id), { name: 'Taken' })).status).toBe(403)
+      expect((await json(scoped.cookie, 'DELETE', formsApi.admin.form(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.clone(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.submissions(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.submission(submitted.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.redeliver(submitted.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.tokens(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.tokens(other.id), { name: 'x' })).status).toBe(403)
+      expect((await json(scoped.cookie, 'PUT', formsApi.admin.password(other.id), { password: 'secret-pass' })).status).toBe(403)
+      expect((await json(scoped.cookie, 'GET', formsApi.admin.secrets(other.id))).status).toBe(403)
+      expect((await json(scoped.cookie, 'POST', formsApi.admin.tokens(own.id), { name: 'mine' })).status).toBe(201)
+      expect((await ok(await json(staff.cookie, 'GET', formsApi.admin.form(other.id)))).name).toBe(`${tag} other`)
+
+      // The lists.
+      const page = await ok(await json(scoped.cookie, 'GET', `${formsApi.admin.forms}?q=${tag}`))
+      const ids = page.items.map((row: Json) => row.id)
+      expect(ids).toContain(own.id)
+      expect(ids).not.toContain(other.id)
+      expect(page.total).toBe(1)
+      const all = (await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?q=${tag}`))).items.map((row: Json) => row.id)
+      expect(all).toEqual(expect.arrayContaining([own.id, other.id]))
+
+      // MCP tools.
+      const token = await mcpToken(scoped.cookie, ['forms:manage'])
+      const listed = mcpText(await mcpCall(token, 'list-all-forms'))
+      expect(listed).toContain(own.slug)
+      expect(listed).not.toContain(other.slug)
+      expect((await mcpCall(token, 'get-form-definition', { id: other.id })).result?.isError).toBe(true)
+      expect((await mcpCall(token, 'update-form', { id: other.id, name: 'Taken' })).result?.isError).toBe(true)
+      expect((await mcpCall(token, 'list-submissions', { formId: other.id })).result?.isError).toBe(true)
+      expect((await mcpCall(token, 'get-submission', { id: submitted.id })).result?.isError).toBe(true)
+      const mine = await mcpCall(token, 'get-form-definition', { id: own.id })
+      expect(mine.result?.isError, mcpText(mine)).toBeFalsy()
     })
   })
 

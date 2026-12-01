@@ -8,7 +8,7 @@ const params = idParams().extend(idParams('tokenId').shape)
 export default defineEventHandler(async (event) => {
   await authorize(event, 'forms:credentials')
   const { id, tokenId } = await getValidatedRouterParams(event, params.parse)
-  const form = await findFormById(id)
+  const form = await authorizeFormRecord(event, id, 'forms:credentials')
   const [row] = await db.update(schema.formAccessTokens).set({ revokedAt: new Date() }).where(and(
     eq(schema.formAccessTokens.id, tokenId),
     eq(schema.formAccessTokens.formId, form.id),

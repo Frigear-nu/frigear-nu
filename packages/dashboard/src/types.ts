@@ -40,6 +40,15 @@ export interface DashboardRegistryEntry {
   when?: DashboardItemCondition
 }
 
+/**
+ * A user's size of one item, set in edit mode: the width in columns of the four-column grid (kept within the item's
+ * `minCols`..`maxCols`, and narrowed to two columns on a two-column grid) and the height in rows. Each 1-4.
+ */
+export interface DashboardItemSizeOverride {
+  cols?: number
+  rows?: number
+}
+
 /** One user's layout of one dashboard. Ids that no longer exist are ignored. */
 export interface DashboardLayout {
   /** Item ids in the user's order. Items missing from it keep their registered place. */
@@ -48,6 +57,8 @@ export interface DashboardLayout {
   collapsed: string[]
   /** Per-item settings, by item id (`useDashboardItem().settings`). */
   settings?: Record<string, Record<string, unknown>>
+  /** The sizes the user chose, by item id. An item without one takes its size hint (`size`). */
+  sizes?: Record<string, DashboardItemSizeOverride>
 }
 
 /** What `GET` and `PATCH /api/dashboard/me/layouts` answer: the caller's layouts by dashboard name. */
@@ -65,6 +76,11 @@ export interface DashboardHomeTabOptions {
   label?: string
   /** Nuxt UI icon of the web tab bar. Default `i-lucide-house`. */
   icon?: string
+  /**
+   * Only these items of the dashboard, by id and in this order, e.g. `['shifts.next']` for a short "what's next" Home
+   * while the rest stays in another tab. Default: every item.
+   */
+  items?: string[]
 }
 
 /** The pages of the signed-in hub. */
@@ -94,9 +110,17 @@ export interface ModuleOptions {
   homeTab?: DashboardHomeTabOptions | false
 }
 
+/** What the `dashboard:extend` hook tells its handlers, besides the `extend` function. */
+export interface DashboardExtendContext {
+  /** The dashboard the signed-in hub renders (`settings.home.dashboard`, `home` by default), unset without a hub. */
+  hub?: string
+}
+
 export interface DashboardPublicConfig {
   /** The dashboard the Home tab page renders, `''` without one. */
   home: string
+  /** The items the Home tab shows (`homeTab.items`), empty for every item. */
+  homeItems: string[]
   pages: {
     /** The hub's path, unset when the area is off. */
     home?: string

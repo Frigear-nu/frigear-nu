@@ -15,6 +15,7 @@
       "title": "Short links",
       "description": "Short links made by hand and the ones modules made, with their clicks.",
       "create": "Create short link",
+      "createHint": "Make a short address that sends people on to a longer link",
       "createAction": "Create short link",
       "createDescription": "A short address that sends people on to a longer one.",
       "editTitle": "Edit short link",

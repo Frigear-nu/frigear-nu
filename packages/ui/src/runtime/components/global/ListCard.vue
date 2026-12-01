@@ -5,10 +5,11 @@ import { computed, useUiT } from '#imports'
 /**
  * A short list in a card (dashboard and overview widgets): title, optional description and `#actions`, rows in the
  * default slot (put `<li>`s inside, they get dividers) and a "View all" link to `to`. `empty` replaces the rows
- * when `isEmpty` is set.
+ * when `isEmpty` is set. Without `title` (a frame that shows the title itself, such as a dashboard item) the header
+ * holds only the description and `#actions`, and is left out when there are neither.
  */
 const props = defineProps<{
-  title: string
+  title?: string
   description?: string
   loading?: boolean
   isEmpty?: boolean
@@ -23,9 +24,15 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
 
 <template>
   <section :class="[surfaceClass, 'flex h-full flex-col']">
-    <div class="border-default flex items-center justify-between gap-3 border-b px-4 py-3">
+    <div
+      v-if="title || description || $slots.actions"
+      class="border-default flex items-center justify-between gap-3 border-b px-4 py-3"
+    >
       <div class="min-w-0">
-        <h2 class="text-highlighted text-sm font-semibold">
+        <h2
+          v-if="title"
+          class="text-highlighted text-sm font-semibold"
+        >
           {{ title }}
         </h2>
         <p

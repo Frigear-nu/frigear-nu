@@ -144,6 +144,7 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                     :condition-fields="conditionFields(selection.at.step, selection.at.index)"
                     :form-id="formId"
                     :secrets="secrets"
+                    :drafts="definition.submit?.drafts !== false"
                     @patch="patchField"
                     @rename="renameKey"
                     @move-to-step="moveToStep"
@@ -170,12 +171,13 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
           v-if="stepped"
           class="flex justify-center"
         >
-          <UButton
+          <TooltipButton
             color="neutral"
             variant="soft"
             size="xs"
             icon="i-lucide-plus"
             :label="t('builder.addStep', 'Add step')"
+            :tooltip="t('builder.addStepHint', 'Add an empty step at the end of the form')"
             @click="addStep()"
             @dragover="overStepSlot($event, definition.steps.length)"
           />

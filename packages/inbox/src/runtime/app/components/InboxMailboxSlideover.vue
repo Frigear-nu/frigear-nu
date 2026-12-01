@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import type { Grant, InboxMailboxDto, Translated } from '../../../types'
 import { inboxApi } from '../../utils/api'
-import { $fetch, reactive, useAction, useInboxTranslate, useModuleT } from '#imports'
+import { $fetch, reactive, resolveComponent, useAction, useInboxTranslate, useModuleT, useRuntimeConfig, watch } from '#imports'
 import { grantFields } from '#auth/grant-fields'
 
 defineOptions({ name: 'InboxMailboxSlideover' })
@@ -25,6 +25,14 @@ const state = reactive<State>(props.mailbox
 
 // A mailbox holds outsiders' messages: `public` is not offered.
 const grantKinds = grantFields.map(field => field.kind).filter(kind => kind !== 'public')
+
+// The team picker of `@frigear-nu/teams` (`OwnerSelect`), when teams is installed (`resolveComponent` answers the name
+// itself for a component nobody registered); otherwise the team's id is typed in.
+const OwnerSelect = useRuntimeConfig().public.inbox?.teams ? resolveComponent('OwnerSelect') : 'OwnerSelect'
+const hasOwnerSelect = typeof OwnerSelect !== 'string'
+watch(() => state.ownerType, () => {
+  state.ownerId = ''
+})
 
 const ownerOptions = [
   { label: t('settings.ownerPlatform', 'Platform'), value: 'platform' },
@@ -105,10 +113,18 @@ async function save() {
         <UFormField
           v-if="state.ownerType === 'team'"
           name="ownerId"
-          :label="t('settings.team', 'Team id')"
+          :label="hasOwnerSelect ? t('settings.teamPick', 'Team') : t('settings.team', 'Team id')"
           required
         >
+          <component
+            :is="OwnerSelect"
+            v-if="hasOwnerSelect"
+            :model-value="state.ownerId || null"
+            type="team"
+            @update:model-value="(value: string | null | undefined) => state.ownerId = value ?? ''"
+          />
           <UInput
+            v-else
             v-model="state.ownerId"
             placeholder="tem_…"
             class="w-full"

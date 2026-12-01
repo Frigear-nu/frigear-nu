@@ -1,4 +1,4 @@
-import { pgTable, text, integer, boolean, jsonb, timestamp, index } from 'drizzle-orm/pg-core'
+import { pgTable, text, integer, boolean, jsonb, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core'
 
 // There are deliberately no foreign keys to `users`: that table is registered from another file.
 
@@ -42,10 +42,25 @@ export const oauthApplications = pgTable('oauth_applications', {
   refreshIdleTtl: integer(),
   /** A sign-in lives this long in total (from `authTime`), in seconds. `null` = the configured client's or the global policy. */
   refreshMaxAge: integer(),
+  /**
+   * Where it comes from: `admin` (the admin UI), `config` (`oauthServer.clients`), `dcr` (RFC 7591 registration) or `cimd`
+   * (a Client ID Metadata Document, the id is its URL). `dcr` and `cimd` are dynamic clients: public, unlisted, read-only.
+   */
+  source: text({ enum: ['admin', 'config', 'dcr', 'cimd'] }).notNull().default('admin'),
+  /** DCR: SHA-256 of the normalised metadata (redirect URIs, name, auth method), so an identical registration returns this client. */
+  metadataHash: text(),
+  /** CIMD: the metadata document's URL (also the id). */
+  metadataUrl: text(),
+  /** CIMD: when the document was last read (at consent). */
+  metadataFetchedAt: timestamp({ withTimezone: true }),
+  /** When a code was last exchanged or a token refreshed (written at most once an hour); the cleanup of idle dynamic clients reads it. */
+  lastUsedAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
   updatedAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
 }, t => [
   index('oauth_application_active_idx').on(t.isActive, t.priority),
+  // Unique, so two identical registrations at once cannot both insert. Many rows have none (NULLs never collide).
+  uniqueIndex('oauth_application_metadata_hash_idx').on(t.metadataHash),
 ])
 
 /** Short-lived, single-use authorization codes. Only the hash of the code is stored. */
@@ -59,8 +74,12 @@ export const oauthAuthorizationCodes = pgTable('oauth_authorization_codes', {
   scopeVersions: jsonb().$type<Record<string, number>>(),
   codeChallenge: text().notNull(),
   nonce: text(),
-  /** When the user signed in / approved; becomes `auth_time` in the ID token. */
+  /** RFC 8707: the resource the tokens are for (their `aud`), when one was requested or forced (dynamic clients). */
+  resource: text(),
+  /** When the user approved; the refresh tokens' lifetime (`maxAge`) runs from here. */
   authTime: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
+  /** When the user signed in to the site (the session's sign-in): `auth_time` in the ID token. `null`: `authTime`. */
+  signedInAt: timestamp({ withTimezone: true }),
   expiresAt: timestamp({ withTimezone: true }).notNull(),
 }, t => [
   index('oauth_code_application_idx').on(t.applicationId),
@@ -79,7 +98,12 @@ export const oauthRefreshTokens = pgTable('oauth_refresh_tokens', {
   familyId: text().notNull(),
   /** Id of the token that replaced this one when it was rotated. */
   replacedBy: text(),
+  /** RFC 8707: the resource of the grant, carried through every rotation; a token request may only name this one. */
+  resource: text(),
+  /** When the user approved the application; the lifetime (`maxAge`) runs from here. */
   authTime: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
+  /** When the user signed in to the site, carried through every rotation: `auth_time` in the ID token. `null`: `authTime`. */
+  signedInAt: timestamp({ withTimezone: true }),
   expiresAt: timestamp({ withTimezone: true }).notNull(),
   revokedAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
@@ -98,6 +122,8 @@ export const oauthScopes = pgTable('oauth_scopes', {
   label: text(),
   description: text(),
   icon: text(),
+  /** The service the scope belongs to (`Inventory`): the consent screen shows a service's scopes as one row. */
+  service: text(),
   /** Permissions or wildcards (`tickets:read`, `tickets:*`). */
   permissions: jsonb().$type<string[]>().notNull().$defaultFn(() => []),
   /**

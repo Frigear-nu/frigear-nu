@@ -36,6 +36,10 @@ which roles may sign in where and which scopes a user may hand to an application
     [permission](/modules/identity/authorization), which the `admin` role gets by default.
   - Token introspection at `POST /oauth/introspect` (RFC 7662), for services that must ask the issuer what a token may
     do now. On by default.
+  - Sign-in for remote MCP clients such as Claude, ChatGPT, VS Code and Cursor: Client ID Metadata Documents, dynamic
+    client registration (RFC 7591) and tokens bound to a resource (RFC 8707). On by default for an allowlist of clients,
+    once a resource such as `/mcp` is registered. See
+    [Dynamic clients](/modules/identity/oauth-server/routes-and-clients#dynamic-clients-mcp).
   - A `my-oauth-applications` tool for [MCP](/modules/features/mcp). Opt-in.
 - **Composables and helpers.** Composables for the admin screen and the user's applications, and server helpers to
   create applications from code. See [Helpers](/modules/identity/oauth-server/server).
@@ -148,6 +152,18 @@ Options go under the `oauthServer` key.
 | `cors.origins` | `string[]` | `[]` | Exact browser origins (or `http://127.0.0.1:*` for any loopback port) that may call the token, revoke, userinfo and discovery endpoints. |
 | `cors.paths` | `string[]` | `[]` | Path prefixes of your own API that the same origins may call with an access token. |
 | `clients` | `OAuthConfiguredClient[]` | `[]` | [Configured clients](/guide/concepts/glossary): public OAuth applications with a fixed `client_id`. |
+| `resources` | `string[]` | `[]` | RFC 8707 resources tokens may be issued for: paths of this site (`/mcp`) or absolute URLs. Modules add theirs with `addOAuthResource`. |
+| `dynamicClients` | `OAuthDynamicClientsOptions \| false` | on | Clients that register themselves (MCP clients). `false` turns them off. |
+| `dynamicClients.cimd` | `boolean` | `true` | Client ID Metadata Documents: a `client_id` that is an https URL. |
+| `dynamicClients.dcr` | `boolean` | `true` | Dynamic client registration at `POST /oauth/register`. |
+| `dynamicClients.allowedHosts` | `string[]` | Claude, ChatGPT, VS Code, loopback, Cursor | Who may register: document hosts and DCR redirect hosts. `'*'` is any https host. |
+| `dynamicClients.defaultResource` | `string` | the first resource | The resource of a dynamic client that names none. |
+| `dynamicClients.registerRateLimit` | `{ max, windowSeconds }` | 10 an hour | Registrations per client IP. |
+| `dynamicClients.dailyCeiling` | `number` | `500` | New DCR clients per day, for everyone together. |
+| `dynamicClients.unusedTtl` | `number` | 24 hours | A dynamic client that never signed anyone in is deleted after this, in seconds. |
+| `dynamicClients.idleTtl` | `number` | 90 days | A dynamic client without a live sign-in is deleted this long after its last use, in seconds. |
+| `dynamicClients.cleanup` | `string \| false` | `'30 3 * * *'` | Cron of the cleanup task. `false` schedules nothing. |
+| `rateLimit` | `OAuthRateLimitOptions \| false` | on | Per-IP limits: `authorize` (60), `token` (120) and `metadataFetch` (20) per `windowSeconds` (60). |
 | `settings.pages.authorize` | `string \| boolean` | `true` (`/authorize`) | The consent screen. `false` lets you put your own page at `/authorize`. |
 | `settings.pages.admin` | `string \| boolean` | off | The admin screen for OAuth applications. `true` is `/admin/oauth`. |
 | `settings.pages.applications` | `string \| boolean` | off | The signed-in user's applications. `true` is `/dashboard/apps` with the Dashboard hub, else `/account/applications`. |
@@ -192,6 +208,13 @@ origin](/modules/identity/oauth-server/routes-and-clients#calling-from-a-browser
 **`clients`** defines applications in config instead of in the admin area. See
 [Configured clients](/modules/identity/oauth-server/routes-and-clients#configured-clients).
 
+**`resources`** and **`dynamicClients`** let MCP clients sign people in. A token for a resource only works under its
+path, and dynamic clients only get such tokens. See
+[Dynamic clients](/modules/identity/oauth-server/routes-and-clients#dynamic-clients-mcp).
+
+**`rateLimit`** counts with the limits of [Auth](/modules/identity/auth): in NuxtHub KV, off under `nuxt dev` and without
+KV. A limit of `0` turns that one off.
+
 **`settings.pages.admin`** is registered only when [Admin](/modules/interface/admin) is installed.
 
 **`settings.pages.applications`** set to `true` puts the page in the signed-in hub of
@@ -219,6 +242,9 @@ Keys are secrets, so they are set through runtime config, not module options.
 | `oauthServer.refreshToken.idleTtl` | `NUXT_OAUTH_SERVER_REFRESH_TOKEN_IDLE_TTL` | `refreshToken.idleTtl` per environment, in seconds. |
 | `oauthServer.refreshToken.maxAge` | `NUXT_OAUTH_SERVER_REFRESH_TOKEN_MAX_AGE` | `refreshToken.maxAge` per environment, in seconds. Empty means no cap. |
 | `oauthServer.clients` | `NUXT_OAUTH_SERVER_CLIENTS` | Replaces `clients` with a JSON array of the same shape. |
+| `oauthServer.resources` | `NUXT_OAUTH_SERVER_RESOURCES` | `resources`, comma separated. |
+| `oauthServer.dynamicClients.allowedHosts` | `NUXT_OAUTH_SERVER_DYNAMIC_CLIENTS_ALLOWED_HOSTS` | `dynamicClients.allowedHosts`, comma separated. |
+| `oauthServer.dynamicClients.dcr` / `.cimd` | `NUXT_OAUTH_SERVER_DYNAMIC_CLIENTS_DCR` / `..._CIMD` | Turn a kind off per environment. |
 | `oauthServer.previousPublicKeys` | `NUXT_OAUTH_SERVER_PREVIOUS_PUBLIC_KEYS` | Public keys of retired keys during a rotation. |
 
 **`oauthServer.corsOrigins`** helps when the origins differ per environment, such as the dev server of a mobile app.
@@ -245,7 +271,7 @@ answering `500 not_configured`.
 | --- | --- | --- |
 | [Helpers](/modules/identity/oauth-server/server) | Server helpers, scopes, calling your API with an access token, one app for every service, and the composables. | App developers and module authors |
 | [Hooks](/modules/identity/oauth-server/hooks) | Who may manage applications, how roles decide who signs in, what goes into tokens, vetoes, and the removed hooks. | App developers |
-| [Routes and clients](/modules/identity/oauth-server/routes-and-clients) | Endpoints, introspection, how a sign-in works, public and configured applications, database and translations. | App developers and anyone connecting an app |
+| [Routes and clients](/modules/identity/oauth-server/routes-and-clients) | Endpoints, introspection, how a sign-in works, public, configured and dynamic (MCP) applications, database and translations. | App developers and anyone connecting an app |
 
 ## Next steps
 

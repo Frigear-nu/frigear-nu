@@ -22,6 +22,7 @@
     },
     "admin": {
       "new": "Add application",
+      "newHint": "Register an app that lets people sign in with this site",
       "forbiddenTitle": "You are not allowed to manage OAuth applications",
       "forbiddenDescription": "Ask an administrator for access.",
       "loadFailed": "OAuth applications could not be loaded",
@@ -59,7 +60,18 @@
       "search": "Search name or client ID...",
       "noMatches": "No applications match",
       "clearSearch": "Clear search",
-      "unlisted": "Unlisted"
+      "unlisted": "Unlisted",
+      "open": "Open application",
+      "source": "Source",
+      "clearFilters": "Clear filters",
+      "sources": {
+        "all": "All sources",
+        "admin": "Added here",
+        "config": "nuxt.config",
+        "dynamic": "Registered themselves",
+        "cimd": "Client metadata document",
+        "dcr": "Self-registered (DCR)"
+      }
     },
     "form": {
       "createTitle": "Add application",
@@ -177,8 +189,16 @@
         "email": "See the email address of your account"
       },
       "accountGroup": "Your account",
+      "servicesGroup": "Other services",
       "unavailable": "Not available to your account",
-      "unavailableHint": "The application will not get these."
+      "unavailableHint": "The application will not get these.",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer",
+      "unverifiedTitle": "Unverified application",
+      "unverifiedDescription": "{name} registered itself with this site; nobody has checked it. Only continue if you are connecting it yourself, right now. You will be sent back to {host}.",
+      "loopbackTitle": "An app on this computer",
+      "loopbackDescription": "The sign-in goes to a program running on your own computer. Only allow it if you just started that program.",
+      "chooseScopes": "Untick anything you do not want to share."
     },
     "permissions": {
       "read": "See which applications you can sign in to",
@@ -186,6 +206,7 @@
     },
     "scopes": {
       "new": "Add scope",
+      "newHint": "Group permissions under one name that applications can ask for",
       "scope": "Scope",
       "permissions": "Permissions",
       "forbiddenTitle": "You are not allowed to manage OAuth scopes",
@@ -222,6 +243,9 @@
         "labelHint": "Shown on the consent screen, e.g. “Your tickets”.",
         "description": "Description",
         "icon": "Icon",
+        "service": "Service",
+        "serviceHint": "The consent screen shows the scopes of one service as one row, e.g. “Inventory”. Leave it empty for scopes about the account itself.",
+        "servicePlaceholder": "Inventory",
         "isActive": "Active",
         "isActiveHint": "A disabled scope is unknown to applications until it is enabled again.",
         "version": "Version {version}",
@@ -230,6 +254,22 @@
     },
     "dashboard": {
       "apps": "Your apps"
+    },
+    "dynamic": {
+      "description": "This application registered itself. Its details come from the application and cannot be edited here.",
+      "noticeTitle": "Registered by the application",
+      "noticeDescription": "Clients such as Claude, ChatGPT or VS Code register themselves when someone connects them. Disable or delete it from the row menu; unused ones are deleted automatically.",
+      "source": "Registered through",
+      "clientId": "Client ID",
+      "metadataUrl": "Metadata document",
+      "redirectUris": "Redirect URIs",
+      "clientUri": "Website",
+      "status": "Status",
+      "active": "Active",
+      "createdAt": "Registered",
+      "lastUsedAt": "Last used",
+      "none": "None",
+      "close": "Close"
     }
   }
 }

@@ -23,7 +23,8 @@ export type CrewStatusEmails = Partial<Record<CrewStatus, CrewStatusEmail>>
 
 /** A role mapping preset: everyone matching `match` (a global role, or an active subscription to a plan) holds `teamRole`. */
 export type CrewRolePreset = {
-  match: { role: string } | { plan: string }
+  /** A global role (`except` leaves out the holders of other roles, inheritance included) or a subscription plan. */
+  match: { role: string, except?: string[] } | { plan: string }
   teamRole: string
 }
 
@@ -88,7 +89,13 @@ export type CrewMemberDto = {
   teamName: Translated
   userId: number
   name: string | null
+  /** What the person likes to be called (`users.nickname`). */
+  nickname: string | null
   avatar: string | null
+  /** The person asked not to be photographed as the main subject (`users.photoOptOut`, their own choice). */
+  photoOptOut: boolean
+  /** The person asked not to be tagged in posts and photos online (`users.tagOptOut`, their own choice). */
+  tagOptOut: boolean
   /** Only with `crew:pii`; otherwise left out. */
   email?: string | null
   /** Only with `crew:pii`; otherwise left out. */
@@ -105,6 +112,22 @@ export type CrewMemberDto = {
   decidedBy: number | null
   /** The forms submission of the application (its answers need `crew:pii`). */
   submissionId: string | null
+}
+
+/**
+ * One person in the media opt-out export (`GET /api/admin/crew/operations/:operationId/media-opt-outs`, CSV): someone who
+ * takes part in the operation and opted out of photos or of tagging. Personal data: `crew:pii`.
+ */
+export type CrewMediaOptOutRow = {
+  userId: number
+  name: string
+  nickname: string | null
+  email: string
+  avatar: string | null
+  photoOptOut: boolean
+  tagOptOut: boolean
+  /** The names of the person's teams in the operation, in the export's language. */
+  teams: string[]
 }
 
 /** A user the "Add crew member" picker found (`GET /api/admin/crew/users?q=`); `email` only with `crew:pii`. */

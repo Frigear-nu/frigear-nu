@@ -17,6 +17,8 @@ navigation:
     to: /en/info
   - label: EVENTS
     to: /en/events
+  - label: PROJECTS
+    to: /en/projects
 
 footer:
   copyright: "&copy; 2023 - {fullYear} ★ **[FRIGEAR]{.text-primary}** ★ CVR-nr: 44353261"
@@ -29,6 +31,10 @@ footer:
           to: /en/membership
         - label: Events
           to: /en/events
+        - label: Teams
+          to: /en/teams
+        - label: Projects
+          to: /en/projects
     - label: USEFUL LINKS
       children:
         - label: Account

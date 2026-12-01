@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { FormField, FormStep } from '../../../types'
 import type { CaptchaSecrets } from '../composables/useCaptchaSecrets'
-import { translate } from '../../utils'
+import { draftableType, translate } from '../../utils'
 import type { FieldPosition } from '../../utils'
 import { useFormBuilderLabels } from '../composables/useFormBuilderLabels'
 import { useFormsLocale } from '../composables/useForms'
 import { computed, useModuleT } from '#imports'
 
-// Settings of the selected field, shown inline under its row: label, help text, key, options, validation,
+// Settings of the selected field, shown inline under its row: label, description, help, key, options, validation,
 // the step it lives in and the condition that shows it. Type specific parts live in their own components.
 const props = defineProps<{
   field: FormField
@@ -19,6 +19,8 @@ const props = defineProps<{
   /** The saved form; enables per-form secrets (captcha secret key). */
   formId?: string
   secrets: CaptchaSecrets
+  /** Whether the form keeps saved progress (`submit.drafts`); the per-field switch only shows then. */
+  drafts?: boolean
 }>()
 const emit = defineEmits<{
   patch: [patch: Partial<FormField>]
@@ -77,10 +79,23 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
           @update:model-value="emit('patch', { label: $event })"
         />
       </UFormField>
-      <UFormField :label="t('builder.description', 'Help text')">
+      <UFormField
+        :label="t('builder.description', 'Description')"
+        :description="t('builder.descriptionHint', 'Shown under the label. Supports **bold**, _italic_ and [links](https://…).')"
+      >
         <FormBuilderText
           :model-value="field.description"
           @update:model-value="emit('patch', { description: $event })"
+        />
+      </UFormField>
+      <UFormField
+        :label="t('builder.help', 'Help')"
+        :description="t('builder.helpHint', 'Longer guidance behind an info icon next to the label. Same formatting as the description.')"
+      >
+        <FormBuilderText
+          :model-value="field.help"
+          multiline
+          @update:model-value="emit('patch', { help: $event })"
         />
       </UFormField>
       <UFormField
@@ -107,6 +122,13 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
         :model-value="!!field.multiple"
         :label="t('builder.multiple', 'Allow several files')"
         @update:model-value="emit('patch', { multiple: $event === true || undefined })"
+      />
+      <USwitch
+        v-if="drafts && draftableType(field.type)"
+        :model-value="field.draft !== false"
+        :label="t('builder.draft', 'Keep in saved progress')"
+        :description="t('builder.draftHint', 'Turn off for sensitive answers such as bank details or ID numbers; they are then never stored in the browser.')"
+        @update:model-value="emit('patch', { draft: $event === true ? undefined : false })"
       />
     </template>
 

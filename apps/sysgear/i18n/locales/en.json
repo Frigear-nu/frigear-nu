@@ -1,0 +1,292 @@
+{
+  "app": {
+    "tabs": {
+      "settings": "Settings",
+      "home": "Home",
+      "sms": "SMS"
+    },
+    "scan": {
+      "instructions": "Point the camera at the QR code in the admin",
+      "cancel": "Cancel",
+      "noCamera": "Allow the camera in the phone's settings to scan the code.",
+      "failed": "The camera could not read the code.",
+      "pasteLabel": "What the QR code holds",
+      "pasteHint": "No camera in a browser: paste the code's text from the admin.",
+      "usePasted": "Use this code"
+    },
+    "pair": {
+      "title": "Pair phone",
+      "defaultName": "BA phone",
+      "intro": "This phone sends and receives the website's text messages through its SIM cards. An admin pairs it once.",
+      "paired": "Paired as {name}",
+      "footer": "The phone keeps only its own key. An admin's sign-in ends right after pairing.",
+      "qr": {
+        "title": "Scan a pairing code",
+        "description": "In the admin: Settings → SMS → Phones → Pair. The code works once, for 10 minutes.",
+        "scan": "Scan pairing code"
+      },
+      "admin": {
+        "title": "Sign in as admin",
+        "description": "Adds this phone as a new phone. You are signed out again right after.",
+        "name": "Phone name",
+        "nameHint": "What the admin and crew see, e.g. the bar or location.",
+        "signIn": "Sign in as admin"
+      },
+      "errors": {
+        "title": "This is not a pairing code",
+        "notPairing": "Scan the QR code from the admin's Pair button.",
+        "badServer": "The code points to a server the phone will not talk to (it must use https).",
+        "unlockCode": "This is an unlock code. Use a pairing code here.",
+        "failed": "The phone could not be paired",
+        "signIn": "The sign-in could not start",
+        "notAdmin": "Only admins can pair phones"
+      }
+    },
+    "push": {
+      "waiting": "Text messages are waiting to be sent"
+    },
+    "status": {
+      "thisPhone": "This phone",
+      "checking": "Checking",
+      "online": "Online",
+      "offline": "Offline",
+      "queue": "Waiting to send",
+      "lastContact": "Last contact",
+      "pendingInbound": "{count} received texts wait for the connection.",
+      "refresh": "Refresh status",
+      "refreshTooltip": "Asks the server for the queue and the lines now.",
+      "sendWaiting": "Send waiting messages",
+      "revoked": {
+        "title": "This phone was unpaired",
+        "description": "An admin revoked or deleted it. Pair it again to send and receive.",
+        "pairAgain": "Pair phone again"
+      },
+      "gateway": {
+        "permissionsTitle": "Allow SMS",
+        "permissionsDescription": "The phone needs to send and receive SMS and see its SIM cards to work as a gateway.",
+        "allow": "Allow SMS",
+        "stoppedTitle": "The gateway is stopped",
+        "stoppedDescription": "Messages are not sent or received until it runs.",
+        "start": "Start gateway",
+        "startFailed": "The gateway could not start"
+      },
+      "browser": {
+        "title": "Not on a phone",
+        "description": "Sending and receiving runs in the app on the phone. Here you only see the status."
+      },
+      "assisted": {
+        "description": "Waiting messages go out through the phone's send automation. If it is not set up, send them here: each opens filled in, and you tap Send.",
+        "tooltip": "Opens each waiting message for you to send.",
+        "shortcut": "Set up sending and receiving",
+        "failed": "The waiting messages could not be fetched"
+      },
+      "lines": {
+        "title": "Lines",
+        "sim": "SIM {id}",
+        "line": "Line",
+        "noNumber": "Number unknown",
+        "on": "On",
+        "off": "Off",
+        "offHint": "An admin turns new lines on in the admin.",
+        "sentTo": "Sent {when} to {to}",
+        "receivedFrom": "Received {when} from {from}",
+        "emptyTitle": "No lines yet",
+        "emptyAndroid": "Allow SMS so the phone can report its SIM cards.",
+        "empty": "An admin adds this phone's number in the admin."
+      }
+    },
+    "compose": {
+      "from": "From",
+      "fromHint": "The line the text is sent from; replies come back to it.",
+      "to": "To",
+      "toHint": "In international format, e.g. +45 12 34 56 78.",
+      "body": "Message",
+      "counter": "{count} characters, {segments} SMS",
+      "send": "Send text message",
+      "sendTooltip": "Queues the text and sends it from the chosen line.",
+      "queued": "Text to {to} is on its way",
+      "noLines": {
+        "title": "No line to send from",
+        "description": "An admin turns this phone's lines on in the admin.",
+        "refresh": "Check again"
+      },
+      "errors": {
+        "from": "Choose a line.",
+        "to": "Enter a phone number.",
+        "body": "Write a message.",
+        "long": "At most 1600 characters.",
+        "failed": "The text could not be sent"
+      },
+      "title": "Write a text"
+    },
+    "settings": {
+      "language": "Language",
+      "shortcutLink": "iPhone setup",
+      "unlock": {
+        "lockedTitle": "Locked",
+        "lockedDescription": "Only an admin can change what this phone does.",
+        "unlockedTitle": "Unlocked",
+        "unlockedDescription": "Make the change now: the unlock is used once and ends after 10 minutes.",
+        "scan": "Scan unlock code",
+        "signIn": "Sign in as admin",
+        "lock": "Lock settings",
+        "done": "Settings unlocked",
+        "errors": {
+          "title": "Not unlocked",
+          "wrongServer": "The code is for another server than this phone's.",
+          "notUnlock": "This is a pairing code. Use Unlock in the admin.",
+          "invalid": "Scan the QR code from the admin's Unlock button.",
+          "needsCode": "Unlock again to make another change."
+        }
+      },
+      "channels": {
+        "title": "What this phone does",
+        "description": "Text messages sent from its lines are always allowed.",
+        "save": "Save phone settings",
+        "saved": "{name} saved",
+        "failed": "The settings were not saved",
+        "needsUnlock": "The unlock was used. Unlock again to change more.",
+        "notifySms": {
+          "label": "Notifications by SMS",
+          "hint": "The website's text notifications may be sent from this phone."
+        },
+        "inboxSms": {
+          "label": "Two-way texts",
+          "hint": "Texts to its numbers go to the inbox, replies leave from here."
+        },
+        "push": {
+          "label": "Push to this phone",
+          "hint": "Notifications for its location also come to this phone."
+        }
+      },
+      "gateway": {
+        "title": "SMS gateway",
+        "description": "Runs in the background with a notification, also after a restart.",
+        "running": "Running",
+        "stopped": "Stopped",
+        "restart": "Restart gateway",
+        "restarted": "Gateway restarted"
+      },
+      "phone": {
+        "title": "This phone",
+        "name": "Name",
+        "server": "Server",
+        "id": "Phone id"
+      },
+      "unpair": {
+        "action": "Unpair phone",
+        "tooltip": "Removes the pairing from this phone. It stops sending and receiving.",
+        "confirmTitle": "Unpair this phone?",
+        "confirmDescription": "It stops sending and receiving texts until an admin pairs it again. Revoke it in the admin too.",
+        "failed": "The phone was not unpaired"
+      }
+    },
+    "shortcut": {
+      "title": "iPhone setup",
+      "limitsTitle": "What an iPhone can do",
+      "limits": "iOS lets no app send or read texts on its own. Two Shortcuts automations do it with Sysgear's own actions, made once on each phone (iOS 17 or later). They send from the default line only and report no delivery.",
+      "open": "Open Shortcuts",
+      "openTooltip": "Opens the Shortcuts app, where you make the two automations.",
+      "openFailed": "Shortcuts could not be opened",
+      "safe": "The actions use this phone's pairing from the app. Nothing to paste: no URLs and no token.",
+      "send": {
+        "title": "1. Send: when the server emails",
+        "description": "The server emails the phone's wake-up address when texts wait. The automation takes them and sends each one.",
+        "steps": {
+          "trigger": {
+            "title": "Automation → + → Email",
+            "text": "Pick Run Immediately and turn Notify When Run off. Then, in the automation, tap Add Filter and set Subject contains {subject}."
+          },
+          "get": {
+            "title": "Add Get Waiting Texts",
+            "text": "Add Action, search for Sysgear and pick Get Waiting Texts."
+          },
+          "repeat": {
+            "title": "Repeat with Each",
+            "text": "Add Repeat with Each; it picks Get Waiting Texts by itself. Drag the next two actions inside it."
+          },
+          "message": {
+            "title": "Send Message",
+            "text": "Hold the Message field, pick Repeat Item and choose Body. Hold Recipients, pick Repeat Item and choose To. Turn Show When Run off."
+          },
+          "mark": {
+            "title": "Mark Text Sent",
+            "text": "The Sysgear action. Hold Message ID, pick Repeat Item and choose Message ID."
+          },
+          "test": {
+            "title": "Test it",
+            "text": "In the admin, send a test text from this phone's number. It goes out within a minute or two."
+          }
+        }
+      },
+      "receive": {
+        "title": "2. Receive: when a text arrives",
+        "description": "Hands each text the phone gets to the server, where it lands in the inbox.",
+        "steps": {
+          "trigger": {
+            "title": "Automation → + → Message",
+            "text": "Pick Run Immediately and turn Notify When Run off. Add no filter: every text the phone gets is reported."
+          },
+          "action": {
+            "title": "Add Report Text to Sysgear",
+            "text": "New Blank Automation → Add Action, search for Sysgear and pick Report Text to Sysgear."
+          },
+          "fields": {
+            "title": "Fill in the two fields",
+            "text": "Hold Sender and pick Shortcut Input → Sender. Hold Content and pick Shortcut Input → Content."
+          },
+          "test": {
+            "title": "Send a text to the phone",
+            "text": "It shows in the admin's message log and the inbox within seconds."
+          }
+        }
+      },
+      "picture": {
+        "label": "When it is done, it looks like this",
+        "send": {
+          "trigger": "When I receive an email where",
+          "repeat": "Repeat with each item in {list}",
+          "message": "Send {body} to {to}",
+          "endRepeat": "End Repeat"
+        },
+        "receive": {
+          "trigger": "When I receive a message where",
+          "senderField": "Sender",
+          "contentField": "Content"
+        },
+        "holdTip": "To fill a blue field, hold it (a long press) and pick the variable: Repeat Item, then Body, To or Message ID.",
+        "receiveTip": "To fill a blue field, hold it (a long press) and pick Shortcut Input, then Sender or Content.",
+        "subject": "Subject",
+        "subjectContains": "{field} contains {value}",
+        "addFilter": "Add Filter"
+      },
+      "guideLanguage": "Language in Shortcuts"
+    },
+    "signIn": {
+      "cancelled": "The sign-in was closed before it finished.",
+      "failed": "The sign-in could not be completed. Try again.",
+      "timeout": "The sign-in took too long. Try again.",
+      "not_signed_in": "Nobody signed in. Try again."
+    },
+    "home": {
+      "baPhone": "BA phone",
+      "pairedSince": "Paired since",
+      "features": "On this phone",
+      "needsAttention": "Needs attention",
+      "sms": {
+        "title": "Text messages",
+        "summary": "{queued} waiting to send · {lines} lines on",
+        "running": "Running",
+        "assisted": "Via Shortcuts",
+        "notOnPhone": "Not on a phone"
+      }
+    },
+    "sms": {
+      "title": "SMS",
+      "overview": "Text messages",
+      "overviewHint": "Sent and received through this phone's lines",
+      "write": "Write a text",
+      "writeTooltip": "Opens a new text to send from one of this phone's lines."
+    }
+  }
+}

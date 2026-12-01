@@ -76,11 +76,12 @@ async function addQuestion() {
     :data-test="`help-admin-faq-${category.slug}`"
   >
     <template #actions>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         variant="outline"
         color="neutral"
         :label="t('admin.faq.addQuestion', 'Add question')"
+        :tooltip="t('admin.faq.addQuestionHint', 'Write a new question here; it stays a draft until you publish it')"
         @click="addQuestion"
       />
       <RowMenu

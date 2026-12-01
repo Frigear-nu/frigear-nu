@@ -16,24 +16,30 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  registerBootstrapProvider,
+  registerPreloadProvider,
   addModuleRoutes,
   addPageRedirects,
   isPathUnder,
   joinPagePath,
   resolveDashboardHubPath,
 } from '@frigear-nu/module-kit/utils'
-import { adminRoute } from '@frigear-nu/admin/utils'
-import { registerAccess } from '@frigear-nu/auth/utils'
+import { adminRoute, extendAdminDashboard } from '@frigear-nu/admin/utils'
+import { extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { eventsAccess } from './runtime/access'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
+import { eventsCampaignOwner } from './runtime/campaigns-owner'
 import type {
+  EventDeletedContext,
+  EventStatusChangedContext,
+  EventUpdatedContext,
+  EventsListFilterContext,
   EventsRuntimeConfig,
   MembershipCheckContext,
   MembershipOptionsContext,
   ModuleOptions,
   PublicModuleOptions,
   PurchaseBeforeContext,
+  TicketCheckedInContext,
   TicketHookContext,
 } from './types'
 
@@ -62,12 +68,25 @@ declare module 'nitropack' {
     'events:membership:check': (ctx: MembershipCheckContext) => void | Promise<void>
     /** Membership provider: set `ctx.available = true` and add the selectable memberships to `ctx.options`. */
     'events:membership:options': (ctx: MembershipOptionsContext) => void | Promise<void>
+    /**
+     * Narrow the staff lists of events: push conditions on `schema.events` to `ctx.where`. Mirror here any policy a
+     * host adds on `events:manage`, since lists check without a record and so run no record policy.
+     */
+    'events:list:filter': (ctx: EventsListFilterContext) => void | Promise<void>
     /** Policy hook: throw to deny a purchase. */
     'events:purchase:before': (ctx: PurchaseBeforeContext) => void | Promise<void>
     /** A ticket became `paid` (free tickets immediately, paid ones after the Stripe event). Send confirmations here. */
     'events:ticket:paid': (ctx: TicketHookContext) => void | Promise<void>
     /** A paid ticket was fully refunded. */
     'events:ticket:refunded': (ctx: TicketHookContext) => void | Promise<void>
+    /** A paid ticket was checked in (its first scan; a repeated scan calls nothing). */
+    'events:ticket:checked-in': (ctx: TicketCheckedInContext) => void | Promise<void>
+    /** An event's own fields were saved (staff route or MCP tool); `changedDates` names the dates that moved. */
+    'events:updated': (ctx: EventUpdatedContext) => void | Promise<void>
+    /** An event's status changed (published, back to draft, archived). Called after `events:updated`. */
+    'events:status-changed': (ctx: EventStatusChangedContext) => void | Promise<void>
+    /** An event was deleted (only one without paid tickets can be). */
+    'events:deleted': (ctx: EventDeletedContext) => void | Promise<void>
   }
 }
 
@@ -123,6 +142,7 @@ export default defineNuxtModule<ModuleOptions>({
 
     nuxt.options.runtimeConfig.events = {
       reservationMinutes: settings.reservationMinutes ?? 30,
+      ...(settings.timeZone ? { timeZone: settings.timeZone } : {}),
     }
     nuxt.options.runtimeConfig.public.events = {
       pages: { events: eventsPath, event: eventPath, tickets: ticketsPath, admin: adminPath, adminEvent: adminEventPath },
@@ -152,10 +172,10 @@ export default defineNuxtModule<ModuleOptions>({
     ], { base: '/api/events' })
     // The account area loads the caller's tickets together with the other modules' data (`useMyTickets()` reads the
     // same key); the handler is shared with `GET /api/events/me/tickets`.
-    registerBootstrapProvider(nuxt, {
-      scope: 'account',
+    registerPreloadProvider(nuxt, {
+      area: 'account',
       key: 'events:tickets:mine',
-      handler: resolver.resolve('./runtime/server/bootstrap/my-tickets'),
+      handler: resolver.resolve('./runtime/server/preload/my-tickets'),
     })
 
     addModuleRoutes(resolver, [
@@ -187,11 +207,33 @@ export default defineNuxtModule<ModuleOptions>({
     if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/payment-hooks'))
 
+    // The `event` grant kind (`@frigear-nu/auth`): the holders of a paid ticket to one event, checked in or not.
+    extendGrants(nuxt, {
+      kind: 'event',
+      label: 'Event',
+      labelKey: 'events.grants.event',
+      icon: 'i-lucide-ticket',
+      server: resolver.resolve('./runtime/server/grants/event'),
+      field: resolver.resolve('./runtime/app/grants/EventGrantField.vue'),
+      defaults: { eventId: '' },
+      order: 40,
+    })
+
+    // An event owns managed campaigns (`@frigear-nu/campaigns`): a Messages tab on its staff page, timed from its
+    // dates and sent on its tickets' happenings. Only campaigns calls this hook, so it does nothing without it.
+    nuxt.hook('campaigns:owners', (owners) => {
+      owners.push(eventsCampaignOwner())
+    })
+
     // Subscription plans are the memberships when `@frigear-nu/subscriptions` is installed. Checked once every module
     // has registered, since it may come after this one in `modules`. Other providers hook `events:membership:*` themselves.
     nuxt.hook('modules:done', () => {
       if (hasNuxtModule('@frigear-nu/subscriptions', nuxt)) {
         addNitroPlugin(resolver.resolve('./runtime/server/plugins/subscriptions-membership'))
+      }
+      // Answers for events and keeps their messages in step, with `@frigear-nu/campaigns` installed.
+      if (hasNuxtModule('@frigear-nu/campaigns', nuxt)) {
+        addNitroPlugin(resolver.resolve('./runtime/server/plugins/campaigns-owner'))
       }
     })
 
@@ -229,11 +271,25 @@ export default defineNuxtModule<ModuleOptions>({
       ])
     }
 
-    // Upcoming events as a stat card and a list on the admin dashboard (`admin.dashboard.*` areas of `@frigear-nu/admin`).
+    // Upcoming events as a stat card and a list on the admin dashboard (`extendAdminDashboard`: the dashboard `admin` with
+    // @frigear-nu/dashboard installed, else the `admin.dashboard.*` areas).
     if (adminPath && hasNuxtModule('@frigear-nu/widget')) {
-      const { extendWidgets } = await import('@frigear-nu/widget/utils')
-      extendWidgets(nuxt, 'admin.dashboard.top', { id: 'events-upcoming-stat', component: resolver.resolve('./runtime/app/widgets/UpcomingEventsStat.vue'), order: 20 })
-      extendWidgets(nuxt, 'admin.dashboard.side', { id: 'events-upcoming', component: resolver.resolve('./runtime/app/widgets/UpcomingEvents.vue'), order: 10 })
+      extendAdminDashboard(nuxt, {
+        id: 'events-upcoming-stat',
+        component: resolver.resolve('./runtime/app/widgets/UpcomingEventsStat.vue'),
+        title: 'Upcoming events',
+        titleKey: 'events.admin.dashboard.upcomingStat',
+        order: 11,
+        size: { cols: 1, maxCols: 2 },
+      }, 'top')
+      extendAdminDashboard(nuxt, {
+        id: 'events-upcoming',
+        component: resolver.resolve('./runtime/app/widgets/UpcomingEvents.vue'),
+        title: 'Next events',
+        titleKey: 'events.admin.dashboard.upcoming',
+        order: 30,
+        size: { cols: 2, minCols: 1 },
+      }, 'side')
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })

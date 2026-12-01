@@ -3,17 +3,32 @@ import { db, schema } from '@nuxthub/db'
 import type { z } from 'zod'
 import { newId } from '../../utils'
 import { and, asc, eq } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 import { badRequest, conflict, notFound } from '@frigear-nu/module-kit/server'
 import { loadCatalog } from './catalog'
 import { eventInput, ticketTypeInput } from './admin-schemas'
 import { eventsAccess } from '../../access'
 import type { addonGroupInput } from './admin-schemas'
+import type { EventsListFilterContext, EventUpdatedContext } from '../../../types'
+import { toAdminEventDto } from './admin-dto'
 
 type TicketTypeInput = z.output<typeof ticketTypeInput>
 type AddonGroupInput = z.output<typeof addonGroupInput>
 
 /** The permissions whose record-level policies run on one event. */
 export type EventsRecordPermission = typeof eventsAccess.permissions.manage | typeof eventsAccess.permissions.refund
+
+/**
+ * The host's narrowing of the staff lists of events (`events:list:filter`), as one condition on `schema.events`, or
+ * `undefined` when no listener narrows. Every list that checks `events:manage` without a record ANDs it into its query,
+ * so a host policy on `events:manage` can be mirrored once for all of them.
+ */
+export async function eventsListFilter(event: H3Event, principal: AuthPrincipal): Promise<SQL | undefined> {
+  const ctx: EventsListFilterContext = { event, principal, where: [] }
+  await useNitroApp().hooks.callHook('events:list:filter', ctx)
+  return ctx.where.length ? and(...ctx.where) : undefined
+}
 
 /**
  * Loads the event `eventId` (404 `not_found`) and authorizes `permission` on it. Every record-level check of
@@ -126,9 +141,34 @@ export async function patchEventRow(id: string, patch: z.output<typeof eventPatc
     const [taken] = await db.select({ id: schema.events.id }).from(schema.events).where(eq(schema.events.slug, patch.slug)).limit(1)
     if (taken && taken.id !== id) throw conflict('An event with this slug already exists.', { field: 'slug' })
   }
+  const [previous] = await db.select().from(schema.events).where(eq(schema.events.id, id)).limit(1)
+  if (!previous) throw notFound('Event not found.')
   const [row] = await db.update(schema.events).set(patch).where(eq(schema.events.id, id)).returning()
   if (!row) throw notFound('Event not found.')
+  await eventsEmitUpdate(previous, row)
   return row
+}
+
+const dateOf = (value: Date | null | undefined) => (value ? value.toISOString() : null)
+
+/**
+ * The hooks of a changed event: `events:updated` (with the dates that changed) after every update, then
+ * `events:status-changed` when its status did. Owners of the event's other data (campaigns' messages) follow from them.
+ */
+export async function eventsEmitUpdate(previous: typeof schema.events.$inferSelect, row: typeof schema.events.$inferSelect) {
+  const hooks = useNitroApp().hooks
+  const event = toAdminEventDto(row)
+  const before = toAdminEventDto(previous)
+  const changedDates: EventUpdatedContext['changedDates'] = {}
+  for (const key of ['startsAt', 'endsAt'] as const) {
+    const from = dateOf(previous[key])
+    const to = dateOf(row[key])
+    if (from !== to) changedDates[key] = { from, to }
+  }
+  await hooks.callHook('events:updated', { event, previous: before, changedDates })
+  if (previous.status !== row.status) {
+    await hooks.callHook('events:status-changed', { event, from: before.status, to: event.status })
+  }
 }
 
 // Addon groups have their own endpoints; a ticket type patch only changes the type's own fields.

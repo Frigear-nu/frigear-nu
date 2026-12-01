@@ -3,9 +3,10 @@ import type { FormDefinition, PublicFormDto } from '../../../types'
 import { previewPayload, translate } from '../../utils'
 import { emptyAnswers, submissionIssues, submitAnswers, useFormsLocale } from '../composables/useForms'
 import { useFormStepper } from '../composables/useFormStepper'
-import { computed, getCurrentInstance, navigateTo, reactive, ref, useForm, useModuleT, useTemplateRef, useToast, watch } from '#imports'
+import { useFormDraft } from '../composables/useFormDraft'
+import { computed, getCurrentInstance, navigateTo, onMounted, reactive, ref, useConfirmDialog, useForm, useModuleT, useTemplateRef, useToast, watch } from '#imports'
 
-type FormShape = Pick<PublicFormDto, 'slug' | 'definition'> & { definition: Omit<FormDefinition, 'delivery'> }
+type FormShape = Pick<PublicFormDto, 'slug' | 'definition'> & Partial<Pick<PublicFormDto, 'version'>> & { definition: Omit<FormDefinition, 'delivery'> }
 
 const props = defineProps<{
   /** Slug of a published form (loaded from the API). */
@@ -18,6 +19,8 @@ const props = defineProps<{
   preview?: boolean
   /** Overrides the locale of translated form content (defaults to the app's locale). */
   locale?: string
+  /** The host already frames the renderer (a card): the thank-you state drops its own border. */
+  framed?: boolean
 }>()
 const emit = defineEmits<{ submitted: [id: string | null], previewed: [answers: Record<string, unknown>] }>()
 const listening = !!getCurrentInstance()?.vnode.props?.onPreviewed
@@ -46,6 +49,37 @@ const done = ref(false)
 const submitSettings = computed(() => definition.value?.submit)
 const title = (value: Parameters<typeof translate>[0]) => translate(value, locale.value)
 
+// Saved progress: answers are kept in this browser per form version. Never in the admin preview, nor for a form
+// given without a version.
+const draft = !props.preview && form.value?.slug && form.value.version !== undefined && form.value.definition.submit?.drafts !== false
+  ? useFormDraft(form.value.slug, form.value.version)
+  : undefined
+const confirm = useConfirmDialog()
+
+// Restored after mount, so the server render and hydration see the same empty form.
+onMounted(() => {
+  if (!draft) return
+  draft.restore(definition.value, state)
+  watch(state, () => {
+    if (!done.value) draft.save(definition.value, state)
+  }, { deep: true })
+})
+
+async function clearDraft() {
+  const confirmed = await confirm({
+    title: t('draft.clearTitle', 'Clear your answers?'),
+    description: t('draft.clearBody', 'Everything you filled in is removed from the form and from this browser.'),
+    confirmText: t('draft.clear', 'Clear answers'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  const fresh = emptyAnswers(definition.value)
+  for (const key of Object.keys(state)) state[key] = fresh[key]
+  stepper.reset()
+  // Also cancels the save the reset above just queued.
+  draft?.clear()
+}
+
 async function onSubmit() {
   if (!stepper.isLast.value) return stepper.next()
   if (props.preview) {
@@ -57,6 +91,7 @@ async function onSubmit() {
   try {
     const result = await submitAnswers(form.value!.slug, definition.value, state, locale.value, props.password)
     done.value = true
+    draft?.clear()
     emit('submitted', result.id)
     const redirect = submitSettings.value?.redirect
     if (redirect) await navigateTo(redirect)
@@ -78,12 +113,21 @@ async function onSubmit() {
   }
 }
 
+/** Answers a lookup found for other fields; fills only empty ones unless the visitor picked the result. */
+function fill(values: Record<string, string>, overwrite: boolean) {
+  for (const [key, value] of Object.entries(values)) {
+    if (overwrite || state[key] === undefined || state[key] === null || state[key] === '') state[key] = value
+  }
+}
+
 function sendAnother() {
   const keep = new Set(submitSettings.value?.allowResubmit?.keep ?? [])
   const fresh = emptyAnswers(definition.value)
   for (const key of Object.keys(state)) state[key] = keep.has(key) ? state[key] : fresh[key]
   stepper.reset()
   done.value = false
+  // The kept answers start the next submission; they are not a draft to restore. Cancels the save the reset queued.
+  draft?.clear()
 }
 </script>
 
@@ -98,6 +142,7 @@ function sendAnother() {
   <UEmpty
     v-else-if="done"
     icon="i-lucide-circle-check"
+    :variant="props.framed ? 'naked' : undefined"
     :title="title(submitSettings?.successMessage) || t('success.title', 'Thank you!')"
     :description="title(submitSettings?.successMessage) ? undefined : t('success.description', 'Your answers have been sent.')"
     :actions="submitSettings?.allowResubmit ? [{ label: t('actions.sendAnother', 'Send another'), onClick: sendAnother }] : []"
@@ -111,6 +156,15 @@ function sendAnother() {
     class="space-y-6"
     @submit="onSubmit"
   >
+    <UAlert
+      v-if="draft?.restored.value"
+      color="info"
+      variant="subtle"
+      icon="i-lucide-history"
+      :title="t('draft.restored', 'We restored your answers')"
+      :description="t('draft.restoredHint', 'They were saved in this browser. Check them before you send.')"
+      :actions="[{ label: t('draft.clear', 'Clear answers'), color: 'neutral', variant: 'outline', onClick: clearDraft }]"
+    />
     <template v-if="stepper.current.value">
       <div
         v-if="stepper.stepped.value && stepper.steps.value.length > 1"
@@ -152,6 +206,7 @@ function sendAnother() {
         :locale="locale"
         :preview="preview"
         :captcha-reset-key="captchaResetKey"
+        @fill="fill"
       />
     </template>
 

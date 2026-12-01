@@ -122,7 +122,7 @@ Agents load these when they work in that folder; read them by hand when your cha
 
 | File | Covers |
 | --- | --- |
-| `packages/AGENTS.md` | package basics, access control in server routes, HTTP route conventions, database schemas, migrations and test fixtures (also for `apps/website/server/**`) |
+| `packages/AGENTS.md` | package basics, where functionality belongs (host app vs package, extend the owner), access control in server routes, HTTP route conventions, database schemas, migrations and test fixtures (also for `apps/website/server/**`) |
 | `apps/website/AGENTS.md` | the product app: layout, commands, Nuxt conventions |
 | `apps/docs/AGENTS.md` | the docs site |
 | `.starters/AGENTS.md` | working on the starters: shared files, migrations, drift checks |
@@ -138,7 +138,8 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
 - **Areas pick the layout, not the page.** Public site = base-layer `default`; `/admin/**` = `admin` (grouped sidebar:
   Overview `admin.nav.overview`, Manage `admin.nav`, Settings `admin.nav.settings`); `/account/**` = `account` (a
   settings page inside the site: site header and footer, a left section list, `PageSectionSwitcher` on narrow screens);
-  `/dashboard/**` = `dashboard` (the same frame with the `dashboard` menu, where signed-in users land). Account holds
+  `/dashboard/**` = `dashboard` (the same frame with the `dashboard` menu, where signed-in users land). Between
+  areas: the header links to the dashboard; the account menu lists every area (current highlighted, never hidden). Account holds
   settings about the user; things the user does (crew, shifts, tickets, help) go in the dashboard menu under
   `resolveDashboardHubPath`, with `WidgetTabs` when other modules add views (`crew.dashboard`).
   `/admin/**` = `admin`, the shared `AppShell` (`@frigear-nu/ui`): no site header or footer, the account menu in both
@@ -162,6 +163,9 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
 - **One `use<Entity>Actions()` composable per entity** owns create/edit/remove, toasts, refresh and `menu(record)`.
   `RowMenu` order: Open, edits, then the destructive action in its own red group (icon `trash-2`). No loose icon buttons
   in rows.
+- **Actions explain themselves.** Buttons that create, delete or do something destructive, icon-only buttons and
+  buttons on crowded action screens are `TooltipButton` (`@frigear-nu/ui`, every `UButton` prop plus `tooltip`/`#tooltip`)
+  with one short translated sentence about the result, not the label again.
 - **Destructive actions confirm** with `useConfirmDialog({ destructive: true })` and say what else is affected; never
   `window.confirm`.
 - **Loading.** Pages `await` their data (`useCachedFetch` for data that should survive navigation); `useLazyFetch`
@@ -254,5 +258,8 @@ before committing. Use `git rm -r --cached <path>` to untrack any files accident
 - This file describes conventions inferred to be typical for a pnpm + Nuxt 4 monorepo of this shape. If actual scripts
   in the root `package.json` or a package's own `README.md`/`AGENTS.md` differ from what's written here, those local
   sources of truth win — update this file to match reality when you notice a mismatch.
-- Prefer adding shared logic to `packages/**` over duplicating it inside
+- Once logic is needed by more than one app, move it to `packages/**` rather than duplicating it inside
   `apps/**`, but don't create a new package for a single one-off helper.
+- Code belongs in the host app as a main rule; it moves to a package only when another app needs it too, and then into
+  the package that owns the concern. Theme, brand, organisation details and policy always stay in the host app, and
+  packages stay neutral. Rules: "Where functionality belongs" in `packages/AGENTS.md`.

@@ -35,10 +35,25 @@ export default defineNuxtConfig({
       applyMigrationsDuringBuild: false,
     },
     kv: true,
+    // Uploaded project images and page body images (`teams.imageUpload`).
+    blob: true,
   },
   teams: {
-    settings: { pages: { admin: true, adminTeam: true } },
-    // The app's own kinds next to the shipped `default` ladder: a `bar` ladder led from `lead`, and a kind nobody leads.
+    imageUpload: true,
+    settings: { pages: { admin: true, adminTeam: true, adminProjects: true, adminProject: true } },
+    // Seeded on the first request (fixture-only data): one public crew, one team that stays private, and one public project.
+    seed: {
+      enabled: true,
+      teams: [
+        { slug: 'seeded-crew', kind: 'crew', name: { en: 'Seeded crew' }, public: true, contactEmail: 'crews@example.test' },
+        { slug: 'seeded-hidden', name: 'Seeded hidden team' },
+      ],
+      projects: [
+        { slug: 'seeded-project', name: { en: 'Seeded project' }, public: true, contactEmail: 'projects@example.test' },
+      ],
+    },
+    // The app's own kinds next to the shipped `default` ladder: a `bar` ladder led from `lead`, a kind nobody leads, and
+    // a `crew` kind listed in a public section of its own (`/crews`).
     ladders: {
       bar: {
         roles: [
@@ -50,6 +65,12 @@ export default defineNuxtConfig({
         leadFrom: 'lead',
       },
       firstaid: { roles: [{ key: 'helper', label: 'Helper' }, { key: 'medic', label: 'Medic' }] },
+      crew: {
+        label: { en: 'Crew', da: 'Crew' },
+        section: { path: 'crews', label: { en: 'Crews', da: 'Crews' }, itemLabel: { en: 'Crew', da: 'Crew' } },
+        roles: [{ key: 'member', label: 'Member' }, { key: 'lead', label: 'Lead' }],
+        leadFrom: 'lead',
+      },
     },
   },
 })

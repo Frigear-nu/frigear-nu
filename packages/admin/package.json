@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/admin",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Generic admin area: shell layout, guarded dashboard and navigation that other modules contribute to through @frigear-nu/menu and @frigear-nu/widget.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/interface/admin",
   "repository": {
     "type": "git",

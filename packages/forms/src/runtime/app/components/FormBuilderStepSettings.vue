@@ -24,7 +24,7 @@ const t = useModuleT('forms')
         @update:model-value="emit('patch', { title: $event })"
       />
     </UFormField>
-    <UFormField :label="t('builder.description', 'Help text')">
+    <UFormField :label="t('builder.description', 'Description')">
       <FormBuilderText
         :model-value="step.description"
         @update:model-value="emit('patch', { description: $event })"

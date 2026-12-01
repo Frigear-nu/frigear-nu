@@ -123,11 +123,12 @@
     "grants": {
       "kinds": {
         "role": "Rolle"
-      },
-      "role": {
-        "placeholder": "Vælg en rolle",
-        "typed": "Rollens navn, for eksempel admin"
       }
+    },
+    "roleSelect": {
+      "placeholder": "Vælg en rolle",
+      "typed": "Rollens navn, for eksempel admin",
+      "search": "Søg i roller"
     }
   }
 }

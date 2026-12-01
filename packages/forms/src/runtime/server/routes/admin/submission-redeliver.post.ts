@@ -7,7 +7,7 @@ import type { SubmissionDeliveryDto, SubmittedContext } from '../../../../types'
 export default defineEventHandler(async (event): Promise<SubmissionDeliveryDto> => {
   await authorize(event, 'forms:manage')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
-  const row = await findSubmissionById(id)
+  const row = await authorizeSubmissionRecord(event, id)
   const files = await db.select().from(schema.formSubmissionFiles).where(eq(schema.formSubmissionFiles.submissionId, row.id))
   const [form] = await db.select().from(schema.forms).where(eq(schema.forms.id, row.formId)).limit(1)
 

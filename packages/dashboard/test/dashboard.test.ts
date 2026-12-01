@@ -7,6 +7,12 @@ const page = async (path: string, headers: Record<string, string> = {}) => (awai
 const rendered = (html: string) => html.slice(0, html.indexOf('<script type="application/json"'))
 /** Item ids in the order the frames appear in the HTML. */
 const frames = (html: string) => [...html.matchAll(/data-dashboard-item="([^"]+)"/g)].map(match => match[1])
+/** The CSS variables an item's frame is placed with (`--c4`, `--w4`...). */
+const placement = (html: string, id: string) => {
+  const frame = html.match(new RegExp(`<div[^>]*data-dashboard-item="${id.replace('.', '\\.')}"[^>]*>`))?.[0] ?? ''
+  const style = frame.match(/style="([^"]*)"/)?.[1] ?? ''
+  return Object.fromEntries([...style.matchAll(/--([a-z]\d):(\d+)/g)].map(match => [match[1], Number(match[2])]))
+}
 
 describe('dashboard (two modules, one dashboard)', async () => {
   await setup({ rootDir: fileURLToPath(new URL('./fixtures/basic', import.meta.url)) })
@@ -65,6 +71,29 @@ describe('dashboard (two modules, one dashboard)', async () => {
     // Collapsed: the frame and its title stay, the content is not rendered.
     expect(html).toContain('Expand With shifts')
     expect(html).not.toContain('item-when-present')
+  })
+
+  it('packs the shown items in order, shrinking to fit a row and growing to fill one', async () => {
+    const html = rendered(await page('/'))
+    // Four columns: Next shift | Latest answers (span 2) | Web only, then With shifts | Hours worked (2, up to 4) grown to 3.
+    expect(placement(html, 'faq.latest')).toMatchObject({ c4: 2, r4: 1, w4: 2, h4: 1 })
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 2, r4: 2, w4: 3, h4: 1 })
+    // Two columns: Latest answers does not fit beside Next shift and, without `minCols`, does not shrink: next row.
+    expect(placement(html, 'faq.latest')).toMatchObject({ c2: 1, r2: 2, w2: 2 })
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c2: 1, r2: 4, w2: 2 })
+    // Every row holds an expanded item: at least 10rem tall.
+    expect(html).toContain('--rows4:minmax(10rem,auto) minmax(10rem,auto)')
+    // The optional item is not shown yet, so it takes no place.
+    expect(placement(html, 'shifts.optional')).not.toHaveProperty('c4')
+  })
+
+  it('applies the user\'s item sizes, within the item\'s bounds, and keeps a user-sized width', async () => {
+    // Latest answers has no `minCols`/`maxCols`, so a width of 1 is kept at its 2 columns.
+    const layout = { order: [], hidden: [], collapsed: [], sizes: { 'faq.latest': { cols: 1, rows: 2 }, 'shifts.hours': { cols: 2 } } }
+    const html = rendered(await page('/', { 'x-test-layout': JSON.stringify(layout) }))
+    expect(placement(html, 'faq.latest')).toMatchObject({ c4: 2, r4: 1, w4: 2, h4: 2 })
+    // Too wide for the cell left beside the two-row Latest answers, and not grown to fill its own row.
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 1, r4: 3, w4: 2, h4: 1 })
   })
 
   it('lets a page lay out the same items itself with useDashboard', async () => {

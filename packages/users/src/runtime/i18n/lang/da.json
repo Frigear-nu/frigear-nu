@@ -7,6 +7,7 @@
       },
       "title": "Brugere",
       "create": "Tilføj bruger",
+      "createButtonHint": "Opret en konto, med en velkomstmail hvis du vil",
       "user": "Bruger",
       "name": "Navn",
       "email": "E-mail",
@@ -23,9 +24,10 @@
       "newUsers": {
         "title": "Nye brugere",
         "description": "Tilmeldt inden for de seneste 30 dage.",
-        "empty": "Ingen nye endnu."
+        "empty": "Ingen nye endnu.",
+        "error": "Kunne ikke hente de nye brugere."
       },
-      "search": "Søg i navn eller e-mail...",
+      "search": "Søg i navn, kaldenavn eller e-mail...",
       "empty": "Ingen brugere matcher",
       "total": "{count} brugere",
       "lastLogin": "Seneste login",
@@ -53,7 +55,9 @@
         "never": "Aldrig",
         "saveProfile": "Gem profil",
         "notFoundHint": "Den er måske slettet.",
-        "phoneHelp": "Bruges til sms'er. Lad feltet stå tomt for at fjerne det."
+        "phoneHelp": "Bruges til sms'er. Lad feltet stå tomt for at fjerne det.",
+        "nicknameHelp": "Det, personen gerne vil kaldes. Lad feltet stå tomt for at fjerne det.",
+        "peopleNumberHelp": "Personens id i et eksternt system, fx et frivilligsystem. Lad feltet stå tomt for at fjerne det."
       },
       "tabs": {
         "overview": "Oversigt"
@@ -75,9 +79,14 @@
       "deleteTitle": "Slet {name}?",
       "deleteBody": "Kontoen og dens loginmetoder fjernes permanent. Det kan ikke fortrydes.",
       "deleted": "Brugeren er slettet.",
+      "removeAvatar": "Fjern profilbillede",
+      "removeAvatarTitle": "Fjern profilbilledet for {name}?",
+      "removeAvatarBody": "Billedet forsvinder fra deres profil overalt i appen, og et uploadet billede slettes. De kan tilføje et nyt.",
+      "avatarRemoved": "Fjernede profilbilledet for {name}",
       "roles": "Roller",
       "phone": "Telefon",
-      "phoneInvalid": "Angiv et telefonnummer med cifre, mellemrum og + - ( ).",
+      "phoneInvalid": "Angiv et gyldigt telefonnummer.",
+      "phoneCountry": "Land",
       "createdNamed": "{name} er oprettet",
       "createFailed": "Brugeren kunne ikke oprettes",
       "emailTaken": "Denne e-mail har allerede en konto",
@@ -85,7 +94,47 @@
       "selectExisting": "Vælg eksisterende bruger",
       "createPhoneHelp": "Valgfrit. Bruges til sms.",
       "sendInvite": "Send invitation på e-mail",
-      "sendInviteHelp": "Et engangslink til at logge ind og bekræfte adressen, gyldigt i flere dage."
+      "sendInviteHelp": "Et engangslink til at logge ind og bekræfte adressen, gyldigt i flere dage.",
+      "nickname": "Kaldenavn",
+      "peopleNumber": "Eksternt ID",
+      "nicknameTooLong": "Brug højst {max} tegn.",
+      "peopleNumberTooLong": "Brug højst {max} tegn.",
+      "media": {
+        "title": "Fotos og tagging",
+        "description": "Brugerens eget valg, som ændres på deres profil.",
+        "filter": "Fotovalg",
+        "all": "Alle fotovalg",
+        "noPhotos": "Ingen fotos",
+        "noTagging": "Ingen tagging",
+        "photos": "Fotos",
+        "photosOptOut": "Må ikke fotograferes som hovedmotiv",
+        "tagging": "Tagging online",
+        "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
+        "allowed": "Ingen indvendinger"
+      },
+      "dashboard": {
+        "newUsersStat": "Nye brugere",
+        "newUsers": "Seneste tilmeldinger"
+      },
+      "terms": {
+        "title": "Betingelser",
+        "none": "Har ikke accepteret nogen betingelser.",
+        "latest": "Version {version}, accepteret {date}.",
+        "outdated": "Ikke den gældende version ({version}).",
+        "loadFailed": "Historikken for betingelser kunne ikke hentes.",
+        "version": "Version",
+        "acceptedAt": "Accepteret",
+        "source": "Hvor",
+        "locale": "Sprog",
+        "hash": "Tekst-hash",
+        "empty": "Ingen accepteringer endnu",
+        "emptyHint": "Brugeren bliver bedt om at acceptere betingelserne, næste gang de logger ind.",
+        "sources": {
+          "signUp": "Tilmelding",
+          "prompt": "Som logget ind",
+          "oauth": "Anden app (login)"
+        }
+      }
     },
     "emailChange": {
       "verify": {
@@ -116,6 +165,7 @@
         "title": "Fortryd e-mailændring",
         "description": "E-mailadressen på din konto blev ændret til {newEmail}. Hvis det ikke var dig, så gendan {oldEmail}.",
         "submit": "Gendan {email}",
+        "submitHint": "Din konto går tilbage til denne adresse; du kan blive logget ud",
         "invalid": "Linket er ugyldigt eller udløbet.",
         "invalidHint": "Linket virker én gang, i 7 dage efter ændringen.",
         "already": "Ændringen er allerede fortrudt.",
@@ -148,7 +198,36 @@
     "offerLocale": {
       "title": "Dit sprog er {language}",
       "description": "Din konto er sat til {language}. Vil du se siden på det sprog?",
-      "switch": "Skift til {language}"
+      "switch": "Skift til {language}",
+      "keep": "Behold {language} indtil videre"
+    },
+    "terms": {
+      "accept": "Jeg accepterer {terms}.",
+      "acceptWithPrivacy": "Jeg accepterer {terms} og har læst {privacy}.",
+      "termsLink": "betingelserne",
+      "privacyLink": "privatlivspolitikken",
+      "gate": {
+        "title": "Accepter vores betingelser",
+        "description": "Læs og accepter betingelserne for at fortsætte med at bruge din konto.",
+        "changedTitle": "Vores betingelser er ændret",
+        "changedDescription": "Du accepterede version {version} den {date}. Læs og accepter de nye betingelser for at fortsætte.",
+        "version": "Version {version}",
+        "read": "Læs betingelserne",
+        "accept": "Accepter betingelserne",
+        "accepted": "Betingelserne er accepteret",
+        "acceptFailed": "Betingelserne kunne ikke accepteres.",
+        "signOut": "Log ud",
+        "signOutFailed": "Du kunne ikke logges ud."
+      },
+      "account": {
+        "title": "Betingelser",
+        "description": "De betingelser, du har accepteret for at bruge siden.",
+        "none": "Du har endnu ikke accepteret betingelserne.",
+        "accepted": "Du accepterede version {version} den {date}.",
+        "outdated": "Betingelserne er ændret siden (version {version}).",
+        "read": "Læs betingelserne",
+        "loadFailed": "Dine betingelser kunne ikke hentes."
+      }
     }
   }
 }

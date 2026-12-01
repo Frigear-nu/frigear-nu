@@ -47,10 +47,12 @@ rarely add more than one at a time. Module Kit is left out of the last column, s
 | Manage questions and answers once and show them on pages, in the app and on custom pages | [Help center](/modules/content/help-center#faq-accordion-categories) | Auth, Notify, UI |
 | Take applications for an operation's crew, approve them and invite people straight onto a team | [Crew](/modules/volunteering/crew) | Operations, Teams, Forms, Notify, Auth, Users, UI |
 | Publish help articles, public or per role, and track an onboarding checklist | [Help center](/modules/content/help-center) | Auth, Notify, UI |
+| Share files in folders with the people allowed to see them, public or by role, team or plan | [Documents](/modules/content/documents) | Auth, UI |
 | Plan an operation's shifts, let volunteers swap them, check them in by pass, station or location and earn perks | [Shifts](/modules/volunteering/shifts) | Crew, Teams, Operations, Notify, Auth, Users, Maps, UI |
 | Let a module store a location or a venue layout, with a picker, an editor and viewers | [Maps](/modules/interface/maps) | UI |
 | Answer the contact form, email, WhatsApp, Messenger and Instagram from shared inboxes | [Inbox](/modules/communication/inbox) | Auth, Notify, UI |
 | Put short, counted links in emails and SMS, and learn who clicked | [Short links](/modules/communication/short-links) | Auth, UI |
+| Let people sign up to lists (your news, the volunteers of an event), also without an account, with double opt-in and one-click unsubscribe | [Campaigns](/modules/communication/campaigns) | Auth, Users, Notify, UI |
 
 Every module that stores data also needs [NuxtHub](/guide/concepts/glossary) for the database. It is listed on each
 module's page.
@@ -73,7 +75,7 @@ Who your users are, how they sign in and what they may do.
 | --- | --- | :---: | :---: | :---: |
 | [Auth](/modules/identity/auth) | Signs people in and tells every server route who is calling. In [client mode](/modules/identity/auth/client-mode) it signs in at an issuer instead, for single-page apps (SPAs) and Capacitor apps. | ✓ | ✓ | ✓ |
 | [Users](/modules/identity/users) | The users table, staff administration of users, and self-service profile, email and password changes. | ✓ | ✓ |  |
-| [Account](/modules/identity/account) | Profile, security, documents and API token pages for signed-in users. |  | ✓ |  |
+| [Account](/modules/identity/account) | Profile, security and API token pages for signed-in users. |  | ✓ |  |
 | [Authorization](/modules/identity/authorization) | Roles, permissions, policies, route rules and `<Can>`. Works in both Auth modes. | ✓ | ✓ | ✓ |
 | [Preferences](/modules/identity/preferences) | Typed per-user preferences, optionally sent to OAuth applications as claims, and the account page where users choose their notification channels. | ✓ | ✓ |  |
 | [OAuth Server](/modules/identity/oauth-server) | Makes your app an OAuth 2.0 / OpenID Connect issuer that your other apps sign in through. | ✓ | ✓ |  |
@@ -104,11 +106,12 @@ Taking money through Stripe.
 
 ### Content
 
-What people read: questions and answers, and help articles.
+What people read: questions and answers, help articles and documents.
 
 | Module | What it does | Server | Client | Mobile |
 | --- | --- | :---: | :---: | :---: |
 | [Help center](/modules/content/help-center) | Bilingual help articles in categories, public or per role, FAQ accordions with content components for pages, onboarding checklists with read tracking, and articles from the database or Nuxt Content. | ✓ | ✓ | ✓ |
+| [Documents](/modules/content/documents) | Files in nested folders in Blob, visible by grant list and inherited from the folder, browsed in the dashboard. | ✓ | ✓ |  |
 
 ### Features
 
@@ -132,6 +135,7 @@ Reaching people: email, SMS and push, the templates they use, each user's choice
 | [Push](/modules/communication/push) | Device registration and FCM and APNs delivery, as the push driver of Notify. | ✓ | ✓ | ✓ |
 | [Inbox](/modules/communication/inbox) | Shared mailboxes for the contact form, email and Meta's channels, with assignment, notes, hidden threads, an audit log, retention and GDPR export and erase. | ✓ | ✓ |  |
 | [Short links](/modules/communication/short-links) | Short links any module makes for emails and SMS, with click counts without IP addresses and a hook that tells the owner who clicked. | ✓ | ✓ |  |
+| [Campaigns](/modules/communication/campaigns) | Newsletters people sign up to with double opt-in, stored consent and signed unsubscribe links, the signup component, the account page and the staff pages for the lists. | ✓ | ✓ |  |
 
 ### Interface
 
@@ -206,4 +210,4 @@ used only when the app installs them.
 - [Extension points](/guide/concepts/extension-points) – see how modules add menus, widgets, scopes and tools to each
   other.
 - [Writing a module](/contribute/writing-a-module/scaffold) – build your own module, starting from
-  `pnpm cli module:create`.
+  `pnpm cli module create`.

@@ -17,9 +17,9 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  registerBootstrapProvider,
+  registerPreloadProvider,
 } from '@frigear-nu/module-kit/utils'
-import { addRoleRequirement, registerAccess } from '@frigear-nu/auth/utils'
+import { addRoleRequirement, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { subscriptionsAccess } from './runtime/access'
 import { extendUsersAdmin } from '@frigear-nu/users/utils'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
@@ -45,6 +45,7 @@ export type {
   PlanAvailability,
   PlanConfig,
   PlanDisabledRange,
+  PlanGrant,
   PlanPrice,
   PlanPriceRef,
   PlansFilterContext,
@@ -123,6 +124,18 @@ export default defineNuxtModule<ModuleOptions>({
     registerAccess(nuxt, subscriptionsAccess)
     // Roles can require a membership: `requirements: { subscription: '*' }` (any plan) or a plan key / plan keys.
     addRoleRequirement(nuxt, { name: 'subscription', path: resolver.resolve('./runtime/server/requirements/subscription') })
+    // The `plan` grant kind of auth's grant lists: records (help center articles, mailboxes, documents...) limited to
+    // people with a membership, on any plan (`'*'`) or on named plans.
+    extendGrants(nuxt, {
+      kind: 'plan',
+      label: 'Membership plan',
+      labelKey: 'subscriptions.grants.plan',
+      icon: 'i-lucide-badge-check',
+      server: resolver.resolve('./runtime/server/grants/plan'),
+      field: resolver.resolve('./runtime/app/grants/PlanGrantField.vue'),
+      defaults: { plans: '*' },
+      order: 40,
+    })
     registerTailwindSource(nuxt, resolver.resolve('./runtime/app'))
 
     registerLocales(nuxt, resolver.resolve('./runtime/i18n/lang'))
@@ -191,10 +204,10 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'me/portal', file: 'me/portal.post' },
     ], { base: '/api/subscriptions' })
     // The account area loads it together with the other modules' data (`useSubscription()` reads the same key).
-    registerBootstrapProvider(nuxt, {
-      scope: 'account',
+    registerPreloadProvider(nuxt, {
+      area: 'account',
       key: 'subscriptions:me',
-      handler: resolver.resolve('./runtime/server/bootstrap/my-subscriptions'),
+      handler: resolver.resolve('./runtime/server/preload/my-subscriptions'),
     })
     // Staff membership management (grant free / payment link / revoke) plus a "Membership" tab and a summary card on
     // the admin user page of `@frigear-nu/users`, authorized with `loadUsersAdminTarget`: `users:read` for reads,
@@ -219,7 +232,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'subscriptions-current',
         component: resolver.resolve('./runtime/app/widgets/AdminCurrentSubscription.vue'),
         order: 10,
-        span: 2,
+        size: { cols: 2, minCols: 1 },
       },
     })
 

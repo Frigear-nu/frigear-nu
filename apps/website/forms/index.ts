@@ -109,6 +109,16 @@ export const projectApplicationForm: SeedForm = {
               da: 'CVR. Nr:',
               en: 'Organization number',
             },
+            lookup: {
+              type: 'company',
+              country: 'DK',
+              fill: {
+                name: 'organizationName',
+                address: 'organizationAddressStreet',
+                postalCode: 'organizationAddressPostcode',
+                city: 'organizationAddressCity',
+              },
+            },
           },
           {
             key: 'organizationAddressStreet',
@@ -298,6 +308,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'regNr',
             type: 'text',
             required: true,
+            draft: false,
             label: {
               da: 'Reg. Nr.',
               en: 'Reg. Nr.',
@@ -311,6 +322,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'accountNumber',
             type: 'text',
             required: true,
+            draft: false,
             label: {
               da: 'Kontonummer',
               en: 'Account number',

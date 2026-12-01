@@ -643,6 +643,32 @@ describe('events (authenticated, database-backed)', async () => {
       expect(updated.result?.isError, JSON.stringify(updated)).toBeFalsy()
       expect((await ok(await json(staff.cookie, 'GET', eventsApi.admin.event(other.id)))).image).toBeNull()
     })
+
+    // `server/plugins/list-filter.ts` mirrors the policy on the lists, which check without a record.
+    it('narrows every staff list of events through events:list:filter', async () => {
+      const scoped = await registerUser('ScopedLists', 'scoped-lists@scoped.test')
+      const tag = `Lists${++counter}`
+      const own = await createEvent({ slug: `scoped-${++counter}`, name: { en: `${tag} own` }, startsAt: future(1) })
+      const other = await createEvent({ name: { en: `${tag} other` }, startsAt: future(1) })
+
+      const page = await ok(await json(scoped.cookie, 'GET', `${eventsApi.admin.events}?q=${tag}`))
+      const ids = page.items.map((row: Json) => row.id)
+      expect(ids).toContain(own.id)
+      expect(ids).not.toContain(other.id)
+      expect(page.total).toBe(1)
+
+      const upcoming = await ok(await json(scoped.cookie, 'GET', eventsApi.admin.upcoming))
+      expect(upcoming.items.map((row: Json) => row.id)).not.toContain(other.id)
+
+      const token = await mcpToken(scoped.cookie, ['events:manage'])
+      const listed = JSON.stringify(await mcpCall(token, 'list-all-events'))
+      expect(listed).toContain(own.slug)
+      expect(listed).not.toContain(other.slug)
+
+      // Staff without the listener's rule still see every event.
+      const all = (await ok(await json(staff.cookie, 'GET', `${eventsApi.admin.events}?q=${tag}`))).items.map((row: Json) => row.id)
+      expect(all).toEqual(expect.arrayContaining([own.id, other.id]))
+    })
   })
 
   describe('my tickets', () => {
@@ -855,6 +881,79 @@ describe('events (authenticated, database-backed)', async () => {
       const attendees = await mcpCall(staffManage, 'list-attendees', { eventId: withTypesId })
       expect(attendees.result?.isError, JSON.stringify(attendees)).toBeFalsy()
       expect(JSON.stringify(attendees)).not.toMatch(/"code"|userEmail/)
+    })
+  })
+  describe('hooks other modules follow an event by', () => {
+    const hooks = (eventId: string) => $fetch<Array<{ name: string, ctx: Json }>>('/api/test/hooks', { query: { eventId } })
+    const named = async (eventId: string, name: string) => (await hooks(eventId)).filter(call => call.name === name).map(call => call.ctx)
+
+    it('calls events:updated with the dates that changed, and events:status-changed on a new status', async () => {
+      const event = await createEvent({ startsAt: future(72) })
+      // Whole seconds: the database keeps no milliseconds.
+      const startsAt = new Date(Math.floor(Date.now() / 1000 + 96 * 3600) * 1000).toISOString()
+      await ok(await json(staff.cookie, 'PATCH', eventsApi.admin.event(event.id), { startsAt }))
+      await ok(await json(staff.cookie, 'PATCH', eventsApi.admin.event(event.id), { name: 'Renamed' }))
+      await ok(await json(staff.cookie, 'PATCH', eventsApi.admin.event(event.id), { status: 'draft' }))
+
+      const updated = await named(event.id, 'events:updated')
+      expect(updated).toHaveLength(3)
+      expect(updated[0]!.changedDates).toEqual({ startsAt: { from: event.startsAt, to: startsAt } })
+      expect(updated[0]!.previous.startsAt).toBe(event.startsAt)
+      expect(updated[1]!.changedDates).toEqual({})
+      expect(updated[1]!.event.name).toBe('Renamed')
+      expect(await named(event.id, 'events:status-changed')).toEqual([expect.objectContaining({ from: 'published', to: 'draft' })])
+    })
+
+    it('calls events:deleted with the event as it was', async () => {
+      const event = await createEvent()
+      expect((await json(staff.cookie, 'DELETE', eventsApi.admin.event(event.id))).status).toBe(204)
+      expect(await named(event.id, 'events:deleted')).toEqual([{ event: expect.objectContaining({ id: event.id, slug: event.slug }) }])
+    })
+
+    it('names the holder on ticket:paid and calls ticket:checked-in on the first scan only', async () => {
+      const event = await createEvent({}, [{ key: 'default', name: 'Admission', price: 0 }])
+      const type = (await detail(event.slug)).ticketTypes[0]
+      const guest = await user('Hookguest')
+      const ticket = (await ok(await buy(guest.cookie, event.slug, type.id))).ticket
+      expect(await named(event.id, 'events:ticket:paid')).toEqual([expect.objectContaining({ userId: guest.id, ticket: expect.objectContaining({ id: ticket.id }) })])
+
+      await ok(await json(staff.cookie, 'POST', eventsApi.admin.checkIn, { code: ticket.code }))
+      await ok(await json(staff.cookie, 'POST', eventsApi.admin.checkIn, { code: ticket.code }))
+      expect(await named(event.id, 'events:ticket:checked-in')).toEqual([expect.objectContaining({ userId: guest.id, checkedInBy: staff.id })])
+    })
+  })
+
+  describe('the event grant kind', () => {
+    const grant = (body: Json) => $fetch<{ members: number[], matches: boolean | null, invalid: string | null }>('/api/test/grant', { method: 'POST', body })
+
+    it('admits paid ticket holders, narrowed by check-in and ticket type, also without a request', async () => {
+      const event = await createEvent({}, [{ key: 'default', name: 'Admission', price: 0 }, { key: 'crew', name: 'Crew', price: 0 }, { key: 'paid', name: 'Paid', price: 1000 }])
+      const [admission, crew, paidType] = (await detail(event.slug)).ticketTypes
+      const [came, stayed, unpaid] = [await user('Came'), await user('Stayed'), await user('Unpaid')]
+      const ticket = (await ok(await buy(came.cookie, event.slug, admission.id))).ticket
+      await ok(await buy(stayed.cookie, event.slug, crew.id))
+      await ok(await buy(unpaid.cookie, event.slug, paidType.id))
+      await ok(await json(staff.cookie, 'POST', eventsApi.admin.checkIn, { code: ticket.code }))
+      const sorted = (...ids: number[]) => ids.sort((a, b) => a - b)
+
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id }] })).members).toEqual(sorted(came.id, stayed.id))
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id, status: 'checked-in' }] })).members).toEqual([came.id])
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id, status: 'not-checked-in' }] })).members).toEqual([stayed.id])
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id, ticketTypeIds: [crew.id] }] })).members).toEqual([stayed.id])
+
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id }], userId: came.id })).matches).toBe(true)
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id, status: 'not-checked-in' }], userId: came.id })).matches).toBe(false)
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id }], userId: unpaid.id })).matches).toBe(false)
+    })
+
+    it('refuses an unknown event, a ticket type of another event and an unknown status', async () => {
+      const event = await createEvent({}, [{ key: 'default', name: 'Admission', price: 0 }])
+      const other = await createEvent({}, [{ key: 'default', name: 'Admission', price: 0 }])
+      const otherType = (await detail(other.slug)).ticketTypes[0]
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id }] })).invalid).toBeNull()
+      expect((await grant({ grants: [{ kind: 'event', eventId: 'evn_missing' }] })).invalid).toContain('This event does not exist.')
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id, ticketTypeIds: [otherType.id] }] })).invalid).toContain('not one of this event')
+      expect((await grant({ grants: [{ kind: 'event', eventId: event.id, status: 'refunded' }] })).invalid).not.toBeNull()
     })
   })
 })

@@ -388,6 +388,54 @@ describe('auth tokens', async () => {
       expect((await call('GET', '/api/test%5Cadmin-only', { cookie: ada })).status).toBe(400)
       expect((await call('GET', '/api/test%2Fadmin-only', { cookie: ada })).status).toBe(400)
     })
+
+    describe('devices', () => {
+      // `device_<id>` resolves to a user-less device listing `events:device` (device-only), `events:admin` and `*`.
+      const device = apiClient({ bearer: 'device_phone-1' })
+
+      it('passes a device on its own device permission, and only on that', async () => {
+        expect(await device.json('GET', '/api/test/device')).toEqual({
+          deviceId: 'phone-1',
+          // A user permission and a wildcard in the resolver's list are dropped.
+          permissions: ['events:device'],
+          meta: { label: 'Phone phone-1' },
+          allows: { 'events:device': true, 'events:read': false, 'events:admin': false, 'account:delete': false },
+        })
+        // Not even an implicit permission, nor one a role's `*` covers.
+        await expectApiError(device.json('GET', authorizeUrl('events:read')), 403, 'insufficient_scope')
+        await expectApiError(device.json('GET', authorizeUrl('events:admin')), 403, 'insufficient_scope')
+        await expectApiError(device.json('GET', '/api/test/admin-only'), 403, 'insufficient_scope')
+        // `sessionOnly` always rejects it.
+        await expectApiError(device.json('GET', authorizeUrl('account:delete')), 403, 'session_required')
+        // `authorize` answers with a user: a device on its own permission still gets a 403 there.
+        await expectApiError(device.json('GET', authorizeUrl('events:device')), 403, 'forbidden')
+      })
+
+      it('never treats a device as a user', async () => {
+        await expectApiError(device.json('GET', '/api/test/me'), 403, 'forbidden')
+        await expectApiError(device.json('POST', '/api/test/account'), 403, 'session_required')
+        await expectApiError(device.json('GET', '/api/test/signed-in'), 403, 'forbidden')
+        await expectApiError(device.json('GET', authApi.me.access), 403, 'forbidden')
+        // Not the cookie session beside it either.
+        await expectApiError(apiClient({ bearer: 'device_phone-1', cookie: ada }).json('GET', '/api/test/me'), 403, 'forbidden')
+        // An invalid device token is rejected, never falling back to the session.
+        await expectApiError(apiClient({ bearer: 'device_none', cookie: ada }).json('GET', '/api/test/me'), 401, 'unauthorized')
+      })
+
+      it('never gives a device permission to a user, a token or authorization:before', async () => {
+        await expectApiError(apiClient().json('GET', '/api/test/device'), 401, 'unauthorized')
+        // Root is an admin with `*`, which never covers a device permission.
+        const root = await login(6)
+        await expectApiError(apiClient({ cookie: root }).json('GET', '/api/test/device'), 403, 'forbidden')
+        await expectApiError(apiClient({ cookie: root }).json('GET', authorizeUrl('events:device')), 403, 'forbidden')
+        const allowed = await fetch(authorizeUrl('events:device'), { headers: { 'cookie': ada, 'x-before': 'allow' } })
+        expect(allowed.status).toBe(403)
+        // Not a scope a token may be given.
+        const scopes = await apiClient({ cookie: root }).json<Array<{ name: string }>>('GET', authApi.scopes)
+        expect(scopes.map(scope => scope.name)).not.toContain('events:device')
+        await expectApiError(apiClient({ cookie: root }).json('POST', authApi.me.tokens, { name: 'x', scopes: ['events:device'] }), 400)
+      })
+    })
   })
 
   describe('POST /api/auth/logout', () => {
@@ -502,42 +550,86 @@ describe('auth tokens', async () => {
     })
   })
 
-  describe('GET /api/auth/bootstrap', () => {
-    it('requires a signed-in caller', async () => {
-      await expectApiError(apiClient().json('GET', `${authApi.bootstrap}?scope=account`), 401, 'unauthorized')
+  // The route is Module Kit's (`servePreloadArea`); the providers' own checks are Auth's.
+  describe('GET /api/<area>/preload', () => {
+    it('gives a signed-out visitor the shared keys only', async () => {
+      const response = await call('GET', '/api/home/preload')
+      expect(response.status, await response.clone().text()).toBe(200)
+      expect(await response.json()).toEqual({ 'test:news': [{ id: 'n1', title: 'Welcome' }] })
     })
 
-    it('returns every provider of the scope in one response and leaves a failing one out', async () => {
-      const response = await call('GET', `${authApi.bootstrap}?scope=account`, { cookie: ada })
+    it('returns every provider of the area in one response and leaves a failing one out', async () => {
+      const response = await call('GET', '/api/home/preload', { cookie: ada })
       expect(response.status, await response.clone().text()).toBe(200)
       expect(response.headers.get('cache-control')).toBe('private, no-store')
       expect(await response.json()).toEqual({
+        'test:news': [{ id: 'n1', title: 'Welcome' }],
         'test:profile': { id: 1, name: 'Ada' },
         'test:events': [{ id: 'e1', owner: 1 }],
       })
     })
 
-    it('keeps scopes apart', async () => {
-      const response = await call('GET', `${authApi.bootstrap}?scope=admin`, { cookie: ada })
+    it('keeps areas apart', async () => {
+      const response = await call('GET', '/api/staff/preload', { cookie: ada })
       expect(await response.json()).toEqual({ 'test:admin': { id: 1, name: 'Ada' } })
     })
 
     it('leaves out what a token may not read', async () => {
       const { token } = await createToken(ada, { scopes: ['events:write'] })
-      const response = await call('GET', `${authApi.bootstrap}?scope=account`, { bearer: token })
+      const response = await call('GET', '/api/home/preload', { bearer: token })
       expect(response.status, await response.clone().text()).toBe(200)
-      expect(await response.json()).toEqual({ 'test:profile': { id: 1, name: 'Ada' } })
+      expect(Object.keys(await response.json())).toEqual(['test:news', 'test:profile'])
     })
 
-    it('rejects a missing or unknown scope', async () => {
-      const api = apiClient({ cookie: ada })
-      await expectApiError(api.json('GET', authApi.bootstrap), 400, 'bad_request')
-      await expectApiError(api.json('GET', `${authApi.bootstrap}?scope=nope`), 404, 'not_found')
-      await expectApiError(api.json('GET', `${authApi.bootstrap}?scope=constructor`), 404, 'not_found')
+    it('is no longer served by Auth', async () => {
+      for (const path of ['/api/auth/bootstrap?scope=home', '/api/_bootstrap?scope=home']) {
+        const response = await call('GET', path, { cookie: ada })
+        expect(response.status === 404 || !(response.headers.get('content-type') ?? '').includes('application/json'), path).toBe(true)
+      }
+    })
+  })
+
+  describe('auth:user:created', () => {
+    const register = (body: Record<string, unknown>) => call('POST', authApi.register, { body: { name: 'New', password: 'long-enough-password', ...body } })
+    const created = async () => (await call('GET', '/api/test/created')).json() as Promise<Array<Record<string, unknown>>>
+
+    it('fires once the account exists, with the registration form\'s extras', async () => {
+      const response = await register({ email: 'new@example.com', extras: { campaigns: { listIds: ['cml_1'] } } })
+      expect(response.status, await response.clone().text()).toBe(201)
+      const { id } = await response.json() as { id: number }
+      expect((await created()).at(-1)).toEqual({ userId: id, email: 'new@example.com', source: 'password', extras: { campaigns: { listIds: ['cml_1'] } }, hasEvent: true })
     })
 
-    it('is no longer served at the old path', async () => {
-      expect((await call('GET', '/api/_bootstrap?scope=account', { cookie: ada })).headers.get('content-type') ?? '').not.toContain('application/json')
+    it('passes empty extras when the form sent none', async () => {
+      const response = await register({ email: 'plain@example.com' })
+      expect(response.status, await response.clone().text()).toBe(201)
+      expect((await created()).at(-1)).toMatchObject({ email: 'plain@example.com', source: 'password', extras: {} })
+    })
+
+    it('signs up even when a listener throws', async () => {
+      const response = await register({ email: 'broken@example.com', extras: { test: { fail: true } } })
+      expect(response.status, await response.clone().text()).toBe(201)
+      expect(response.headers.get('set-cookie')).toContain('nuxt-auth-session=')
+    })
+
+    it('refuses extras that are not keyed by module name, too many, or too large, and creates nobody', async () => {
+      const before = (await created()).length
+      for (const extras of [
+        { 'Not A Module': true },
+        Object.fromEntries(Array.from({ length: 21 }, (_, index) => [`m${index}`, true])),
+        { campaigns: 'x'.repeat(17_000) },
+        ['campaigns'],
+      ]) {
+        const response = await register({ email: `refused${Math.random()}@example.com`, extras })
+        expect(response.status, await response.clone().text()).toBe(400)
+      }
+      expect((await created()).length).toBe(before)
+    })
+
+    it('does not fire for an address that has an account', async () => {
+      const before = (await created()).length
+      expect((await register({ email: 'new@example.com' })).status).toBe(409)
+      expect((await created()).length).toBe(before)
     })
   })
 })

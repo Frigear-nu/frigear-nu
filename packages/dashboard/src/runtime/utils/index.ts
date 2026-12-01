@@ -1,6 +1,7 @@
 // Build-time utils, safe to import from another module's `setup()` (no `@nuxt/kit` import).
 export { extendDashboard, getDashboardItems } from './dashboard'
-export { resolveHubDashboardName } from './hub'
+export { extendHubDashboard, resolveHubDashboardName } from './hub'
+export type { ExtendHubDashboardOptions } from './hub'
 export { dashboardArea, resolveDashboardRegistry } from '../shared/registry'
 export {
   applyLayout,
@@ -15,12 +16,17 @@ export {
   pruneLayout,
   resetLayout,
   setItemSettings,
+  setItemSize,
   showItem,
   toggleCollapsed,
 } from '../shared/layout'
+export { packDashboard, packRowTemplate, resolveItemSize } from '../shared/pack'
+export type { DashboardItemSize, PackItem, PackPlacement } from '../shared/pack'
 export type {
+  DashboardExtendContext,
   DashboardItem,
   DashboardItemCondition,
+  DashboardItemSizeOverride,
   DashboardLayout,
   DashboardPlatform,
   DashboardRegistryEntry,

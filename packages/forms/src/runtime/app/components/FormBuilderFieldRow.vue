@@ -64,36 +64,36 @@ const { typeLabel, summary } = useFormBuilderLabels()
       :label="t('builder.conditionalBadge', 'Conditional')"
     />
     <div class="flex shrink-0 opacity-0 focus-within:opacity-100 group-hover:opacity-100">
-      <UButton
+      <TooltipButton
         color="neutral"
         variant="ghost"
         size="xs"
         icon="i-lucide-chevron-up"
-        :aria-label="t('builder.moveUp', 'Move up')"
+        :tooltip="t('builder.moveUpHint', 'Move this field up')"
         @click.stop="emit('up')"
       />
-      <UButton
+      <TooltipButton
         color="neutral"
         variant="ghost"
         size="xs"
         icon="i-lucide-chevron-down"
-        :aria-label="t('builder.moveDown', 'Move down')"
+        :tooltip="t('builder.moveDownHint', 'Move this field down')"
         @click.stop="emit('down')"
       />
-      <UButton
+      <TooltipButton
         color="neutral"
         variant="ghost"
         size="xs"
         icon="i-lucide-copy"
-        :aria-label="t('builder.duplicate', 'Duplicate')"
+        :tooltip="t('builder.duplicateHint', 'Add a copy of this field right below it')"
         @click.stop="emit('duplicate')"
       />
-      <UButton
+      <TooltipButton
         color="error"
         variant="ghost"
         size="xs"
         icon="i-lucide-trash-2"
-        :aria-label="t('builder.delete', 'Delete')"
+        :tooltip="t('builder.deleteHint', 'Delete this field from the form')"
         @click.stop="emit('remove')"
       />
     </div>

@@ -26,23 +26,24 @@ async function sign(event: H3Event, userId: number, claims: Record<string, unkno
 /**
  * A bare access token (RFC 9068: `sub`, `scope`, `client_id`, `jti`), its `permissions` (what the granted scopes stand
  * for, within the user's permissions when it was issued: frozen, the resource servers' and this server's step 4) plus
- * whatever `oauth:claims` adds. Header `typ` is `at+jwt`. Its `aud` is the shared `accessTokenAudience` when one is
- * configured (the services accepting it), else the application.
+ * whatever `oauth:claims` adds. Header `typ` is `at+jwt`. Its `aud` is the grant's RFC 8707 `resource` when it has one
+ * (the token is only accepted there), else the shared `accessTokenAudience` when one is configured (the services
+ * accepting it), else the application.
  */
-export async function signAccessToken(input: TokenInput & { permissions: string[] }): Promise<string> {
-  const { permissions, ...rest } = input
-  const claims = await buildClaims({ ...rest, tokenType: 'access_token' })
+export async function signAccessToken(input: TokenInput & { permissions: string[], resource?: string | null }): Promise<string> {
+  const { permissions, resource, ...rest } = input
+  const claims = await buildClaims({ ...rest, tokenType: 'access_token', issuer: getOAuthIssuer(input.event) })
   return sign(input.event, input.user.id, {
     ...claims,
     scope: input.scope.join(' '),
     client_id: input.application.id,
     permissions,
-  }, { typ: 'at+jwt', ttl: useOAuthConfig().accessTokenTtl, audience: getAccessTokenAudience() ?? input.application.id })
+  }, { typ: 'at+jwt', ttl: useOAuthConfig().accessTokenTtl, audience: resource || (getAccessTokenAudience() ?? input.application.id) })
 }
 
 /** An OIDC ID token with the profile claims of the granted scopes, `nonce` and `auth_time`. */
 export async function signIdToken(input: TokenInput & { nonce?: string | null, authTime: Date }): Promise<string> {
-  const claims = await buildClaims({ ...input, tokenType: 'id_token' })
+  const claims = await buildClaims({ ...input, tokenType: 'id_token', issuer: getOAuthIssuer(input.event) })
   return sign(input.event, input.user.id, {
     ...claims,
     auth_time: Math.floor(input.authTime.getTime() / 1000),

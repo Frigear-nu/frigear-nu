@@ -2,6 +2,8 @@ import {
   addImports,
   addServerHandler,
   addServerImportsDir,
+  addServerTemplate,
+  addTypeTemplate,
   addNitroPlugin,
   createResolver,
   defineNuxtModule,
@@ -18,7 +20,7 @@ import {
   addModulePages,
   addOptionalMenuSource,
   inlineModuleRuntime,
-  registerBootstrapProvider,
+  registerPreloadProvider,
   addPageRedirects,
   resolveDashboardHubPath,
   readLocaleRouting,
@@ -30,7 +32,7 @@ import { oauthDashboardItems } from './runtime/dashboard'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import { join, relative } from 'node:path'
 import { oidc } from './runtime/utils/api'
-import { OIDC_SCOPES, configuredClientWarnings, isCorsOrigin, normalizeConfiguredClients, parseList, resolveRefreshTokenOptions, splitConfiguredScopes } from './runtime/utils'
+import { OIDC_SCOPES, configuredClientWarnings, isCorsOrigin, normalizeConfiguredClients, normalizeResource, parseList, resolveDynamicClientsOptions, resolveOAuthRateLimit, resolveRefreshTokenOptions, splitConfiguredScopes } from './runtime/utils'
 import { loadOrCreateDevSigningKey } from './dev-key'
 import { resolveApplicationsPage } from './applications-page'
 import type {
@@ -216,6 +218,25 @@ export default defineNuxtModule<ModuleOptions>({
         permissions: scope.permissions ?? [],
       })))
     }
+    // Self-registering clients (CIMD, DCR), the resources tokens may be for, and the per-IP limits.
+    let dynamicClients: ReturnType<typeof resolveDynamicClientsOptions>
+    let rateLimit: ReturnType<typeof resolveOAuthRateLimit>
+    try {
+      dynamicClients = resolveDynamicClientsOptions(options.dynamicClients)
+      rateLimit = resolveOAuthRateLimit(options.rateLimit)
+    }
+    catch (error) {
+      throw new Error(`[${MODULE_NAME}] oauthServer.${(error as Error).message}`, { cause: error })
+    }
+    const assertResources = (list: readonly string[], what: string) => {
+      // Paths are resolved against the issuer at runtime; any origin checks their form.
+      const bad = list.find(resource => !normalizeResource(resource, 'https://issuer.invalid'))
+      if (bad) throw new Error(`[${MODULE_NAME}] ${what} must be absolute http(s) URLs or paths of this site such as "/mcp", without a fragment, got "${bad}".`)
+    }
+    const resources = parseList(options.resources)
+    assertResources(resources, 'oauthServer.resources')
+    if (dynamicClients.defaultResource) assertResources([dynamicClients.defaultResource], 'oauthServer.dynamicClients.defaultResource')
+
     const roleScopes = settings.roleScopes
     if (roleScopes !== undefined && (typeof roleScopes !== 'object' || roleScopes === null || Object.values(roleScopes).some(list => !Array.isArray(list) || list.some(item => typeof item !== 'string')))) {
       throw new Error(`[${MODULE_NAME}] settings.roleScopes must map role names to lists of scopes.`)
@@ -262,11 +283,22 @@ export default defineNuxtModule<ModuleOptions>({
       clients: options.clients ?? [],
       authorizePath,
       signInPath: settings.signInPath,
+      resources,
+      dynamicClients,
+      rateLimit,
       i18n: null,
     }
-    // The app's locales, read once every module had the chance to add some: `ui_locales` picks among them.
-    nuxt.hook('modules:done', () => {
+    // The app's locales, read once every module had the chance to add some: `ui_locales` picks among them. The resources
+    // other modules registered (`addOAuthResource`) join the configured ones.
+    nuxt.hook('modules:done', async () => {
       nuxt.options.runtimeConfig.oauthServer.i18n = readLocaleRouting(nuxt)
+      const registered: string[] = []
+      await nuxt.callHook('oauth-server:resources', registered)
+      assertResources(registered, 'addOAuthResource')
+      nuxt.options.runtimeConfig.oauthServer.resources = [...new Set([...resources, ...registered.map(resource => resource.trim())])]
+      if ((dynamicClients.dcr || dynamicClients.cimd) && !nuxt.options.runtimeConfig.oauthServer.resources.length && !dynamicClients.defaultResource && !nuxt.options._prepare) {
+        useLogger(MODULE_NAME).info('No OAuth resource is registered (oauthServer.resources, addOAuthResource): dynamic clients (CIMD, DCR) are refused until one is.')
+      }
     })
     nuxt.options.runtimeConfig.public.oauthServer = {
       pages: {
@@ -284,10 +316,33 @@ export default defineNuxtModule<ModuleOptions>({
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
 
+    // Cached Client ID Metadata Documents live in NuxtHub KV when there is one (else in memory, per instance).
+    addServerTemplate({
+      filename: '#oauth-server/kv',
+      getContents: () => (nuxt.options as { hub?: { kv?: unknown } }).hub?.kv ? `export { kv } from '@nuxthub/kv'` : 'export const kv = undefined',
+    })
+    addTypeTemplate({
+      filename: 'types/oauth-server-virtual.d.ts',
+      getContents: () => `declare module '#oauth-server/kv' {
+  export const kv: {
+    get<T>(key: string): Promise<T | null>
+    set(key: string, value: unknown, options?: { ttl?: number }): Promise<void>
+  } | undefined
+}
+`,
+    }, { nitro: true, nuxt: true })
+
     // --- OAuth / OIDC endpoints (standard paths, absolute) -----------------------------------
     addServerHandler({ middleware: true, handler: resolver.resolve('./runtime/server/middleware/oauth-cors') })
     addServerHandler({ middleware: true, handler: resolver.resolve('./runtime/server/middleware/oauth-frame-protection') })
+    // The metadata documents are `GET` routes: on the same path, a method route wins over the catch-all (any method)
+    // 404 handlers `@nuxtjs/mcp-toolkit` registers for them, whatever the module order. The path-suffixed forms
+    // (RFC 8414 §3.1, `/.well-known/oauth-authorization-server/mcp`) answer the same document, which some MCP clients ask for.
     addModuleRoutes(resolver, [
+      { method: 'get', path: oidc.authorizationServer, file: 'oidc/oauth-authorization-server.get' },
+      { method: 'get', path: `${oidc.authorizationServer}/**`, file: 'oidc/oauth-authorization-server.get' },
+      { method: 'get', path: `${oidc.configuration}/**`, file: 'oidc/openid-configuration.get' },
+      { method: 'post', path: oidc.register, file: 'oidc/register.post' },
       { method: 'get', path: oidc.configuration, file: 'oidc/openid-configuration.get' },
       { method: 'get', path: oidc.jwks, file: 'oidc/jwks.get' },
       { method: 'get', path: oidc.authorize, file: 'oidc/authorize.get' },
@@ -308,10 +363,10 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'delete', path: 'me/sessions/:id', file: 'api/me-session.delete' },
     ], { base: '/api/oauth-server' })
     // The account area loads them together with the other modules' data (`useMyApplications()` reads the same key).
-    registerBootstrapProvider(nuxt, {
-      scope: 'account',
+    registerPreloadProvider(nuxt, {
+      area: 'account',
       key: 'oauth-server:mine',
-      handler: resolver.resolve('./runtime/server/bootstrap/my-applications'),
+      handler: resolver.resolve('./runtime/server/preload/my-applications'),
     })
 
     // --- Staff API (the `oauth:manage` permission) -----------------------------------------
@@ -330,6 +385,26 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'delete', path: 'scopes/:name', file: 'api/admin/scope.delete' },
       { method: 'get', path: 'permissions', file: 'api/admin/permissions.get' },
     ], { base: '/api/admin/oauth-server' })
+
+    // Housekeeping for the dynamic clients (`oauth-server:clear-dynamic-clients`): unused and idle ones go. The cron is opt-out.
+    if (dynamicClients.dcr || dynamicClients.cimd) {
+      const cleanup = options.dynamicClients === false ? false : options.dynamicClients?.cleanup
+      nuxt.hook('nitro:config', (nitroConfig) => {
+        nitroConfig.experimental ||= {}
+        nitroConfig.experimental.tasks = true
+        nitroConfig.tasks ||= {}
+        nitroConfig.tasks['oauth-server:clear-dynamic-clients'] = {
+          handler: resolver.resolve('./runtime/server/tasks/clear-dynamic-clients'),
+          description: 'Delete dynamic OAuth clients (CIMD, DCR) that were never used or are idle.',
+        }
+        if (cleanup !== false) {
+          const cron = cleanup ?? '30 3 * * *'
+          nitroConfig.scheduledTasks ||= {}
+          const existing = nitroConfig.scheduledTasks[cron]
+          nitroConfig.scheduledTasks[cron] = [...(Array.isArray(existing) ? existing : existing ? [existing] : []), 'oauth-server:clear-dynamic-clients']
+        }
+      })
+    }
 
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/credentials-changed'))
@@ -356,9 +431,11 @@ export default defineNuxtModule<ModuleOptions>({
 
     // "Your apps" on the hub's dashboard (or `settings.dashboard`), the applications the user can open from there.
     if (settings.dashboard !== false && hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard, resolveHubDashboardName } = await import('@frigear-nu/dashboard/utils')
-      const dashboard = settings.dashboard ?? (hub ? resolveHubDashboardName(nuxt) : undefined)
-      if (dashboard) extendDashboard(nuxt, dashboard, oauthDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = oauthDashboardItems(path => resolver.resolve(path))
+      if (settings.dashboard) extendDashboard(nuxt, settings.dashboard, dashboardItems)
+      // Only with the applications page in the hub (`hub`), so the item and the page it links to go together.
+      else if (hub) extendHubDashboard(nuxt, dashboardItems)
     }
   },
 })

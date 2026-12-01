@@ -303,6 +303,26 @@ describe('upgradeWorkspace', () => {
     expect(report).not.toContain('apps/web/server/plugins/api.ts')
   })
 
+  it('renames bootstrap providers to preload providers and lists the old auth route', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/auth": "0.6.1", "@frigear-nu/ui": "0.2.10", "@frigear-nu/module-kit": "1.3.11" } }\n')
+    await write('apps/web/modules/news.ts', [
+      'import { registerBootstrapProvider } from \'@frigear-nu/module-kit/utils\'',
+      'registerBootstrapProvider(nuxt, { scope: \'account\', key: \'news\', handler: \'./server/news\' })',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/middleware/area.ts', 'export default defineNuxtRouteMiddleware(() => loadBootstrap(\'account\'))\n')
+    await write('apps/web/app/utils/raw.ts', 'export const raw = () => $fetch(\'/api/auth/bootstrap?scope=account\')\n')
+    const versions: Record<string, string> = { ...latest, '@frigear-nu/auth': '0.7.0', '@frigear-nu/ui': '0.3.0', '@frigear-nu/module-kit': '1.4.0' }
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: async name => versions[name] })
+    const module = await read('apps/web/modules/news.ts')
+    expect(module).toContain('import { registerPreloadProvider } from')
+    expect(module).toContain('registerPreloadProvider(nuxt, {')
+    expect(await read('apps/web/app/middleware/area.ts')).toContain('loadPreload(\'account\')')
+    expect(report).toContain('rename its `scope:` option to `area:`')
+    expect(report).toContain('apps/web/app/utils/raw.ts:1')
+    expect(report).toContain('/api/account/preload')
+  })
+
   it('lists links to /account/tickets and a tickets page that moves into the dashboard hub', async () => {
     await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/events": "0.5.0" } }\n')
     await write('apps/web/nuxt.config.ts', [
@@ -345,6 +365,70 @@ describe('upgradeWorkspace', () => {
     expect(report).not.toContain('apps/site/nuxt.config.ts')
     // A dry run lists, it never rewrites (and this rule only lists).
     expect(await read('apps/web/app/components/AppsLink.vue')).toContain('/account/applications')
+  })
+
+  it('lists the removed project kind, contribution routes and composables when teams moves projects to their own records', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/teams": "0.1.5" } }\n')
+    await write('apps/web/nuxt.config.ts', [
+      'export default defineNuxtConfig({',
+      '  modules: [\'@frigear-nu/teams\'],',
+      '  teams: { seed: { teams: [{ slug: \'promo\', kind: \'project\', name: \'Promo\' }] } },',
+      '})',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/pages/project.vue', [
+      '<script setup lang="ts">',
+      'import { PROJECT_TEAM_KIND, teamsApi } from \'@frigear-nu/teams/api\'',
+      'const links = await $fetch(teamsApi.admin.contributions(id))',
+      'const actions = useTeamContributionActions(team)',
+      'const shown = page.workingOn',
+      '</script>',
+      '',
+    ].join('\n'))
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: async name => ({ ...latest, '@frigear-nu/teams': '0.2.0' })[name], dryRun: true, only: ['@frigear-nu/teams'] })
+    expect(report).toContain('Projects are their own records, not a team kind')
+    expect(report).toContain('apps/web/nuxt.config.ts:3')
+    for (const line of [2, 3, 4, 5]) expect(report).toContain(`apps/web/app/pages/project.vue:${line}`)
+    expect(report).toContain('teams.seed.projects')
+    expect(report).toContain('teamsApi.admin.projectTeams(id)')
+    // A dry run lists, it never rewrites (and these rules only list).
+    expect(await read('apps/web/app/pages/project.vue')).toContain('useTeamContributionActions')
+  })
+
+  it('removes the account documents options and lists the files to move into @frigear-nu/documents', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/account": "0.6.4" } }\n')
+    await write('apps/web/nuxt.config.ts', [
+      'export default defineNuxtConfig({',
+      '  modules: [\'@frigear-nu/account\'],',
+      '  account: {',
+      '    settings: {',
+      '      pages: { profile: true, documents: true },',
+      '      documents: [{ id: \'handbook\', label: \'Handbook\', path: \'/assets/files/handbook.pdf\' }],',
+      '    },',
+      '  },',
+      '})',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/components/DocsLink.vue', '<template><ULink to="/account/documents">Documents</ULink></template>\n')
+    await write('apps/site/package.json', '{ "dependencies": { "@frigear-nu/account": "0.6.4" } }\n')
+    const site = 'export default defineNuxtConfig({ account: { settings: { pages: { profile: true } } } })\n'
+    await write('apps/site/nuxt.config.ts', site)
+    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/account': '0.7.0' })[name]
+
+    const dry = await upgradeWorkspace({ cwd: root, resolveLatest: resolve, dryRun: true })
+    expect(dry.report).toContain('The account documents page moved to @frigear-nu/documents')
+    expect(await read('apps/web/nuxt.config.ts')).toContain('documents: true')
+
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: resolve })
+    const config = await read('apps/web/nuxt.config.ts')
+    expect(config).not.toContain('documents')
+    expect(config).toContain('profile: true')
+    expect(report).toContain('apps/web/nuxt.config.ts: removed `account.settings.documents` and `account.settings.pages.documents`')
+    expect(report).toContain('`/assets/files/handbook.pdf`')
+    expect(report).toContain('apps/web/app/components/DocsLink.vue:1')
+    expect(report).toContain('/admin/documents')
+    expect(await read('apps/site/nuxt.config.ts')).toBe(site)
+    expect(report).not.toContain('apps/site/nuxt.config.ts')
   })
 
   it('moves patched dependencies and their patch files', async () => {

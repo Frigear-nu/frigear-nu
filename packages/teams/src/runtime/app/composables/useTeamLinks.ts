@@ -2,10 +2,12 @@ import { createTeamLinks } from '../../utils/links'
 import { useLocaleLink, useRuntimeConfig } from '#imports'
 
 /**
- * Locale-aware links to the teams pages (the admin list, optionally filtered by owner, and a team's page). Always use
- * these instead of building the path by hand: they keep the locale prefix and follow `teams.settings.pages`.
+ * Locale-aware links to the teams and projects pages (the admin lists, optionally filtered, a team's or a project's page,
+ * and the public pages). Always use these instead of building the path by hand: they keep the locale prefix and follow
+ * `teams.settings.pages`.
  */
 export function useTeamLinks() {
   const { localize } = useLocaleLink()
-  return createTeamLinks(useRuntimeConfig().public.teams?.pages, localize)
+  const config = useRuntimeConfig().public.teams
+  return createTeamLinks(config?.pages, localize, config?.sections ?? [], config?.projects ?? null)
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { readFile, rm } from 'node:fs/promises'
 import { afterAll, describe, it, expect } from 'vitest'
@@ -7,7 +8,7 @@ import { authApi } from '@frigear-nu/auth/api'
 import { adminApi } from '@frigear-nu/admin/api'
 import type { AdminSearchReindexDto } from '@frigear-nu/admin/api'
 import { usersApi } from '../src/runtime/utils/api'
-import type { AdminUserDto } from '../src/types'
+import type { AdminUserDto, UserTermsAcceptanceDto, UserTermsStatusDto } from '../src/types'
 
 const fixture = fileURLToPath(new URL('./fixtures/admin-db', import.meta.url))
 const dataDir = `${fixture}/.data`
@@ -102,7 +103,8 @@ describe('users admin', () => {
     const user = await created.json() as Row
     expect(user).toMatchObject({ name: 'New Person', email: 'new@example.com', emailVerifiedAt: null, avatar: null })
     // The admin holds `users:pii`, so the (unset) phone number is in the answer.
-    expect(Object.keys(user).sort()).toEqual(['avatar', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'name', 'phone'])
+    expect(Object.keys(user).sort()).toEqual(['avatar', 'createdAt', 'email', 'emailVerifiedAt', 'id', 'lastLoginAt', 'name', 'nickname', 'peopleNumber', 'phone', 'photoOptOut', 'tagOptOut'])
+    expect(user).toMatchObject({ nickname: null, peopleNumber: null, photoOptOut: false, tagOptOut: false })
 
     // A sign-in link was emailed to the new user.
     expect((await sentMails()).some(mail => mail.to === 'new@example.com')).toBe(true)
@@ -292,6 +294,12 @@ describe('users admin', () => {
       // `users:*` never covers the sensitive `users:pii`: no phone number, and changing it is refused.
       expect(detail.can).toEqual({ update: true, delete: true, manage: true, pii: false })
       expect(detail).not.toHaveProperty('phone')
+      // The people number is not personal data: `users:update` sees and changes it.
+      expect(detail).toMatchObject({ peopleNumber: null })
+      expect(await coordinator.json('PATCH', usersApi.admin.user(plain.id), { peopleNumber: 'V-1' })).toMatchObject({ peopleNumber: 'V-1' })
+      expect(await coordinator.json('PATCH', usersApi.admin.user(plain.id), { peopleNumber: null })).toMatchObject({ peopleNumber: null })
+      // The nickname is not: `users:update` changes it.
+      expect(await coordinator.json<Row>('PATCH', usersApi.admin.user(plain.id), { nickname: ' Plainy ' })).toMatchObject({ nickname: 'Plainy' })
       await expectApiError(coordinator.json('PATCH', usersApi.admin.user(plain.id), { phone: '+1 555 0100' }), 403)
       // Resending the stored value (here: no number) is refused too, so the status never confirms a guess.
       await expectApiError(coordinator.json('PATCH', usersApi.admin.user(plain.id), { phone: null }), 403)
@@ -331,6 +339,60 @@ describe('users admin', () => {
       expect(await staff.json('GET', usersApi.admin.user(id))).toMatchObject({ phone: '+45 12 34 56 78' })
       await expectApiError(staff.json('PATCH', usersApi.admin.user(id), { phone: 'call me' }), 400)
       expect(await staff.json('PATCH', usersApi.admin.user(id), { phone: '' })).toMatchObject({ phone: null })
+    })
+  })
+
+  describe('nickname, people number and media opt-outs', () => {
+    it('lets staff set and see the people number, also in the list', async () => {
+      const cookie = await register('Media Person', 'media-person@example.com')
+      const person = apiClient({ cookie })
+      const me = await person.json<{ id: number }>('PATCH', usersApi.me.profile, { nickname: 'Pixie', photoOptOut: true })
+      const id = me.id
+
+      // Staff set it; it is trimmed, validated and cleared with an empty string.
+      expect(await staff.json('PATCH', usersApi.admin.user(id), { peopleNumber: ' V-2026-17 ' })).toMatchObject({ peopleNumber: 'V-2026-17', nickname: 'Pixie', photoOptOut: true, tagOptOut: false })
+      expect(await staff.json('GET', usersApi.admin.user(id))).toMatchObject({ peopleNumber: 'V-2026-17' })
+      await expectApiError(staff.json('PATCH', usersApi.admin.user(id), { peopleNumber: 'x'.repeat(65) }), 400)
+      // The opt-outs are the user's own choice: staff cannot change them (unknown keys are ignored).
+      expect(await staff.json('PATCH', usersApi.admin.user(id), { photoOptOut: false, nickname: 'Pixie' })).toMatchObject({ photoOptOut: true })
+
+      // The list carries the people number, the nickname and the opt-outs, never the phone.
+      const { items } = await staff.json<Page>('GET', `${usersApi.admin.users}?q=media-person`)
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({ id, nickname: 'Pixie', peopleNumber: 'V-2026-17', photoOptOut: true, tagOptOut: false })
+      expect(items[0]).not.toHaveProperty('phone')
+
+      // The search finds the nickname (folded like the name) and the exact people number, for every staff member.
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=PIXIE&pageSize=100`)).items.map(u => u.id)).toContain(id)
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=V-2026-17`)).items.map(u => u.id)).toEqual([id])
+      const login = await apiClient().fetch('POST', authApi.login, { email: 'coordinator@example.com', password: 'supersecret123' })
+      expect(login.status, await login.clone().text()).toBe(200)
+      const coordinator = apiClient({ cookie: login.headers.get('set-cookie')!.split(';')[0]! })
+      expect((await coordinator.json<Page>('GET', `${usersApi.admin.users}?q=V-2026-17`)).items.map(u => u.id)).toEqual([id])
+      expect(await coordinator.json('GET', usersApi.admin.user(id))).toMatchObject({ peopleNumber: 'V-2026-17' })
+
+      // A rename keeps the nickname searchable.
+      await person.json('PATCH', usersApi.me.profile, { name: 'Zed Person' })
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=pixie&pageSize=100`)).items.map(u => u.id)).toContain(id)
+      await staff.json('PATCH', usersApi.admin.user(id), { name: 'Ygg Person' })
+      expect((await staff.json<Page>('GET', `${usersApi.admin.users}?q=pixie&pageSize=100`)).items.map(u => u.id)).toContain(id)
+    })
+
+    it('filters the list by media opt-out', async () => {
+      const tagger = apiClient({ cookie: await register('No Tags', 'no-tags@example.com') })
+      const { id: taggerId } = await tagger.json<{ id: number }>('PATCH', usersApi.me.profile, { tagOptOut: true })
+      const fetchAll = (query: string) => staff.json<Page>('GET', `${usersApi.admin.users}?pageSize=100&${query}`)
+
+      const photos = await fetchAll('mediaOptOut=photo')
+      expect(photos.items.length).toBeGreaterThan(0)
+      expect(photos.items.every(u => u.photoOptOut)).toBe(true)
+      expect(photos.items.map(u => u.id)).not.toContain(taggerId)
+
+      const tags = await fetchAll('mediaOptOut=tag')
+      expect(tags.items.every(u => u.tagOptOut)).toBe(true)
+      expect(tags.items.map(u => u.id)).toContain(taggerId)
+
+      await expectApiError(fetchAll('mediaOptOut=video'), 400)
     })
   })
 
@@ -478,6 +540,152 @@ describe('users admin', () => {
       await expectApiError(reader.json('POST', adminApi.search.reindex), 403)
     })
   })
+
+  // `users.avatarUpload` is on in this fixture, with `maxAvatarBytes` of 64 KB and NuxtHub Blob on the filesystem.
+  describe('uploaded avatars', () => {
+    /** The first bytes of a PNG of `width` by `height`: what the upload reads its type and size from. */
+    const png = (width: number, height: number, length = 64) => {
+      const bytes = new Uint8Array(length)
+      bytes.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+      new DataView(bytes.buffer).setUint32(16, width)
+      new DataView(bytes.buffer).setUint32(20, height)
+      return bytes
+    }
+    /** The header of a WebP (VP8X) of `width` by `height`. */
+    const webp = (width: number, height: number) => {
+      const bytes = new Uint8Array(64)
+      bytes.set(new TextEncoder().encode('RIFF'), 0)
+      bytes.set(new TextEncoder().encode('WEBPVP8X'), 8)
+      bytes.set([(width - 1) & 0xFF, (width - 1) >> 8, 0], 24)
+      bytes.set([(height - 1) & 0xFF, (height - 1) >> 8, 0], 27)
+      return bytes
+    }
+    const upload = (auth: { cookie?: string, bearer?: string }, bytes: Uint8Array | null, name = 'me.png') => {
+      const body = new FormData()
+      if (bytes) body.append('file', new Blob([bytes as BlobPart], { type: 'image/png' }), name)
+      else body.append('note', 'no file')
+      const headers: Record<string, string> = {}
+      if (auth.cookie) headers.cookie = auth.cookie
+      if (auth.bearer) headers.authorization = `Bearer ${auth.bearer}`
+      return fetch(usersApi.me.avatar, { method: 'PUT', body, headers })
+    }
+    const uploaded = async (auth: { cookie?: string, bearer?: string }, bytes: Uint8Array) => {
+      const response = await upload(auth, bytes)
+      expect(response.status, await response.clone().text()).toBe(200)
+      return await response.json() as { id: number, avatar: string }
+    }
+    // Avatars are stored as absolute URLs on the site (here the request's origin: no site URL is configured); the
+    // test server is reached by path.
+    const pathOf = (avatar: string) => new URL(avatar).pathname
+    const status = async (avatar: string) => (await fetch(avatar.startsWith('/') ? avatar : pathOf(avatar))).status
+    let ada: { cookie: string, id: number }
+    let first: string
+
+    it('stores an uploaded image as the avatar, answers the profile DTO and serves it publicly', async () => {
+      const cookie = await register('Avatar Ada', 'avatar-ada@example.com')
+      await expectApiError(upload({}, png(512, 512)), 401)
+
+      const profile = await uploaded({ cookie }, png(512, 512))
+      ada = { cookie, id: profile.id }
+      expect(Object.keys(profile).sort()).toEqual(['avatar', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'nickname', 'peopleNumber', 'phone', 'photoOptOut', 'tagOptOut'])
+      expect(profile.avatar).toMatch(new RegExp(`^http://[^/]+/api/users/avatars/${profile.id}/avatar-[0-9a-f]+\\.png$`))
+      first = profile.avatar
+      // The session carries it, so the header and the account menu show it at once.
+      expect((await apiClient({ cookie }).json<{ user: { avatar: string } }>('GET', '/api/_auth/session')).user.avatar).toBe(first)
+
+      const image = await fetch(pathOf(first))
+      expect(image.status).toBe(200)
+      expect(image.headers.get('content-type')).toBe('image/png')
+      expect(image.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(image.headers.get('content-disposition')).toBe('inline')
+      expect(image.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+      expect(new Uint8Array(await image.arrayBuffer())).toEqual(png(512, 512))
+    })
+
+    it('deletes the previous image when a new one is uploaded', async () => {
+      const profile = await uploaded({ cookie: ada.cookie }, webp(256, 256))
+      expect(profile.avatar).toMatch(/\.webp$/)
+      expect(profile.avatar).not.toBe(first)
+      expect(await status(profile.avatar)).toBe(200)
+      expect(await status(first)).toBe(404)
+      first = profile.avatar
+    })
+
+    it('refuses what is not an image (415), too large (413), oversized or missing (400), and leaves the avatar', async () => {
+      await expectApiError(upload({ cookie: ada.cookie }, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'me.svg'), 415, 'unsupported_media_type')
+      await expectApiError(upload({ cookie: ada.cookie }, png(100, 100, 100 * 1024)), 413, 'file_too_large')
+      await expectApiError(upload({ cookie: ada.cookie }, png(5000, 5000)), 400, 'image_too_large')
+      await expectApiError(upload({ cookie: ada.cookie }, null), 400, 'validation_failed')
+      await expectApiError(apiClient({ cookie: ada.cookie }).json('PUT', usersApi.me.avatar, { file: 'x' }), 400)
+      expect((await apiClient({ cookie: ada.cookie }).json<{ user: { avatar: string } }>('GET', '/api/_auth/session')).user.avatar).toBe(first)
+    })
+
+    it('answers 404 for anything but a stored avatar\'s own name', async () => {
+      const file = first.split('/').pop()!
+      for (const path of [
+        usersApi.avatar('abc', file),
+        usersApi.avatar(ada.id, 'avatar-00000000.png'),
+        usersApi.avatar(ada.id, 'evil.svg'),
+        usersApi.avatar(ada.id, 'avatar-1a2b3c4d.svg'),
+        usersApi.avatar(ada.id + 1, file),
+      ]) {
+        expect(await status(path), path).toBe(404)
+      }
+    })
+
+    it('lets the profile form send the stored avatar back, never another uploaded one', async () => {
+      const client = apiClient({ cookie: ada.cookie })
+      expect(await client.json('PATCH', usersApi.me.profile, { name: 'Avatar Ada', avatar: first })).toMatchObject({ avatar: first })
+      expect(await status(first)).toBe(200)
+      await expectApiError(client.json('PATCH', usersApi.me.profile, { avatar: usersApi.avatar(ada.id, 'avatar-00000000.png') }), 400)
+      await expectApiError(client.json('PATCH', usersApi.me.profile, { avatar: `https://elsewhere.example${usersApi.avatar(ada.id, 'avatar-00000000.png')}` }), 400)
+    })
+
+    it('needs profile:write: a token without it gets 403 insufficient_scope, one with it uploads', async () => {
+      const mint = async (scopes: string[]) => {
+        const response = await apiClient({ cookie: ada.cookie }).fetch('POST', authApi.me.tokens, { name: 'avatar', scopes })
+        expect(response.status, await response.clone().text()).toBe(201)
+        return (await response.json() as { token: string }).token
+      }
+      const reader = await mint(['profile:read'])
+      await expectApiError(upload({ bearer: reader }, png(64, 64)), 403, 'insufficient_scope')
+      await expectApiError(apiClient({ bearer: reader }).fetch('DELETE', usersApi.me.avatar), 403, 'insufficient_scope')
+      const profile = await uploaded({ bearer: await mint(['profile:write']) }, png(64, 64))
+      expect(await status(first)).toBe(404)
+      first = profile.avatar
+    })
+
+    it('removes the avatar and its image (204)', async () => {
+      const response = await apiClient({ cookie: ada.cookie }).fetch('DELETE', usersApi.me.avatar)
+      expect(response.status).toBe(204)
+      expect((await apiClient({ cookie: ada.cookie }).json<{ user: { avatar: string | null } }>('GET', '/api/_auth/session')).user.avatar ?? null).toBeNull()
+      expect(await status(first)).toBe(404)
+      expect((await apiClient({ cookie: ada.cookie }).fetch('DELETE', usersApi.me.avatar)).status).toBe(204)
+    })
+
+    it('lets staff remove a user\'s avatar (204), uploaded or a URL; others get 403', async () => {
+      const profile = await uploaded({ cookie: ada.cookie }, png(128, 128))
+      await expectApiError(member.fetch('DELETE', usersApi.admin.avatar(ada.id)), 403, 'forbidden')
+      await expectApiError(anonymous.fetch('DELETE', usersApi.admin.avatar(ada.id)), 401)
+      expect(await status(profile.avatar)).toBe(200)
+
+      expect((await staff.fetch('DELETE', usersApi.admin.avatar(ada.id))).status).toBe(204)
+      expect(await staff.json<Row>('GET', usersApi.admin.user(ada.id))).toMatchObject({ avatar: null })
+      expect(await status(profile.avatar)).toBe(404)
+
+      // An avatar from a sign-in provider (a URL) is cleared too.
+      await apiClient({ cookie: ada.cookie }).json('PATCH', usersApi.me.profile, { avatar: 'https://example.com/ada.png' })
+      expect((await staff.fetch('DELETE', usersApi.admin.avatar(ada.id))).status).toBe(204)
+      expect(await staff.json<Row>('GET', usersApi.admin.user(ada.id))).toMatchObject({ avatar: null })
+      await expectApiError(staff.fetch('DELETE', usersApi.admin.avatar(99999)), 404)
+    })
+
+    it('deletes a user\'s uploaded images with the user', async () => {
+      const profile = await uploaded({ cookie: ada.cookie }, png(128, 128))
+      expect((await staff.fetch('DELETE', usersApi.admin.user(ada.id))).status).toBe(204)
+      expect(await status(profile.avatar)).toBe(404)
+    })
+  })
 })
 
 describe('users self-service routes (authenticated)', () => {
@@ -487,7 +695,21 @@ describe('users self-service routes (authenticated)', () => {
 
     const result = await ada.json<Record<string, unknown>>('PATCH', usersApi.me.profile, { name: 'Ada Updated', avatar: 'https://example.com/ada.png' })
     expect(result).toMatchObject({ name: 'Ada Updated', email: 'lovelace@example.com', avatar: 'https://example.com/ada.png' })
-    expect(Object.keys(result).sort()).toEqual(['avatar', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'phone'])
+    expect(Object.keys(result).sort()).toEqual(['avatar', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'nickname', 'peopleNumber', 'phone', 'photoOptOut', 'tagOptOut'])
+    expect(result).toMatchObject({ nickname: null, peopleNumber: null, photoOptOut: false, tagOptOut: false })
+
+    // The nickname and the people number: trimmed, kept when left out, cleared with `null` or `''`.
+    expect(await ada.json('PATCH', usersApi.me.profile, { nickname: ' Addie ', peopleNumber: ' 12345 ' })).toMatchObject({ nickname: 'Addie', peopleNumber: '12345' })
+    expect(await ada.json('PATCH', usersApi.me.profile, { name: 'Ada Updated' })).toMatchObject({ nickname: 'Addie', peopleNumber: '12345' })
+    expect(await ada.json('PATCH', usersApi.me.profile, { nickname: '', peopleNumber: null })).toMatchObject({ nickname: null, peopleNumber: null })
+
+    // The media opt-outs: the user's own choice, each on its own.
+    expect(await ada.json('PATCH', usersApi.me.profile, { photoOptOut: true })).toMatchObject({ photoOptOut: true, tagOptOut: false })
+    expect(await ada.json('PATCH', usersApi.me.profile, { tagOptOut: true })).toMatchObject({ photoOptOut: true, tagOptOut: true })
+    expect(await ada.json('PATCH', usersApi.me.profile, { photoOptOut: false })).toMatchObject({ photoOptOut: false, tagOptOut: true })
+    // The session carries them, so the profile page reads them back.
+    const session = await ada.json<{ user: Record<string, unknown> }>('GET', '/api/_auth/session')
+    expect(session.user).toMatchObject({ photoOptOut: false, tagOptOut: true })
 
     // The caller's own phone number: set, kept when left out, cleared with `null`.
     expect(await ada.json('PATCH', usersApi.me.profile, { phone: '+1 (555) 010-0101' })).toMatchObject({ phone: '+1 (555) 010-0101' })
@@ -519,6 +741,12 @@ describe('users self-service routes (authenticated)', () => {
     await expectApiError(grace.json('PATCH', usersApi.me.profile, { avatar: 'javascript:alert(1)' }), 400)
     await expectApiError(grace.json('PATCH', usersApi.me.profile, { avatar: 'ftp://example.com/a.png' }), 400)
     await expectApiError(grace.json('PATCH', usersApi.me.profile, { avatar: 'not a url' }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { nickname: 'x'.repeat(51) }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { nickname: 'two\nlines' }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { peopleNumber: 'x'.repeat(65) }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { peopleNumber: 42 }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { photoOptOut: 'yes' }), 400)
+    await expectApiError(grace.json('PATCH', usersApi.me.profile, { tagOptOut: null }), 400)
   })
 
   it('changes the email address for the logged-in user, lowercased', async () => {
@@ -639,14 +867,14 @@ describe('the user\'s language (users.locale)', () => {
 })
 
 describe('user lookups for other modules (loadUserRefs, searchUserRefs)', () => {
-  type Ref = { id: number, name: string | null, email: string | null, avatar: string | null, phone: string | null, locale: string | null }
+  type Ref = { id: number, name: string | null, email: string | null, avatar: string | null, phone: string | null, locale: string | null, nickname: string | null, photoOptOut: boolean, tagOptOut: boolean }
   const lookup = (body: Record<string, unknown>) => $fetch<{ refs: Ref[], found: Ref[] }>('/api/test/user-refs', { method: 'POST', body })
 
   it('loads users by id in chunks, skipping ids that are not whole numbers or unknown', async () => {
     const cookie = await registerAndGetCookie({ name: 'Lookup Lovelace', email: 'lookup@example.com', password: 'supersecret123' })
     await apiClient({ cookie }).json('PATCH', usersApi.me.profile, { phone: '+1 555 0100' })
     const { found: [me] } = await lookup({ q: 'Lookup Lovelace', pii: true })
-    expect(me).toEqual({ id: expect.any(Number), name: 'Lookup Lovelace', email: 'lookup@example.com', avatar: null, phone: '+1 555 0100', locale: null })
+    expect(me).toEqual({ id: expect.any(Number), name: 'Lookup Lovelace', email: 'lookup@example.com', avatar: null, phone: '+1 555 0100', locale: null, nickname: null, photoOptOut: false, tagOptOut: false })
 
     // More ids than one D1 statement binds, as numbers and numeric strings, with junk among them.
     const ids = [...Array.from({ length: 250 }, (_, index) => 100_000 + index), String(me!.id), me!.id, 'abc', null, '1.5']
@@ -701,5 +929,108 @@ describe('user lookups for other modules (loadUserRefs, searchUserRefs)', () => 
     expect((await lookup({ q: 'ærø' })).found.map(ref => ref.name)).toEqual(['ÆRØ ÅSEN'])
 
     expect(reindexOf(await runSearchReindex(), 'users')).toEqual({ ...first, updated: 0 })
+  })
+})
+
+describe('terms acceptance (users.terms)', () => {
+  const termsFile = (locale: 'en' | 'da') => readFile(`${fixture}/legal/terms.${locale}.md`)
+  const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+  const signUp = async (email: string, extras?: Record<string, unknown>) => {
+    const response = await apiClient().fetch('POST', authApi.register, { name: email.split('@')[0], email, password: 'supersecret123', ...(extras ? { extras } : {}) })
+    expect(response.status, await response.clone().text()).toBe(201)
+    const { id } = await response.json() as { id: number }
+    return { id, client: apiClient({ cookie: response.headers.get('set-cookie')!.split(';')[0]! }) }
+  }
+  const usersRow = (id: number) => fixtureSqlite(`${dataDir}/db/sqlite.db`)
+    .query<{ acceptedTermsAt: number | null, version: string | null }>('select accepted_terms_at as acceptedTermsAt, accepted_terms_version as version from users where id = ?', id)[0]!
+
+  let staff: ReturnType<typeof apiClient>
+  let coordinator: ReturnType<typeof apiClient>
+
+  it('records the acceptance of the registration form: a history row and the latest on the user', async () => {
+    staff = (await signUp('terms-staff@example.com')).client
+    coordinator = (await signUp('terms-coordinator@example.com')).client
+    const { id, client } = await signUp('terms-signup@example.com', { users: { termsVersion: '2', locale: 'da' } })
+
+    const status = await client.json<UserTermsStatusDto>('GET', usersApi.me.terms)
+    expect(status).toMatchObject({ current: { version: '2', url: '/legal/terms', privacyUrl: '/legal/privacy' }, accepted: { version: '2' }, upToDate: true })
+    const row = usersRow(id)
+    expect(row.version).toBe('2')
+    expect(new Date(row.acceptedTermsAt!).toISOString()).toBe(status.accepted!.acceptedAt)
+
+    const history = await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))
+    expect(history).toHaveLength(1)
+    expect(history[0]).toMatchObject({ version: '2', locale: 'da', source: 'sign-up', contentHash: sha256(await termsFile('da')) })
+  })
+
+  it('records nothing without the checkbox, or for a version that is not the current one', async () => {
+    for (const [email, extras] of [['terms-none@example.com', undefined], ['terms-stale@example.com', { users: { termsVersion: '1' } }]] as const) {
+      const { id, client } = await signUp(email, extras)
+      expect(await client.json<UserTermsStatusDto>('GET', usersApi.me.terms)).toMatchObject({ accepted: null, upToDate: false })
+      expect(usersRow(id)).toEqual({ acceptedTermsAt: null, version: null })
+      expect(await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))).toEqual([])
+    }
+  })
+
+  it('accepts the current version at the prompt (409 for another), with the IP hash, User-Agent and text hash', async () => {
+    const { id, client } = await signUp('terms-prompt@example.com')
+    await expectApiError(client.json('POST', usersApi.me.terms, { version: '1', locale: 'en' }), 409, 'outdated_version')
+    expect(await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))).toEqual([])
+
+    const accepted = await client.json<UserTermsStatusDto>('POST', usersApi.me.terms, { version: '2', locale: 'en-GB' })
+    expect(accepted).toMatchObject({ accepted: { version: '2' }, upToDate: true })
+    const [row] = await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))
+    // `en-GB` has no file of its own: the `en` text was accepted.
+    expect(row).toMatchObject({ version: '2', locale: 'en', source: 'prompt', contentHash: sha256(await termsFile('en')) })
+    expect(row!.ipHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(row!.userAgent).toBeTruthy()
+    expect(usersRow(id).version).toBe('2')
+
+    // Accepting again appends: the history is never rewritten.
+    await client.json('POST', usersApi.me.terms, { version: '2' })
+    expect(await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))).toHaveLength(2)
+  })
+
+  it('hashes the IP address with the server key and stores the User-Agent as sent', async () => {
+    const response = await fetch(authApi.register, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'TermsTest/1.0', 'x-forwarded-for': '203.0.113.7' },
+      body: JSON.stringify({ name: 'UA', email: 'terms-ua@example.com', password: 'supersecret123', extras: { users: { termsVersion: '2' } } }),
+    })
+    expect(response.status, await response.clone().text()).toBe(201)
+    const { id } = await response.json() as { id: number }
+    const [row] = await staff.json<UserTermsAcceptanceDto[]>('GET', usersApi.admin.terms(id))
+    expect(row).toMatchObject({ userAgent: 'TermsTest/1.0', locale: 'en' })
+    // A keyed hash, never the address.
+    expect(row!.ipHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(row!.ipHash).not.toContain('203.0.113.7')
+    expect(row!.ipHash).not.toBe(sha256(new TextEncoder().encode('203.0.113.7')))
+  })
+
+  it('shows the history only with users:pii', async () => {
+    const { id } = await signUp('terms-target@example.com', { users: { termsVersion: '2' } })
+    await expectApiError(apiClient().json('GET', usersApi.admin.terms(id)), 401)
+    // `users:*` does not cover the sensitive `users:pii`.
+    await expectApiError(coordinator.json('GET', usersApi.admin.terms(id)), 403, 'forbidden')
+    await expectApiError(staff.json('GET', usersApi.admin.terms(999_999)), 404)
+  })
+
+  it('removes a deleted user\'s history with them (no foreign key, `users:deleted`)', async () => {
+    const { id } = await signUp('terms-deleted@example.com', { users: { termsVersion: '2' } })
+    const count = () => fixtureSqlite(`${dataDir}/db/sqlite.db`).query<{ total: number }>('select count(*) as total from user_terms_acceptances where userId = ?', id)[0]!.total
+    expect(count()).toBe(1)
+    const response = await staff.fetch('DELETE', usersApi.admin.user(id))
+    expect(response.status, await response.clone().text()).toBe(204)
+    expect(count()).toBe(0)
+  })
+
+  it('takes the caller\'s own terms from a session only (403 session_required for an API token)', async () => {
+    const { client } = await signUp('terms-token@example.com')
+    const minted = await client.fetch('POST', authApi.me.tokens, { name: 'terms', scopes: ['profile:read'] })
+    expect(minted.status, await minted.clone().text()).toBe(201)
+    const token = apiClient({ bearer: (await minted.json() as { token: string }).token })
+    await expectApiError(token.json('GET', usersApi.me.terms), 403, 'session_required')
+    await expectApiError(token.json('POST', usersApi.me.terms, { version: '2' }), 403, 'session_required')
+    await expectApiError(apiClient().json('GET', usersApi.me.terms), 401)
   })
 })

@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { MenuItem } from '@frigear-nu/menu'
-import { $fetch, computed, navigateTo, ref, useColorMode, useErrorToast, useLocaleLink, useModuleT, useRoute, useUserSession } from '#imports'
+import { $fetch, computed, navigateTo, ref, useColorMode, useErrorToast, useLocaleLink, useModuleT, useUserSession } from '#imports'
 import { useMenu } from '#account/optional'
+import { useAccountAreas } from '../../composables/useAccountAreas'
 
 /**
  * The signed-in user's menu: who is signed in, the `account.dropdown` menu (account, admin, sign out), and the
- * colour mode under Appearance. The entry for the area you are in is left out. `block` renders it as a full-width
+ * colour mode under Appearance. Every area stays listed, the one you are in highlighted (`useAccountAreas`). `block` renders it as a full-width
  * row for a sidebar footer (the admin shell), `collapsed` shrinks that row to the avatar.
  */
 const props = defineProps<{ block?: boolean, collapsed?: boolean }>()
 
 const t = useModuleT('account')
 const { user } = useUserSession()
-const route = useRoute()
 const colorMode = useColorMode()
-const { localize, strip } = useLocaleLink()
+const { localize } = useLocaleLink()
 const showError = useErrorToast()
 
 // `@frigear-nu/menu` is optional: without it only the user and Appearance are listed.
@@ -28,12 +28,8 @@ const avatar = computed(() => ({ src: sessionUser.value?.avatar || undefined, al
 const role = computed(() => sessionUser.value?.role || undefined)
 const roleLabel = computed(() => role.value && role.value !== 'user' ? role.value.charAt(0).toUpperCase() + role.value.slice(1) : undefined)
 
-// Whether the route is the item's page or below it: no link to the area you are already in.
-const isHere = (to: string) => {
-  const target = strip(to)
-  const current = strip(route.path)
-  return current === target || (target !== '/' && current.startsWith(`${target}/`))
-}
+// The area you are in keeps its place in the list, highlighted, so the list does not change between areas.
+const { current } = useAccountAreas()
 
 // An action item (`method`, e.g. sign out) posts to its `to`, then reloads the home page, so no state of the old
 // session survives on the client.
@@ -56,6 +52,8 @@ const toItem = (item: MenuItem): DropdownMenuItem => item.method && item.to
       to: item.to && !item.external ? localize(item.to) : item.to,
       external: item.external,
       replace: item.external,
+      // Still a link (from a sub-page it leads back to the area's start), highlighted.
+      ...(item.id && item.id === current.value?.id ? { active: true } : {}),
     }
 
 const appearance = (label: string, value: 'light' | 'dark' | 'system', icon: string): DropdownMenuItem => ({
@@ -70,7 +68,7 @@ const appearance = (label: string, value: 'light' | 'dark' | 'system', icon: str
 
 const items = computed<DropdownMenuItem[][]>(() => {
   // Items with a `permission` (e.g. the admin entry) were already dropped by `useMenu`'s `menus:filter` listener.
-  const visible = (dropdown.value ?? []).filter(item => !item.to || item.external || item.method || !isHere(item.to))
+  const visible = dropdown.value ?? []
   // Sign out (order 99 and up) goes last, below Appearance.
   const last = (item: MenuItem) => (item.order ?? 0) >= 99
 

@@ -120,7 +120,7 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
         :disabled="busy || publisher.busy.value"
         @click="cancel"
       />
-      <UButton
+      <TooltipButton
         v-if="canPublish"
         type="submit"
         form="help-article-form"
@@ -128,6 +128,7 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
         variant="subtle"
         icon="i-lucide-send"
         :label="t('admin.saveAndPublish', 'Publish article')"
+        :tooltip="t('admin.saveAndPublishHint', 'Save, then show the article to everyone who may see it')"
         :disabled="!complete || busy || publisher.busy.value"
         :loading="publisher.busy.value"
         @click="publishAfterSave = true"
@@ -157,13 +158,16 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
           v-if="article"
           #hint
         >
-          <UButton
+          <TooltipButton
             variant="link"
             color="neutral"
             size="xs"
             class="p-0"
             :icon="kind === 'faq' ? 'i-lucide-life-buoy' : 'i-lucide-message-circle-question-mark'"
             :label="kind === 'faq' ? t('admin.moveToHelp', 'Move to help center') : t('admin.moveToFaq', 'Move to FAQ')"
+            :tooltip="kind === 'faq'
+              ? t('admin.moveToHelpHint', 'Pick a help center category to move this question to')
+              : t('admin.moveToFaqHint', 'Pick an FAQ category to move this article to')"
             @click="moveToOtherKind"
           />
         </template>
@@ -221,12 +225,13 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="text-highlighted text-sm font-medium">{{ t('admin.links', 'Buttons under the answer') }}</span>
-            <UButton
+            <TooltipButton
               size="xs"
               variant="outline"
               color="neutral"
               icon="i-lucide-plus"
               :label="t('admin.addLink', 'Add button')"
+              :tooltip="t('admin.addLinkHint', 'Show a link button under the answer')"
               @click="state.links.push({ label: '', to: '', icon: '' })"
             />
           </div>
@@ -255,11 +260,11 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
                 :placeholder="t('admin.linkTo', 'Where it goes')"
               />
             </UFormField>
-            <UButton
+            <TooltipButton
               variant="ghost"
               color="neutral"
               icon="i-lucide-trash-2"
-              :aria-label="t('admin.removeLink', 'Remove button')"
+              :tooltip="t('admin.removeLinkHint', 'Remove this button from under the answer')"
               @click="state.links.splice(index, 1)"
             />
           </div>

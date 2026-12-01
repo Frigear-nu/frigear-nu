@@ -7,6 +7,7 @@ defineOptions({ name: 'InboxDashboardUnassigned' })
 
 // "Unassigned messages" (`inbox.unassigned`): open or pending threads nobody has, in the mailboxes the person reads.
 // It renders nothing while loading and for people who read no mailbox, so volunteers never see an inbox card.
+// Only ever a dashboard item: the item's frame shows the title, so the card has no label of its own.
 const t = useModuleT('inbox.dashboard')
 const links = useInboxLinks()
 const { data, status } = useLazyFetch<InboxSummaryDto>(inboxApi.admin.summary, {
@@ -20,7 +21,6 @@ const visible = computed(() => status.value === 'success' && (data.value?.mailbo
 <template>
   <StatCard
     v-if="visible"
-    :label="t('unassigned', 'Unassigned messages')"
     icon="i-lucide-inbox"
     :value="data?.unassigned ?? 0"
     :hint="t('unassignedHint', 'Open threads nobody has picked up')"

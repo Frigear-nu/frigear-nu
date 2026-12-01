@@ -7,6 +7,7 @@ import type { InboxMessageDto, InboxThreadDto, InboxThreadStatus } from '../../.
 import { toInboxChannelAccountDto, toInboxContactDetails, toInboxMailboxDto, toInboxMessageDto, toInboxThreadDto } from './inbox-dto'
 import type { InboxThreadRow } from './inbox-dto'
 import { inboxCcList } from '../../utils/payloads'
+import { normaliseMessageId, outboundEmailExternalId } from '../../utils/email-routing'
 
 /** Changes a thread's status and fires `inbox:thread:status-changed`; the same status is a no-op. */
 export async function inboxSetStatus(event: H3Event, thread: InboxThreadRow, to: InboxThreadStatus): Promise<InboxThreadRow> {
@@ -21,9 +22,10 @@ export async function inboxSetStatus(event: H3Event, thread: InboxThreadRow, to:
 /**
  * Sends a reply through the thread's channel and stores it. The channel's adapter delivers it first: when it throws,
  * nothing is stored and the caller gets a 502 `delivery_failed` (409 `channel_unavailable` when the channel or the
- * account is gone, or the contact was erased). Fires `inbox:message:sent`.
+ * account is gone, or the contact was erased). With `shortenLinks` its links go out as short links (with
+ * `@frigear-nu/short-links`), and the reply is stored as it was sent. Fires `inbox:message:sent`.
  */
-export async function inboxReply(event: H3Event, thread: InboxThreadRow, input: { body: string, authorId: number, status?: InboxThreadStatus }): Promise<{ thread: InboxThreadDto, message: InboxMessageDto }> {
+export async function inboxReply(event: H3Event, thread: InboxThreadRow, input: { body: string, authorId: number, status?: InboxThreadStatus, shortenLinks?: boolean }): Promise<{ thread: InboxThreadDto, message: InboxMessageDto }> {
   const adapter = inboxChannelAdapter(thread.channel)
   if (!adapter) throw apiError(409, 'channel_unavailable', `The channel "${thread.channel}" is no longer installed.`)
   const contact = await findInboxContact(thread.contactId)
@@ -34,6 +36,7 @@ export async function inboxReply(event: H3Event, thread: InboxThreadRow, input: 
   const secret = inboxSecret(account?.secretRef, event)
 
   const id = newId('ibm')
+  const body = input.shortenLinks ? await inboxShortenLinks(event, input.body, { authorId: input.authorId }) : input.body
   let externalId: string | null
   let cc: string[]
   try {
@@ -44,9 +47,12 @@ export async function inboxReply(event: H3Event, thread: InboxThreadRow, input: 
       secret,
       thread: toInboxThreadDto(thread),
       contact: toInboxContactDetails(contact),
-      message: { id, body: input.body, attachments: [] },
+      message: { id, body, attachments: [] },
     })
-    externalId = result?.externalId ? `${thread.channel}:out:${result.externalId}` : null
+    // An email's own Message-ID is stored as `email:out:<id>` whatever the thread's channel (a contact form thread is
+    // answered by email), so an answer naming it in `In-Reply-To`/`References` finds the thread.
+    const messageId = normaliseMessageId(result?.messageId)
+    externalId = messageId ? outboundEmailExternalId(messageId) : result?.externalId ? `${thread.channel}:out:${result.externalId}` : null
     // Who the reply copied, checked again: a channel may be the host's own.
     cc = inboxCcList(result?.cc)
   }
@@ -64,7 +70,7 @@ export async function inboxReply(event: H3Event, thread: InboxThreadRow, input: 
     threadId: thread.id,
     direction: 'out',
     authorId: input.authorId,
-    body: input.body,
+    body,
     attachments: [],
     cc: cc.length ? cc : null,
     channelAccountId: thread.channelAccountId,
@@ -72,7 +78,7 @@ export async function inboxReply(event: H3Event, thread: InboxThreadRow, input: 
     createdAt: now,
     createdAtMs: now.getTime(),
   }).returning()
-  let updated = (await db.update(schema.inboxThreads).set({ lastMessageAt: now, preview: inboxPreview(input.body) }).where(eq(schema.inboxThreads.id, thread.id)).returning())[0]!
+  let updated = (await db.update(schema.inboxThreads).set({ lastMessageAt: now, preview: inboxPreview(body) }).where(eq(schema.inboxThreads.id, thread.id)).returning())[0]!
   if (input.status) updated = await inboxSetStatus(event, updated, input.status)
 
   const threadDto = toInboxThreadDto(updated)

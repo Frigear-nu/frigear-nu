@@ -9,7 +9,7 @@ import { defineVirtualRegistry, inlineModuleRuntime, registerModule, registerTai
 import type { ModuleOptions, RegisteredTab, RegisteredWidget } from './types'
 import { sortWidgets } from './runtime/utils/sort'
 
-export type { WidgetDefinition, RegisteredWidget, WidgetMeta, TabDefinition, RegisteredTab, TabMeta, ModuleOptions } from './types'
+export type { WidgetDefinition, RegisteredWidget, WidgetMeta, WidgetSize, WidgetSizeUnit, TabDefinition, RegisteredTab, TabMeta, ModuleOptions } from './types'
 
 export default defineNuxtModule<ModuleOptions>({
   meta: { name: '@frigear-nu/widget', configKey: 'widgets' },
@@ -53,7 +53,12 @@ declare module '#widgets/tabs' {
     defineVirtualRegistry(nuxt, {
       filename: '#widgets/registry.mjs',
       alias: '#widgets/registry',
-      collect: (): Record<string, RegisteredWidget[]> => nuxt.options.widgets?._extensions ?? {},
+      // The object itself, created if no module added a widget yet: a widget added in a later `modules:done` handler
+      // (such as Dashboard's `dashboard:extend`) is still written, as the template reads it later.
+      collect: (): Record<string, RegisteredWidget[]> => {
+        nuxt.options.widgets ||= {}
+        return nuxt.options.widgets._extensions ||= {}
+      },
       contents: areas => `export const widgets = { ${lazyEntries(areas)} }\n`,
       resolved: areas => nuxt.callHook('widgets:resolved', areas),
     })

@@ -26,5 +26,7 @@ export default defineEventHandler(async (event): Promise<CheckInResponse> => {
 
   const row = claimed ?? (await db.select().from(schema.eventTickets).where(eq(schema.eventTickets.id, ticket.id)).limit(1))[0]!
   const [dto] = await toTicketDtos([row])
+  // Only the first scan checks the ticket in: a repeated scan is no new happening.
+  if (claimed) await useNitroApp().hooks.callHook('events:ticket:checked-in', { ticket: dto!, userId: row.userId, checkedInBy: userId })
   return { ok: true, alreadyCheckedIn: !claimed, checkedInAt: row.checkedInAt!.toISOString(), ticket: { ...dto!, code: null } }
 })

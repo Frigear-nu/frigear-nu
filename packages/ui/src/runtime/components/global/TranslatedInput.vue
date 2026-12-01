@@ -85,13 +85,13 @@ function setLocale(locale: string, text: string) {
         class="min-w-0 flex-1"
         @update:model-value="setPlain(String($event))"
       />
-      <UButton
+      <TooltipButton
         color="neutral"
         variant="outline"
         icon="i-lucide-languages"
         :disabled="disabled"
         :aria-label="t('translate', 'Translate')"
-        :title="t('translate', 'Translate')"
+        :tooltip="t('translateHint', 'Write a separate text for each language')"
         @click="toggle"
       />
     </div>
@@ -145,22 +145,24 @@ function setLocale(locale: string, text: string) {
           :placeholder="t('addLanguage', 'Add language, e.g. de')"
           class="min-w-0 flex-1"
         />
-        <UButton
+        <TooltipButton
           type="submit"
           color="neutral"
           variant="outline"
           size="xs"
           icon="i-lucide-plus"
           :aria-label="t('addLanguage', 'Add language, e.g. de')"
+          :tooltip="t('addLanguageHint', 'Add a row for the language code you typed')"
         />
       </form>
-      <UButton
+      <TooltipButton
         color="neutral"
         variant="link"
         size="xs"
         icon="i-lucide-x"
         :disabled="disabled"
         :label="t('singleLanguage', 'Same text in every language')"
+        :tooltip="t('singleLanguageHint', 'Keep the {locale} text and drop the other languages', { locale: current.toUpperCase() })"
         @click="toggle"
       />
     </div>

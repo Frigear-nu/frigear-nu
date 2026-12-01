@@ -22,6 +22,8 @@ export default defineNuxtConfig({
     session: {
       password: 'a-test-only-session-password-at-least-32-chars',
     },
+    // The key the terms acceptances hash the IP address with is derived from it.
+    appSecret: 'a-test-only-app-secret-at-least-32-characters',
   },
   hub: {
     db: {
@@ -29,6 +31,8 @@ export default defineNuxtConfig({
       driver: 'libsql',
       applyMigrationsDuringBuild: false,
     },
+    // Uploaded avatars (`users.avatarUpload`), on the local filesystem in `.data`.
+    blob: true,
   },
   // The admin area is unguarded here (no authorization module); the users admin API still checks permissions.
   admin: { settings: { permission: false } },
@@ -39,6 +43,15 @@ export default defineNuxtConfig({
     email: { driver: './server/utils/mail-driver' },
   },
   users: {
+    avatarUpload: true,
+    // Small, so the suite can send a file that is too large.
+    maxAvatarBytes: 64 * 1024,
     settings: { admin: true, mcp: true },
+    // Terms acceptance: the history table, the `acceptedTermsVersion` column and the `me/terms` routes.
+    terms: {
+      url: '/legal/terms',
+      privacyUrl: '/legal/privacy',
+      files: { en: 'legal/terms.en.md', da: 'legal/terms.da.md' },
+    },
   },
 })

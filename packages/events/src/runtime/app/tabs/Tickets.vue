@@ -76,12 +76,13 @@ const typeColumns = computed<TableColumn<StaffTicketType>[]>(() => [
 <template>
   <TableCard :title="t('admin.ticketTypes', 'Ticket types')">
     <template #actions>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         variant="outline"
         color="neutral"
         size="xs"
         :label="t('admin.addType', 'Add ticket type')"
+        :tooltip="t('admin.addTypeHint', 'Add a kind of ticket people can get for this event')"
         @click="catalog.openTicketType()"
       />
     </template>
@@ -91,12 +92,13 @@ const typeColumns = computed<TableColumn<StaffTicketType>[]>(() => [
       :ui="tableUi({ tr: 'data-[expanded=true]:bg-elevated/30' })"
     >
       <template #expand-cell="{ row }">
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="ghost"
           size="xs"
           :icon="row.getIsExpanded() ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
           :aria-label="t('admin.addonGroups', 'Add-ons')"
+          :tooltip="t('admin.addonGroupsHint', 'Show or hide the add-on groups of this ticket type')"
           :aria-expanded="row.getIsExpanded()"
           @click="row.toggleExpanded()"
         />

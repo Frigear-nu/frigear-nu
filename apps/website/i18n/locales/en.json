@@ -213,7 +213,25 @@
     "frigearId": {
       "expiresIn": "Refreshes in {time}s",
       "refresh": "Refresh",
-      "error": "Could not create your Frigear ID."
+      "error": "Could not create your Frigear ID.",
+      "menu": {
+        "label": "Frigear ID",
+        "description": "Show your Frigear ID code to staff at the door and at wristband stations."
+      },
+      "page": {
+        "codeTitle": "Your code",
+        "codeDescription": "Staff scan this code at the door and at wristband stations to find you and pair your wristband. It renews every minute, so a screenshot stops working.",
+        "numberTitle": "Your Frigear ID number",
+        "numberDescription": "Staff can also type this number to find you, if the code cannot be scanned."
+      },
+      "header": {
+        "tooltip": "Show your Frigear ID"
+      },
+      "dashboard": {
+        "title": "Your Frigear ID",
+        "description": "Show the code staff scan at the door and at wristband stations.",
+        "action": "Show your Frigear ID"
+      }
     }
   },
   "roles": {
@@ -229,6 +247,7 @@
     "user": "User"
   },
   "permissions": {
-    "documentsCrew": "Read crew documents"
+    "frigearIdRead": "Show your Frigear ID",
+    "frigearIdVerify": "Scan Frigear IDs"
   }
 }

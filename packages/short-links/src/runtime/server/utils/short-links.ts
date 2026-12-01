@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { apiError, chunkParams, isoDate, isUniqueViolation, newId } from '@frigear-nu/module-kit/server'
 import type { CreateShortLinkInput, ShortLink, ShortLinkClickedContext, ShortLinkDto, ShortLinkOwner } from '../../../types'
@@ -176,6 +176,33 @@ export async function createShortLinks(inputs: CreateShortLinkInput[]): Promise<
 export async function createShortLink(input: CreateShortLinkInput): Promise<ShortLink> {
   const [link] = await createShortLinks([input])
   return link!
+}
+
+/**
+ * The active link of `input.owner` (the same module and `refId`, `null` matching only `null`) that points at
+ * `input.url`, or a new one made from `input`. For links a module hands out again and again, such as one per URL that
+ * staff paste in replies: the same URL keeps one link, so its counter adds up and its target can be fixed in one
+ * place. A disabled or expired link is never reused. `code` must not be set: a vanity code names one link only.
+ *
+ *     const link = await findOrCreateShortLink({ url: 'https://example.org/apply', owner: { module: 'inbox' } })
+ */
+export async function findOrCreateShortLink(input: Omit<CreateShortLinkInput, 'code'>): Promise<ShortLink> {
+  const url = normalizeShortLinkTarget(input.url ?? '')
+  if (!url) throw apiError(400, 'invalid_url', 'A short link must point at an http(s) URL.', { field: 'url' })
+  const { module, refId } = checkOwner(input.owner)
+  const now = new Date()
+  const [row] = await db.select().from(schema.shortLinks)
+    .where(and(
+      eq(schema.shortLinks.ownerModule, module),
+      refId === null || refId === undefined ? isNull(schema.shortLinks.ownerRefId) : eq(schema.shortLinks.ownerRefId, refId),
+      eq(schema.shortLinks.url, url),
+      isNull(schema.shortLinks.disabledAt),
+      or(isNull(schema.shortLinks.expiresAt), gt(schema.shortLinks.expiresAt, now)),
+    ))
+    .orderBy(asc(schema.shortLinks.createdAt))
+    .limit(1)
+  if (row) return toShortLink(row)
+  return createShortLink({ ...input, url })
 }
 
 /**

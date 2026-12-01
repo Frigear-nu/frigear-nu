@@ -47,16 +47,18 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
   <div class="flex flex-col gap-4">
     <PageHeading :title="t('admin.title', 'Forms')">
       <template #actions>
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="outline"
           icon="i-lucide-upload"
           :label="t('admin.import', 'Import JSON')"
+          :tooltip="t('admin.importButtonHint', 'Add forms from a JSON export; forms that exist are skipped')"
           @click="actions.importJson()"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-plus"
           :label="t('admin.new', 'New form')"
+          :tooltip="t('admin.newHint', 'Name a new form, then build its fields in the editor')"
           @click="actions.create()"
         />
       </template>
@@ -136,10 +138,11 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
                   :label="t('admin.clearFilters', 'Clear filters')"
                   @click="clearFilters"
                 />
-                <UButton
+                <TooltipButton
                   v-else
                   icon="i-lucide-plus"
                   :label="t('admin.new', 'New form')"
+                  :tooltip="t('admin.newHint', 'Name a new form, then build its fields in the editor')"
                   @click="actions.create()"
                 />
               </template>

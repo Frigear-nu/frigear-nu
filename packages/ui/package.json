@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/ui",
-  "version": "0.2.10",
+  "version": "0.2.12",
   "description": "Shared UI components and composables for Frigear Nuxt applications, built on Nuxt UI.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "license": "MIT",
   "homepage": "https://docs.frigear.dev/modules/interface/ui",
   "repository": {
@@ -22,7 +26,9 @@
     "./composables/*": "./src/runtime/composables/*.ts",
     "./translated": "./src/runtime/translated.ts",
     "./markdown": "./src/runtime/markdown.ts",
+    "./content": "./src/runtime/content/index.ts",
     "./money": "./src/runtime/shared/money.ts",
+    "./phone": "./src/runtime/shared/phone.ts",
     "./utils": "./src/runtime/utils/index.ts",
     "./types": "./src/runtime/types.ts"
   },
@@ -38,7 +44,9 @@
       "./composables/*": "./dist/runtime/composables/*.js",
       "./translated": "./dist/runtime/translated.js",
       "./markdown": "./dist/runtime/markdown.js",
+      "./content": "./dist/runtime/content/index.js",
       "./money": "./dist/runtime/shared/money.js",
+      "./phone": "./dist/runtime/shared/phone.js",
       "./utils": "./dist/runtime/utils/index.js",
       "./types": "./dist/runtime/types.js"
     },
@@ -72,6 +80,8 @@
   "dependencies": {
     "@frigear-nu/module-kit": "workspace:^",
     "@nuxt/kit": "catalog:",
+    "@tiptap/core": "^3.31.3",
+    "@tiptap/vue-3": "^3.31.3",
     "@vueuse/core": "^15.0.0",
     "defu": "^6.1.4"
   },
@@ -81,12 +91,15 @@
     "@nuxt/schema": "catalog:",
     "@nuxt/test-utils": "catalog:",
     "@nuxt/ui": "catalog:",
+    "@tiptap/markdown": "^3.31.3",
+    "@tiptap/starter-kit": "^3.31.3",
     "eslint": "catalog:",
     "monaco-editor": "^0.57.0",
     "nuxt": "catalog:",
     "nuxt-monaco-editor": "^1.4.1",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
+    "unstorage": "^1.17.5",
     "vitest": "catalog:",
     "vue-tsc": "catalog:"
   },

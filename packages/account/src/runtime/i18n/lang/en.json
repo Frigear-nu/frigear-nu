@@ -19,10 +19,6 @@
         "label": "Security",
         "description": "Change your password and manage passkeys."
       },
-      "documents": {
-        "label": "Documents",
-        "description": "Handbooks and other files for you."
-      },
       "apiTokens": {
         "label": "API tokens",
         "description": "Create tokens for scripts and tools."
@@ -74,7 +70,22 @@
         "label": "Avatar",
         "description": "Link to a square image.",
         "url": "Avatar URL",
-        "invalid": "Enter a valid URL."
+        "invalid": "Enter a valid URL.",
+        "hint": "Saved as soon as you choose a photo.",
+        "upload": "Upload photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "removeHint": "Your initials are shown instead, for everyone",
+        "removeConfirm": {
+          "title": "Remove your photo?",
+          "description": "Your photo is removed for everyone. Your initials are shown instead."
+        },
+        "saved": "Photo saved",
+        "removed": "Photo removed",
+        "saveFailed": "Could not save your photo.",
+        "removeFailed": "Could not remove your photo.",
+        "wrongType": "Choose an image, such as a PNG, JPEG or WebP file.",
+        "tooLarge": "The image is too large. Choose one under {size}."
       },
       "save": "Save profile",
       "saved": "Profile updated",
@@ -82,20 +93,38 @@
       "phone": {
         "label": "Phone",
         "description": "For text messages. Only staff who need it can see it.",
-        "invalid": "Enter a phone number of digits, spaces and + - ( )."
+        "invalid": "Enter a valid phone number.",
+        "country": "Country"
       },
       "locale": {
         "label": "Language",
         "description": "The language we write to you in: emails, texts and notifications.",
         "none": "Not set"
+      },
+      "nickname": {
+        "label": "Nickname",
+        "description": "What you like to be called. Shown next to your name.",
+        "tooLong": "Use at most {max} characters."
+      },
+      "peopleNumber": {
+        "label": "People number",
+        "description": "Your number in the volunteer system we use, if you have one. Only staff who need it can see it.",
+        "tooLong": "Use at most {max} characters."
+      },
+      "media": {
+        "title": "Photos and tagging",
+        "description": "Tell photographers and the people who post about us what you prefer. You can still appear in photos where you are not the main focus, such as crowd shots.",
+        "photo": {
+          "label": "No photos of me",
+          "description": "Do not take photos with me as the main subject."
+        },
+        "tag": {
+          "label": "No tagging",
+          "description": "Do not tag or name me in posts and photos online."
+        },
+        "saved": "Photo choices saved",
+        "saveFailed": "Could not save your photo choices."
       }
-    },
-    "documents": {
-      "title": "Documents",
-      "description": "Your documents.",
-      "download": "Download",
-      "downloadNamed": "Download {name}",
-      "empty": "No documents for you yet."
     },
     "security": {
       "title": "Security",
@@ -125,6 +154,7 @@
       "passkeys": {
         "title": "Passkeys",
         "add": "Add passkey",
+        "addHint": "Register this device so you can sign in without a password",
         "description": "Sign in with your fingerprint, face or device PIN instead of a password.",
         "unnamed": "Passkey",
         "created": "Added {date}",
@@ -159,6 +189,7 @@
         "signedOut": "Signed out.",
         "signOutError": "Could not sign out of the application.",
         "signOutAll": "Sign out of all apps",
+        "signOutAllHint": "Every app listed here has to ask you to sign in again",
         "signOutAllConfirm": {
           "title": "Sign out of every app?",
           "description": "Every application listed here, on every device, has to ask you to sign in again. You stay signed in on this website."
@@ -177,11 +208,12 @@
       "copy": "Copy token",
       "copied": "Token copied.",
       "copiedSnippet": "Copied.",
-      "copySnippet": "Copy command",
+      "copySnippetHint": "Copy this command to your clipboard",
       "create": {
         "title": "Create API token",
         "description": "Tokens let scripts and tools such as MCP clients act as you. Give each one only the scopes it needs.",
-        "submit": "Create API token"
+        "submit": "Create API token",
+        "submitHint": "Make a token for scripts and tools; it is shown only once"
       },
       "createError": "Could not create the token.",
       "created": "Token created",
@@ -213,13 +245,33 @@
       "connect": {
         "title": "Connect to MCP",
         "description": "Use your account from an AI assistant. Your API token is only filled into the commands right after you create it.",
+        "descriptionOAuth": "Use your account from an AI assistant: add the URL in the app, then sign in. An API token is only needed for clients that cannot sign in, and is filled into the commands right after you create it.",
         "claude": {
-          "steps": "Claude.ai and Claude Desktop: open Settings → Connectors → Add custom connector, paste the URL below and sign in when asked. No token needed.",
-          "cli": "Claude Code (uses an API token):"
+          "steps": "Claude.ai and Claude Desktop: open Settings → Connectors → Add custom connector, paste the URL below, then choose Connect and sign in. No token needed."
         },
         "chatgpt": {
-          "steps": "ChatGPT: open Settings → Connectors → Advanced, turn on Developer mode, then create a connector with the URL below. Choose OAuth and sign in when asked. No token needed."
-        }
+          "steps": "ChatGPT: turn on Developer mode under Settings → Apps & Connectors → Advanced settings, then create a connector with the URL below and OAuth authentication, and sign in. No token needed."
+        },
+        "claudeCode": {
+          "steps": "Claude Code: run this command, then run /mcp in Claude Code, pick {name} and choose Authenticate to sign in.",
+          "token": "Or use an API token from this page instead of signing in:"
+        },
+        "vscode": {
+          "steps": "VS Code: run MCP: Add Server, choose HTTP and paste the URL below, then sign in when VS Code asks.",
+          "file": "Or add it to .vscode/mcp.json:"
+        },
+        "cursor": {
+          "steps": "Cursor: add this to .cursor/mcp.json (or ~/.cursor/mcp.json), then choose Login next to {name} under Settings → MCP."
+        },
+        "token": {
+          "claudeCode": "Claude Code: run this command with an API token from this page.",
+          "vscode": "VS Code: add this to .vscode/mcp.json, with an API token from this page.",
+          "cursor": "Cursor: add this to .cursor/mcp.json (or ~/.cursor/mcp.json), with an API token from this page.",
+          "otherLabel": "Other clients",
+          "other": "Other clients: connect to the URL below and send an API token from this page as the header \"Authorization: Bearer TOKEN\"."
+        },
+        "signedInApps": "Apps you connect by signing in are listed under Signed-in apps on the Security page, where you can sign them out.",
+        "signedInAppsLink": "Open signed-in apps"
       },
       "list": {
         "title": "Your tokens",

@@ -5,7 +5,7 @@ import type { StaffTeam, StaffTeamLadder, StaffTeamMapping } from '../utils/admi
 import { teamRoleOptions } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
 import type { TeamOwner } from '../../../types'
-import { $fetch, computed, reactive, useAction, useModuleT, useTeamsTranslate } from '#imports'
+import { $fetch, computed, reactive, resolveComponent, useAction, useModuleT, useRuntimeConfig, useTeamsTranslate, watch } from '#imports'
 
 defineOptions({ name: 'TeamMappingSlideover' })
 
@@ -17,13 +17,26 @@ const emit = defineEmits<{ close: [saved: StaffTeamMapping | false] }>()
 const t = useModuleT('teams')
 const tr = useTeamsTranslate()
 const { busy, run } = useAction()
+const config = useRuntimeConfig().public.teams
+
+// The pickers of the optional modules: `RoleSelect` of `@frigear-nu/authorization` and `PlanSelect` of
+// `@frigear-nu/subscriptions`, resolved only when the module is installed (`resolveComponent` answers the name itself
+// for a component nobody registered); otherwise the role or plan key is typed in.
+const RoleSelect = config?.roles ? resolveComponent('RoleSelect') : 'RoleSelect'
+const PlanSelect = config?.plans ? resolveComponent('PlanSelect') : 'PlanSelect'
+const hasRoleSelect = typeof RoleSelect !== 'string'
+const hasPlanSelect = typeof PlanSelect !== 'string'
 
 const schema = z.object({
   matchType: z.enum(['role', 'plan']),
-  matchValue: z.string().trim().min(1, t('admin.matchRequired', 'Enter a role or a plan.')),
+  matchValue: z.string().trim().min(1, t('admin.matchRequired', 'Choose a role or a plan.')),
+  except: z.array(z.string().trim().min(1)),
   scope: z.enum(['team', 'owner']),
   teamRole: z.string().min(1, t('admin.roleRequired', 'Choose a role.')),
   priority: z.number().int().min(-1000).max(1000),
+}).refine(data => data.matchType !== 'role' || !data.except.includes(data.matchValue.trim()), {
+  path: ['except'],
+  message: t('admin.exceptOwnRole', 'A rule cannot leave out its own role.'),
 })
 type State = z.output<typeof schema>
 
@@ -31,9 +44,15 @@ const match = props.mapping?.match
 const state = reactive<State>({
   matchType: match && 'plan' in match ? 'plan' : 'role',
   matchValue: match ? ('plan' in match ? match.plan : match.role) : '',
+  except: match && 'role' in match ? [...(match.except ?? [])] : [],
   scope: props.mapping ? (props.mapping.teamId ? 'team' : 'owner') : (props.team ? 'team' : 'owner'),
   teamRole: props.mapping?.teamRole ?? '',
   priority: props.mapping?.priority ?? 0,
+})
+
+// A role name means nothing as a plan key, and the other way round.
+watch(() => state.matchType, () => {
+  state.matchValue = ''
 })
 
 const matchTypeOptions = computed(() => [
@@ -55,7 +74,7 @@ const roleOptions = computed(() => {
 async function save(event: FormSubmitEvent<State>) {
   const data = event.data
   const body = {
-    match: data.matchType === 'plan' ? { plan: data.matchValue } : { role: data.matchValue },
+    match: data.matchType === 'plan' ? { plan: data.matchValue } : { role: data.matchValue, ...(data.except.length ? { except: data.except } : {}) },
     teamRole: data.teamRole,
     priority: data.priority,
     teamId: data.scope === 'team' ? (props.team?.id ?? props.mapping?.teamId ?? null) : null,
@@ -100,11 +119,33 @@ async function save(event: FormSubmitEvent<State>) {
       <UFormField
         name="matchValue"
         :label="state.matchType === 'plan' ? t('admin.plan', 'Plan') : t('admin.globalRole', 'Global role')"
-        :description="state.matchType === 'plan' ? t('admin.planHelp', 'The plan key, such as yearly. Needs the subscriptions module.') : t('admin.globalRoleHelp', 'The key of a global role. Roles that inherit it match too.')"
+        :description="state.matchType === 'plan' ? t('admin.planHelp', 'People with an active subscription on this plan. Needs the subscriptions module.') : t('admin.globalRoleHelp', 'People who hold this global role. Roles that inherit it match too, unless you leave them out below.')"
         required
       >
-        <UInput
+        <component
+          :is="RoleSelect"
+          v-if="state.matchType === 'role' && hasRoleSelect"
           v-model="state.matchValue"
+        />
+        <component
+          :is="PlanSelect"
+          v-else-if="state.matchType === 'plan' && hasPlanSelect"
+          v-model="state.matchValue"
+        />
+        <UInput
+          v-else
+          v-model="state.matchValue"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        v-if="state.matchType === 'role'"
+        name="except"
+        :label="t('admin.exceptRoles', 'Except holders of')"
+        :description="t('admin.exceptRolesHelp', 'Global role keys to leave out, such as admin. Roles that inherit them are left out too.')"
+      >
+        <UInputTags
+          v-model="state.except"
           class="w-full"
         />
       </UFormField>

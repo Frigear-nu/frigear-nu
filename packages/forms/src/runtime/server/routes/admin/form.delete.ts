@@ -7,7 +7,7 @@ import { idParams, noContent } from '@frigear-nu/module-kit/server'
 export default defineEventHandler(async (event) => {
   await authorize(event, 'forms:manage')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
-  const current = await findFormById(id)
+  const current = await authorizeFormRecord(event, id)
   await db.update(schema.forms).set({ status: 'archived' }).where(eq(schema.forms.id, current.id))
   return noContent(event)
 })

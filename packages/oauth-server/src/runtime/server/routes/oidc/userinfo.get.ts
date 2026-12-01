@@ -15,6 +15,6 @@ export default defineEventHandler(async (event) => {
   if (!access.allowed) return oauthError(event, 403, 'access_denied', access.reason)
 
   const scope = payload.scope.split(' ').filter(Boolean)
-  const claims = await buildClaims({ user, application, scope, roles: access.roles, tokenType: 'userinfo' })
+  const claims = await buildClaims({ user, application, scope, roles: access.roles, tokenType: 'userinfo', issuer: getOAuthIssuer(event) })
   return { sub: String(user.id), ...claims }
 })

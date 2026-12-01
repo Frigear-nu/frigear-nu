@@ -7,6 +7,7 @@
       },
       "title": "Users",
       "create": "Add user",
+      "createButtonHint": "Create an account, with a welcome email if you choose",
       "user": "User",
       "name": "Name",
       "email": "Email",
@@ -23,9 +24,10 @@
       "newUsers": {
         "title": "New users",
         "description": "Signed up in the last 30 days.",
-        "empty": "Nobody new yet."
+        "empty": "Nobody new yet.",
+        "error": "Could not load the new users."
       },
-      "search": "Search name or email...",
+      "search": "Search name, nickname or email...",
       "empty": "No users match",
       "total": "{count} users",
       "lastLogin": "Last sign-in",
@@ -53,7 +55,9 @@
         "never": "Never",
         "saveProfile": "Save profile",
         "notFoundHint": "It may have been deleted.",
-        "phoneHelp": "Used for text messages. Leave it empty to remove it."
+        "phoneHelp": "Used for text messages. Leave it empty to remove it.",
+        "nicknameHelp": "What they like to be called. Leave it empty to remove it.",
+        "peopleNumberHelp": "Their id in an external system, such as a volunteer system. Leave it empty to remove it."
       },
       "tabs": {
         "overview": "Overview"
@@ -75,9 +79,14 @@
       "deleteTitle": "Delete {name}?",
       "deleteBody": "This permanently removes the account and its sign-in methods. It cannot be undone.",
       "deleted": "User deleted.",
+      "removeAvatar": "Remove avatar",
+      "removeAvatarTitle": "Remove the avatar of {name}?",
+      "removeAvatarBody": "The photo disappears from their profile everywhere in the app, and an uploaded photo is deleted. They can add a new one.",
+      "avatarRemoved": "Removed the avatar of {name}",
       "roles": "Roles",
       "phone": "Phone",
-      "phoneInvalid": "Enter a phone number of digits, spaces and + - ( ).",
+      "phoneInvalid": "Enter a valid phone number.",
+      "phoneCountry": "Country",
       "createdNamed": "Created {name}",
       "createFailed": "The user could not be created",
       "emailTaken": "This email already has an account",
@@ -85,7 +94,47 @@
       "selectExisting": "Select existing user",
       "createPhoneHelp": "Optional. Used for text messages.",
       "sendInvite": "Send invite email",
-      "sendInviteHelp": "A single-use link to sign in and verify the address, valid for several days."
+      "sendInviteHelp": "A single-use link to sign in and verify the address, valid for several days.",
+      "nickname": "Nickname",
+      "peopleNumber": "People number",
+      "nicknameTooLong": "Use at most {max} characters.",
+      "peopleNumberTooLong": "Use at most {max} characters.",
+      "media": {
+        "title": "Photos and tagging",
+        "description": "The user's own choice, changed on their profile.",
+        "filter": "Photo choices",
+        "all": "Any photo choice",
+        "noPhotos": "No photos",
+        "noTagging": "No tagging",
+        "photos": "Photos",
+        "photosOptOut": "Do not photograph as the main subject",
+        "tagging": "Tagging online",
+        "taggingOptOut": "Do not tag in posts or photos",
+        "allowed": "No objection"
+      },
+      "dashboard": {
+        "newUsersStat": "New users",
+        "newUsers": "Latest sign-ups"
+      },
+      "terms": {
+        "title": "Terms",
+        "none": "Has not accepted any terms.",
+        "latest": "Version {version}, accepted {date}.",
+        "outdated": "Not the current version ({version}).",
+        "loadFailed": "The terms history could not be loaded.",
+        "version": "Version",
+        "acceptedAt": "Accepted",
+        "source": "Where",
+        "locale": "Language",
+        "hash": "Text hash",
+        "empty": "No acceptances yet",
+        "emptyHint": "The user is asked to accept the terms when they next sign in.",
+        "sources": {
+          "signUp": "Sign-up",
+          "prompt": "Signed in",
+          "oauth": "Another app (login)"
+        }
+      }
     },
     "emailChange": {
       "verify": {
@@ -116,6 +165,7 @@
         "title": "Undo e-mail change",
         "description": "The e-mail address of your account was changed to {newEmail}. If that was not you, restore {oldEmail}.",
         "submit": "Restore {email}",
+        "submitHint": "Your account goes back to this address; you may be signed out",
         "invalid": "This link is invalid or has expired.",
         "invalidHint": "The link works once, for 7 days after the change.",
         "already": "This change was already undone.",
@@ -148,7 +198,36 @@
     "offerLocale": {
       "title": "Your language is {language}",
       "description": "Your account is set to {language}. Show this site in it?",
-      "switch": "Switch to {language}"
+      "switch": "Switch to {language}",
+      "keep": "Keep {language} for now"
+    },
+    "terms": {
+      "accept": "I accept the {terms}.",
+      "acceptWithPrivacy": "I accept the {terms} and have read the {privacy}.",
+      "termsLink": "terms",
+      "privacyLink": "privacy policy",
+      "gate": {
+        "title": "Accept our terms",
+        "description": "Read and accept the terms to go on using your account.",
+        "changedTitle": "Our terms have changed",
+        "changedDescription": "You accepted version {version} on {date}. Read and accept the new terms to go on.",
+        "version": "Version {version}",
+        "read": "Read the terms",
+        "accept": "Accept terms",
+        "accepted": "Terms accepted",
+        "acceptFailed": "The terms could not be accepted.",
+        "signOut": "Sign out",
+        "signOutFailed": "You could not be signed out."
+      },
+      "account": {
+        "title": "Terms",
+        "description": "The terms you accepted for using this site.",
+        "none": "You have not accepted the terms yet.",
+        "accepted": "You accepted version {version} on {date}.",
+        "outdated": "The terms have changed since (version {version}).",
+        "read": "Read the terms",
+        "loadFailed": "Your terms could not be loaded."
+      }
     }
   }
 }

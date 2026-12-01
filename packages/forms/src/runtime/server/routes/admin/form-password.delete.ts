@@ -6,7 +6,7 @@ import { idParams, noContent } from '@frigear-nu/module-kit/server'
 export default defineEventHandler(async (event) => {
   await authorize(event, 'forms:credentials')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
-  const form = await findFormById(id)
+  const form = await authorizeFormRecord(event, id, 'forms:credentials')
   await db.delete(schema.formAccess).where(eq(schema.formAccess.formId, form.id))
   return noContent(event)
 })

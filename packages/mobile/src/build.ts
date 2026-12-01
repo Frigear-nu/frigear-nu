@@ -81,12 +81,20 @@ export function usedPlugins(input: {
   keyboardAccessoryBar: boolean
   splashScreen?: boolean
   oauth: boolean
+  /** `mobile.host`: pages opened on the website in the in-app browser. */
+  host?: boolean
+  /** `mobile.persistentCache` with `@frigear-nu/ui`: cached responses kept on disk. */
+  persistentCache?: boolean
+  /** `mobile.nfc`: `useNfc()` reads tags. */
+  nfc?: boolean
 }): { name: string, required: boolean, feature: string }[] {
   const keys: NativePluginName[] = ['app', 'haptics', 'actionSheet', 'dialog', 'share']
   if (input.statusBar) keys.push('statusBar')
   if (input.keyboardAccessoryBar) keys.push('keyboard')
   if (input.nativeChrome) keys.push('nativeNavigation')
   if (input.splashScreen) keys.push('splashScreen')
+  if (input.persistentCache) keys.push('filesystem')
+  if (input.nfc) keys.push('nfc')
   const plugins = [
     { name: '@capacitor/core', required: true, feature: 'Capacitor' },
     ...keys.map(key => ({ name: NATIVE_PLUGINS[key].pkg, required: !!NATIVE_PLUGINS[key].required, feature: NATIVE_PLUGINS[key].feature })),
@@ -97,6 +105,7 @@ export function usedPlugins(input: {
       { name: '@aparajita/capacitor-secure-storage', required: false, feature: 'Keychain token storage (@frigear-nu/auth client mode)' },
     )
   }
+  if (input.host && !input.oauth) plugins.push({ name: NATIVE_PLUGINS.browser.pkg, required: true, feature: NATIVE_PLUGINS.browser.feature })
   return plugins
 }
 
@@ -136,4 +145,14 @@ export function resolveDeepLinks(input: { appId: string, schemes?: string[] | fa
     if (!HOST.test(host)) errors.push(`\`deepLinks.hosts\`: "${host}" is not a host name (no scheme, path or port: \`app.example.com\`).`)
   }
   return { schemes: [...new Set(schemes)], hosts: [...new Set(hosts)], errors }
+}
+
+/** The default `NFCReaderUsageDescription`. */
+export const DEFAULT_NFC_USAGE_DESCRIPTION = 'Reads NFC tags you hold to the phone.'
+
+/** `mobile.nfc` resolved: `null` when off. */
+export function resolveNfc(option: boolean | { usageDescription?: string } | undefined): { usageDescription: string } | null {
+  if (!option) return null
+  const usageDescription = typeof option === 'object' ? option.usageDescription?.trim() : undefined
+  return { usageDescription: usageDescription || DEFAULT_NFC_USAGE_DESCRIPTION }
 }

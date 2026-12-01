@@ -15,6 +15,69 @@
       "when": 1795442850773,
       "tag": "0001_operations_venue_placement",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795960285503,
+      "tag": "0002_users_profile_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795961617206,
+      "tag": "0003_operation_wristbands",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796059540330,
+      "tag": "0004_teams_public_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796062287367,
+      "tag": "0005_teams_project_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796066212351,
+      "tag": "0006_push_device_owners",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796066213351,
+      "tag": "0007_operation_wristbands_sealed",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796066214351,
+      "tag": "0008_operation_wristbands_revoked_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796100710470,
+      "tag": "0009_teams_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796142005444,
+      "tag": "0010_project_content",
+      "breakpoints": true
     }
   ]
 }

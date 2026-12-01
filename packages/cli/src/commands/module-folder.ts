@@ -58,7 +58,7 @@ export const planModuleFolder = async (options: ModuleFolderOptions) => {
 
 export default defineCommand({
   meta: {
-    name: 'module:folder',
+    name: 'folder',
     description: 'Turn a single-file local module (modules/foo.ts) into a folder module (modules/foo/index.ts)',
   },
   args: defineCommandArgs({
@@ -83,7 +83,7 @@ export default defineCommand({
     },
   }),
   async run({ args }) {
-    const logger = consola.withTag('module:folder')
+    const logger = consola.withTag('module folder')
     const result = await planModuleFolder({ cwd: resolveArg(process.cwd(), args.cwd), module: args.module, app: args.app, runtime: args.runtime })
       .catch((error) => {
         logger.error(error instanceof Error ? error.message : error)
@@ -91,7 +91,7 @@ export default defineCommand({
       })
     if (!args.dryRun) await applyPlan(result.plan)
     logger.success(`${args.dryRun ? 'Would move' : 'Moved'} ${result.module.name} to ${toPosix(relative(result.root, result.index))}`)
-    printPlan(result.plan, 'module:folder', {
+    printPlan(result.plan, 'module folder', {
       dryRun: args.dryRun,
       next: ['Restart `nuxi dev` (or run `nuxi prepare`): Nuxt loads modules/<name>/index.ts like modules/<name>.ts'],
     })

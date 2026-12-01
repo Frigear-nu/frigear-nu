@@ -29,7 +29,8 @@ export type PreferencesPublicConfig = {
 /**
  * The preferences of a user, keyed by name. This is filled in by the generated types from every registered
  * definer file, so `preferences.colorMode` is `'light' | 'dark' | 'system' | undefined` and a misspelled key
- * does not compile.
+ * does not compile. Keys registered as `managed` are not here but in `ManagedUserPreferences`, so
+ * `useUserPreferences()` does not offer them.
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface UserPreferences {}

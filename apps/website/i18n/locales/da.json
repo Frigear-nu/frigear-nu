@@ -213,7 +213,25 @@
     "frigearId": {
       "expiresIn": "Fornyes om {time}s",
       "refresh": "Opdater",
-      "error": "Kunne ikke oprette dit Frigear ID."
+      "error": "Kunne ikke oprette dit Frigear ID.",
+      "menu": {
+        "label": "Frigear ID",
+        "description": "Vis din Frigear ID-kode til personalet ved indgangen og ved armbåndsstationer."
+      },
+      "page": {
+        "codeTitle": "Din kode",
+        "codeDescription": "Personalet scanner denne kode ved indgangen og ved armbåndsstationer for at finde dig og parre dit armbånd. Den fornyes hvert minut, så et skærmbillede holder op med at virke.",
+        "numberTitle": "Dit Frigear ID-nummer",
+        "numberDescription": "Personalet kan også skrive dette nummer for at finde dig, hvis koden ikke kan scannes."
+      },
+      "header": {
+        "tooltip": "Vis dit Frigear ID"
+      },
+      "dashboard": {
+        "title": "Dit Frigear ID",
+        "description": "Vis koden, som personalet scanner ved indgangen og ved armbåndsstationer.",
+        "action": "Vis dit Frigear ID"
+      }
     }
   },
   "roles": {
@@ -229,6 +247,7 @@
     "user": "Bruger"
   },
   "permissions": {
-    "documentsCrew": "Læse crew-dokumenter"
+    "frigearIdRead": "Vise dit Frigear ID",
+    "frigearIdVerify": "Scanne Frigear ID'er"
   }
 }

@@ -20,6 +20,14 @@ export const operationsApi = {
   me: {
     /** `GET` the operations the caller takes part in (`operations:participation:resolve`). */
     operations: `${PUBLIC_BASE}/me`,
+    /**
+     * `GET` the caller's active wristbands, with their operation (`operation-wristbands:me`, implicit) /
+     * `POST { operationId, number, nfcUid }` registers the caller's own band, chip required (400 without it)
+     * (`operation-wristbands:register`, implicit): 201 with the band; 403 `not_participating`, 409 `wristband_active_exists` / `wristband_taken`.
+     */
+    wristbands: `${PUBLIC_BASE}/me/wristbands`,
+    /** `GET` the current operations the caller may register their own band for, each with the band they wear there. */
+    wristbandRegister: `${PUBLIC_BASE}/me/wristbands/register`,
   },
   admin: {
     /** `GET` (paginated) / `POST` operations. */
@@ -34,5 +42,35 @@ export const operationsApi = {
     venueUnderlay: (id: string) => `${ADMIN_BASE}/${enc(id)}/venue-layout/underlay`,
     /** `PUT` `{ placement, revision? }` where the venue layout lies on the map and what is under it. */
     venuePlacement: (id: string) => `${ADMIN_BASE}/${enc(id)}/venue-layout/placement`,
+    /**
+     * `GET` the current operations staff hand out wristbands at (not wrapped up, archived or ended), soonest first:
+     * the pairing station of the mobile app picks one. `operation-wristbands:pii`.
+     */
+    wristbandOperations: `${ADMIN_BASE}/wristband-operations`,
+    /**
+     * `GET` (paginated; `q` searches the person's name and email and finds a whole number or NFC UID;
+     * `wristbandStatus`, `wristbandSource` and `userId` filter; sorts by `createdAt` or `status`) /
+     * `POST { userId, number, nfcUid?, note?, replace?, force?, source? }` the wristbands of an operation (`source`:
+     * `manual`, the default, or `station` for a band paired in the app; `force` takes the number and UID over from the
+     * bands that have them, which are released and, when active, revoked).
+     * `operation-wristbands:pii`, like every wristband route.
+     */
+    wristbands: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands`,
+    /** `PATCH { number?, nfcUid?, note? }` / `DELETE` (204) one wristband. */
+    wristband: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}`,
+    /** `POST { status: 'lost' | 'revoked' }`: takes an active band out of use. */
+    wristbandRevoke: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}/revoke`,
+    /** `POST { csv, dryRun }`: imports wristbands from a CSV (columns `email` | `peopleNumber` | `userId`, `number`, `nfcUid`). */
+    wristbandImport: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/import`,
+    /**
+     * `POST { nfcUid }` or `POST { number }`: whose band a chip or a printed number is at the operation, `{ wristband }`
+     * (any status, with the holder) or `{ wristband: null }`. The pairing station's "Tap a wristband". 400 for a
+     * missing or malformed value.
+     */
+    wristbandLookup: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/lookup`,
+    /** `GET ?q=`: people to give a wristband (the person picker), at most 20, with their emails. */
+    wristbandPeople: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/people`,
+    /** `GET` every wristband of one user, across operations (mounted below `/api/admin/users/:id`). */
+    userWristbands: (userId: number | string) => `/api/admin/users/${enc(String(userId))}/wristbands`,
   },
 } as const

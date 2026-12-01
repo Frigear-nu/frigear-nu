@@ -47,7 +47,7 @@ describe('client mode (SPA)', async () => {
     ['drizzle', /drizzle-orm|drizzle\.config/],
     ['libsql', /@libsql|libsql/],
     ['nuxt-auth-utils', /nuxt-auth-utils|\/api\/_auth\/session/],
-    ['the server routes of Auth', /\/api\/auth\/(login|register|bootstrap)/],
+    ['the server routes of Auth', /\/api\/auth\/(login|register)/],
   ])('ships no %s', (_name, pattern) => {
     expect(filesContaining(outputDir(), pattern)).toEqual([])
   })

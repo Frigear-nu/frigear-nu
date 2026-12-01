@@ -14,7 +14,8 @@ export function oauthDashboardItems(resolve: (path: string) => string): Dashboar
       title: 'Your apps',
       titleKey: 'oauthServer.dashboard.apps',
       order: 5,
-      span: 4,
+      // Across the grid; down to half of it when it has to share a row.
+      size: { cols: 4, minCols: 2 },
       platforms: ['web'],
       // Most users have no applications: the item joins the grid only once it has some, instead of flashing.
       optional: true,

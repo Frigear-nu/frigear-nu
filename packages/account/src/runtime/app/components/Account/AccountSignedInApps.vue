@@ -73,6 +73,7 @@ const menu = (session: AccountSignedInApp): DropdownMenuItem[][] => [[
 
 <template>
   <SectionCard
+    id="signed-in-apps"
     :title="t('title', 'Signed-in apps')"
     :description="t('description', 'Apps you signed in to with your account. Signing out of an app ends its access on every device. Changing your password or email signs them all out.')"
     :loading="loading"
@@ -82,11 +83,12 @@ const menu = (session: AccountSignedInApp): DropdownMenuItem[][] => [[
       v-if="sessions.length"
       #actions
     >
-      <UButton
+      <TooltipButton
         color="neutral"
         variant="outline"
         icon="i-lucide-log-out"
         :label="t('signOutAll', 'Sign out of all apps')"
+        :tooltip="t('signOutAllHint', 'Every app listed here has to ask you to sign in again')"
         @click="signOutAll"
       />
     </template>

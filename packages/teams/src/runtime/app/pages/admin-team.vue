@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import TeamLadderSlideover from '../components/TeamLadderSlideover.vue'
-import type { StaffTeam, StaffTeamLadder, StaffTeamMapping, StaffTeamMember } from '../utils/admin-team'
+import type { StaffProjectTeam, StaffTeam, StaffTeamLadder, StaffTeamMapping, StaffTeamMember } from '../utils/admin-team'
 import { teamOwnerText, teamRoleLabel } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useTeamActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate } from '#imports'
+import { teamSectionOf } from '../../utils/sections'
+import { computed, emptyCell, errorMessage, h, navigateTo, ref, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useOverlay, useRoute, useRuntimeConfig, useTeamActions, useTeamLinks, useTeamMappingActions, useTeamMemberActions, useTeamsTranslate, useUserSession } from '#imports'
 
 defineOptions({ name: 'TeamsAdminTeamPage' })
 
@@ -16,6 +17,8 @@ const links = useTeamLinks()
 const overlay = useOverlay()
 const actions = useTeamActions()
 const id = computed(() => String(route.params.id))
+const { user: sessionUser } = useUserSession()
+const currentUserId = computed(() => (sessionUser.value?.id === undefined || sessionUser.value?.id === null ? null : Number(sessionUser.value.id)))
 
 const { data: team, error, refresh } = await useFetch<StaffTeam>(() => teamsApi.admin.team(id.value))
 const { data: ladders, refresh: refreshLadders } = await useFetch<StaffTeamLadder[]>(teamsApi.admin.ladders, { default: () => [] })
@@ -33,6 +36,11 @@ const { data: mappings, status: mappingsStatus, refresh: refreshMappings } = awa
   default: () => [],
 })
 
+// The projects this team works on; read-only here, the links are managed on the project.
+const { data: projects, status: projectsStatus } = await useFetch<StaffProjectTeam[]>(() => teamsApi.admin.teamProjects(id.value), { default: () => [] })
+// Rows open the project's staff page when it is on.
+const projectPages = !!useRuntimeConfig().public.teams?.pages?.adminProject
+
 const owner = computed(() => team.value ? { ownerType: team.value.ownerType, ownerId: team.value.ownerId } : { ownerType: 'platform', ownerId: null })
 const memberActions = useTeamMemberActions(() => team.value!, () => ladders.value)
 const mappingActions = useTeamMappingActions(() => ({ owner: owner.value, ladders: ladders.value, team: team.value ?? undefined }))
@@ -42,9 +50,31 @@ const refreshAll = async () => {
   await Promise.all([refresh(), refreshMembers(), refreshMappings()])
 }
 
+const publicPageText = computed(() => {
+  if (!team.value?.public) return t('admin.publicOff', 'Not shown')
+  if (!team.value.slug) return t('admin.publicNoSlug', 'Public, but without a URL name: not shown')
+  return links.publicTeam(teamSectionOf(ladder.value).path, team.value.slug) ?? team.value.slug
+})
+
+// Who listed a member on the public page: the member themselves, or staff (with the date).
+const visibilityText = (member: StaffTeamMember) => {
+  const setter = member.showPubliclySetBy
+  if (!setter) return null
+  if (setter.self) return t('admin.visibilitySelf', 'Their own choice')
+  if (currentUserId.value !== null && setter.userId === currentUserId.value) {
+    return member.showPubliclySetAt ? t('admin.visibilityYouOn', 'Set by you on {date}', { date: format.date(member.showPubliclySetAt) }) : t('admin.visibilityYou', 'Set by you')
+  }
+  const name = setter.name ?? `#${setter.userId}`
+  return member.showPubliclySetAt
+    ? t('admin.visibilitySetBy', 'Set by {name} on {date}', { name, date: format.date(member.showPubliclySetAt) })
+    : t('admin.visibilitySetByName', 'Set by {name}', { name })
+}
+
 const facts = computed(() => team.value
   ? [
-      { key: 'kind', label: t('admin.kind', 'Kind'), value: team.value.kind },
+      { key: 'kind', label: t('admin.kind', 'Kind'), value: tr.kindLabel(ladders.value, team.value.kind) },
+      { key: 'public', label: t('admin.publicPage', 'Public page'), value: publicPageText.value },
+      { key: 'dates', label: t('admin.dates', 'Dates'), value: team.value.startsAt || team.value.endsAt ? format.dateRange(team.value.startsAt ?? team.value.endsAt, team.value.startsAt ? team.value.endsAt : null) : null },
       { key: 'owner', label: t('admin.ownerType', 'Owner'), value: teamOwnerText(team.value, tr, t('admin.ownerTypes.platform', 'Platform')) },
       { key: 'capacity', label: t('admin.capacity', 'Capacity'), value: team.value.capacity === null ? null : String(team.value.capacity) },
       { key: 'members', label: t('admin.members', 'Members'), value: String(team.value.memberCount) },
@@ -88,6 +118,23 @@ const memberColumns = computed<TableColumn<StaffTeamMember>[]>(() => [
     cell: ({ row }) => row.original.status ? h(StatusBadge, { status: row.original.status }) : emptyCell(),
   },
   {
+    // Listed on the public page: by the member's own choice, or set by staff (who and when).
+    id: 'visibility',
+    header: t('admin.visibility', 'Public page'),
+    cell: ({ row }) => {
+      if (row.original.source === 'mapped') return emptyCell()
+      const shown = row.original.showPublicly
+      return h('div', { class: 'flex flex-col gap-0.5' }, [
+        h(StatusBadge, {
+          status: shown ? 'shown' : 'hidden',
+          label: shown ? t('admin.visibilityShown', 'Shown') : t('admin.visibilityHidden', 'Hidden'),
+          colors: { shown: 'success', hidden: 'neutral' },
+        }),
+        visibilityText(row.original) ? h('span', { class: 'text-muted text-xs' }, visibilityText(row.original)!) : null,
+      ])
+    },
+  },
+  {
     accessorKey: 'addedAt',
     header: t('admin.addedAt', 'Added'),
     cell: ({ row }) => row.original.addedAt ? h('span', { class: 'tabular-nums' }, format.date(row.original.addedAt)) : emptyCell(),
@@ -107,7 +154,9 @@ const mappingColumns = computed<TableColumn<StaffTeamMapping>[]>(() => [
       const match = row.original.match
       return 'plan' in match
         ? t('admin.matchPlanValue', 'Plan {plan}', { plan: match.plan })
-        : t('admin.matchRoleValue', 'Global role {role}', { role: match.role })
+        : match.except?.length
+          ? t('admin.matchRoleExceptValue', 'Global role {role}, except {except}', { role: match.role, except: match.except.join(', ') })
+          : t('admin.matchRoleValue', 'Global role {role}', { role: match.role })
     },
   },
   {
@@ -132,6 +181,38 @@ const mappingColumns = computed<TableColumn<StaffTeamMapping>[]>(() => [
   },
 ])
 
+// The projects this team works on: the name and dates (the row opens the project's staff page), the note, and whether
+// the project is on the public pages.
+const projectColumns = computed<TableColumn<StaffProjectTeam>[]>(() => [
+  {
+    id: 'project',
+    header: t('admin.project', 'Project'),
+    cell: ({ row }) => h(TableIdentity, {
+      title: tr(row.original.project.name),
+      description: row.original.project.startsAt || row.original.project.endsAt
+        ? format.dateRange(row.original.project.startsAt ?? row.original.project.endsAt, row.original.project.startsAt ? row.original.project.endsAt : null)
+        : null,
+    }),
+  },
+  {
+    id: 'note',
+    header: t('admin.projectNote', 'What the team does'),
+    cell: ({ row }) => tr(row.original.note) || emptyCell(),
+  },
+  {
+    id: 'public',
+    header: t('admin.visibility', 'Public page'),
+    cell: ({ row }) => {
+      const shown = row.original.project.public && !!row.original.project.slug
+      return h(StatusBadge, {
+        status: shown ? 'shown' : 'hidden',
+        label: shown ? t('admin.visibilityShown', 'Shown') : t('admin.visibilityHidden', 'Hidden'),
+        colors: { shown: 'success', hidden: 'neutral' },
+      })
+    },
+  },
+])
+
 async function addMember() {
   if (await memberActions.add()) await refreshAll()
 }
@@ -153,9 +234,10 @@ async function editLadder() {
         :breadcrumb="[{ label: t('admin.title', 'Teams'), to: links.admin() }, { label: tr(team.name) }]"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-user-plus"
             :label="t('admin.addMember', 'Add member')"
+            :tooltip="t('admin.addMemberHint', 'Pick a person and give them a role in this team')"
             @click="addMember"
           />
           <RowMenu
@@ -203,12 +285,13 @@ async function editLadder() {
         :loading="mappingsStatus === 'pending' && !mappings.length"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             color="neutral"
             variant="outline"
             size="sm"
             :label="t('admin.addMapping', 'Add mapping rule')"
+            :tooltip="t('admin.addMappingHint', 'People who meet the rule get a role here without being added')"
             @click="addMapping"
           />
         </template>
@@ -229,10 +312,33 @@ async function editLadder() {
         </UTable>
       </TableCard>
 
+      <TableCard
+        :title="t('admin.projects', 'Projects')"
+        :description="t('admin.projectsDescription', 'The projects {name} works on. Change this on the project\'s page.', { name: tr(team.name) })"
+        :loading="projectsStatus === 'pending' && !projects.length"
+      >
+        <UTable
+          :data="projects"
+          :columns="projectColumns"
+          :ui="projectPages ? tableUi() : tableUi({ tr: '' })"
+          @select="(_: Event, row: { original: StaffProjectTeam }) => projectPages && navigateTo(links.adminProject(row.original.projectId))"
+        >
+          <template #empty>
+            <UEmpty
+              variant="naked"
+              icon="i-lucide-folder-kanban"
+              :title="t('admin.noProjects', 'Not on any project')"
+              :description="t('admin.noProjectsDescription', 'Teams are put on a project from the project\'s page.')"
+              :actions="projectPages ? [{ label: t('admin.allProjects', 'All projects'), color: 'neutral', variant: 'outline', to: links.adminProjects() }] : []"
+            />
+          </template>
+        </UTable>
+      </TableCard>
+
       <SectionCard
         v-if="ladder"
-        :title="t('admin.ladderTitle', 'The {kind} ladder', { kind: ladder.kind })"
-        :description="t('admin.ladderDescription', 'The roles of every {kind} team, lowest first. It is shared by all teams of this kind.', { kind: ladder.kind })"
+        :title="t('admin.ladderTitle', 'The {kind} ladder', { kind: tr.kindLabel(ladders, ladder.kind) })"
+        :description="t('admin.ladderDescription', 'The roles of every {kind} team, lowest first. It is shared by all teams of this kind.', { kind: tr.kindLabel(ladders, ladder.kind) })"
       >
         <template #actions>
           <UButton

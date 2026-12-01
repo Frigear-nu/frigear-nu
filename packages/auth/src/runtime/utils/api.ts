@@ -38,8 +38,6 @@ export const authApi = {
   },
   /** `GET` (session only): the scopes the caller may grant a token. */
   scopes: `${base}/scopes`,
-  /** `GET ?scope=<scope>`: an area's user-scoped data in one request. */
-  bootstrap: `${base}/bootstrap`,
   me: {
     /** `GET`: what the caller may do (`AccessDto`: kind, scopes, permissions, roles). Any credential; 401 when signed out. */
     access: `${base}/me/access`,

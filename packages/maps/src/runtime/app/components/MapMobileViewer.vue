@@ -83,7 +83,7 @@ defineExpose({ fit: () => canvas.value?.fit(), focus: (id: string) => canvas.val
     </ClientOnly>
 
     <div class="absolute bottom-3 right-3 z-[500] flex flex-col gap-2">
-      <UButton
+      <TooltipButton
         v-if="layers.length || overlays.length"
         icon="i-lucide-layers"
         color="neutral"
@@ -91,16 +91,18 @@ defineExpose({ fit: () => canvas.value?.fit(), focus: (id: string) => canvas.val
         size="lg"
         class="rounded-full shadow-md"
         :aria-label="t('view.liveLayers', 'Live layers')"
+        :tooltip="t('view.liveLayersHint', 'Choose which layers show on the map')"
         data-testid="maps-mobile-layers"
         @click="layersOpen = true"
       />
-      <UButton
+      <TooltipButton
         icon="i-lucide-locate-fixed"
         color="neutral"
         variant="solid"
         size="lg"
         class="rounded-full shadow-md"
         :aria-label="t('view.fit', 'Show everything')"
+        :tooltip="t('view.fitHint', 'Zoom out until everything is in view')"
         @click="canvas?.fit()"
       />
     </div>

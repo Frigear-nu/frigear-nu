@@ -13,7 +13,7 @@ export type { SchemaOptions } from './schema'
 export {
   fieldTypes, arrayMove, moveField, moveStep, dropIndex, insertField, insertStep, removeField, updateField, updateStep, duplicateField,
   createField, createStep, removeStep, changeMode, pruneReferences, renameFieldKey, allFieldKeys, uniqueFieldKey, uniqueStepId,
-  setEmailRecipients, patchEmailDelivery, setRouteField, setRoute, setStorage, setAccess, storageWarnings, emailFieldKeys, routableFields,
+  setEmailRecipients, patchEmailDelivery, setRouteField, setRoute, setStorage, setDrafts, setAccess, storageWarnings, emailFieldKeys, routableFields,
 } from './builder'
 export type { FieldPosition } from './builder'
 export { formDefinitionSchema, accessSchema, defaultAccess, resolveAccess, parseFormDefinition, resolveEmailDelivery } from './definition'
@@ -41,3 +41,6 @@ export { embedMode } from './embed'
 export type { EmbedMode } from './embed'
 export { isFormOpen, nextFormOpening } from './schedule'
 export { formsApi } from './api'
+export { formDraftKey, draftableType, formDraftAnswers, parseFormDraft, applyFormDraft } from './draft'
+export type { FormDraft } from './draft'
+export { COMPANY_LOOKUP_COUNTRIES, isCompanyLookupCountry, isValidCompanyNumber, normalizeCompanyNumber } from './company'

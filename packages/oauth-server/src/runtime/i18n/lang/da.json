@@ -22,6 +22,7 @@
     },
     "admin": {
       "new": "Tilføj applikation",
+      "newHint": "Registrér en app, hvor folk kan logge ind med denne side",
       "forbiddenTitle": "Du har ikke adgang til at administrere OAuth-applikationer",
       "forbiddenDescription": "Bed en administrator om adgang.",
       "loadFailed": "OAuth-applikationer kunne ikke indlæses",
@@ -59,7 +60,18 @@
       "search": "Søg på navn eller klient-ID...",
       "noMatches": "Ingen applikationer matcher",
       "clearSearch": "Ryd søgning",
-      "unlisted": "Skjult"
+      "unlisted": "Skjult",
+      "open": "Åbn applikation",
+      "source": "Kilde",
+      "clearFilters": "Ryd filtre",
+      "sources": {
+        "all": "Alle kilder",
+        "admin": "Tilføjet her",
+        "config": "nuxt.config",
+        "dynamic": "Registreret af sig selv",
+        "cimd": "Klientmetadata-dokument",
+        "dcr": "Selvregistreret (DCR)"
+      }
     },
     "form": {
       "createTitle": "Tilføj applikation",
@@ -177,8 +189,16 @@
         "email": "Se e-mailadressen på din konto"
       },
       "accountGroup": "Din konto",
+      "servicesGroup": "Andre tjenester",
       "unavailable": "Ikke tilgængeligt for din konto",
-      "unavailableHint": "Applikationen får ikke disse."
+      "unavailableHint": "Applikationen får ikke disse.",
+      "showAll": "Vis alle {count}",
+      "showFewer": "Vis færre",
+      "unverifiedTitle": "Ikke-verificeret applikation",
+      "unverifiedDescription": "{name} har registreret sig selv på dette websted; ingen har kontrolleret den. Fortsæt kun, hvis du selv forbinder den lige nu. Du sendes tilbage til {host}.",
+      "loopbackTitle": "Et program på denne computer",
+      "loopbackDescription": "Login går til et program, der kører på din egen computer. Tillad det kun, hvis du lige har startet programmet.",
+      "chooseScopes": "Fjern fluebenet ved det, du ikke vil dele."
     },
     "permissions": {
       "read": "Se hvilke applikationer du kan logge ind på",
@@ -186,6 +206,7 @@
     },
     "scopes": {
       "new": "Tilføj scope",
+      "newHint": "Saml tilladelser under ét navn, som applikationer kan bede om",
       "scope": "Scope",
       "permissions": "Tilladelser",
       "forbiddenTitle": "Du må ikke administrere OAuth-scopes",
@@ -222,6 +243,9 @@
         "labelHint": "Vises på samtykkesiden, fx “Dine billetter”.",
         "description": "Beskrivelse",
         "icon": "Ikon",
+        "service": "Tjeneste",
+        "serviceHint": "Samtykkesiden viser en tjenestes scopes som én række, fx “Lager”. Lad den være tom for scopes om selve kontoen.",
+        "servicePlaceholder": "Lager",
         "isActive": "Aktiv",
         "isActiveHint": "Et deaktiveret scope er ukendt for applikationer, indtil det aktiveres igen.",
         "version": "Version {version}",
@@ -230,6 +254,22 @@
     },
     "dashboard": {
       "apps": "Dine apps"
+    },
+    "dynamic": {
+      "description": "Denne applikation har registreret sig selv. Oplysningerne kommer fra applikationen og kan ikke redigeres her.",
+      "noticeTitle": "Registreret af applikationen",
+      "noticeDescription": "Klienter som Claude, ChatGPT eller VS Code registrerer sig selv, når nogen forbinder dem. Deaktivér eller slet den fra rækkemenuen; ubrugte slettes automatisk.",
+      "source": "Registreret via",
+      "clientId": "Klient-ID",
+      "metadataUrl": "Metadata-dokument",
+      "redirectUris": "Redirect-URI'er",
+      "clientUri": "Websted",
+      "status": "Status",
+      "active": "Aktiv",
+      "createdAt": "Registreret",
+      "lastUsedAt": "Sidst brugt",
+      "none": "Ingen",
+      "close": "Luk"
     }
   }
 }

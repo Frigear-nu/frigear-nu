@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, useDashboardNav, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
 import { useUserSession } from '#dashboard/optional'
+import { HUB_DEFAULTS } from '../../shared/hub'
 
-// The signed-in hub (`dashboard.settings.pages.home`): a greeting, shortcuts to the areas of the `dashboard` menu, and
-// the `settings.home.dashboard` dashboard.
+// The signed-in hub (`dashboard.settings.pages.home`): a greeting, a compact row of shortcuts to the areas of the
+// `dashboard` menu, and the `settings.home.dashboard` dashboard, the user's own, below them.
 defineOptions({ name: 'DashboardHubPage' })
 
 const t = useModuleT('dashboard')
 const { localize } = useLocaleLink()
-const name = useRuntimeConfig().public.dashboard?.homeDashboard || 'home'
+// Set by the module with the page (`resolveHub`, the same name `extendHubDashboard` adds items to).
+const name = useRuntimeConfig().public.dashboard?.homeDashboard || HUB_DEFAULTS.dashboard
 const session = typeof useUserSession === 'function' ? useUserSession() : undefined
 const { shortcuts } = await useDashboardNav()
 
@@ -32,60 +34,55 @@ const firstName = computed(() => {
         v-if="dashboard?.canEdit && !editing"
         #actions
       >
-        <UTooltip :text="t('edit.start', 'Customise dashboard')">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-settings-2"
-            :aria-label="t('edit.start', 'Customise dashboard')"
-            data-dashboard-edit
-            @click="editing = true"
-          />
-        </UTooltip>
+        <TooltipButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-settings-2"
+          :tooltip="t('edit.start', 'Customise dashboard')"
+          data-dashboard-edit
+          @click="editing = true"
+        />
       </template>
     </PageHeading>
 
-    <UPageGrid
+    <!-- Shortcuts to the hub's areas (the same as its navigation): one compact row, secondary to the dashboard below. -->
+    <div
       v-if="shortcuts.length"
-      class="lg:grid-cols-3"
+      class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
       data-dashboard-shortcuts
     >
       <UPageCard
         v-for="item in shortcuts"
         :key="item.id"
         :title="item.label"
-        :description="item.description"
         :icon="item.icon"
         :to="item.external ? item.to : localize(item.to)"
         variant="subtle"
         :ui="{
-          container: 'gap-y-1.5',
-          wrapper: 'items-start',
-          leading: 'p-2.5 rounded-full bg-primary/10 ring ring-inset ring-primary/25 flex-col',
+          container: 'p-3 sm:p-3 lg:flex',
+          wrapper: 'min-w-0 flex-row items-center gap-3',
+          leading: 'mb-0 p-1.5 rounded-full bg-primary/10 ring ring-inset ring-primary/25',
+          leadingIcon: 'size-4',
+          body: 'min-w-0',
+          title: 'truncate text-sm',
         }"
       />
-    </UPageGrid>
+    </div>
 
+    <!-- An empty dashboard: the hub's own empty state when there are no shortcuts either, else nothing below them. -->
     <Dashboard
       ref="dashboard"
       v-model:editing="editing"
       :name="name"
       :edit-button="false"
+      :empty-state="!shortcuts.length"
     >
-      <!-- An empty dashboard: the hub's own empty state, or nothing below the shortcuts (an empty slot would show the
-           dashboard's default one). -->
       <template #empty>
         <UEmpty
-          v-if="!shortcuts.length"
           icon="i-lucide-layout-dashboard"
           :title="t('hub.empty.title', 'Nothing here yet')"
           :description="t('hub.empty.description', 'Shortcuts and overviews appear here as your organisation turns on more features.')"
           variant="naked"
-        />
-        <div
-          v-else
-          class="hidden"
-          data-dashboard-empty
         />
       </template>
     </Dashboard>

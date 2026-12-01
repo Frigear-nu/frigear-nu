@@ -19,10 +19,6 @@
         "label": "Sikkerhed",
         "description": "Skift din adgangskode og administrer adgangsnøgler."
       },
-      "documents": {
-        "label": "Dokumenter",
-        "description": "Håndbøger og andre filer til dig."
-      },
       "apiTokens": {
         "label": "API-nøgler",
         "description": "Opret nøgler til scripts og værktøjer."
@@ -71,10 +67,25 @@
         "invalid": "Indtast en gyldig e-mailadresse."
       },
       "avatar": {
-        "label": "Avatar",
+        "label": "Profilbillede",
         "description": "Link til et kvadratisk billede.",
         "url": "Avatar URL",
-        "invalid": "Indtast en gyldig URL."
+        "invalid": "Indtast en gyldig URL.",
+        "hint": "Gemmes, så snart du vælger et billede.",
+        "upload": "Upload billede",
+        "change": "Skift billede",
+        "remove": "Fjern billede",
+        "removeHint": "Dine initialer vises i stedet, for alle",
+        "removeConfirm": {
+          "title": "Fjern dit billede?",
+          "description": "Dit billede fjernes for alle. Dine initialer vises i stedet."
+        },
+        "saved": "Billede gemt",
+        "removed": "Billede fjernet",
+        "saveFailed": "Kunne ikke gemme dit billede.",
+        "removeFailed": "Kunne ikke fjerne dit billede.",
+        "wrongType": "Vælg et billede, fx en PNG-, JPEG- eller WebP-fil.",
+        "tooLarge": "Billedet er for stort. Vælg et under {size}."
       },
       "save": "Gem profil",
       "saved": "Profil opdateret",
@@ -82,20 +93,38 @@
       "phone": {
         "label": "Telefon",
         "description": "Til sms'er. Kun personale, der har brug for det, kan se det.",
-        "invalid": "Angiv et telefonnummer med cifre, mellemrum og + - ( )."
+        "invalid": "Angiv et gyldigt telefonnummer.",
+        "country": "Land"
       },
       "locale": {
         "label": "Sprog",
         "description": "Det sprog, vi skriver til dig på: e-mails, sms'er og notifikationer.",
         "none": "Ikke valgt"
+      },
+      "nickname": {
+        "label": "Kaldenavn",
+        "description": "Det, du gerne vil kaldes. Vises ved siden af dit navn.",
+        "tooLong": "Brug højst {max} tegn."
+      },
+      "peopleNumber": {
+        "label": "Frivillig-ID",
+        "description": "Dit nummer i det frivilligsystem, vi bruger, hvis du har et. Kun personale, der har brug for det, kan se det.",
+        "tooLong": "Brug højst {max} tegn."
+      },
+      "media": {
+        "title": "Fotos og tagging",
+        "description": "Fortæl fotografer og dem, der laver opslag om os, hvad du foretrækker. Du kan stadig komme med på fotos, hvor du ikke er i fokus, fx billeder af publikum.",
+        "photo": {
+          "label": "Ingen fotos af mig",
+          "description": "Tag ikke billeder med mig som hovedmotiv."
+        },
+        "tag": {
+          "label": "Ingen tagging",
+          "description": "Tag eller navngiv mig ikke i opslag og på fotos online."
+        },
+        "saved": "Fotovalg gemt",
+        "saveFailed": "Kunne ikke gemme dine fotovalg."
       }
-    },
-    "documents": {
-      "title": "Dokumenter",
-      "description": "Dine dokumenter.",
-      "download": "Download",
-      "downloadNamed": "Download {name}",
-      "empty": "Ingen dokumenter til dig endnu."
     },
     "security": {
       "title": "Sikkerhed",
@@ -125,6 +154,7 @@
       "passkeys": {
         "title": "Passkeys",
         "add": "Tilføj passkey",
+        "addHint": "Registrér denne enhed, så du kan logge ind uden adgangskode",
         "description": "Log ind med fingeraftryk, ansigt eller enhedens pinkode i stedet for et password.",
         "unnamed": "Passkey",
         "created": "Tilføjet {date}",
@@ -159,6 +189,7 @@
         "signedOut": "Logget ud.",
         "signOutError": "Kunne ikke logge ud af applikationen.",
         "signOutAll": "Log ud af alle apps",
+        "signOutAllHint": "Alle apps på listen skal bede dig logge ind igen",
         "signOutAllConfirm": {
           "title": "Log ud af alle apps?",
           "description": "Alle applikationer på listen, på alle enheder, skal bede dig logge ind igen. Du forbliver logget ind på dette website."
@@ -177,11 +208,12 @@
       "copy": "Kopiér nøgle",
       "copied": "Nøglen er kopieret.",
       "copiedSnippet": "Kopieret.",
-      "copySnippet": "Kopiér kommando",
+      "copySnippetHint": "Kopiér kommandoen til udklipsholderen",
       "create": {
         "title": "Opret API-nøgle",
         "description": "Nøgler lader scripts og værktøjer som MCP-klienter handle på dine vegne. Giv hver nøgle kun de rettigheder, den har brug for.",
-        "submit": "Opret API-nøgle"
+        "submit": "Opret API-nøgle",
+        "submitHint": "Lav en nøgle til scripts og værktøjer; den vises kun én gang"
       },
       "createError": "Kunne ikke oprette nøglen.",
       "created": "Nøglen er oprettet",
@@ -213,13 +245,33 @@
       "connect": {
         "title": "Forbind til MCP",
         "description": "Brug din konto fra en AI-assistent. Din API-nøgle indsættes kun i kommandoerne lige efter, du har oprettet den.",
+        "descriptionOAuth": "Brug din konto fra en AI-assistent: tilføj URL'en i appen, og log ind. Du skal kun bruge en API-nøgle til klienter, der ikke kan logge ind, og den indsættes i kommandoerne lige efter, du har oprettet den.",
         "claude": {
-          "steps": "Claude.ai og Claude Desktop: åbn Indstillinger → Connectors → Tilføj brugerdefineret connector, indsæt URL'en nedenfor og log ind, når du bliver bedt om det. Ingen nøgle nødvendig.",
-          "cli": "Claude Code (bruger en API-nøgle):"
+          "steps": "Claude.ai og Claude Desktop: åbn Indstillinger → Connectors → Tilføj brugerdefineret connector, indsæt URL'en nedenfor, vælg Forbind og log ind. Ingen nøgle nødvendig."
         },
         "chatgpt": {
-          "steps": "ChatGPT: åbn Indstillinger → Connectors → Avanceret, slå udviklertilstand til, og opret en connector med URL'en nedenfor. Vælg OAuth og log ind, når du bliver bedt om det. Ingen nøgle nødvendig."
-        }
+          "steps": "ChatGPT: slå udviklertilstand til under Indstillinger → Apps og connectors → Avancerede indstillinger, opret en connector med URL'en nedenfor og OAuth-godkendelse, og log ind. Ingen nøgle nødvendig."
+        },
+        "claudeCode": {
+          "steps": "Claude Code: kør denne kommando, kør derefter /mcp i Claude Code, vælg {name} og vælg Authenticate for at logge ind.",
+          "token": "Eller brug en API-nøgle fra denne side i stedet for at logge ind:"
+        },
+        "vscode": {
+          "steps": "VS Code: kør MCP: Add Server, vælg HTTP og indsæt URL'en nedenfor, og log ind, når VS Code beder om det.",
+          "file": "Eller tilføj den i .vscode/mcp.json:"
+        },
+        "cursor": {
+          "steps": "Cursor: tilføj dette i .cursor/mcp.json (eller ~/.cursor/mcp.json), og vælg derefter Login ud for {name} under Settings → MCP."
+        },
+        "token": {
+          "claudeCode": "Claude Code: kør denne kommando med en API-nøgle fra denne side.",
+          "vscode": "VS Code: tilføj dette i .vscode/mcp.json med en API-nøgle fra denne side.",
+          "cursor": "Cursor: tilføj dette i .cursor/mcp.json (eller ~/.cursor/mcp.json) med en API-nøgle fra denne side.",
+          "otherLabel": "Andre klienter",
+          "other": "Andre klienter: forbind til URL'en nedenfor, og send en API-nøgle fra denne side som headeren \"Authorization: Bearer NØGLE\"."
+        },
+        "signedInApps": "Apps, du forbinder ved at logge ind, vises under Apps, der er logget ind, på siden Sikkerhed, hvor du kan logge dem ud.",
+        "signedInAppsLink": "Åbn apps, der er logget ind"
       },
       "list": {
         "title": "Dine nøgler",

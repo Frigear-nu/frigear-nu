@@ -2,7 +2,7 @@
 import type { FormDefinition } from '../../../types'
 import {
   availableVariables, composeEmail, emailFieldKeys, patchEmailDelivery, renderAnswers, routableFields, sampleAnswers, setEmailRecipients, setRoute,
-  setRouteField, setStorage, storageWarnings, translate, unknownBodyVariables,
+  setDrafts, setRouteField, setStorage, storageWarnings, translate, unknownBodyVariables,
 } from '../../utils'
 import { useFormsLocale } from '../composables/useForms'
 import { computed, ref, useModuleT } from '#imports'
@@ -91,6 +91,15 @@ const routeFieldItems = computed(() => [
           variant="subtle"
           :title="t('delivery.lostWarning', 'Submissions are neither stored nor emailed. Add recipients or keep storing, or answers are lost unless something handles forms:submitted.')"
         />
+        <FormRow
+          :label="t('delivery.draftsTitle', 'Save progress')"
+          :description="t('delivery.draftsHint', 'Keep unsent answers in the browser of the visitor, so a reload does not lose them. Files are never kept.')"
+        >
+          <USwitch
+            :model-value="definition.submit?.drafts !== false"
+            @update:model-value="definition = setDrafts(definition, $event)"
+          />
+        </FormRow>
       </div>
     </SectionCard>
 
@@ -175,13 +184,14 @@ const routeFieldItems = computed(() => [
                   {{ t('delivery.bodyPreview', 'Preview with sample answers') }}
                 </p>
                 <pre class="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-default bg-elevated/50 p-2 text-xs">{{ preview }}</pre>
-                <UButton
+                <TooltipButton
                   type="button"
                   color="neutral"
                   variant="link"
                   size="xs"
                   icon="i-lucide-rotate-ccw"
                   :label="t('delivery.bodyReset', 'Reset to the default body')"
+                  :tooltip="t('delivery.bodyResetHint', 'Throw away your text; the email lists the answers instead')"
                   @click="definition = patchEmailDelivery(definition, { body: undefined })"
                 />
               </div>

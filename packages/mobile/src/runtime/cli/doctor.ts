@@ -1,12 +1,14 @@
 import type { MobileNativeManifest } from '../../types'
-import { readAndroidStrings, readManifestLinks } from './manifest'
-import { dependsOn, embedsWatchApp, readAppTarget, readValue, readWatchTargets } from './pbxproj'
-import { readPlistLocalNetworking, readPlistSchemes } from './plist'
+import { readAndroidStrings, readManifestLinks, readManifestNfc } from './manifest'
+import { dependsOn, embedsWatchApp, readAppBuildSetting, readAppTarget, readValue, readWatchTargets } from './pbxproj'
+import { NFC_READER_ENTITLEMENT, readPlistLocalNetworking, readPlistSchemes, readPlistString, readPlistStringArray } from './plist'
 
 export const IOS_PLIST = 'ios/App/App/Info.plist'
 export const IOS_PBXPROJ = 'ios/App/App.xcodeproj/project.pbxproj'
 export const ANDROID_MANIFEST = 'android/app/src/main/AndroidManifest.xml'
 export const ANDROID_STRINGS = 'android/app/src/main/res/values/strings.xml'
+/** Where `frigear-mobile native` puts the iOS app's entitlements (`CODE_SIGN_ENTITLEMENTS` is relative to `ios/App`). */
+export const IOS_ENTITLEMENTS = 'App/App.entitlements'
 
 export interface DoctorInput {
   manifest: MobileNativeManifest
@@ -29,7 +31,8 @@ export interface DoctorFinding {
  * - every Capacitor plugin a feature uses is a dependency of the app (`cap sync` only links the app's own
  *   dependencies into the native projects, not the module's);
  * - the iOS and Android projects register the OAuth redirect scheme and the deep-link schemes;
- * - a watchOS companion target (`frigear-mobile watch`) is embedded in the iPhone app and names its bundle id.
+ * - a watchOS companion target (`frigear-mobile watch`) is embedded in the iPhone app and names its bundle id;
+ * - with `mobile.nfc`: the NFC usage description and reader entitlement (iOS), the NFC permission (Android).
  */
 export function runDoctor(input: DoctorInput): DoctorFinding[] {
   const findings: DoctorFinding[] = []
@@ -60,6 +63,9 @@ export function runDoctor(input: DoctorInput): DoctorFinding[] {
           findings.push({ level: 'error', message: `${IOS_PLIST} does not register the URL scheme "${scheme}"${scheme === schemeOf(manifest.redirectUri) ? ' of the OAuth redirect URI: sign-in cannot return to the app' : ''}. ${fix}` })
         }
       }
+      if (manifest.nfc && !readPlistString(plist, 'NFCReaderUsageDescription')) {
+        findings.push({ level: 'error', message: `${IOS_PLIST} has no NFCReaderUsageDescription: iOS ends the app when it starts reading NFC tags. ${fix}` })
+      }
       if (manifest.allowLocalNetworking && !readPlistLocalNetworking(plist)) {
         findings.push({ level: 'info', message: `${IOS_PLIST} does not allow local networking: the app cannot reach a development server over http on your LAN. ${fix}` })
       }
@@ -73,6 +79,7 @@ export function runDoctor(input: DoctorInput): DoctorFinding[] {
   if (pbxproj !== null) {
     try {
       findings.push(...checkWatchTargets(pbxproj, manifest.appId, input.watchFolders ?? []))
+      if (manifest.nfc) findings.push(...checkNfcEntitlement(pbxproj, input.readFile, fix))
     }
     catch (error) {
       findings.push({ level: 'warning', message: `${IOS_PBXPROJ} could not be read: ${(error as Error).message}` })
@@ -86,6 +93,16 @@ export function runDoctor(input: DoctorInput): DoctorFinding[] {
     for (const scheme of manifest.schemes) {
       if (!links.schemes.includes(scheme)) {
         findings.push({ level: 'error', message: `${ANDROID_MANIFEST} has no intent filter for the scheme "${scheme}". ${fix}` })
+      }
+    }
+    if (manifest.nfc) {
+      const nfc = readManifestNfc(androidManifest)
+      // `@capgo/capacitor-nfc`'s own manifest is merged in with both, so a missing entry is only worth a note.
+      if (!nfc.permission || !nfc.feature) {
+        findings.push({ level: 'info', message: `${ANDROID_MANIFEST} does not list the NFC permission and the optional NFC feature itself (the NFC plugin's manifest adds them). ${fix}` })
+      }
+      else if (nfc.featureRequired) {
+        findings.push({ level: 'warning', message: `${ANDROID_MANIFEST} requires android.hardware.nfc: the app only installs on phones with NFC. Set android:required="false".` })
       }
     }
     for (const host of manifest.hosts) {
@@ -130,6 +147,35 @@ function checkWatchTargets(pbxproj: string, appId: string, folders: string[]): D
       if (bundleId && !bundleId.includes('$(') && !bundleId.startsWith(`${expected}.`)) {
         findings.push({ level: 'error', message: `The watch target "${watch.name}" (${config.name}) has the bundle id "${bundleId}"; it must start with "${expected}.".` })
       }
+    }
+  }
+  return findings
+}
+
+/** The iPhone app signs with an entitlements file that lets it open NFC tag reader sessions. */
+function checkNfcEntitlement(pbxproj: string, readFile: (path: string) => string | null, fix: string): DoctorFinding[] {
+  const settings = readAppBuildSetting(pbxproj, 'CODE_SIGN_ENTITLEMENTS')
+  if (!settings.length) return []
+  const missing = settings.filter(setting => !setting.value).map(setting => setting.configuration)
+  if (missing.length) {
+    return [{ level: 'error', message: `The iOS app has no entitlements file (CODE_SIGN_ENTITLEMENTS, ${missing.join(', ')}): it cannot read NFC tags without ${NFC_READER_ENTITLEMENT}. ${fix}` }]
+  }
+  const findings: DoctorFinding[] = []
+  for (const path of new Set(settings.map(setting => setting.value!))) {
+    if (path.includes('$(')) continue
+    const file = `ios/App/${path}`
+    const contents = readFile(file)
+    if (contents === null) {
+      findings.push({ level: 'error', message: `${file} (CODE_SIGN_ENTITLEMENTS) does not exist. ${fix}` })
+      continue
+    }
+    try {
+      if (!readPlistStringArray(contents, NFC_READER_ENTITLEMENT).includes('TAG')) {
+        findings.push({ level: 'error', message: `${file} does not list TAG in ${NFC_READER_ENTITLEMENT}: the app cannot read NFC tags. ${fix}` })
+      }
+    }
+    catch (error) {
+      findings.push({ level: 'warning', message: `${file} could not be read: ${(error as Error).message}` })
     }
   }
   return findings

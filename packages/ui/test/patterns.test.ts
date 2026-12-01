@@ -24,6 +24,33 @@ describe('page patterns', async () => {
     expect(html).toContain('aria-label="More actions"')
   })
 
+  describe('tooltip button', () => {
+    // The opening tag of the element carrying `data-testid`.
+    const tag = (html: string, id: string) => new RegExp(`<[^>]*data-testid="${id}"[^>]*>`).exec(html)?.[0] ?? ''
+
+    it('names an icon-only button after its tooltip, unless it has its own name', async () => {
+      const html = await $fetch<string>('/tooltip-button')
+      expect(tag(html, 'icon-only')).toContain('aria-label="Delete this field from the form"')
+      expect(tag(html, 'own-label')).toContain('aria-label="Remove role"')
+      expect(tag(html, 'labelled')).not.toContain('aria-label')
+      expect(tag(html, 'slotted')).not.toContain('aria-label')
+      expect(html).toContain('Slot label')
+    })
+
+    it('wraps a disabled button in a focusable trigger, and only then', async () => {
+      const html = await $fetch<string>('/tooltip-button')
+      expect(html.match(/data-slot="tooltip-trigger"/g)).toHaveLength(1)
+      expect(html).toMatch(/<span[^>]*tabindex="0"[^>]*data-slot="tooltip-trigger"[^>]*>\s*<button[^>]*data-testid="disabled"/)
+      expect(tag(html, 'disabled')).toContain('disabled')
+    })
+
+    it('renders a plain button without a tooltip', async () => {
+      const html = await $fetch<string>('/tooltip-button')
+      expect(tag(html, 'plain')).toMatch(/^<button/)
+      expect(html).toContain('No tooltip')
+    })
+  })
+
   it('shows "Not set" for empty description values', async () => {
     const html = await $fetch<string>('/')
     expect(html).toContain('Main hall')

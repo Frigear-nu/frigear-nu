@@ -123,11 +123,12 @@
     "grants": {
       "kinds": {
         "role": "Role"
-      },
-      "role": {
-        "placeholder": "Choose a role",
-        "typed": "Role name, for example admin"
       }
+    },
+    "roleSelect": {
+      "placeholder": "Choose a role",
+      "typed": "Role name, for example admin",
+      "search": "Search roles"
     }
   }
 }

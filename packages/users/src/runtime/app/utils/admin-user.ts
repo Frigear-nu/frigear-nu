@@ -33,8 +33,8 @@ export type UserDetail = AdminUserDto & {
   can: { update: boolean, delete: boolean, manage: boolean, pii: boolean }
 }
 
-/** What the actions need of a user: the list rows and the detail both satisfy it. */
-export type UserSubject = Pick<UserRow, 'id' | 'name' | 'emailVerifiedAt'>
+/** What the actions need of a user: the list rows and the detail both satisfy it. Without `avatar` there is no "Remove avatar". */
+export type UserSubject = Pick<UserRow, 'id' | 'name' | 'emailVerifiedAt'> & { avatar?: string | null }
 
 /** The key of the list's `useFetch`, refreshed after a user is created or deleted. */
 export const ADMIN_USERS_KEY = 'admin-users'

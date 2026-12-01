@@ -43,3 +43,18 @@ export async function recordPasswordFailure(event: H3Event, slug: string) {
   const key = attemptKey(event, slug)
   await kv.set(key, Number(await kv.get<number>(key) ?? 0) + 1, { ttl: rateLimitWindowSeconds })
 }
+
+/** Fixed-window counter of company lookups per client (KV), like the submission limit. `rateLimit: 0` disables it. */
+export async function enforceCompanyLookupRateLimit(event: H3Event) {
+  const { companyLookup: { rateLimit }, rateLimitWindowSeconds } = useRuntimeConfig().forms
+  if (!rateLimit) return
+
+  const ip = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+  const key = `forms:company-lookup-rate:${ip}:${Math.floor(Date.now() / (rateLimitWindowSeconds * 1000))}`
+  const used = Number(await kv.get<number>(key) ?? 0)
+  if (used >= rateLimit) {
+    setResponseHeader(event, 'retry-after', rateLimitWindowSeconds)
+    throw apiError(429, 'rate_limited', 'Too many lookups, try again later.')
+  }
+  await kv.set(key, used + 1, { ttl: rateLimitWindowSeconds })
+}

@@ -112,11 +112,12 @@ async function onRevert() {
         variant="subtle"
         :title="error"
       />
-      <UButton
+      <TooltipButton
         block
         color="error"
         :loading="reverting"
         :label="t('revert.submit', 'Restore {email}', { email: preview.oldEmail })"
+        :tooltip="t('revert.submitHint', 'Your account goes back to this address; you may be signed out')"
         @click="onRevert"
       />
     </template>

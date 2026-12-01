@@ -1,4 +1,6 @@
 import type { H3Event } from 'h3'
+import type { SQL } from 'drizzle-orm'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 import type { Schedule as FormSchedule } from '@frigear-nu/module-kit/schedule'
 
 /** A text that is either one string or a map of locale -> string. */
@@ -66,6 +68,24 @@ export type PhoneConfig = {
   defaultCountry?: string
 }
 
+/** Lookups a field can run. */
+export type FieldLookupType = 'company'
+
+/** Countries whose company register a lookup can ask (ISO 3166-1 alpha-2). */
+export type CompanyLookupCountry = 'DK' | 'NO'
+
+/**
+ * Looks the field's answer up in a country's company register (Denmark: CVR, Norway: Enhetsregisteret) and fills other fields from the result.
+ * Needs a driver for the country in the module option `companyLookup.drivers`; without one the field is a plain text
+ * field. A lookup never blocks submitting.
+ */
+export type FieldLookup = {
+  type: FieldLookupType
+  country: CompanyLookupCountry
+  /** Keys of other `text`/`textarea` fields to fill from the company found. Filled only while they are empty. */
+  fill?: { name?: string, address?: string, postalCode?: string, city?: string }
+}
+
 export type FormField = {
   /** Unique across the whole form; the key of the answer. */
   key: string
@@ -73,7 +93,10 @@ export type FormField = {
   /** Markdown text for `markdown` fields (they collect no answer). */
   content?: Translated
   label?: Translated
+  /** Shown under the label (next to the box for checkboxes). Inline Markdown: `**bold**`, `_italic_`, `[links](https://…)`. */
   description?: Translated
+  /** Longer guidance behind an info icon next to the label. Inline Markdown, like `description`. */
+  help?: Translated
   placeholder?: Translated
   required?: boolean
   options?: FieldOption[]
@@ -86,6 +109,10 @@ export type FormField = {
   phone?: PhoneConfig
   /** `captcha` fields only. */
   captcha?: CaptchaConfig
+  /** `false` keeps the answer out of saved progress (`submit.drafts`), e.g. for bank details. On by default. */
+  draft?: boolean
+  /** `text` fields only: a company register lookup on this field. */
+  lookup?: FieldLookup
   showIf?: Condition
 }
 
@@ -123,6 +150,11 @@ export type FormSubmitSettings = {
   redirect?: string
   /** Offers "send another" after submit; these field keys stay filled in. */
   allowResubmit?: { keep: string[] }
+  /**
+   * Keeps unsent answers in the visitor's browser (localStorage), so a reload or a closed tab does not lose them.
+   * Files and captcha answers are never kept. On unless set to `false`.
+   */
+  drafts?: boolean
 }
 
 /** `web`: public page and API. `api`: API only, the public page does not exist. */
@@ -194,6 +226,41 @@ export type ModuleOptions = {
    * derived from `NUXT_APP_SECRET`. Changing the key in use makes stored secrets unreadable.
    */
   encryptionKey?: string
+  /**
+   * Company register lookups for fields with `lookup: { type: 'company' }`, per country. Off by default; a country
+   * without a driver has no lookups.
+   */
+  companyLookup?: {
+    drivers?: CompanyLookupDrivers
+    /** Lookups allowed per client within `settings.rateLimitWindowSeconds`. Defaults to `30`. `0` disables. */
+    rateLimit?: number
+  }
+}
+
+/**
+ * The driver of each country: a built-in name, `custom`, or a path (from the app's root) to your own driver module,
+ * whose default export is a `CompanyLookupDriver` (`defineCompanyLookupDriver`). `custom` has no driver: only the
+ * `forms:company:lookup` hook answers. `false` or no entry: no lookups for the country.
+ * - Denmark: `apicvr` is the free apicvr.dk API (no key).
+ * - Norway: `brreg` is the free API of Brønnøysundregistrene's Enhetsregisteret (no key).
+ */
+export type CompanyLookupDrivers = {
+  DK?: 'apicvr' | CompanyLookupDriverOption
+  NO?: 'brreg' | CompanyLookupDriverOption
+}
+
+/** `custom`, `false`, or a path to a driver module. */
+type CompanyLookupDriverOption = 'custom' | false | (string & {})
+
+/**
+ * A company register for one country. Answers are cached for 24 hours (empty answers are not), and a thrown error
+ * becomes a `502 company_register_unavailable`, so a driver only maps the register's answer.
+ */
+export type CompanyLookupDriver = {
+  /** The company with this number, normalized and checked by `isValidCompanyNumber`; `null` when there is none. */
+  lookup: (number: string) => Promise<Company | null | undefined>
+  /** Companies matching the start of a name, at most ten; `[]` when there are none or the register cannot search. */
+  search: (name: string) => Promise<Company[]>
 }
 
 export type SeedForm = {
@@ -209,6 +276,8 @@ export type FormsRuntimeConfig = {
   seed: { enabled: boolean, forms: SeedForm[] }
   captcha: Record<CaptchaProvider, { secretKey: string }>
   encryptionKey: string
+  /** Driver name or path by country; only countries with lookups. */
+  companyLookup: { drivers: Partial<Record<CompanyLookupCountry, string>>, rateLimit: number }
 }
 
 export type PublicModuleOptions = {
@@ -220,6 +289,8 @@ export type PublicModuleOptions = {
     adminSubmission?: string
   }
   captcha: Record<CaptchaProvider, { siteKey: string }> & { defaultProvider: CaptchaProvider }
+  /** Countries with a company lookup driver; a field's `lookup` runs only for these. */
+  companyLookup: { countries: CompanyLookupCountry[] }
 }
 
 export type SubmittedFile = {
@@ -229,6 +300,19 @@ export type SubmittedFile = {
   size: number
   /** Blob pathname; `null` when the form does not store (`storage: 'none'` never has files). */
   pathname: string | null
+}
+
+/**
+ * Context of the `forms:list:filter` hook, called by every staff list of forms (the admin list and the `list-all-forms`
+ * MCP tool). Those lists check `forms:manage` without a record, so record policies never run for them: a host that
+ * narrows `forms:manage` with a policy pushes the same rule here.
+ */
+export type FormsListFilterContext = {
+  event: H3Event
+  /** The caller, as `authorize(event, 'forms:manage')` returned it. */
+  principal: AuthPrincipal
+  /** Conditions on `schema.forms`, ANDed into the list query. Push to narrow; never remove another listener's. */
+  where: SQL[]
 }
 
 export type SubmittedContext = {
@@ -261,6 +345,37 @@ export type CaptchaVerifyContext = {
   secretSource?: SecretSource
   /** Set by a handler to decide the outcome; left `undefined` the provider's siteverify endpoint is asked. */
   valid: boolean | undefined
+}
+
+/** A company found in a country's company register. */
+export type Company = {
+  country: CompanyLookupCountry
+  /** The register's number, normalized (Denmark: the 8-digit CVR number; Norway: the 9-digit organisasjonsnummer). */
+  number: string
+  name: string
+  /** Street, house number, floor and door on one line. */
+  address: string
+  postalCode: string
+  city: string
+  /** False once the company has ceased, is being dissolved or is bankrupt. */
+  active: boolean
+}
+
+/** What a lookup asks for: one company by number, or companies whose name starts with `name`. */
+export type CompanyQuery
+  = | { country: CompanyLookupCountry, number: string, name?: undefined }
+    | { country: CompanyLookupCountry, name: string, number?: undefined }
+
+/**
+ * Context of the `forms:company:lookup` hook, called before the configured driver. Set `ctx.results` to answer (override);
+ * call `ctx.driver()` for the built-in driver's (cached) answer to enrich it. Left `undefined` the driver answers.
+ */
+export type CompanyLookupContext = {
+  event: H3Event
+  query: CompanyQuery
+  /** The answer of the country's driver (`[]` for `custom`). Cached for 24 hours. */
+  driver: () => Promise<Company[]>
+  results: Company[] | undefined
 }
 
 export type DeliveredContext = {
@@ -330,6 +445,15 @@ export type FormSummaryDto = {
   mode: FormMode
   submissionCount: number
   updatedAt: string
+}
+
+/** A form as `FormSelectField` offers it; a module's own list of forms (its `items`) has this shape. */
+export type FormOption = {
+  id: string
+  slug: string
+  name: string
+  /** Shown as a badge; missing for a value that could not be looked up. */
+  status?: FormStatus | (string & {})
 }
 
 export type FormAdminDto = {

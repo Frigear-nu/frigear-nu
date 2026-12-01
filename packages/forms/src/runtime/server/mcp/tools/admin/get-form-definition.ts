@@ -6,8 +6,8 @@ export default defineScopedMcpTool({
   permission: 'forms:manage',
   annotations: { readOnlyHint: true },
   inputSchema: { id: z.string() },
-  handler: async ({ id }) => {
-    const row = await findFormById(id)
+  handler: async ({ id }, { event }) => {
+    const row = await authorizeFormRecord(event, id)
     const { delivery: _delivery, ...definition } = row.definition
     return { id: row.id, slug: row.slug, name: row.name, status: row.status, version: row.version, definition }
   },

@@ -1,0 +1,128 @@
+{
+  "documents": {
+    "access": {
+      "inherit": "Same as the folder",
+      "managers": "Managers only",
+      "public": "Public",
+      "restricted": "Restricted"
+    },
+    "admin": {
+      "access": "Who can see it",
+      "createFolder": "Add folder",
+      "createFolderHint": "Start a folder here; what goes in it can follow who sees the folder",
+      "deleteEmptyFolderDescription": "The empty folder is deleted for good.",
+      "deleteFailed": "Could not delete {name}",
+      "deleteFile": "Delete file",
+      "deleteFileDescription": "The file is deleted for good. Links to it stop working.",
+      "deleteFolder": "Delete folder",
+      "deleteFolderDescription": "The folder and the {count} folders and files in it are deleted for good, with their files.",
+      "deleteTitle": "Delete {name}?",
+      "deleted": "Deleted {name}",
+      "description": "Files in folders, and who can see each one. A file or folder can follow its folder or narrow it.",
+      "dropFailed": "Could not upload {name}",
+      "dropInto": "Drop to upload into {folder}",
+      "dropIntoHint": "The files follow who can see the folder.",
+      "dropTop": "Drop to upload at the top level",
+      "dropTopHint": "Only managers see them until you share them.",
+      "dropUploaded": "Uploaded {count} files",
+      "editFile": "Edit file",
+      "editFolder": "Edit folder",
+      "empty": "No documents yet",
+      "emptyDescription": "Upload a handbook or a guide (or drop files here), or start with a folder for a group of people.",
+      "emptyFolderDescription": "Upload a file into it or drop files here, or add a folder inside it.",
+      "folderCount": "Contents: {count}",
+      "forbidden": "You do not have access to documents",
+      "loadFailed": "The documents could not be loaded",
+      "missingDescription": "It was moved or deleted.",
+      "move": "Move to folder",
+      "name": "Name",
+      "openFolder": "Open folder",
+      "title": "Documents",
+      "upload": "Upload document",
+      "uploadHint": "Add a file here and decide who can download it. You can also drop files on the list."
+    },
+    "browse": {
+      "backToAll": "Back to all documents",
+      "description": "Handbooks, guides and files shared with you.",
+      "empty": "No documents for you yet",
+      "emptyDescription": "Documents shared with you show up here.",
+      "emptyFolder": "This folder is empty",
+      "emptyFolderDescription": "Nothing in it is shared with you yet.",
+      "loadFailed": "The documents could not be loaded",
+      "missing": "This folder is not here",
+      "missingDescription": "It was moved or deleted, or it is not shared with you.",
+      "name": "Name",
+      "openFolder": "Open folder",
+      "size": "Size",
+      "title": "Documents",
+      "toDashboard": "Back to the dashboard",
+      "up": "Back up a folder",
+      "updated": "Updated"
+    },
+    "download": "Download",
+    "form": {
+      "atTopLevel": "At the top level",
+      "createFailed": "Could not add it",
+      "createFolder": "Add folder",
+      "description": "Description",
+      "descriptionHelp": "A line shown under the title.",
+      "editFile": "Edit file",
+      "editFolder": "Edit folder",
+      "file": "File",
+      "fileDrop": "Drop a file here",
+      "fileHelp": "A PDF, an image, an office document or a text file, at most {size}.",
+      "fileRequired": "Choose a file to upload.",
+      "fileTooLarge": "The file may be at most {size}.",
+      "folderCreated": "Added the folder {name}",
+      "grants": "Who can see it",
+      "grantsEmpty": "Nobody yet: only people who manage documents see it.",
+      "grantsFolderHelp": "Everything in the folder is hidden from people who cannot see the folder.",
+      "grantsInherit": "Same as the folder",
+      "grantsInheritHelp": "Visible to the people who can see {folder}. Turn this off to narrow it further.",
+      "icon": "Icon",
+      "iconHelp": "Leave it empty for an icon by the kind of file.",
+      "inFolder": "In {folder}",
+      "replaceFile": "Replace the file",
+      "replaceFileHelp": "Now {name} ({size}). Choose a file to put in its place; the link stays the same.",
+      "saveFailed": "Could not save the changes",
+      "saveFile": "Save file",
+      "saveFolder": "Save folder",
+      "saved": "Saved {name}",
+      "title": "Title",
+      "titleFromFile": "Leave it empty to use the file name.",
+      "titleRequired": "Give it a title.",
+      "uploadFile": "Upload document",
+      "uploaded": "Uploaded {name}"
+    },
+    "move": {
+      "action": "Move to folder",
+      "description": "Pick the folder it goes in. Who can see it follows the new folder when it is the same as its folder.",
+      "failed": "Could not move {name}",
+      "folder": "Folder",
+      "moved": "Moved {name}",
+      "title": "Move {name}",
+      "topLevel": "Top level"
+    },
+    "tryAgain": "Try again",
+    "permissions": {
+      "manage": "Manage documents",
+      "manageDescription": "Upload, edit, move and delete documents and folders, decide who may see them, and see every one of them.",
+      "read": "Read documents",
+      "readDescription": "Browse and download the documents you are granted."
+    },
+    "scopes": {
+      "documents": "Documents",
+      "documentsDescription": "Browse and download the documents you are granted."
+    },
+    "menu": {
+      "browse": {
+        "label": "Documents",
+        "description": "Handbooks, guides and files shared with you."
+      },
+      "admin": {
+        "label": "Documents",
+        "description": "Upload files into folders and decide who may see them."
+      }
+    }
+  }
+}

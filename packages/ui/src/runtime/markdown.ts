@@ -3,12 +3,20 @@ const escape = (value: string) =>
 
 const safeHref = (href: string) => /^(?:https?:\/\/|\/(?![/\\])|mailto:)/.test(href)
 
+export type RenderMarkdownOptions = {
+  /**
+   * Inline text (a field description, a help popover): no `<p>` wrappers, paragraphs are joined with `<br><br>`.
+   * Escaping and link rules are the same.
+   */
+  inline?: boolean
+}
+
 /**
  * Tiny, safe renderer for `markdown` fields: escapes everything, then supports `**bold**`,
  * `_italic_`, `[text](https://…)` links and blank-line separated paragraphs.
  */
-export function renderMarkdown(source: string): string {
-  return source
+export function renderMarkdown(source: string, options: RenderMarkdownOptions = {}): string {
+  const paragraphs = source
     .split(/\n{2,}/)
     .map(paragraph => escape(paragraph.trim())
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -17,8 +25,9 @@ export function renderMarkdown(source: string): string {
         safeHref(href.replace(/&amp;/g, '&')) ? `<a href="${href}" target="_blank" rel="noopener" class="underline">${label}</a>` : match)
       .replace(/\n/g, '<br>'))
     .filter(Boolean)
-    .map(paragraph => `<p>${paragraph}</p>`)
-    .join('')
+  return options.inline
+    ? paragraphs.join('<br><br>')
+    : paragraphs.map(paragraph => `<p>${paragraph}</p>`).join('')
 }
 
 /**

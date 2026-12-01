@@ -10,19 +10,33 @@
     },
     "reset": {
       "button": "Nulstil layout",
+      "buttonHint": "Gendan standardrækkefølge og -størrelser og vis alle skjulte elementer",
       "title": "Nulstil layout?",
-      "description": "Gendanner standardrækkefølgen og viser alle skjulte elementer. Sammenklappede elementer åbnes igen.",
+      "description": "Gendanner standardrækkefølgen og -størrelserne og viser alle skjulte elementer. Sammenklappede elementer åbnes igen.",
       "confirm": "Nulstil layout"
     },
     "item": {
       "expand": "Udvid {title}",
       "collapse": "Klap {title} sammen",
       "moveUp": "Flyt {title} op",
+      "moveUpHint": "Vis elementet tidligere på dashboardet",
       "moveDown": "Flyt {title} ned",
+      "moveDownHint": "Vis elementet senere på dashboardet",
       "hide": "Skjul {title}",
+      "hideHint": "Flyt det til Skjulte elementer, hvor du kan vise det igen",
       "error": "{title} kunne ikke indlæses.",
       "errorHint": "Noget gik galt. Prøv igen om lidt.",
-      "retry": "Prøv igen"
+      "retry": "Prøv igen",
+      "narrower": "Gør {title} smallere",
+      "narrowerHint": "Fylder én kolonne mindre",
+      "wider": "Gør {title} bredere",
+      "widerHint": "Fylder én kolonne mere",
+      "shorter": "Gør {title} lavere",
+      "shorterHint": "Fylder én række mindre",
+      "taller": "Gør {title} højere",
+      "tallerHint": "Fylder én række mere",
+      "resetSize": "Nulstil størrelsen på {title}",
+      "resetSizeHint": "Gå tilbage til elementets standardstørrelse"
     },
     "hidden": {
       "title": "Skjulte elementer",
@@ -43,7 +57,7 @@
     "retry": "Prøv igen",
     "permissions": {
       "layouts": "Dine oversigter",
-      "layoutsDescription": "Se og ændr rækkefølgen og de skjulte og sammenklappede elementer på dine oversigter."
+      "layoutsDescription": "Se og ændr rækkefølgen, størrelserne og de skjulte og sammenklappede elementer på dine oversigter."
     },
     "hub": {
       "title": "Dit dashboard",

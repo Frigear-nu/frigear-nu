@@ -12,6 +12,8 @@ describe('admin area', async () => {
     expect(html).toContain('stats-widget')
     expect(html).toContain('Administration')
     expect(html).toContain('Things')
+    // Without @frigear-nu/dashboard: the widget areas, not a dashboard.
+    expect(html).not.toContain('data-dashboard=')
   })
 
   it('groups the sidebar: Dashboard, then Manage, then Settings', async () => {

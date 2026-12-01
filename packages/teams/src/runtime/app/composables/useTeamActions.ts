@@ -44,7 +44,7 @@ export function useTeamActions() {
     const name = tr(team.name)
     const confirmed = await confirm({
       title: t('admin.deleteTitle', 'Delete {name}?', { name }),
-      description: t('admin.deleteDescription', 'Its {count} members lose their role on it, and the mapping rules for this team are deleted too.', { count: team.memberCount }),
+      description: t('admin.deleteDescription', 'Its {count} members lose their role on it, the mapping rules for this team are deleted too, and so are its links to other teams.', { count: team.memberCount }),
       confirmText: t('admin.deleteAction', 'Delete team'),
       destructive: true,
     })

@@ -15,6 +15,8 @@ export const formsApi = {
   access: (slug: string) => `${PUBLIC_BASE}/${enc(slug)}/access`,
   /** `POST` a submission (JSON or multipart). */
   submit: (slug: string) => `${PUBLIC_BASE}/${enc(slug)}/submit`,
+  /** `GET` a company register lookup: `?country=DK` plus `?number=<number>` or `?name=<start of the name>`. */
+  lookupCompany: `${PUBLIC_BASE}/lookup/company`,
   admin: {
     /** `GET` (paginated) / `POST` forms. */
     forms: ADMIN_BASE,

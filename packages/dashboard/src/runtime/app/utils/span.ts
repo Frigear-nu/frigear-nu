@@ -10,6 +10,7 @@ const spans: Record<1 | 2 | 3 | 4, string> = {
   4: '@2xl:col-span-2 @4xl:col-span-4',
 }
 
+/** @deprecated `DashboardItem` places itself from the item's `size` now; kept for grids of your own. */
 export function dashboardSpanClass(span?: number): string {
   const key = Math.min(4, Math.max(1, Math.trunc(span ?? 1))) as 1 | 2 | 3 | 4
   return spans[key]

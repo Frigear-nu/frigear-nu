@@ -33,12 +33,13 @@ async function addToCrew() {
 </script>
 
 <template>
-  <UButton
+  <TooltipButton
     color="neutral"
     variant="outline"
     size="sm"
     icon="i-lucide-hand-heart"
     :label="t('admin.addToCrew', 'Add to crew')"
+    :tooltip="t('admin.addToCrewHint', 'Put this person straight onto an operation crew, approved')"
     data-crew-add-to-crew
     @click="addToCrew"
   />

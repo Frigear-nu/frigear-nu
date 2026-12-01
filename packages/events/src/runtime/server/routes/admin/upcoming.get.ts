@@ -2,14 +2,19 @@ import { db, schema } from '@nuxthub/db'
 import { and, asc, count, eq, gte } from 'drizzle-orm'
 import { isoDate } from '@frigear-nu/module-kit/server'
 import type { UpcomingEventsDto } from '../../../../types'
+import { eventsListFilter } from '../../utils/admin'
 
 const LIMIT = 5
 
 // The next published events and how many there are, for the admin dashboard.
 export default defineEventHandler(async (event): Promise<UpcomingEventsDto> => {
-  await authorize(event, 'events:manage')
+  const principal = await authorize(event, 'events:manage')
 
-  const upcoming = and(eq(schema.events.status, 'published'), gte(schema.events.startsAt, new Date()))
+  const upcoming = and(
+    eq(schema.events.status, 'published'),
+    gte(schema.events.startsAt, new Date()),
+    await eventsListFilter(event, principal),
+  )
   const [[total], rows] = await Promise.all([
     db.select({ value: count() }).from(schema.events).where(upcoming),
     db.select({

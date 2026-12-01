@@ -8,6 +8,12 @@ import { contactForm } from './forms/contact'
 const knownSiteUrl = process.env.NUXT_SITE_URL
   || (process.env.DEPLOYMENT_HOST ? `https://${process.env.DEPLOYMENT_HOST}` : undefined)
 
+// The Workers `send_email` binding, named NUXT_NOTIFY_EMAIL_BINDING_NAME (SEND_EMAIL by default), added to the Worker only
+// when CLOUDFLARE_SEND_EMAIL is set at build time. The sender domain must be onboarded to Cloudflare Email Service.
+const sendEmailBinding = process.env.CLOUDFLARE_SEND_EMAIL
+  ? { name: process.env.NUXT_NOTIFY_EMAIL_BINDING_NAME || 'SEND_EMAIL' }
+  : undefined
+
 export default defineNuxtConfig({
   extends: ['@frigear-nu/base'],
   modules: [
@@ -49,8 +55,16 @@ export default defineNuxtConfig({
     '@frigear-nu/shifts',
     '@frigear-nu/help-center',
     '@frigear-nu/inbox',
+    // SMS: Twilio and paired phones (the Sysgear app), notify's SMS driver and the inbox `sms` channel; settings at
+    // /admin/sms. After push (phones get pushes) and inbox (its channel).
+    '@frigear-nu/sms',
     // Short counted links for emails and SMS (`/l/:code`), with the staff list at `/admin/short-links`.
     '@frigear-nu/short-links',
+    // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
+    '@frigear-nu/campaigns',
+    // Documents: files in folders in Blob, who sees each one by grant list; browsed at /dashboard/documents, managed at
+    // /admin/documents.
+    '@frigear-nu/documents',
   ],
 
   $development: {
@@ -79,7 +93,8 @@ export default defineNuxtConfig({
         binding: 'KV',
         namespaceId: process.env.NUXT_HUB_CLOUDFLARE_KV_NAMESPACE_ID,
       },
-      // Blob (R2) is used by @frigear-nu/forms for submission file uploads.
+      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays, uploaded avatars (@frigear-nu/users) and
+      // documents (@frigear-nu/documents).
       blob: {
         driver: 'cloudflare-r2',
         binding: 'BLOB',
@@ -149,6 +164,9 @@ export default defineNuxtConfig({
         // fetch() goes out over the public internet. Without it a subrequest to a workers.dev Worker on this account
         // (a Preview signing in against frigear-nu.frigear.workers.dev) fails with Cloudflare error 1042 (404).
         compatibility_flags: ['global_fetch_strictly_public'],
+        // The Workers `send_email` binding of Notify's `cloudflare-binding` driver (NUXT_NOTIFY_EMAIL_DRIVER, or
+        // NUXT_INBOX_EMAIL_OUTBOUND for inbox replies only), only when CLOUDFLARE_SEND_EMAIL is set at build time.
+        ...(sendEmailBinding && { send_email: [sendEmailBinding] }),
         observability: {
           enabled: true,
           logs: {
@@ -191,6 +209,7 @@ export default defineNuxtConfig({
             NUXT_NOTIFY_EMAIL_FROM: 'PREVIEW frigear.nu <no-reply@frigear.nu>',
             NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_51StpTcGeoReTs5WFTo0VnGyr3iafzIFbeMWuMvXVkhxmPv1gi6BCfRvaI9UXYlujukeCz6EYSvfu5Sn1OnNv9Muw002tBS0zzO',
           },
+          ...(sendEmailBinding && { send_email: [sendEmailBinding] }),
           ...(process.env.NUXT_HUB_CLOUDFLARE_DATABASE_ID && {
             d1_databases: [{
               binding: 'DB',
@@ -230,19 +249,18 @@ export default defineNuxtConfig({
       const wrangler = ((nitro.options.cloudflare ||= {}).wrangler ||= {})
       wrangler.triggers = { ...wrangler.triggers, crons: [...new Set([...(wrangler.triggers?.crons ?? []), ...crons])] }
     },
+    // Nuxt Content resolves `components/content` only inside its own `<ContentRenderer>`. Page bodies stored in the
+    // database (project pages) render through `<MDC>`, which finds components by name, so make them global too (each
+    // global component still gets its own chunk).
+    'components:extend': (components) => {
+      for (const component of components) {
+        if (/[\\/]app[\\/]components[\\/]content[\\/]/.test(component.filePath)) component.global = true
+      }
+    },
   },
   account: {
     settings: {
-      pages: { index: true, profile: true, security: true, documents: true, apiTokens: true },
-      // Ported from the old `account/documents.vue`. `permission` only decides what is listed: the files are static
-      // assets under public/, so anyone with the URL can fetch them (as before). `documents:crew` is held by crew and
-      // every role above it (`authorization.roles`).
-      documents: [
-        { id: 'handbook', label: { da: 'Frivillig Håndbog', en: 'Volunteer Handbook' }, path: '/assets/files/Frivillig håndbog.docx' },
-        { id: 'ba-folder', label: { da: 'BA-mappe', en: 'BA folder' }, path: '/assets/files/BA-mappe.pdf', permission: 'documents:crew' },
-        { id: 'shift-overview', label: 'Vagtoversigt', path: '/assets/files/Vagtoversigt.pdf', permission: 'documents:crew' },
-        { id: 'ba-coordinator-meeting', label: { da: 'BA Koordinatormøde 25.03.2026', en: 'BA coordinator meeting 25.03.2026' }, path: '/assets/files/BA-Koordinatormøde-2503-2026.docx', permission: 'documents:crew' },
-      ],
+      pages: { index: true, profile: true, security: true, apiTokens: true },
     },
   },
   admin: {
@@ -255,7 +273,10 @@ export default defineNuxtConfig({
   authentication: {
     // The app's own permissions; roles grant them in `authorization.roles`.
     permissions: [
-      { name: 'documents:crew', label: 'Read crew documents', labelKey: 'permissions.documentsCrew', description: 'See the crew documents on the account page.', group: 'documents' },
+      // Frigear ID (server/api/account/id-code*): show your own (every signed-in user), and scan someone else's (crew and
+      // up, `authorization.roles`). Both are OAuth scopes by these names (the mobile app asks for them).
+      { name: 'frigear-id:read', label: 'Show your Frigear ID', labelKey: 'permissions.frigearIdRead', description: 'Show your own Frigear ID code.', group: 'frigear-id', implicit: true },
+      { name: 'frigear-id:verify', label: 'Scan Frigear IDs', labelKey: 'permissions.frigearIdVerify', description: 'Scan and verify someone\'s Frigear ID: their name, photo, roles, membership and crew teams.', group: 'frigear-id', sensitive: true },
     ],
     settings: {
       // Emailed links (password reset, sign-in, verification) point at the known public URL (NUXT_PUBLIC_SITE_URL
@@ -264,10 +285,10 @@ export default defineNuxtConfig({
       siteUrl: process.env.PR_NUMBER ? undefined : knownSiteUrl,
       trustRequestOrigin: true,
       afterLogin: '/dashboard',
-      // Production accounts are created on frigear.nu itself; previews and local dev keep the local register page.
+      // The site serves its own register page everywhere (the sign-in link keeps `?redirect=`, e.g. an OAuth sign-in).
       pages: {
         login: '/sign-in',
-        register: process.env.NODE_ENV === 'production' && !process.env.PR_NUMBER ? 'https://frigear.nu/sign-up' : '/sign-up',
+        register: '/sign-up',
       },
       password: true,
       webAuthn: true,
@@ -299,7 +320,8 @@ export default defineNuxtConfig({
     //   (setting a user's role was a user write; a role is assigned only by someone strictly above it, so a manager
     //   assigns event manager and below, a coordinator manager and below);
     // - coordinator: the volunteering staff permissions only, which the modules grant to `admin` (`grantTo`):
-    //   operations, teams, crew, shifts and help-center management with their `:pii` (`crew:pii` included), crew
+    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts, help-center and documents management
+    //   with their `:pii` (`crew:pii` included), crew
     //   invites, shift broadcasts, and inbox assign/hide; inbox manage/channels/`:pii`/audit and push manage/send stay
     //   with `admin`;
     // - admin `*` plus every sensitive permission by name (`*` never covers them), so admin holds every registered
@@ -315,9 +337,9 @@ export default defineNuxtConfig({
         labelKey: 'roles.coordinator',
         // The volunteering staff permissions (the modules grant them to `admin` only).
         grant: [
-          'operations:manage', 'teams:manage', 'teams:pii', 'crew:manage', 'crew:invite', 'crew:pii',
+          'operations:manage', 'operation-wristbands:pii', 'teams:manage', 'teams:pii', 'crew:manage', 'crew:invite', 'crew:pii',
           'shifts:manage', 'shifts:broadcast', 'shifts:pii', 'help-center:manage', 'help-center:send', 'help-center:pii',
-          'inbox:assign', 'inbox:hide',
+          'inbox:assign', 'inbox:hide', 'documents:manage',
         ],
         inherit: ['manager'],
       },
@@ -331,8 +353,9 @@ export default defineNuxtConfig({
         inherit: ['eventmanager'],
       },
       eventmanager: { label: 'Event manager', labelKey: 'roles.eventmanager', grant: ['events:manage', 'events:refund', 'events:pii'], inherit: ['barmanager'] },
-      barmanager: { label: 'Bar manager', labelKey: 'roles.barmanager', inherit: ['crew'] },
-      crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['documents:crew'], inherit: ['member'] },
+      // Bar managers and up scan anyone's shift pass on any shift (`POST /api/shifts/check-in`).
+      barmanager: { label: 'Bar manager', labelKey: 'roles.barmanager', grant: ['shifts:checkin'], inherit: ['crew'] },
+      crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['frigear-id:verify'], inherit: ['member'] },
       member: { label: 'Member', labelKey: 'roles.member', inherit: ['user'] },
       supplier: { label: 'Supplier', labelKey: 'roles.supplier', inherit: ['user'] },
       partner: { label: 'Partner', labelKey: 'roles.partner', inherit: ['user'] },
@@ -346,9 +369,10 @@ export default defineNuxtConfig({
     // The "Crew" team crew creates for an operation without teams (our teams are bar teams).
     defaultTeamKind: 'bar',
     // Global roles to team roles on an operation's teams when staff apply the presets. A member plan maps with
-    // `{ match: { plan: '<plan key>' }, teamRole: 'volunteer' }`.
+    // `{ match: { plan: '<plan key>' }, teamRole: 'volunteer' }`. The roles above barmanager (eventmanager and up, which
+    // inherit it) are left out of the bar lead preset: they join a team by hand when they lead one.
     rolePresets: [
-      { match: { role: 'barmanager' }, teamRole: 'ba' },
+      { match: { role: 'barmanager', except: ['eventmanager'] }, teamRole: 'ba' },
       { match: { role: 'crew' }, teamRole: 'bartender' },
     ],
   },
@@ -384,6 +408,8 @@ export default defineNuxtConfig({
       enabled: false,
       forms: [projectApplicationForm, boardMemberApplicationForm, contactForm],
     },
+    // Danish CVR lookups (fields with `lookup: { type: 'company', country: 'DK' }`) through the free apicvr.dk API.
+    companyLookup: { drivers: { DK: 'apicvr' } },
   },
   helpCenter: {
     // Public area `/help`, signed-in area `/account/help` (the defaults), staff pages under `/admin/help-center`.
@@ -404,9 +430,18 @@ export default defineNuxtConfig({
       { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' },
     ],
   },
-  // Secrets come from NUXT_INBOX_EMAIL_WEBHOOK_SECRET, NUXT_INBOX_META_APP_SECRET, NUXT_INBOX_META_VERIFY_TOKEN and
-  // NUXT_INBOX_SECRETS_<REF> (see .env.example); without them those webhooks answer 501.
+  // Secrets come from NUXT_INBOX_EMAIL_WEBHOOK_SECRET, NUXT_INBOX_RESEND_WEBHOOK_SECRET, NUXT_INBOX_RESEND_API_KEY,
+  // NUXT_INBOX_META_APP_SECRET, NUXT_INBOX_META_VERIFY_TOKEN and NUXT_INBOX_SECRETS_<REF> (see .env.example); without
+  // them those webhooks answer 501.
   inbox: {
+    email: {
+      // The domains the inbox receives all mail for (comma separated). NUXT_INBOX_DOMAINS also sets them at run time.
+      domains: (process.env.NUXT_INBOX_DOMAINS ?? '').split(',').map(domain => domain.trim()).filter(Boolean),
+      // Inbound email: the signed JSON webhook, Cloudflare Email Routing to this Worker (route each inbox domain's
+      // catch-all to it), Resend's inbound webhook and Google Workspace mailboxes (email accounts with
+      // `config.inbound: 'gmail'`, NUXT_INBOX_GMAIL_*). Each stays idle until its routing, secret or accounts are set up.
+      inbound: { webhook: true, cloudflare: true, resend: true, gmail: true },
+    },
     // Mailboxes created on the first request when their key does not exist, never changed afterwards: set them with
     // NUXT_INBOX_MAILBOXES (JSON, see .env.example), or create them at /admin/inbox/settings.
     mailboxes: [],
@@ -431,9 +466,37 @@ export default defineNuxtConfig({
     },
   },
   // Signing keys come from NUXT_OAUTH_SERVER_PRIVATE_KEY (see .env.example); `oauth:manage` is held by admins.
+  // With this module installed, @frigear-nu/mcp registers `/mcp` as its resource: Claude, ChatGPT, VS Code and Cursor
+  // sign users in (dynamic clients), and `/mcp` answers 401 with a challenge to callers without a credential. The issuer
+  // is the request origin unless NUXT_OAUTH_SERVER_ISSUER is set, so PR previews announce their own host.
   oauthServer: {
-    // The Capacitor webview on iOS (`capacitor://localhost`) and Android (`https://localhost`) calls the token endpoints.
-    cors: { origins: ['capacitor://localhost', 'https://localhost'] },
+    cors: {
+      // The Capacitor webview on iOS (`capacitor://localhost`) and Android (`https://localhost`) calls the token
+      // endpoints, and with `Authorization: Bearer` the site's API under `paths`.
+      origins: ['capacitor://localhost', 'https://localhost'],
+      paths: ['/api/'],
+    },
+    // apps/mobile (appId `nu.frigear.app.v1`) signs in with PKCE as this public client. Its dev server's redirect URI,
+    // and so its origin `http://localhost:3001` for CORS, is accepted under `nuxt dev` only.
+    clients: [{
+      id: 'mobile',
+      name: 'Frigear app',
+      redirectUris: ['nu.frigear.app.v1:/auth/callback', 'nu.frigear.app:/auth/callback'],
+      devRedirectUris: ['http://localhost:3001/auth/callback'],
+      // Stays signed in while the app is opened at least every six months.
+      refreshToken: { idleTtl: 60 * 60 * 24 * 180 },
+    }, {
+      // apps/sysgear (appId `nu.frigear.sysgear`): an admin signs in on the shared phone only to pair it or unlock its
+      // settings (`sms-pair`), and the app signs out again at once. Admins only; not in the users' application list.
+      id: 'sysgear',
+      name: 'Frigear Sysgear',
+      redirectUris: ['nu.frigear.sysgear:/auth/callback'],
+      devRedirectUris: ['http://localhost:3002/auth/callback'],
+      allowedRoles: ['admin'],
+      listed: false,
+      // Never kept: the app revokes it right after the one call it needs.
+      refreshToken: { idleTtl: 60 * 60, maxAge: 60 * 60 },
+    }],
     settings: {
       mcp: true,
       pages: { admin: true, applications: true },
@@ -452,6 +515,14 @@ export default defineNuxtConfig({
   shifts: {
     // Shift times follow the app's time zone (`frigearUi.timeZone` in app.config.ts).
     // Station codes are signed with a key derived from NUXT_APP_SECRET, or NUXT_SHIFTS_STATION_KEY (see .env.example).
+  },
+  // Providers of the admin are stored with their secrets sealed by NUXT_SMS_SECRET_KEY, or a key derived from
+  // NUXT_APP_SECRET. Twilio from env (NUXT_SMS_PROVIDERS_TWILIO_*, see .env.example) shows as "Not configured" and is
+  // never used until its account SID, auth token and numbers are set.
+  sms: {
+    providers: {
+      twilio: { type: 'twilio', name: 'Twilio', accountSid: '', authToken: '', messagingServiceSid: '', numbers: '' },
+    },
   },
   // Secrets come from NUXT_STRIPE_SECRET_KEY, NUXT_STRIPE_WEBHOOK_SECRET and NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.
   stripe: {},
@@ -490,9 +561,41 @@ export default defineNuxtConfig({
     },
   },
   teams: {
+    // Ladders by team kind, lowest role first. The package ships `default` (member, lead) next to these. A kind is stored
+    // on the first request that sees it; edit a stored ladder in the admin, not here. Kinds without a `section` (board,
+    // team, bar) are listed at /teams. Projects are not a team kind: they are records of their own (/projects).
     ladders: {
+      board: {
+        label: { en: 'Board', da: 'Bestyrelse' },
+        description: {
+          en: 'The association\'s board, chosen at the general assembly. The chair leads it.',
+          da: 'Foreningens bestyrelse, valgt på generalforsamlingen. Formanden leder den.',
+        },
+        roles: [
+          { key: 'member', label: { en: 'Board member', da: 'Bestyrelsesmedlem' } },
+          { key: 'chair', label: { en: 'Chair', da: 'Formand' } },
+        ],
+        leadFrom: 'chair',
+      },
+      team: {
+        label: { en: 'Standing team', da: 'Fast team' },
+        description: {
+          en: 'A group that looks after one area of Frigear all year round, such as IT or the festival crew. A lead leads it.',
+          da: 'En gruppe, der tager sig af ét område i Frigear hele året, fx IT eller festivalcrewet. En leder står i spidsen.',
+        },
+        roles: [
+          { key: 'member', label: { en: 'Member', da: 'Medlem' } },
+          { key: 'lead', label: { en: 'Lead', da: 'Leder' } },
+        ],
+        leadFrom: 'lead',
+      },
       // Our bar ladder, lowest first: `ba` (bar manager) and up lead a bar team.
       bar: {
+        label: { en: 'Bar', da: 'Bar' },
+        description: {
+          en: 'A bar team of an operation, with volunteers, bartenders and a BA (bar manager).',
+          da: 'Et barhold til en operation, med frivillige, bartendere og en BA (baransvarlig).',
+        },
         roles: [
           { key: 'volunteer', label: { en: 'Volunteer', da: 'Frivillig' } },
           { key: 'bartender', label: { en: 'Bartender', da: 'Bartender' } },
@@ -502,9 +605,73 @@ export default defineNuxtConfig({
         leadFrom: 'ba',
       },
     },
-    settings: { pages: { admin: true, adminTeam: true } },
+    // Team images in the staff form, stored in R2 (the `BLOB` binding, shared with avatars).
+    imageUpload: true,
+    // Opt-in: set `enabled` (NUXT_TEAMS_SEED_ENABLED=true) to create the platform teams and projects below on the first
+    // request. One whose slug exists is skipped and never updated, so staff edits stay.
+    seed: {
+      enabled: false,
+      teams: [
+        {
+          slug: 'board',
+          kind: 'board',
+          public: true,
+          name: { en: 'Board', da: 'Bestyrelse' },
+          description: {
+            en: 'Frigear\'s board is elected at the general assembly, where every volunteer can come and vote. The board runs Frigear\'s year-round organisation and other core matters. Anyone can apply to join the board.',
+            da: 'Frigears bestyrelse vælges på generalforsamlingen, hvor alle frivillige kan komme og stemme. Bestyrelsen driver Frigears organisation året rundt og tager sig af andre kerneopgaver. Alle kan søge om at komme i bestyrelsen.',
+          },
+          // The board application form (forms seed, `boardMemberApplicationForm`); Apply shows once it is published.
+          formRef: 'board-member-application',
+        },
+        {
+          slug: 'fgr',
+          kind: 'team',
+          public: true,
+          name: { en: 'FGR', da: 'FGR' },
+          description: {
+            en: 'FGR is Frigear\'s volunteer crew at Roskilde Festival: the people who build, run and staff Frigear\'s area and bars at the festival. Everyone is welcome to join as a volunteer.',
+            da: 'FGR er Frigears frivillige crew på Roskilde Festival: dem, der bygger, driver og bemander Frigears område og barer på festivalen. Alle er velkomne som frivillige.',
+          },
+        },
+        {
+          slug: 'it-and-dev',
+          kind: 'team',
+          public: true,
+          name: { en: 'IT and Dev', da: 'IT og udvikling' },
+          description: {
+            en: 'IT and Dev builds and runs Frigear\'s website and digital platform, such as membership, events and the tools for volunteers. The code is open source on GitHub, and everyone is welcome to contribute.',
+            da: 'IT og udvikling bygger og driver Frigears hjemmeside og digitale platform, fx medlemskab, events og værktøjerne til frivillige. Koden er open source på GitHub, og alle er velkomne til at bidrage.',
+          },
+        },
+      ],
+      projects: [
+        {
+          slug: 'cph-b-roll',
+          // Not published until it has a real description.
+          public: false,
+          name: { en: 'CPH B-Roll', da: 'CPH B-Roll' },
+          description: {
+            en: 'CPH B-Roll is a project in Frigear. Soon you can read more here about what the project does and how to join.',
+            da: 'CPH B-Roll er et projekt i Frigear. Snart kan du læse mere her om, hvad projektet laver, og hvordan du kommer med.',
+          },
+        },
+        {
+          slug: 'promo',
+          public: true,
+          name: { en: 'Promo', da: 'Promo' },
+          description: {
+            en: 'Promo looks after Frigear\'s promotion and branding: brand material, logos and our social media channels. Get in touch with Promo about using Frigear\'s branding.',
+            da: 'Promo tager sig af Frigears promovering og branding: brandmateriale, logoer og vores sociale medier. Kontakt Promo om brug af Frigears branding.',
+          },
+        },
+      ],
+    },
+    settings: { pages: { admin: true, adminTeam: true, adminProjects: true, adminProject: true } },
   },
   users: {
+    // People upload a photo on /account/profile; it is stored in R2 (the `BLOB` binding) and served by the users module.
+    avatarUpload: true,
     settings: {
       // Staff user administration; the app's extra rule (NUXT_ACL_ADMINS addresses) lives in server/policies.ts.
       admin: true,
@@ -512,6 +679,13 @@ export default defineNuxtConfig({
       // A new address must be confirmed from its inbox; the old address gets a revert link.
       verifyEmailChange: true,
       profilePath: '/account/profile',
+    },
+    // Accepting the terms on sign-up, and again whenever their front matter `version` changes. The privacy policy is
+    // linked next to them, not accepted.
+    terms: {
+      url: '/legal/terms',
+      privacyUrl: '/legal/gdpr',
+      files: { en: 'content/en/pages/legal/terms.md', da: 'content/da/pages/legal/terms.md' },
     },
   },
 })

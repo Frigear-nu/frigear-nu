@@ -16,7 +16,7 @@ export const resolveModuleScope = async (root: string, scope?: string) => {
 
 export default defineCommand({
   meta: {
-    name: 'module:create',
+    name: 'create',
     description: 'Create a new Nuxt Module',
   },
   args: defineCommandArgs({
@@ -41,7 +41,7 @@ export default defineCommand({
     },
   }),
   async run({ args }) {
-    const logger = consola.withTag('module:create')
+    const logger = consola.withTag('module create')
     const { template } = args
     const name = toPackageName(args.name)
     const root = await findWorkspaceRoot(args.cwd) ?? resolve(args.cwd)

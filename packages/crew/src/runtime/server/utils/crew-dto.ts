@@ -8,8 +8,20 @@ type SettingsRow = typeof schema.crewSettings.$inferSelect
 
 /** The team fields a crew DTO shows. */
 export type CrewTeamLite = { id: string, name: Translated, ownerId: string | null }
-/** The user fields a crew DTO shows; `email` and `phone` are only copied with `pii`. */
-export type CrewUserLite = { name: string | null, email: string | null, avatar: string | null, phone: string | null } | null | undefined
+/**
+ * The user fields a crew DTO shows; `email` and `phone` are only copied with `pii`. The nickname and the media opt-outs
+ * (`users` columns) are for whoever plans photos and posts.
+ */
+export type CrewUserLite = {
+  name: string | null
+  email: string | null
+  avatar: string | null
+  phone: string | null
+  nickname?: string | null
+  // Boolean columns: sqlite drivers may hand back 0/1.
+  photoOptOut?: boolean | number | null
+  tagOptOut?: boolean | number | null
+} | null | undefined
 
 /**
  * A crew member from a membership row (with its crew columns). `pii` is whether the caller holds `crew:pii`: the email
@@ -24,8 +36,11 @@ export function toCrewMemberDto(input: { member: MemberRow, team: CrewTeamLite, 
     teamName: team.name,
     userId: member.userId,
     name: user?.name ?? null,
+    nickname: user?.nickname ?? null,
     avatar: user?.avatar ?? null,
     ...(pii ? { email: user?.email ?? null, phone: user?.phone ?? null } : {}),
+    photoOptOut: !!user?.photoOptOut,
+    tagOptOut: !!user?.tagOptOut,
     role: member.role,
     crewStatus: member.crewStatus as CrewStatus,
     waitlistPosition: member.waitlistPosition ?? null,

@@ -14,18 +14,24 @@ export function teamsLadderOption(): Record<string, TeamLadder> {
 
 /**
  * Every ladder by team kind: the stored rows of `team_role_ladders`, and the module option's ladders for the kinds
- * that have no row yet (`source: 'default'`). Cached per request when `event` is given.
+ * that have no row yet (`source: 'default'`). A kind's `label` and `description` always come from the option (they are
+ * not stored, so changing them in `nuxt.config` applies to a stored ladder too). Cached per request when `event` is given.
  */
 export function loadTeamLadders(event?: H3Event): Promise<Record<string, TeamLadderDto>> {
   const cached = event && ladderCache.get(event)
   if (cached) return cached
   const promise = (async () => {
     const result: Record<string, TeamLadderDto> = {}
-    for (const [kind, ladder] of Object.entries(teamsLadderOption())) {
-      result[kind] = { kind, roles: ladder.roles, leadFrom: ladder.leadFrom ?? null, source: 'default' }
+    const option = teamsLadderOption()
+    const texts = (kind: string) => {
+      const { label, description, section } = option[kind] ?? {}
+      return { ...(label ? { label } : {}), ...(description ? { description } : {}), ...(section ? { section } : {}) }
+    }
+    for (const [kind, ladder] of Object.entries(option)) {
+      result[kind] = { kind, ...texts(kind), roles: ladder.roles, leadFrom: ladder.leadFrom ?? null, source: 'default' }
     }
     for (const row of await db.select().from(schema.teamRoleLadders)) {
-      result[row.kind] = { kind: row.kind, roles: row.roles, leadFrom: row.leadFrom ?? null, source: 'stored' }
+      result[row.kind] = { kind: row.kind, ...texts(row.kind), roles: row.roles, leadFrom: row.leadFrom ?? null, source: 'stored' }
     }
     return result
   })()

@@ -44,7 +44,7 @@ const svg = computed(() => data.value ? renderSVG(data.value.payload, { ecc: 'L'
         color="warning"
         class="text-xl font-bold"
       >
-        {{ t('expiresIn', 'Refreshes in {time}s').replace('{time}', String(remaining)) }}
+        {{ t('expiresIn', 'Refreshes in {time}s', { time: remaining }) }}
       </UBadge>
       <div class="flex flex-wrap justify-center gap-2">
         <UBadge

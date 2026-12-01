@@ -1,6 +1,7 @@
 import type { Migration } from '../upgrade/migrate.ts'
 import { authApi } from './api.ts'
 import { accountComponents, adminComponents } from './components.ts'
+import { accountDocuments } from './documents.ts'
 import {
   accountPermission,
   adminPermission,
@@ -10,7 +11,8 @@ import {
   menuPermission,
   usersPermissions,
 } from './permissions.ts'
-import { authRoutes, eventsTicketsPage, oauthServerApplicationsPage, usersRoutes } from './routes.ts'
+import { authBootstrapRoute, moduleKitPreload, uiPreload } from './preload.ts'
+import { authRoutes, eventsTicketsPage, oauthServerApplicationsPage, teamsProjects, usersRoutes } from './routes.ts'
 import { authSessionSecret } from './session.ts'
 
 /**
@@ -33,4 +35,9 @@ export const migrations: Migration[] = [
   usersPermissions,
   eventsTicketsPage,
   oauthServerApplicationsPage,
+  moduleKitPreload,
+  uiPreload,
+  authBootstrapRoute,
+  teamsProjects,
+  accountDocuments,
 ]

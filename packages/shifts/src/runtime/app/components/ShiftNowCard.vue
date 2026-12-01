@@ -25,11 +25,11 @@ const nameOf = (person: { name: string | null, userId: number }) => person.name 
     :loading="loading"
   >
     <template #actions>
-      <UButton
+      <TooltipButton
         icon="i-lucide-rotate-ccw"
         color="neutral"
         variant="ghost"
-        :aria-label="t('now.refresh', 'Refresh who is working')"
+        :tooltip="t('now.refreshHint', 'Reload who is working right now')"
         @click="refresh()"
       />
     </template>

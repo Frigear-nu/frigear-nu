@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/mobile",
-  "version": "0.6.3",
+  "version": "0.6.6",
   "description": "A Capacitor app shell for Nuxt: one tab registry for native (iOS) and web tab bars, page titles, safe areas, haptics, action sheets, deep links, the Android back button and a CLI that sets up the iOS / Android projects. Signs in with @frigear-nu/auth in client mode.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/interface/mobile",
   "repository": {
     "type": "git",
@@ -87,7 +91,8 @@
     "@nuxt/kit": "catalog:",
     "defu": "^6.1.4",
     "jiti": "^2.7.0",
-    "nuxt-capacitor": "^0.3.3"
+    "nuxt-capacitor": "^0.3.3",
+    "unstorage": "^1.17.5"
   },
   "peerDependencies": {
     "@capacitor/action-sheet": ">=8.0.0",
@@ -95,12 +100,14 @@
     "@capacitor/cli": ">=8.0.0",
     "@capacitor/core": ">=8.0.0",
     "@capacitor/dialog": ">=8.0.0",
+    "@capacitor/filesystem": ">=8.0.0",
     "@capacitor/haptics": ">=8.0.0",
     "@capacitor/keyboard": ">=8.0.0",
     "@capacitor/share": ">=8.0.0",
     "@capacitor/splash-screen": ">=8.0.0",
     "@capacitor/status-bar": ">=8.0.0",
     "@capgo/capacitor-native-navigation": ">=8.0.0",
+    "@capgo/capacitor-nfc": ">=8.0.0",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/ui": "workspace:^",
     "@nuxt/ui": "catalog:"
@@ -110,6 +117,9 @@
       "optional": true
     },
     "@capacitor/dialog": {
+      "optional": true
+    },
+    "@capacitor/filesystem": {
       "optional": true
     },
     "@capacitor/haptics": {
@@ -130,6 +140,9 @@
     "@capgo/capacitor-native-navigation": {
       "optional": true
     },
+    "@capgo/capacitor-nfc": {
+      "optional": true
+    },
     "@frigear-nu/menu": {
       "optional": true
     },
@@ -143,12 +156,14 @@
     "@capacitor/cli": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@capacitor/dialog": "^8.0.1",
+    "@capacitor/filesystem": "^8.1.5",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/keyboard": "^8.0.6",
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capgo/capacitor-native-navigation": "^8.16.3",
+    "@capgo/capacitor-nfc": "^8.3.11",
     "@frigear-nu/authorization": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/ui": "workspace:^",

@@ -24,7 +24,8 @@ export type ModuleOptions = {
     layout?: boolean
     /**
      * Target of the "Back to the site" link in the sidebar footer: a path (localised) or an absolute URL (another
-     * host, opened as is). Defaults to `/`. `false` hides the link. Can be set per deploy with
+     * host, opened as is). Defaults to the dashboard hub when `@frigear-nu/dashboard` has one ("Back to your
+     * dashboard"), else `/`. `false` hides the link. Can be set per deploy with
      * `NUXT_PUBLIC_ADMIN_BACK_TO`.
      */
     backTo?: string | false
@@ -35,6 +36,8 @@ export type PublicModuleOptions = {
   base: string
   dashboard?: string
   backTo?: string | false
+  /** `backTo` was not set: the layout links to the dashboard hub when there is one. */
+  backToDefault?: boolean
 }
 
 /** The answer of `POST /api/admin/search/reindex` (`adminApi.search.reindex`). */

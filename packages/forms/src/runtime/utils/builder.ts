@@ -139,12 +139,15 @@ export function renameFieldKey(definition: FormDefinition, at: FieldPosition, ke
   const from = current.key
   const retarget = <T extends { showIf?: { field: string } }>(item: T): T =>
     item.showIf?.field === from ? { ...item, showIf: { ...item.showIf, field: key } } : item
+  const retargetLookup = (field: FormField): FormField => field.lookup?.fill && Object.values(field.lookup.fill).includes(from)
+    ? { ...field, lookup: { ...field.lookup, fill: Object.fromEntries(Object.entries(field.lookup.fill).map(([part, target]) => [part, target === from ? key : target])) } }
+    : field
 
   const steps = definition.steps.map((step, stepIndex) => ({
     ...retarget(step),
     fields: step.fields.map((field, index) => stepIndex === at.step && index === at.index
-      ? { ...retarget(field), key }
-      : retarget(field)),
+      ? { ...retargetLookup(retarget(field)), key }
+      : retargetLookup(retarget(field))),
   }))
   const next: FormDefinition = { ...definition, steps }
 
@@ -166,7 +169,7 @@ export function renameFieldKey(definition: FormDefinition, at: FieldPosition, ke
   return next
 }
 
-/** Removes `showIf`s, routes, reply-to and `keep` entries that point at a field that no longer exists. */
+/** Removes `showIf`s, lookup fills, routes, reply-to and `keep` entries that point at a field that no longer exists. */
 export function pruneReferences(definition: FormDefinition): FormDefinition {
   const keys = allFieldKeys(definition)
   const seen = new Set<string>()
@@ -177,8 +180,12 @@ export function pruneReferences(definition: FormDefinition): FormDefinition {
     const fields = step.fields.map((field) => {
       const keep = ok(field.showIf)
       if (field.type !== 'markdown' && field.type !== 'captcha') seen.add(field.key)
-      if (keep) return field
-      const { showIf: _dropped, ...rest } = field
+      const fill = field.lookup?.fill
+      const pruned = fill && Object.values(fill).some(target => target && !keys.has(target))
+        ? { ...field, lookup: { ...field.lookup!, fill: Object.fromEntries(Object.entries(fill).filter(([, target]) => target && keys.has(target))) } }
+        : field
+      if (keep) return pruned
+      const { showIf: _dropped, ...rest } = pruned
       return rest
     })
     if (stepOk) return { ...step, fields }
@@ -272,6 +279,13 @@ export function setRoute(definition: FormDefinition, value: string, to: readonly
 
 export function setStorage(definition: FormDefinition, storage: FormStorage): FormDefinition {
   return definition.storage === storage ? definition : { ...definition, storage }
+}
+
+/** Turns saved progress (answers kept in the visitor's browser) on or off. On is the default, so it drops the setting. */
+export function setDrafts(definition: FormDefinition, enabled: boolean): FormDefinition {
+  const { drafts: _drafts, ...submit } = definition.submit ?? {}
+  const next = enabled ? submit : { ...submit, drafts: false }
+  return { ...definition, submit: Object.keys(next).length ? next : undefined }
 }
 
 /** Sets who may use the form. Token access forces API-only (a token cannot be typed into a page). */

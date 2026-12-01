@@ -120,6 +120,8 @@ Options go under the `forms` key.
 | `captcha.<provider>.secretKey` | `string` | `''` | The secret key, used only on the server. |
 | `captcha.defaultProvider` | `CaptchaProvider` | `'turnstile'` | The provider of a captcha field that names none. |
 | `encryptionKey` | `string` | `''` | The key that encrypts [per-form secrets](/modules/features/forms/server#per-form-secrets). |
+| `companyLookup.drivers.<country>` | `string \| false` | none | A built-in driver, `custom` or a path to your own driver. Turns on [company lookups](/modules/features/forms/definition#company-lookup) for a country. |
+| `companyLookup.rateLimit` | `number` | `30` | Company lookups per client in one `settings.rateLimitWindowSeconds` window. `0` turns the limit off. |
 
 **`settings.pages.*`** paths keep the parameters of the default, such as `:slug`. Admin pages need Admin.
 
@@ -127,6 +129,73 @@ Options go under the `forms` key.
 off.
 
 **`captcha.<provider>`** is `turnstile`, `recaptcha` or `hcaptcha`.
+
+**`companyLookup.drivers`** names a driver per country (ISO code): a built-in driver, a path to your own driver, or
+`custom`. The drivers are set at build time, because the browser needs to know which countries have lookups and only the
+drivers you name are bundled.
+
+| Country | Register | Built-in drivers |
+| --- | --- | --- |
+| `DK` | CVR | `apicvr`: [apicvr.dk](https://apicvr.dk), a free register API that needs no key. |
+| `NO` | Enhetsregisteret | `brreg`: [Brønnøysundregistrene's open API](https://data.brreg.no/enhetsregisteret/api/dokumentasjon/no/index.html), free and keyless. |
+
+```ts
+forms: { companyLookup: { drivers: { DK: 'apicvr', NO: 'brreg' } } }
+```
+
+**Your own driver.** To use another register (a paid one, one that needs a key, your own records), set the country to a
+path from your app's root. The file's default export is a driver made with `defineCompanyLookupDriver`, which the server
+auto-imports. The driver only maps the register's answer, because the module does the rest:
+
+- It passes `lookup` a number that is normalized and checked, so `DK 12 34 56 74` arrives as `12345674`.
+- It caches answers for 24 hours. Empty answers are not cached.
+- It turns a thrown error into a `502` "register unavailable" warning in the form.
+
+```ts [nuxt.config.ts]
+forms: { companyLookup: { drivers: { DK: './server/company-lookup/my-register' } } }
+```
+
+```ts [server/company-lookup/my-register.ts]
+type RegisterCompany = { id: string, name: string, street: string, zip: string, town: string, closed: boolean }
+
+const toCompany = (company: RegisterCompany) => ({
+  country: 'DK' as const,
+  number: company.id,
+  name: company.name,
+  address: company.street,
+  postalCode: company.zip,
+  city: company.town,
+  active: !company.closed,
+})
+
+const register = $fetch.create({
+  baseURL: 'https://register.example/v1',
+  headers: { authorization: `Bearer ${process.env.MY_REGISTER_KEY}` },
+})
+
+export default defineCompanyLookupDriver({
+  // One company by number; null when the register has none.
+  async lookup(number) {
+    const company = await register<RegisterCompany | null>(`/companies/${number}`).catch((error) => {
+      if (error.statusCode === 404) return null
+      throw error
+    })
+    return company ? toCompany(company) : null
+  },
+  // Up to ten companies by the start of a name, for the search button; return [] if the register cannot search.
+  async search(name) {
+    return (await register<RegisterCompany[]>('/companies', { query: { name } })).map(toCompany)
+  },
+})
+```
+
+Keep the file out of `server/api`, `server/routes`, `server/middleware` and `server/plugins`: Nitro registers every file
+in those folders as a handler, middleware or plugin. A country can only use a driver once the package can check its
+numbers (see [More countries](/modules/features/forms/definition#company-lookup)).
+
+To change or add to an answer instead of replacing the register, for example to flag companies on a block list, listen
+to the [`forms:company:lookup`](/modules/features/forms/reference#hooks) hook. With `custom`, the country has no driver
+and only that hook answers. The module's tests use `custom` to answer without a network.
 
 **`encryptionKey`** falls back to a key derived from `NUXT_APP_SECRET` (see [Secrets](/get-started/configuration#secrets)).
 `NUXT_ENCRYPTION_KEY` and `NUXT_SESSION_PASSWORD` come before it, in that order, but are deprecated: they only keep
@@ -157,7 +226,9 @@ Forms registers these permissions with [Authorization](/modules/identity/authori
 - **Scope:** `forms` (label "Submit forms") expands to `forms:submit`. A token or OAuth client with it can submit as the
   user, and nothing else.
 - **Roles, requirements and policies:** the module ships none. The `admin` role receives the staff permissions through
-  the module's default grants. If you replace the `admin` role with `replace: true`, grant them again yourself.
+  the module's default grants. If you replace the `admin` role with `replace: true`, grant them again yourself. A
+  [`definePolicy`](/modules/identity/authorization/policies) you add runs on the routes that act on one form; give the
+  staff lists the same rule in the [`forms:list:filter`](/modules/features/forms/server#let-staff-manage-forms) hook.
 - **Why `forms:credentials` is separate:** minting or removing a way into a form is a credential change, so it is session
   only. A role that grants `forms:manage` by name must grant `forms:credentials` too.
 

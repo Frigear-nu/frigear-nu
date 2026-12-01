@@ -2,9 +2,11 @@
 import type { TableColumn } from '@nuxt/ui'
 import { authApi } from '@frigear-nu/auth/api'
 import { teamsApi } from '@frigear-nu/teams/api'
+import { userDisplayName } from '@frigear-nu/users/api'
 import type { CrewFormOption, CrewLadder, CrewTeamOption, StaffCrewMember, StaffCrewPage, StaffCrewSettings } from '../utils/admin-crew'
 import { crewRoleLabel, isEmptyTranslated, localToIso, toLocalInput } from '../utils/admin-crew'
 import { crewApi } from '../../utils/api'
+import { useCrewLocale } from '../composables/useCrewTranslate'
 import { CREW_STATUSES, CREW_STATUS_LABELS } from '../../utils/status'
 import type { CrewInviteDto, CrewStatus, CrewStatusEmails, Translated } from '../../../types'
 import { $fetch, computed, emptyCell, errorMessage, h, reactive, ref, resolveComponent, tableUi, useAction, useCopyToClipboard, useCrewActions, useCrewLinks, useCrewTranslate, useFetch, useFormat, useModuleT, useRequestURL, useRuntimeConfig, useTableQuery, useTableSort, watch } from '#imports'
@@ -17,6 +19,7 @@ const props = defineProps<{ operation?: { id: string, slug?: string } }>()
 
 const t = useModuleT('crew')
 const tr = useCrewTranslate()
+const locale = useCrewLocale()
 const format = useFormat()
 const links = useCrewLinks()
 const actions = useCrewActions()
@@ -121,6 +124,14 @@ const TableIdentity = resolveComponent('TableIdentity')
 const StatusBadge = resolveComponent('StatusBadge')
 const UIcon = resolveComponent('UIcon')
 
+// The person's own media choices, next to their name: for whoever takes photos or posts.
+const mediaBadges = (member: StaffCrewMember) => [
+  member.photoOptOut ? h(StatusBadge, { status: 'noPhotos', colors: { nophotos: 'warning' }, icon: 'i-lucide-camera-off', size: 'sm', label: t('admin.media.noPhotos', 'No photos') }) : null,
+  member.tagOptOut ? h(StatusBadge, { status: 'noTagging', colors: { notagging: 'warning' }, icon: 'i-lucide-tag', size: 'sm', label: t('admin.media.noTagging', 'No tagging') }) : null,
+].filter(Boolean)
+// The CSV of everyone taking part who opted out (`crew:pii`), with team names in the page's language.
+const mediaExportUrl = computed(() => `${crewApi.admin.mediaOptOuts(operationId.value)}?locale=${encodeURIComponent(locale.value)}`)
+
 const columns = computed<TableColumn<StaffCrewMember>[]>(() => [
   {
     id: 'select',
@@ -140,7 +151,11 @@ const columns = computed<TableColumn<StaffCrewMember>[]>(() => [
   {
     id: 'name',
     header: header('name', t('admin.name', 'Name')),
-    cell: ({ row }) => h(TableIdentity, { title: row.original.name ?? `#${row.original.userId}`, description: row.original.email ?? null, avatar: row.original.avatar ? { src: row.original.avatar } : undefined }),
+    cell: ({ row }) => h(TableIdentity, {
+      title: row.original.name ? userDisplayName(row.original) : `#${row.original.userId}`,
+      description: row.original.email ?? null,
+      avatar: row.original.avatar ? { src: row.original.avatar } : undefined,
+    }, { badges: () => mediaBadges(row.original) }),
   },
   {
     id: 'crewStatus',
@@ -243,7 +258,7 @@ async function createInvite() {
 const NONE = '__none'
 type EmailForm = Record<CrewStatus, { enabled: boolean, subject?: Translated, body?: Translated }>
 const form = reactive({
-  formId: NONE,
+  formId: undefined as string | null | undefined,
   defaultTeamId: NONE,
   capacity: undefined as number | undefined,
   waitlist: true,
@@ -257,7 +272,7 @@ const emailsOpen = ref(false)
 
 function fillForm(value: StaffCrewSettings | null | undefined) {
   if (!value) return
-  form.formId = value.formId ?? NONE
+  form.formId = value.formId ?? undefined
   form.defaultTeamId = value.defaultTeamId ?? NONE
   form.capacity = value.capacity ?? undefined
   form.waitlist = value.waitlist
@@ -273,12 +288,6 @@ function fillForm(value: StaffCrewSettings | null | undefined) {
 }
 watch(settings, fillForm, { immediate: true })
 
-const formOptions = computed(() => {
-  const items = (eligibleForms.value ?? []).map(item => ({ label: item.name, value: item.id }))
-  const current = settings.value?.formId
-  if (current && !items.some(item => item.value === current)) items.push({ label: current, value: current })
-  return [{ label: t('admin.noForm', 'No form (applications closed)'), value: NONE }, ...items]
-})
 const teamSettingOptions = computed(() => [
   { label: t('admin.automaticTeam', 'Automatic (the first team)'), value: NONE },
   ...teams.value.map(team => ({ label: tr(team.name), value: team.id })),
@@ -304,7 +313,7 @@ async function saveSettings() {
     () => $fetch<StaffCrewSettings>(crewApi.admin.settings(operationId.value), {
       method: 'PUT',
       body: {
-        formId: form.formId === NONE ? null : form.formId,
+        formId: form.formId || null,
         defaultTeamId: form.defaultTeamId === NONE ? null : form.defaultTeamId,
         capacity: form.capacity ?? null,
         waitlist: form.waitlist,
@@ -387,19 +396,34 @@ function jumpToSettings() {
           :refreshing="refreshing"
         >
           <template #actions>
-            <UButton
+            <TooltipButton
               v-if="selectedIds.length"
               icon="i-lucide-user-check"
               size="sm"
               color="neutral"
               variant="outline"
               :label="t('admin.approveSelected', 'Approve {count} selected', { count: selectedIds.length })"
+              :tooltip="t('admin.approveSelectedHint', 'Approve them right away; anyone who cannot be is skipped')"
               @click="approveSelected"
             />
-            <UButton
+            <TooltipButton
+              v-if="pii"
+              icon="i-lucide-camera-off"
+              size="sm"
+              color="neutral"
+              variant="outline"
+              :to="mediaExportUrl"
+              external
+              download
+              :label="t('admin.exportMediaOptOuts', 'Export photo opt-outs')"
+              :tooltip="t('admin.exportMediaOptOutsHelp', 'A spreadsheet of everyone taking part who does not want to be photographed or tagged.')"
+              data-crew-export-media
+            />
+            <TooltipButton
               icon="i-lucide-user-plus"
               size="sm"
               :label="t('admin.addMember', 'Add crew member')"
+              :tooltip="t('admin.addMemberHint', 'Put someone on the crew, approved, without an application')"
               data-crew-add-member
               @click="addMember"
             />
@@ -456,10 +480,11 @@ function jumpToSettings() {
         :loading="invitesStatus === 'pending' && !invites.length"
       >
         <template #actions>
-          <UButton
+          <TooltipButton
             icon="i-lucide-plus"
             size="sm"
             :label="t('admin.createInvite', 'Create invite')"
+            :tooltip="teams.length ? t('admin.createInviteHint', 'Make a link that puts whoever opens it on a team') : t('admin.noInviteTeams', 'Save the settings once to create the first team.')"
             :disabled="!teams.length"
             @click="createInvite"
           />
@@ -496,9 +521,10 @@ function jumpToSettings() {
             :label="t('admin.form', 'Application form')"
             :description="t('admin.formHelp', 'It must ask people to sign in and store its submissions. An operation uses its own form.')"
           >
-            <USelect
+            <FormSelectField
               v-model="form.formId"
-              :items="formOptions"
+              :items="eligibleForms ?? []"
+              :placeholder="t('admin.noForm', 'No form (applications closed)')"
               class="w-full sm:max-w-sm"
             />
           </FormRow>

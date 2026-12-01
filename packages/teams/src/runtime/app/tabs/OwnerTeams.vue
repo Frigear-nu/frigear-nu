@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { StaffTeam, StaffTeamsPage } from '../utils/admin-team'
+import type { StaffTeam, StaffTeamLadder, StaffTeamsPage } from '../utils/admin-team'
 import { teamsApi } from '../../utils/api'
-import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useModuleT, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useLazyFetch, useModuleT, useTeamActions, useTeamLinks, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamsOwnerTeamsTab' })
 
@@ -26,6 +26,8 @@ const { data, status, error, refresh } = await useFetch<StaffTeamsPage>(teamsApi
   watch: false,
 })
 const rows = computed(() => data.value?.items ?? [])
+// For the kinds' labels; until it loads a kind shows its key title-cased.
+const { data: ladders } = useLazyFetch<StaffTeamLadder[]>(teamsApi.admin.ladders, { key: 'teams:admin:ladders', default: () => [] })
 
 const TableIdentity = resolveComponent('TableIdentity')
 const RowMenu = resolveComponent('RowMenu')
@@ -34,7 +36,7 @@ const columns = computed<TableColumn<StaffTeam>[]>(() => [
   {
     id: 'name',
     header: t('admin.name', 'Name'),
-    cell: ({ row }) => h(TableIdentity, { title: tr(row.original.name), description: row.original.kind }),
+    cell: ({ row }) => h(TableIdentity, { title: tr(row.original.name), description: tr.kindLabel(ladders.value, row.original.kind) }),
   },
   {
     accessorKey: 'memberCount',
@@ -65,10 +67,11 @@ async function create() {
       v-if="hasOwner"
       #actions
     >
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         size="sm"
         :label="t('admin.create', 'Add team')"
+        :tooltip="t('admin.createHint', 'Set up a new team, then add its members')"
         @click="create"
       />
     </template>

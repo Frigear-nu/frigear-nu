@@ -42,6 +42,7 @@
       "cancels": "Afsluttes {date}",
       "manage": "Administrér betaling",
       "resubscribe": "Abonnér igen",
+      "resubscribeHint": "Behold dit medlemskab i stedet for at lade det udløbe",
       "active": "Aktiv",
       "trialing": "Prøveperiode",
       "pastDue": "Forfalden",
@@ -52,7 +53,9 @@
       "cancelsAt": "Slutter {date}",
       "renewsAutomaticallyAt": "Fornyes automatisk {date}",
       "cancel": "Opsig medlemskab",
+      "cancelHint": "Åbner betalingsportalen, hvor du kan opsige dit medlemskab",
       "changePaymentMethod": "Skift betalingsmetode",
+      "changePaymentMethodHint": "Åbner betalingsportalen, så du kan ændre, hvordan du betaler",
       "free": "Gratis medlemskab",
       "freeUntil": "Gratis medlemskab til {date}",
       "emptyTitle": "Intet medlemskab endnu",
@@ -94,10 +97,13 @@
       "planPlaceholder": "Vælg en plan",
       "endsAt": "Slutter den (valgfri)",
       "grant": "Giv gratis",
+      "grantHint": "Giv dem den valgte plan gratis, til slutdatoen hvis den er sat",
       "granted": "Medlemskab givet.",
       "revoke": "Fjern gratis medlemskab",
+      "revokeHint": "De mister fordelene med det samme; et betalt abonnement berøres ikke",
       "revoked": "Medlemskab fjernet.",
       "sendLink": "Send betalingslink",
+      "sendLinkHint": "Lav et betalingslink til planen; sendes kun på e-mail, hvis det er valgt",
       "emailUser": "Send linket til brugeren på e-mail",
       "linkCreated": "Betalingslink oprettet.",
       "linkEmailed": "Betalingslink oprettet og sendt på e-mail.",
@@ -135,6 +141,18 @@
     "permissions": {
       "read": "Se dit medlemskab",
       "manage": "Administrere medlemskaber"
+    },
+    "planSelect": {
+      "placeholder": "Vælg en plan",
+      "search": "Søg i planer",
+      "typed": "Plan-nøgle, for eksempel member"
+    },
+    "grants": {
+      "plan": "Medlemskabsplan",
+      "anyPlan": "Ethvert medlemskab",
+      "somePlans": "Bestemte planer",
+      "scope": "Medlemskab",
+      "choosePlans": "Vælg planer"
     }
   }
 }

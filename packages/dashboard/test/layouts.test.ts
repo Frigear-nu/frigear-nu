@@ -75,6 +75,15 @@ describe('dashboard layouts API', async () => {
       .toEqual({ layouts: { 'admin.home': layout(['x']) } })
   })
 
+  it('stores the item sizes of a layout, and refuses a size out of range', async () => {
+    const api = apiClient({ cookie: await register('layouts-sizes@example.com') })
+    const sized: DashboardLayout = { ...layout(), sizes: { a: { cols: 3, rows: 2 } } }
+    expect(await api.json<DashboardLayoutsDto>('PATCH', dashboardApi.me.layouts, { layouts: { 'crew.home': sized } }))
+      .toEqual({ layouts: { 'crew.home': sized } })
+    await expectApiError(api.fetch('PATCH', dashboardApi.me.layouts, { layouts: { 'crew.home': { ...layout(), sizes: { a: { cols: 5 } } } } }), 400)
+    expect(await api.json<DashboardLayoutsDto>('GET', dashboardApi.me.layouts)).toEqual({ layouts: { 'crew.home': sized } })
+  })
+
   it('takes a token given dashboard:layouts, and refuses one without it', async () => {
     const cookie = await register('layouts-token@example.com')
     const allowed = apiClient({ bearer: await createToken(cookie, [dashboardAccess.permissions.layouts]) })
@@ -145,13 +154,16 @@ describe('dashboard layouts API', async () => {
       const html = await response.text()
       expect(html).toContain('Hi Ada')
       expect(html).toContain('aria-label="Dashboard navigation"')
-      // The stand-in area is a shortcut (not the Overview, which is the page itself) and a navigation entry.
+      // The stand-in area is a shortcut (not the Overview, which is the page itself) and a navigation entry. Shortcuts are
+      // compact: the label without the description.
       const shortcuts = html.slice(html.indexOf('data-dashboard-shortcuts'), html.indexOf('data-dashboard="home"'))
-      expect(shortcuts).toContain('Your shifts and teams.')
+      expect(shortcuts).toContain('Crew')
+      expect(shortcuts).toContain('href="/dashboard/crew"')
+      expect(shortcuts).not.toContain('Your shifts and teams.')
       expect(shortcuts).not.toContain('Overview')
-      expect(html).toContain('href="/dashboard/crew"')
-      // The `home` dashboard has no items here, and the shortcuts above say enough: no empty state.
-      expect(html).toContain('data-dashboard="home"')
+      // The `home` dashboard has no items here, and the shortcuts above say enough: no empty state, and the dashboard
+      // takes no room (`:empty-state="false"`).
+      expect(html).toMatch(/<div class="hidden" data-dashboard="home" data-dashboard-empty="true">\s*(<!--[^>]*-->\s*)*<\/div>/)
       expect(html).not.toContain('Nothing here yet')
     })
   })

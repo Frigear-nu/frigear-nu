@@ -190,14 +190,13 @@ function selectIcon(icon: string) {
                   :key="icon"
                   class="flex items-center justify-center"
                 >
-                  <UTooltip :text="icon">
-                    <UButton
-                      color="neutral"
-                      variant="soft"
-                      :icon="`i-${icon}`"
-                      @click="selectIcon(icon)"
-                    />
-                  </UTooltip>
+                  <TooltipButton
+                    color="neutral"
+                    variant="soft"
+                    :icon="`i-${icon}`"
+                    :tooltip="icon"
+                    @click="selectIcon(icon)"
+                  />
                 </div>
               </div>
               <p

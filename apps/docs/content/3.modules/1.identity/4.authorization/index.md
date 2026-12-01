@@ -119,6 +119,9 @@ export default defineEventHandler(async (event) => {
 })
 ```
 
+A list route has no single record, so it makes only the first call and its query returns only the posts the caller may
+see. See [The two-step route](/modules/identity/authorization/policies#the-two-step-route).
+
 In the app, show the button only to users who may use it:
 
 ```vue

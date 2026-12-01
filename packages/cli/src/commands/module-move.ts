@@ -102,7 +102,7 @@ export const planModuleMove = async (options: ModuleMoveOptions) => {
 
 export default defineCommand({
   meta: {
-    name: 'module:move',
+    name: 'move',
     description: 'Move a local module or a package folder to another directory, fixing relative paths',
   },
   args: defineCommandArgs({
@@ -131,7 +131,7 @@ export default defineCommand({
     },
   }),
   async run({ args }) {
-    const logger = consola.withTag('module:move')
+    const logger = consola.withTag('module move')
     const result = await planModuleMove({
       cwd: resolveArg(process.cwd(), args.cwd),
       module: args.module,
@@ -145,7 +145,7 @@ export default defineCommand({
     if (!args.dryRun) await applyPlan(result.plan)
     const rel = (path: string) => toPosix(relative(result.root, path))
     logger.success(`${args.dryRun ? 'Would move' : 'Moved'} ${rel(result.module.path)} → ${rel(result.to)}`)
-    printPlan(result.plan, 'module:move', {
+    printPlan(result.plan, 'module move', {
       dryRun: args.dryRun,
       next: result.module.kind === 'package'
         ? ['`pnpm install` so pnpm links the package from its new folder']

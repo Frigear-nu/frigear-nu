@@ -198,21 +198,23 @@ const auditColumns = computed<TableColumn<InboxAuditDto>[]>(() => [
               v-else-if="can?.pii"
               class="mt-3 flex flex-wrap gap-2"
             >
-              <UButton
+              <TooltipButton
                 color="neutral"
                 variant="outline"
                 size="sm"
                 icon="i-lucide-download"
                 :label="t('contact.export', 'Export contact data')"
+                :tooltip="t('contact.exportHint', 'Download everything stored about them as a JSON file')"
                 @click="actions.exportContact(data.contact)"
               />
-              <UButton
+              <TooltipButton
                 v-if="can?.erase"
                 color="error"
                 variant="outline"
                 size="sm"
                 icon="i-lucide-trash-2"
                 :label="t('contact.erase', 'Erase contact')"
+                :tooltip="t('contact.eraseHint', 'Remove their details and blank their messages for good')"
                 @click="async () => { if (data?.contact && await actions.eraseContact(data.contact)) await refreshAll() }"
               />
             </div>

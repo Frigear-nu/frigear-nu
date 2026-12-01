@@ -8,6 +8,8 @@ defineOptions({ name: 'PaymentsRecentTransactions' })
 const props = withDefaults(defineProps<{
   // Id of the payments tab in the `admin.users` area, selected through `?tab=` on the admin user page.
   tabId?: string
+  // On the admin dashboard of `@frigear-nu/dashboard`, whose frame shows the title, so the card shows none.
+  framed?: boolean
 }>(), { tabId: 'payments' })
 
 // List card for the `admin.dashboard.side` area: the latest settled or failed payments. Each row deep links to the
@@ -25,7 +27,7 @@ const userTo = (id: number) => usersPath ? { path: `${usersPath}/${id}`, query: 
 
 <template>
   <ListCard
-    :title="t('recent', 'Recent transactions')"
+    :title="props.framed ? undefined : t('recent', 'Recent transactions')"
     :loading="fetchStatus === 'pending' && !data"
     :is-empty="!data?.items.length"
     :empty="t('empty', 'No payments yet')"

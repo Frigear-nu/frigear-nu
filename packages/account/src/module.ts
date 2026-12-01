@@ -12,13 +12,15 @@ import {
   addModulePages,
   addOptionalMenuSource,
   defineVirtualRegistry,
-  getBootstrapProviders,
+  getPreloadProviders,
+  servePreloadArea,
   registerLocales,
   registerModule,
   registerTailwindSource,
   resolvePagePath,
   inlineModuleRuntime,
   addOptionalImports,
+  serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { guardPages, localizedRoutePatterns } from '@frigear-nu/auth/utils'
 import type { ModuleOptions, PublicModuleOptions } from './types'
@@ -41,10 +43,8 @@ export default defineNuxtModule<ModuleOptions>({
   defaults: {
     settings: { pages: {} },
   },
-  moduleDependencies: {
-    '@nuxthub/core': {
-      version: '>=0.10',
-    },
+  moduleDependencies: nuxt => ({
+    ...serverModuleDependencies(nuxt, { '@nuxthub/core': { version: '>=0.10' } }),
     '@frigear-nu/module-kit': {
       version: '>=0.0.1',
     },
@@ -59,12 +59,12 @@ export default defineNuxtModule<ModuleOptions>({
       version: '>=0.0.1',
       optional: true,
     },
-    // The overview renders the `account.overview` widget area when it is installed.
+    // The overview renders the `account.overview` and `account.overview.end` widget areas when it is installed.
     '@frigear-nu/widget': {
       version: '>=0.0.0',
       optional: true,
     },
-  },
+  }),
   async setup(options, nuxt) {
     registerModule('@frigear-nu/account', nuxt)
     const resolver = createResolver(import.meta.url)
@@ -80,22 +80,17 @@ export default defineNuxtModule<ModuleOptions>({
       available: () => hasNuxtModule('@frigear-nu/menu', nuxt),
       fallback: 'undefined',
       fallbackType: 'undefined',
-    }, {
-      // `@frigear-nu/authorization` is optional: without it nothing can be checked, so permission-gated documents are hidden.
-      name: 'useAuthorization',
-      available: () => hasNuxtModule('@frigear-nu/authorization', nuxt),
-      fallback: 'undefined',
-      fallbackType: 'undefined',
     }])
-    for (const document of settings.documents ?? []) {
-      if ((document as { roles?: unknown }).roles !== undefined) {
-        throw new Error(`[@frigear-nu/account] \`account.settings.documents[].roles\` was removed (document "${document.id}"): use \`permission\` (a \`resource:action\` string) instead.`)
-      }
+    // The documents page moved to `@frigear-nu/documents` (account 0.7.0): fail loudly rather than drop the files.
+    const removed = settings as { documents?: unknown, pages?: { documents?: unknown } }
+    if (removed.documents !== undefined || removed.pages?.documents !== undefined) {
+      throw new Error('[@frigear-nu/account] `account.settings.documents` and `account.settings.pages.documents` were removed: install `@frigear-nu/documents` and upload the files through `/admin/documents`. `frigear-nu upgrade` removes the options.')
     }
 
     addImports([
       { name: 'useAccount', from: resolver.resolve('./runtime/app/composables/useAccount') },
       { name: 'useAccountNav', from: resolver.resolve('./runtime/app/composables/useAccountNav') },
+      { name: 'useAccountAreas', from: resolver.resolve('./runtime/app/composables/useAccountAreas') },
     ])
 
     // Profile/security pages are opt-in (`settings.pages.profile`/`settings.pages.security`)
@@ -104,7 +99,6 @@ export default defineNuxtModule<ModuleOptions>({
     // since it only lists the tiles contributed through that module.
     const profilePath = resolvePagePath(settings.pages?.profile, '/account/profile')
     const securityPath = resolvePagePath(settings.pages?.security, '/account/security')
-    const documentsPath = resolvePagePath(settings.pages?.documents, '/account/documents')
     // No API tokens page when `@frigear-nu/auth` has user API tokens turned off (`authentication.apiTokens: false`).
     const withApiTokens = nuxt.options.authentication?.apiTokens !== false
     const apiTokensPath = withApiTokens ? resolvePagePath(settings.pages?.apiTokens, '/account/api-tokens') : undefined
@@ -119,8 +113,7 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     nuxt.options.runtimeConfig.public.account = {
-      pages: { index: indexPath, profile: profilePath, security: securityPath, documents: documentsPath, apiTokens: apiTokensPath },
-      documents: settings.documents ?? [],
+      pages: { index: indexPath, profile: profilePath, security: securityPath, apiTokens: apiTokensPath },
       signedInApps: false,
     }
     // Known once every module is installed, whatever their order.
@@ -131,13 +124,12 @@ export default defineNuxtModule<ModuleOptions>({
     addModulePages('@frigear-nu/account', resolver, [
       { name: 'account-index', path: indexPath, file: './runtime/app/pages/index.vue' },
       { name: 'account-profile', path: profilePath, file: './runtime/app/pages/profile.vue' },
-      { name: 'account-documents', path: documentsPath, file: './runtime/app/pages/documents.vue' },
       { name: 'account-security', path: securityPath, file: './runtime/app/pages/security.vue' },
       { name: 'account-api-tokens', path: apiTokensPath, file: './runtime/app/pages/api-tokens.vue' },
     ])
 
     // Configured pages outside `/account` (e.g. `pages.profile: '/me'`) belong to the area as well.
-    const outside = [indexPath, profilePath, securityPath, documentsPath, apiTokensPath]
+    const outside = [indexPath, profilePath, securityPath, apiTokensPath]
       .filter((path): path is string => !!path && path !== '/account' && !path.startsWith('/account/'))
     // With @nuxtjs/i18n every page also exists under `/<locale>/...`, so rules apply to each prefix.
     const areaBase = ['/account', '/account/**', ...outside]
@@ -170,25 +162,27 @@ export default defineNuxtModule<ModuleOptions>({
       console.warn('[@frigear-nu/account] @frigear-nu/authorization is not installed: the account pages are not guarded. Install it and guard `/account/**` yourself.')
     }
 
-    // One request for the user-scoped data modules show in the area (`registerBootstrapProvider` with
-    // `scope: 'account'`), made by a route middleware on every account page. `#account/bootstrap` lists the keys, so
-    // the middleware does nothing when no module registered one (the list is only known once every module is done).
+    // The account preload: one request (`GET /api/account/preload`) for what modules show on the area's pages
+    // (`registerPreloadProvider` with `area: 'account'`), made by a route middleware on every account page.
+    // `#account/preload` lists the keys, so the middleware does nothing when no module registered one (the list is only
+    // known once every module is done).
+    servePreloadArea(nuxt, { area: 'account' })
     defineVirtualRegistry(nuxt, {
-      filename: 'account/bootstrap.mjs',
-      alias: '#account/bootstrap',
-      collect: () => getBootstrapProviders(nuxt, 'account').map(provider => provider.key),
+      filename: 'account/preload.mjs',
+      alias: '#account/preload',
+      collect: () => getPreloadProviders(nuxt, 'account').map(provider => provider.key),
       contents: keys => `export const keys = ${JSON.stringify(keys)}\n`,
     })
     addTypeTemplate({
-      filename: 'types/account-bootstrap.d.ts',
-      getContents: () => `declare module '#account/bootstrap' {\n  export const keys: string[]\n}\nexport {}\n`,
+      filename: 'types/account-preload.d.ts',
+      getContents: () => `declare module '#account/preload' {\n  export const keys: string[]\n}\nexport {}\n`,
     })
-    addRouteMiddleware({ name: 'account-bootstrap', path: resolver.resolve('./runtime/app/middleware/bootstrap') })
-    addPlugin({ src: resolver.resolve('./runtime/app/plugins/bootstrap.client'), mode: 'client' })
+    addRouteMiddleware({ name: 'account-preload', path: resolver.resolve('./runtime/app/middleware/preload') })
+    addPlugin({ src: resolver.resolve('./runtime/app/plugins/preload.client'), mode: 'client' })
     const areaRules = nuxt.options.routeRules ||= {}
     for (const pattern of areaPatterns) {
       const rule = (areaRules[pattern] ?? {}) as { appMiddleware?: AppMiddlewareRule }
-      areaRules[pattern] = { ...rule, appMiddleware: withAppMiddleware(rule.appMiddleware, 'account-bootstrap') } as (typeof areaRules)[string]
+      areaRules[pattern] = { ...rule, appMiddleware: withAppMiddleware(rule.appMiddleware, 'account-preload') } as (typeof areaRules)[string]
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })

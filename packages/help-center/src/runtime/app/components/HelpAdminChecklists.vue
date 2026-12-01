@@ -58,9 +58,10 @@ function open(checklist: StaffHelpChecklist) {
     :loading="loading"
   >
     <template #actions>
-      <UButton
+      <TooltipButton
         icon="i-lucide-plus"
         :label="t('admin.createChecklist', 'Add checklist')"
+        :tooltip="t('admin.createChecklistHint', 'Make a reading list; opening an article marks it as read')"
         @click="actions.create()"
       />
     </template>

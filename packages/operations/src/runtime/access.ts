@@ -30,3 +30,47 @@ export const operationsAccess = defineAccess('operations', {
     },
   },
 })
+
+// The wristbands of an operation, registered with `@frigear-nu/users` only (`module.ts`, `setupWristbands`). A resource
+// of its own: permission names are `resource:action`, and `operations:*` must not reach a `:pii` permission anyway.
+export const operationWristbandsAccess = defineAccess('operation-wristbands', {
+  permissions: {
+    // Sensitive (`:pii`): it links people to the identifiers on their wrists, so no wildcard covers it; only `admin`
+    // gets it here, a host grants it to its own roles by name (`authorization.roles.<role>.grant`).
+    pii: {
+      label: 'Manage wristbands',
+      description: 'See who wears which wristband at an operation, add, edit, replace, revoke and import wristbands.',
+      labelKey: 'operations.permissions.wristbandsPii',
+      // Listed with the operations permissions.
+      group: 'operations',
+      grantTo: ['admin'],
+    },
+    // Self-service: every signed-in user reads their own active wristbands (the route returns only the caller's).
+    me: {
+      label: 'Read your wristbands',
+      description: 'See the number of the wristband you wear at an operation.',
+      labelKey: 'operations.permissions.wristbandsMe',
+      group: 'operations',
+      implicit: true,
+    },
+    // Self-service: every signed-in user links their own band at a current operation they take part in. The route
+    // writes only the caller's own band (`userId` is the caller), so no policy is needed.
+    register: {
+      label: 'Add your wristband',
+      description: 'Link the wristband you wear at an operation you take part in to your account.',
+      labelKey: 'operations.permissions.wristbandsRegister',
+      group: 'operations',
+      implicit: true,
+    },
+  },
+  scopes: {
+    // For apps signing people in (the mobile app): read and add their own wristbands.
+    wristbands: {
+      label: 'Your wristbands',
+      description: 'See the wristbands you wear and add your own.',
+      labelKey: 'operations.scopes.wristbands',
+      icon: 'i-lucide-ticket',
+      permissions: ['operation-wristbands:me', 'operation-wristbands:register'],
+    },
+  },
+})

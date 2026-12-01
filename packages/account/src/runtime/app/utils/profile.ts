@@ -3,8 +3,12 @@ export const PROFILE_NO_LOCALE = '-'
 
 export interface ProfileFormValues {
   name: string
-  avatar: string
+  nickname: string
+  /** Left out when the avatar is uploaded on its own (`users.avatarUpload`): the body then keeps the stored one. */
+  avatar?: string
   phone: string
+  /** The user's id in an external system (`users.peopleNumber`). */
+  peopleNumber: string
   /** A locale code, or {@link PROFILE_NO_LOCALE}. */
   locale: string
 }
@@ -18,8 +22,10 @@ export function profileChanges(values: ProfileFormValues, saved: Pick<ProfileFor
   const localeChanged = options.localeChoice && values.locale !== saved.locale
   return {
     name: values.name,
-    avatar: values.avatar || null,
+    nickname: values.nickname.trim() || null,
+    ...(values.avatar === undefined ? {} : { avatar: values.avatar || null }),
     phone: values.phone || null,
+    peopleNumber: values.peopleNumber.trim() || null,
     ...(localeChanged ? { locale: values.locale === PROFILE_NO_LOCALE ? null : values.locale } : {}),
   }
 }

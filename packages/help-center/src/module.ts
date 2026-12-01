@@ -24,6 +24,8 @@ import {
   addPageRedirects,
   joinPagePath,
   resolveDashboardHubPath,
+  isClientOnlyApp,
+  serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, guardPages, localizedRoutePatterns, registerAccess } from '@frigear-nu/auth/utils'
 import { helpCenterAccess } from './runtime/access'
@@ -67,8 +69,8 @@ export default defineNuxtModule<ModuleOptions>({
   defaults: {
     settings: { pages: {} },
   },
-  moduleDependencies: {
-    '@nuxthub/core': { version: '>=0.10' },
+  moduleDependencies: nuxt => ({
+    ...serverModuleDependencies(nuxt, { '@nuxthub/core': { version: '>=0.10' } }),
     '@frigear-nu/module-kit': { version: '>=0.0.1' },
     '@frigear-nu/auth': { version: '>=0.0.1' },
     // The people of the progress lists and the recipients of a sent article are users, reached by email and phone.
@@ -87,7 +89,7 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/mobile': { version: '>=0.0.1', optional: true },
     // The built-in contact button of the FAQ cards opens a form of forms.
     '@frigear-nu/forms': { version: '>=0.0.1', optional: true },
-  },
+  }),
   async setup(options, nuxt) {
     registerModule(MODULE_NAME, nuxt)
     const resolver = createResolver(import.meta.url)
@@ -148,7 +150,7 @@ export default defineNuxtModule<ModuleOptions>({
     const i18nLocales = (i18nOptions?.locales ?? []).map(locale => typeof locale === 'string' ? locale : locale.code)
     const i18nConfig = i18nLocales.length ? { strategy: i18nOptions?.strategy ?? 'prefix_except_default', defaultLocale: i18nOptions?.defaultLocale ?? null, locales: i18nLocales } : null
 
-    nuxt.options.runtimeConfig.public.helpCenter = {
+    const publicConfig: PublicModuleOptions = {
       pages: { public: areas.public, signedIn: areas.signedIn, admin: adminPath, adminChecklist: adminChecklistPath, adminFaq: adminFaqPath, mobile: mobilePath },
       requiredLocales,
       cta: settings.cta !== false,
@@ -164,7 +166,14 @@ export default defineNuxtModule<ModuleOptions>({
         forms: hasNuxtModule('@frigear-nu/forms'),
       },
       i18n: i18nConfig,
+      teams: false,
     }
+    nuxt.options.runtimeConfig.public.helpCenter = publicConfig
+    // `@frigear-nu/teams` may come after this module in `modules`: known once every module has registered. It gives
+    // the category form its owner picker (`OwnerSelect`).
+    nuxt.hook('modules:done', () => {
+      publicConfig.teams = hasNuxtModule('@frigear-nu/teams', nuxt)
+    })
     nuxt.options.runtimeConfig.helpCenter = {
       content: { collection: contentCollection ?? null, perLocale, precedence: settings.content?.precedence ?? 'database' },
     }
@@ -214,7 +223,8 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: 'users', file: 'admin/users.get' },
     ], { base: '/api/admin/help-center' })
 
-    addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils.
+    if (!isClientOnlyApp(nuxt)) addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
 
     // `@nuxt/content` is optional: the server reaches it through one virtual module, with a stand-in that throws when it
@@ -372,10 +382,12 @@ export default defineNuxtModule<ModuleOptions>({
     // The `help-center.send` topic of notify's `notifyUser`, which a send goes through (`help-center-deliver.ts`).
     extendNotificationTopics(nuxt, helpCenterNotificationTopics)
 
-    // The same summary as an item of the `crew.home` dashboard, next to the account widget (which stays).
+    // The same summary as an item of the `crew.home` dashboard and the hub's, next to the account widget (which stays).
     if (areas.signedIn && hasNuxtModule('@frigear-nu/dashboard')) {
-      const { extendDashboard } = await import('@frigear-nu/dashboard/utils')
-      extendDashboard(nuxt, HELP_CENTER_DASHBOARD, helpCenterDashboardItems(path => resolver.resolve(path)))
+      const { extendDashboard, extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      const dashboardItems = helpCenterDashboardItems(path => resolver.resolve(path))
+      extendDashboard(nuxt, HELP_CENTER_DASHBOARD, dashboardItems)
+      extendHubDashboard(nuxt, dashboardItems, { except: HELP_CENTER_DASHBOARD })
     }
 
     // --- Nuxt Content ---------------------------------------------------------------------

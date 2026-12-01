@@ -405,3 +405,50 @@ export function listObjects(text: string): { id: string, isa?: string }[] {
 export function objectBody(text: string, id: string): string | undefined {
   return findObject(text, id)?.body
 }
+
+/** The build setting `key` of each configuration of the iPhone app target (`undefined` where it is not set). */
+export function readAppBuildSetting(text: string, key: string): { configuration: string, value: string | undefined }[] {
+  const app = readAppTarget(text)
+  if (!app) return []
+  return app.configurations.map(config => ({ configuration: config.name, value: readValue(config.settings, key) }))
+}
+
+/**
+ * Sets the build setting `key` on every configuration of the iPhone app target that does not have it, in Xcode's
+ * alphabetical order. A configuration that sets it already (to any value) is left alone.
+ */
+export function setAppBuildSetting(text: string, key: string, value: string): { contents: string, changed: boolean } {
+  const app = readAppTarget(text)
+  if (!app) throw new Error('project.pbxproj: no app target.')
+  const target = findObject(text, app.id)!
+  const list = findObject(text, readValue(target.body, 'buildConfigurationList') ?? '')
+  const ids = list ? readList(list.body, 'buildConfigurations') : []
+  let contents = text
+  let changed = false
+  for (const id of ids) {
+    const config = findObject(contents, id)
+    if (!config || readValue(config.body, key) !== undefined) continue
+    const objectText = contents.slice(config.start, config.end)
+    const open = /^([\t ]*)buildSettings = \{\n/m.exec(objectText)
+    if (!open) continue
+    const indent = `${open[1]}\t`
+    const blockStart = config.start + open.index + open[0].length
+    const blockEnd = closingBrace(contents, config.start + open.index + open[0].length - 2)
+    const lines = contents.slice(blockStart, blockEnd).split('\n')
+    // Before the first top-level setting that sorts after `key` (nested lists are skipped by their indent).
+    let offset = 0
+    let at = -1
+    for (const line of lines) {
+      const name = line.startsWith(indent) && !/^\s/.test(line.slice(indent.length)) ? /^"?([\w$]+)/.exec(line.slice(indent.length))?.[1] : undefined
+      if (name && name > key) {
+        at = blockStart + offset
+        break
+      }
+      offset += line.length + 1
+    }
+    if (at === -1) at = contents.lastIndexOf('\n', blockEnd) + 1
+    contents = `${contents.slice(0, at)}${indent}${key} = ${quote(value)};\n${contents.slice(at)}`
+    changed = true
+  }
+  return { contents, changed }
+}

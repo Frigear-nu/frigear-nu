@@ -42,6 +42,7 @@
       "cancels": "Ends on {date}",
       "manage": "Manage billing",
       "resubscribe": "Resubscribe",
+      "resubscribeHint": "Keep your membership going instead of letting it end",
       "active": "Active",
       "trialing": "Trial",
       "pastDue": "Past due",
@@ -52,7 +53,9 @@
       "cancelsAt": "Ending at {date}",
       "renewsAutomaticallyAt": "Renews automatically on {date}",
       "cancel": "Cancel membership",
+      "cancelHint": "Opens the billing portal, where you can end your membership",
       "changePaymentMethod": "Change payment method",
+      "changePaymentMethodHint": "Opens the billing portal to update how you pay",
       "free": "Free membership",
       "freeUntil": "Free membership until {date}",
       "emptyTitle": "No membership yet",
@@ -94,10 +97,13 @@
       "planPlaceholder": "Choose a plan",
       "endsAt": "Ends on (optional)",
       "grant": "Grant free",
+      "grantHint": "Give them the chosen plan for free, until the end date if set",
       "granted": "Membership granted.",
       "revoke": "Revoke free membership",
+      "revokeHint": "They lose the benefits at once; a paid subscription is untouched",
       "revoked": "Membership revoked.",
       "sendLink": "Send payment link",
+      "sendLinkHint": "Make a checkout link for this plan; emailed only if ticked",
       "emailUser": "Email the link to the user",
       "linkCreated": "Payment link created.",
       "linkEmailed": "Payment link created and emailed.",
@@ -135,6 +141,18 @@
     "permissions": {
       "read": "Read your membership",
       "manage": "Manage memberships"
+    },
+    "planSelect": {
+      "placeholder": "Choose a plan",
+      "search": "Search plans",
+      "typed": "Plan key, for example member"
+    },
+    "grants": {
+      "plan": "Membership plan",
+      "anyPlan": "Any membership",
+      "somePlans": "Specific plans",
+      "scope": "Membership",
+      "choosePlans": "Choose plans"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamRoleGrant, TeamRoleMappingDto, TeamsResolverTeam } from '../../src/types'
-import { grantsOfOwner, mappedGrantsFor, mappingCoversTeam, mergeTeamGrants } from '../../src/runtime/utils/resolve'
+import { grantsOfOwner, mappedGrantsFor, mappingCoversTeam, mergeTeamGrants, roleMatchMet } from '../../src/runtime/utils/resolve'
 
 const ladders = { bar: ['volunteer', 'bartender', 'lead', 'coordinator'], firstaid: ['helper', 'medic'] }
 const barA: TeamsResolverTeam = { id: 'tem_a', ownerType: 'operation', ownerId: 'opr_1', kind: 'bar' }
@@ -33,6 +33,25 @@ describe('mappingCoversTeam', () => {
     // The platform: `ownerId` null on both sides.
     expect(mappingCoversTeam(rule({ ownerType: 'platform', ownerId: null }), platform)).toBe(true)
     expect(mappingCoversTeam(rule({ ownerType: 'platform', ownerId: null }), barA)).toBe(false)
+  })
+})
+
+describe('roleMatchMet', () => {
+  // Effective roles, closed over `inherit`: an admin also holds supervisor and member.
+  const admin = new Set(['admin', 'supervisor', 'member'])
+  const supervisor = new Set(['supervisor', 'member'])
+
+  it('matches the holders of the role, inheritance included', () => {
+    expect(roleMatchMet({ role: 'supervisor' }, supervisor)).toBe(true)
+    expect(roleMatchMet({ role: 'supervisor' }, admin)).toBe(true)
+    expect(roleMatchMet({ role: 'supervisor' }, new Set(['member']))).toBe(false)
+  })
+
+  it('leaves out the holders of an except role, inheritance included', () => {
+    expect(roleMatchMet({ role: 'supervisor', except: ['admin'] }, supervisor)).toBe(true)
+    expect(roleMatchMet({ role: 'supervisor', except: ['admin'] }, admin)).toBe(false)
+    expect(roleMatchMet({ role: 'member', except: ['supervisor'] }, admin)).toBe(false)
+    expect(roleMatchMet({ role: 'member', except: [] }, admin)).toBe(true)
   })
 })
 

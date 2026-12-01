@@ -5,16 +5,21 @@ import type { DashboardEntry } from '../composables/useDashboard'
 import { dashboardItemKey, type DashboardItemContext } from '../composables/useDashboardItem'
 import { useDashboardLayout } from '../composables/useDashboardLayout'
 import { setItemSettings, toggleCollapsed } from '../../shared/layout'
+import { DASHBOARD_MAX_SIZE, resolveItemSize, type PackPlacement } from '../../shared/pack'
+import type { DashboardItemSizeOverride } from '../../../types'
 import { getDashboardComponent } from '../utils/components'
-import { dashboardSpanClass } from '../utils/span'
 
 /**
  * The frame of one dashboard item: its title with a collapse toggle, the item's component, a skeleton while the item
  * reports `loading`, an error with a retry, and nothing while it reports `empty` or renders nothing at all (a `v-if` on
  * its root, as widgets shared with other widget areas do). An `optional` item stays out of the grid, with no title or
  * skeleton, until it has shown content once, so an item with nothing for this viewer never flashes. Provides
- * `useDashboardItem()` to the component. In `editing` mode it shows the buttons to move and hide the item (the dashboard
- * handles the events).
+ * `useDashboardItem()` to the component. In `editing` mode it shows the buttons to move, resize and hide the item (the
+ * dashboard handles the events).
+ *
+ * In `DashboardGrid` it goes where `placements` says, for the two- and four-column grid (`<Dashboard>` packs them with
+ * `packDashboard`); without them it spans its own width in the grid's flow. It emits `visible` whenever it starts or
+ * stops taking a place in the grid, so the dashboard packs only the items that show.
  */
 const props = defineProps<{
   item: DashboardEntry
@@ -24,12 +29,18 @@ const props = defineProps<{
   disabled?: boolean
   first?: boolean
   last?: boolean
+  /** Where the item goes in the two- and four-column grid: 1-based column and row, width and height. */
+  placements?: { 2?: PackPlacement, 4?: PackPlacement }
 }>()
 
 const emit = defineEmits<{
   moveUp: []
   moveDown: []
   hide: []
+  /** A new size for the item (columns of the four-column grid, rows), `null` for its size hint. */
+  resize: [size: DashboardItemSizeOverride | null]
+  /** Whether the item takes a place in the grid. */
+  visible: [visible: boolean]
 }>()
 
 const t = useModuleT('dashboard')
@@ -98,19 +109,43 @@ const visible = computed(() => props.editing || !!error.value || (!empty.value &
 watch(() => visible.value && !props.editing, (shown) => {
   if (shown) settled.value = true
 }, { immediate: true })
+watch(visible, value => emit('visible', value), { immediate: true })
+
+// The size: the grid's placement when there is one, else the item's own width (narrowed to the grid) in the flow.
+const size = computed(() => props.item.effectiveSize ?? resolveItemSize(props.item, props.item.customSize))
+const style = computed(() => {
+  const vars: Record<string, number> = {}
+  for (const columns of [2, 4] as const) {
+    const at = props.placements?.[columns]
+    vars[`--w${columns}`] = at?.w ?? Math.min(size.value.cols, columns)
+    vars[`--h${columns}`] = at?.h ?? (collapsed.value ? 1 : size.value.rows)
+    if (at) {
+      vars[`--c${columns}`] = at.col
+      vars[`--r${columns}`] = at.row
+    }
+  }
+  return vars
+})
+
+// Resizing starts from what the four-column grid shows (an item may have grown to fill its row), in its units.
+const shownCols = computed(() => props.placements?.[4]?.w ?? size.value.cols)
+const resizableWidth = computed(() => size.value.minCols < size.value.maxCols)
+const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.item.customSize, ...change })
 </script>
 
 <template>
   <!-- An item with nothing to show (`empty`, or nothing rendered) stays mounted, so it can come back, but takes no place in
        the grid. -->
+  <!-- Static classes, so Tailwind sees them: the placement comes in through the CSS variables of `style`. -->
   <div
     v-show="visible"
-    :class="['flex min-w-0 flex-col gap-2', dashboardSpanClass(item.span)]"
+    class="flex min-w-0 flex-col gap-2 @2xl:[grid-column:var(--c2,auto)/span_var(--w2,1)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,1)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]"
+    :style="style"
     :data-dashboard-item="item.id"
   >
     <div
       v-if="item.title || editing"
-      class="flex min-h-7 items-center justify-between gap-2"
+      class="flex min-h-7 flex-wrap items-center justify-between gap-2"
     >
       <button
         v-if="item.title"
@@ -130,33 +165,99 @@ watch(() => visible.value && !props.editing, (shown) => {
       <span v-else />
       <div
         v-if="editing"
-        class="flex shrink-0 items-center gap-1"
+        class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1"
+        data-dashboard-item-toolbar
       >
-        <UButton
+        <template v-if="resizableWidth">
+          <TooltipButton
+            icon="i-lucide-fold-horizontal"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :disabled="shownCols <= size.minCols || disabled"
+            :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
+            :tooltip="t('item.narrowerHint', 'Take up one column less')"
+            data-dashboard-narrower
+            @click="resize({ cols: shownCols - 1 })"
+          />
+          <TooltipButton
+            icon="i-lucide-unfold-horizontal"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :disabled="shownCols >= size.maxCols || disabled"
+            :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
+            :tooltip="t('item.widerHint', 'Take up one column more')"
+            data-dashboard-wider
+            @click="resize({ cols: shownCols + 1 })"
+          />
+        </template>
+        <TooltipButton
+          icon="i-lucide-fold-vertical"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          :disabled="size.rows <= 1 || disabled"
+          :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
+          :tooltip="t('item.shorterHint', 'Take up one row less')"
+          data-dashboard-shorter
+          @click="resize({ rows: size.rows - 1 })"
+        />
+        <TooltipButton
+          icon="i-lucide-unfold-vertical"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
+          :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
+          :tooltip="t('item.tallerHint', 'Take up one row more')"
+          data-dashboard-taller
+          @click="resize({ rows: size.rows + 1 })"
+        />
+        <TooltipButton
+          v-if="item.customSize"
+          icon="i-lucide-undo-2"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          :disabled="disabled"
+          :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
+          :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
+          data-dashboard-reset-size
+          @click="emit('resize', null)"
+        />
+        <USeparator
+          orientation="vertical"
+          class="h-4"
+        />
+        <TooltipButton
           icon="i-lucide-arrow-up"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="first || disabled"
           :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
+          :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
           @click="emit('moveUp')"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-arrow-down"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="last || disabled"
           :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
+          :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
           @click="emit('moveDown')"
         />
-        <UButton
+        <TooltipButton
           icon="i-lucide-eye-off"
           size="xs"
           color="neutral"
           variant="ghost"
           :disabled="disabled"
           :aria-label="t('item.hide', 'Hide {title}', { title: label })"
+          :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
           @click="emit('hide')"
         />
       </div>

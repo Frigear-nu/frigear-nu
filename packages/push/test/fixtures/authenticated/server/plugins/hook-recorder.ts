@@ -1,5 +1,5 @@
 // Test-only: records every `push:device:registered` call so tests can assert emission.
-const calls: Array<{ hook: string, deviceId: string, userId: number, platform: string, token?: string }> = []
+const calls: Array<{ hook: string, deviceId: string, userId: number | null, platform: string, token?: string }> = []
 
 export const getHookCalls = () => calls
 export const resetHookCalls = () => {

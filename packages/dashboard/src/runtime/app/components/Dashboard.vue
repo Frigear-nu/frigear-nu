@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { surfaceClass, useConfirmDialog, useModuleT } from '#imports'
 import { useDashboard } from '../composables/useDashboard'
+import { packDashboard, packRowTemplate } from '../../shared/pack'
 
 /**
  * A named dashboard in the default grid: every item the viewer may see on this platform, in their order. With
- * `editable` (default) the viewer can move, hide and show items and reset the layout. Each item receives its static
- * `props`, then every entry of `context` as a prop.
+ * `editable` (default) the viewer can move, resize, hide and show items and reset the layout. Each item receives its static
+ * `props`, then every entry of `context` as a prop. `items` shows only the items with those ids, in that order.
  *
  * The edit mode is `v-model:editing`. With `:edit-button="false"` the page draws its own button to start it (the hub puts
  * it in its heading), reading `canEdit` from the component's ref to know when there is anything to customise.
+ *
+ * An empty dashboard (no items, none hidden) shows the `empty` slot, by default a short empty state. With
+ * `:empty-state="false"` it shows nothing at all and takes no room (a page that has something else to show above it).
  */
 const props = withDefaults(defineProps<{
   name: string
@@ -17,7 +21,11 @@ const props = withDefaults(defineProps<{
   editable?: boolean
   /** Draws the button that starts editing, a small icon above the grid. Default `true`. */
   editButton?: boolean
-}>(), { editable: true, editButton: true })
+  /** Only the items with these ids, in this order. Default: every item. */
+  items?: string[]
+  /** Shows the `empty` slot when the dashboard has no items. Default `true`; `false` renders nothing instead. */
+  emptyState?: boolean
+}>(), { editable: true, editButton: true, items: undefined, emptyState: true })
 
 const editing = defineModel<boolean>('editing', { default: false })
 
@@ -31,7 +39,32 @@ defineExpose({ canEdit, start })
 
 const t = useModuleT('dashboard')
 const confirm = useConfirmDialog()
-const { items, hidden, status, error, persisted, saving, move, hide, show, reset, refresh } = await useDashboard(props.name, () => props.context)
+const { items, hidden, status, error, persisted, saving, move, hide, show, resize, reset, refresh } = await useDashboard(props.name, () => props.context, { only: () => props.items })
+
+// Which items take a place in the grid, as each item reports it (`visible`). Until it has, the same guess the item
+// starts from: an `optional` item stays out until it shows content (unless it is collapsed, with no content to check).
+const reported = ref<Record<string, boolean>>({})
+function onVisible(id: string, shown: boolean) {
+  if (reported.value[id] !== shown) reported.value = { ...reported.value, [id]: shown }
+}
+const shownItems = computed(() => items.value.filter(item => reported.value[item.id] ?? (editing.value || !item.optional || item.collapsed)))
+
+// Where each shown item goes in the two- and four-column grid (one column is the plain flow). A collapsed item is one
+// row tall.
+const placements = computed(() => {
+  const list = shownItems.value.map(item => ({ id: item.id, ...item.effectiveSize, rows: item.collapsed ? 1 : item.effectiveSize.rows }))
+  return { 2: packDashboard(list, 2), 4: packDashboard(list, 4) }
+})
+const placementsOf = (id: string) => ({ 2: placements.value[2][id], 4: placements.value[4][id] })
+// The row heights: at least 10rem for a row with an expanded item, as tall as the titles for a row of collapsed ones.
+const rowTemplates = computed(() => {
+  const collapsed = new Set(shownItems.value.filter(item => item.collapsed).map(item => item.id))
+  const isCollapsed = (id: string) => collapsed.has(id)
+  return { 2: packRowTemplate(placements.value[2], isCollapsed), 4: packRowTemplate(placements.value[4], isCollapsed) }
+})
+
+// Loaded, and nothing to show or to show again: with `emptyState: false` the dashboard is left out of the page.
+const blank = computed(() => !props.emptyState && status.value !== 'pending' && !error.value && !items.value.length && !hidden.value.length)
 
 watchEffect(() => {
   canEdit.value = props.editable && (items.value.length > 0 || hidden.value.length > 0)
@@ -40,7 +73,7 @@ watchEffect(() => {
 async function resetLayout() {
   const ok = await confirm({
     title: t('reset.title', 'Reset layout?'),
-    description: t('reset.description', 'Restores the default order and shows every hidden item. Collapsed items open again.'),
+    description: t('reset.description', 'Restores the default order and sizes and shows every hidden item. Collapsed items open again.'),
     confirmText: t('reset.confirm', 'Reset layout'),
     destructive: true,
   })
@@ -52,8 +85,9 @@ async function resetLayout() {
 
 <template>
   <div
-    class="flex flex-col gap-4"
+    :class="blank ? 'hidden' : 'flex flex-col gap-4'"
     :data-dashboard="name"
+    :data-dashboard-empty="blank || undefined"
   >
     <div
       v-if="canEdit && (editing || editButton)"
@@ -67,11 +101,12 @@ async function resetLayout() {
         >
           {{ t('edit.sessionOnly', 'Changes last until you reload the page.') }}
         </p>
-        <UButton
+        <TooltipButton
           color="neutral"
           variant="outline"
           icon="i-lucide-rotate-ccw"
           :label="t('reset.button', 'Reset layout')"
+          :tooltip="t('reset.buttonHint', 'Restore the default order and sizes and show every hidden item')"
           :disabled="saving"
           @click="resetLayout"
         />
@@ -81,20 +116,16 @@ async function resetLayout() {
           @click="editing = false"
         />
       </template>
-      <UTooltip
+      <TooltipButton
         v-else
-        :text="t('edit.start', 'Customise dashboard')"
-      >
-        <UButton
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          icon="i-lucide-settings-2"
-          :aria-label="t('edit.start', 'Customise dashboard')"
-          data-dashboard-edit
-          @click="start"
-        />
-      </UTooltip>
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        icon="i-lucide-settings-2"
+        :tooltip="t('edit.start', 'Customise dashboard')"
+        data-dashboard-edit
+        @click="start"
+      />
     </div>
 
     <DashboardGrid
@@ -102,7 +133,7 @@ async function resetLayout() {
       data-dashboard-pending
     >
       <div
-        v-for="index in 4"
+        v-for="index in (props.items?.length || 4)"
         :key="index"
         :class="[surfaceClass, 'space-y-3 p-4']"
       >
@@ -120,7 +151,10 @@ async function resetLayout() {
       :actions="[{ label: t('retry', 'Try again'), color: 'neutral', variant: 'outline', icon: 'i-lucide-rotate-cw', onClick: () => refresh() }]"
     />
 
-    <DashboardGrid v-else-if="items.length">
+    <DashboardGrid
+      v-else-if="items.length"
+      :rows="rowTemplates"
+    >
       <DashboardItem
         v-for="(item, index) in items"
         :key="item.id"
@@ -130,11 +164,16 @@ async function resetLayout() {
         :disabled="saving"
         :first="index === 0"
         :last="index === items.length - 1"
+        :placements="placementsOf(item.id)"
         @move-up="move(item.id, index - 1)"
         @move-down="move(item.id, index + 1)"
         @hide="hide(item.id)"
+        @resize="resize(item.id, $event)"
+        @visible="onVisible(item.id, $event)"
       />
     </DashboardGrid>
+
+    <template v-else-if="blank" />
 
     <slot
       v-else-if="!hidden.length"

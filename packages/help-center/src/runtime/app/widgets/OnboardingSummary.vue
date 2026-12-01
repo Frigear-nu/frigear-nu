@@ -4,6 +4,8 @@ import type { HelpChecklistDto } from '../../../types'
 import { computed, useHelpCenterPaths, useLazyFetch, useModuleT } from '#imports'
 
 defineOptions({ name: 'HelpCenterOnboardingSummary' })
+// `framed`: an item of a dashboard (`crew.home`, the hub), whose frame shows the title, so the card shows none.
+defineProps<{ framed?: boolean }>()
 
 // "Your onboarding" for the `account.overview` widget area of the account area (`@frigear-nu/account`): how many of the
 // required articles of the person's checklists they have read. It renders nothing while loading, when the person has no
@@ -28,7 +30,7 @@ const finished = computed(() => required.value > 0 && read.value >= required.val
 <template>
   <StatCard
     v-if="status !== 'pending' && required > 0"
-    :label="t('label', 'Your onboarding')"
+    :label="framed ? undefined : t('label', 'Your onboarding')"
     icon="i-lucide-list-checks"
     :to="paths.signedIn.index()"
     :value="finished ? t('done', 'All read') : t('progress', '{read} of {total} read', { read, total: required })"

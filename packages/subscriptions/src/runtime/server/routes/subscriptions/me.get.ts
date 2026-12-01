@@ -1,3 +1,3 @@
-import mySubscriptions from '../../bootstrap/my-subscriptions'
+import mySubscriptions from '../../preload/my-subscriptions'
 
 export default defineEventHandler(mySubscriptions)

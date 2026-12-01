@@ -1,7 +1,11 @@
 {
   "name": "@frigear-nu/events",
-  "version": "0.5.3",
+  "version": "0.5.5",
   "description": "Events with ticket types, addons, capacity, membership requirements, Stripe payments and QR check-in for the frigear ecosystem, built on @frigear-nu/payments.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
   "homepage": "https://docs.frigear.dev/modules/features/events",
   "repository": {
     "type": "git",
@@ -98,12 +102,16 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "@frigear-nu/campaigns": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:"
   },
   "peerDependenciesMeta": {
+    "@frigear-nu/campaigns": {
+      "optional": true
+    },
     "@frigear-nu/menu": {
       "optional": true
     },
@@ -115,6 +123,7 @@
     }
   },
   "devDependencies": {
+    "@frigear-nu/campaigns": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/devtools": "catalog:",

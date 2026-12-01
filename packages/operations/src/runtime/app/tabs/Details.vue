@@ -165,11 +165,12 @@ async function save(event: FormSubmitEvent<OperationFormState>) {
     </UForm>
     <template #footer>
       <div class="flex justify-end gap-2">
-        <UButton
+        <TooltipButton
           type="submit"
           form="admin-operation-details"
           :loading="busy"
           :label="t('admin.saveOperation', 'Save operation')"
+          :tooltip="t('admin.saveOperationHint', 'The changes show wherever the operation appears')"
         />
       </div>
     </template>

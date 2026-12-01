@@ -1,4 +1,6 @@
 import type { H3Event } from 'h3'
+import type { SQL } from 'drizzle-orm'
+import type { AuthPrincipal } from '@frigear-nu/auth/utils'
 
 import type { Translated } from '@frigear-nu/ui/translated'
 import type { Schedule } from '@frigear-nu/module-kit/schedule'
@@ -37,11 +39,18 @@ export type ModuleOptions = {
     }
     /** Minutes an unpaid ticket keeps its seat (the Stripe session expires then). Defaults to `30`. */
     reservationMinutes?: number
+    /**
+     * The IANA time zone the events take place in (`Europe/Copenhagen`), used to write their dates in messages (the
+     * `{{event.startsAt}}` of `@frigear-nu/campaigns`). Unset follows the app's (`appConfig.frigearUi.timeZone`), else UTC.
+     */
+    timeZone?: string
   }
 }
 
 export type EventsRuntimeConfig = {
   reservationMinutes: number
+  /** The IANA zone event dates are written in, in messages (`settings.timeZone`); unset follows the app's. */
+  timeZone?: string
 }
 
 export type PublicModuleOptions = {
@@ -259,6 +268,19 @@ export type PurchaseBeforeContext = {
 /** A selectable membership (plan) offered by a membership provider. */
 export type MembershipOption = { value: string, label: string }
 
+/**
+ * Context of the `events:list:filter` hook, called by every staff list of events (the admin list, the dashboard's
+ * upcoming events and the `list-all-events` MCP tool). Those lists check `events:manage` without a record, so record
+ * policies never run for them: a host that narrows `events:manage` with a policy pushes the same rule here.
+ */
+export type EventsListFilterContext = {
+  event: H3Event
+  /** The caller, as `authorize(event, 'events:manage')` returned it. */
+  principal: AuthPrincipal
+  /** Conditions on `schema.events`, ANDed into the list query. Push to narrow; never remove another listener's. */
+  where: SQL[]
+}
+
 /** Context of the `events:membership:check` hook. */
 export type MembershipCheckContext = {
   userId: number
@@ -278,4 +300,46 @@ export type MembershipOptionsContext = {
 
 export type TicketHookContext = {
   ticket: TicketDto
+  /** The ticket's holder. */
+  userId: number
 }
+
+/** Context of `events:ticket:checked-in`: a paid ticket was scanned in for the first time. */
+export type TicketCheckedInContext = TicketHookContext & {
+  /** The staff member who scanned it. */
+  checkedInBy: number
+}
+
+/** A date of an event that changed, with its value before and after (ISO strings, `null` when unset). */
+export type EventDateChange = { from: string | null, to: string | null }
+
+/** Context of `events:updated`: an event's own fields changed (staff route or MCP tool). */
+export type EventUpdatedContext = {
+  event: AdminEventDto
+  /** The event as it was before. */
+  previous: AdminEventDto
+  /** The dates that changed (`startsAt`, `endsAt`); empty when none did. */
+  changedDates: Partial<Record<'startsAt' | 'endsAt', EventDateChange>>
+}
+
+/** Context of `events:status-changed`: an event was published, unpublished (back to `draft`) or archived. */
+export type EventStatusChangedContext = {
+  event: AdminEventDto
+  from: EventStatus
+  to: EventStatus
+}
+
+/** Context of `events:deleted`: an event (without paid tickets) was deleted. */
+export type EventDeletedContext = {
+  /** The event as it was. */
+  event: AdminEventDto
+}
+
+/** Which of an event's paid tickets an `event` grant admits: all of them, or only those (not) checked in. */
+export type EventGrantStatus = 'paid' | 'checked-in' | 'not-checked-in'
+
+/**
+ * The `event` grant kind (`@frigear-nu/auth`): the holders of a paid ticket to `eventId`, narrowed to those checked in
+ * or not (`status`, default `paid`) and to some ticket types (`ticketTypeIds`, default all).
+ */
+export type EventGrant = { kind: 'event', eventId: string, status?: EventGrantStatus, ticketTypeIds?: string[] }

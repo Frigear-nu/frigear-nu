@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usersApi } from '../../utils/api'
 import { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '../../utils/phone'
+import { phoneIssue } from '@frigear-nu/ui/phone'
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { UserCreateResult, UserRow } from '../utils/admin-user'
@@ -32,7 +33,10 @@ const locale = (useNuxtApp().$i18n as { locale?: { value?: string } } | undefine
 const schema = z.object({
   name: z.string().trim().min(1, t('admin.nameRequired', 'Enter a name.')).max(120),
   email: z.string().trim().email(t('admin.emailInvalid', 'Enter a valid email address.')),
-  phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('admin.phoneInvalid', 'Enter a phone number of digits, spaces and + - ( ).')).or(z.literal('')),
+  // The server's rule and a full international number (`PhoneInput` writes `+4512345678`); a prefilled number passes
+  // as given, since the server accepts it.
+  phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('admin.phoneInvalid', 'Enter a valid phone number.'))
+    .refine(value => !value || value === (props.initial?.phone ?? '') || !phoneIssue(value), t('admin.phoneInvalid', 'Enter a valid phone number.')),
   emailVerified: z.boolean(),
   sendWelcomeEmail: z.boolean(),
 })
@@ -127,11 +131,10 @@ const chooseExisting = () => {
         :label="t('admin.phone', 'Phone')"
         :description="t('admin.createPhoneHelp', 'Optional. Used for text messages.')"
       >
-        <UInput
-          v-model="state.phone"
-          type="tel"
-          autocomplete="off"
-          class="w-full"
+        <PhoneInput
+          :model-value="state.phone"
+          :country-label="t('admin.phoneCountry', 'Country')"
+          @update:model-value="state.phone = $event ?? ''"
         />
       </UFormField>
       <UCheckbox

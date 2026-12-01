@@ -71,3 +71,9 @@ export interface AppShellProps {
   /** Full-width body instead of `max-w-7xl`; pages can also ask with `definePageMeta({ wide: true })`. */
   wide?: boolean
 }
+
+/** What `ContentEditor`'s `upload` resolves with: the URL the page shows the image from, and its description. */
+export interface ContentEditorUploadResult {
+  src: string
+  alt?: string
+}
