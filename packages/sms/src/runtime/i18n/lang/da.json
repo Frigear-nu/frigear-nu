@@ -191,7 +191,7 @@
         "editDescription": "Hvad telefonen gør for serveren.",
         "inboxSmsHint": "SMS, den modtager, bliver til tråde i indbakken, og svar sendes fra den.",
         "iosNumber": "Telefonnummer",
-        "iosNumberHint": "iOS kan ikke se sit eget nummer: skriv det for at give telefonen dens linje (den sender fra standardlinjen). Tom beholder det nuværende.",
+        "iosNumberHint": "iOS kan ikke se sit eget nummer: skriv det, så får telefonen sin linje, slået til (den sender fra standardlinjen). Tom beholder det nuværende.",
         "name": "Navn",
         "nameHint": "Hvor den er, eller hvem der bærer den, fx “Infoteltets telefon”.",
         "nameRequired": "Giv telefonen et navn.",

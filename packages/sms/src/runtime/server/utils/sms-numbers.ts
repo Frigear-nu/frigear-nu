@@ -133,7 +133,7 @@ function checkNumber(value: string | null | undefined): string | null {
 }
 
 /** 409 when another number (config or database) has it already. */
-async function checkUnique(number: string | null, exceptId?: string) {
+export async function smsCheckNumberFree(number: string | null, exceptId?: string) {
   if (!number) return
   const taken = (await smsListNumbers()).some(item => item.number === number && item.id !== exceptId)
   if (taken) throw conflict('Another provider or phone has this number already.', { field: 'number' })
@@ -143,7 +143,7 @@ export async function smsCreateNumber(input: SmsNumberInput): Promise<SmsNumberD
   await checkProvider(input.providerId)
   const number = checkNumber(input.number)
   if (!number) throw badRequest('A number is required.', { field: 'number' })
-  await checkUnique(number)
+  await smsCheckNumberFree(number)
   const { db, schema } = useSmsDb()
   const now = new Date()
   const [row] = await db.insert(schema.smsNumbers).values({
@@ -180,7 +180,7 @@ export async function smsUpdateNumber(id: string, patch: Partial<SmsNumberInput>
   if (patch.number !== undefined) {
     const number = checkNumber(patch.number)
     if (!number && !row.deviceId) throw badRequest('A number is required.', { field: 'number' })
-    await checkUnique(number, id)
+    await smsCheckNumberFree(number, id)
     changes.number = number
   }
   if (patch.label !== undefined) changes.label = patch.label
