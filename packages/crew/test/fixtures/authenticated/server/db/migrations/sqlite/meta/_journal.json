@@ -78,6 +78,20 @@
       "when": 1796062282258,
       "tag": "0010_teams_project_links",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796069364552,
+      "tag": "0011_operation_wristbands_sealed",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796086009253,
+      "tag": "0012_operation_wristbands_revoked_by",
+      "breakpoints": true
     }
   ]
 }

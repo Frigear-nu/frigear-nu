@@ -49,6 +49,8 @@ defineExpose({ scan })
     icon="i-lucide-scan-line"
     size="xl"
     block
+    class="min-h-20 justify-center text-2xl font-bold"
+    :ui="{ leadingIcon: 'size-9' }"
     :loading="scanning || paused"
     data-scan-native
     @click="scan"

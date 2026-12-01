@@ -147,8 +147,17 @@ export type OperationGrant = { kind: 'operation', operationId: string }
 /** A wristband's state: `active` (worn), `lost` (reported lost or replaced by a new band) or `revoked` (taken back). */
 export type OperationWristbandStatus = 'active' | 'lost' | 'revoked'
 
-/** How a wristband was added: by hand or by a CSV import. */
-export type OperationWristbandSource = 'manual' | 'import'
+/**
+ * Why a band left use: `lost` / `revoked` (staff marked it so), `replaced` (the person got a new band) or `taken_over`
+ * (another band took its number or chip).
+ */
+export type OperationWristbandRevokedReason = 'lost' | 'revoked' | 'replaced' | 'taken_over'
+
+/**
+ * How a wristband was added: by staff by hand (`manual`), by a CSV import, by the person themselves (`self`), or by
+ * staff at a pairing station who scanned the person's Frigear ID and tapped the band (`station`).
+ */
+export type OperationWristbandSource = 'manual' | 'import' | 'self' | 'station'
 
 /** The person wearing a band, as staff see it (`operation-wristbands:pii`). */
 export type OperationWristbandPerson = {
@@ -176,7 +185,20 @@ export type OperationWristbandDto = {
   createdAt: string
   createdBy: number | null
   revokedAt: string | null
+  /** The user who marked it lost, revoked it or released it; `null` while active and for older bands. */
+  revokedBy: number | null
+  /** That user (`null` when unknown or the user no longer exists): "Revoked by <name>". */
+  revokedByUser: OperationWristbandPerson | null
+  revokedReason: OperationWristbandRevokedReason | null
   updatedAt: string
+}
+
+/**
+ * Whose band a chip is at an operation (`POST /api/admin/operations/:id/wristbands/lookup` with `{ nfcUid }`): the band
+ * with its holder, any status, or `null` when no band of the operation has the chip.
+ */
+export type OperationWristbandLookupDto = {
+  wristband: OperationWristbandDto | null
 }
 
 /** One band of a person across operations (`GET /api/admin/users/:id/wristbands`): the band plus its operation. */
@@ -193,6 +215,22 @@ export type MyOperationWristbandDto = {
   status: OperationWristbandStatus
   operation: { id: string, slug: string, name: Translated, startsAt: string, endsAt: string | null, public: boolean }
 }
+
+/**
+ * One operation the caller may register their own wristband for (`GET /api/operations/me/wristbands/register`): a
+ * current operation they take part in (not wrapped up or archived, and not ended), with the band they wear there.
+ */
+export type OperationWristbandRegisterOption = {
+  operation: { id: string, slug: string, name: Translated, status: OperationStatus, startsAt: string, endsAt: string | null }
+  /** The caller's active band at the operation, `null` without one: only its last 4 characters. */
+  myWristband: { id: string, numberLast4: string, nfcUidLast4: string | null } | null
+}
+
+/**
+ * A current operation staff hand out wristbands at (`GET /api/admin/operations/wristband-operations`): the station
+ * pairing of the mobile app picks one of these.
+ */
+export type OperationWristbandOperationDto = OperationWristbandRegisterOption['operation']
 
 /**
  * What one CSV row of a wristband import does: `create` (a first band for the person), `replace` (the person's active

@@ -316,6 +316,20 @@
       "when": 1796074797703,
       "tag": "0044_sms_device_wake_email",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1796074798703,
+      "tag": "0045_operation_wristbands_sealed",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1796074799703,
+      "tag": "0046_operation_wristbands_revoked_by",
+      "breakpoints": true
     }
   ]
 }

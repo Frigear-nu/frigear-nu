@@ -153,6 +153,7 @@ Options go under the `mobile` key.
 | `doctor` | `boolean` | `true` | Warns about native projects and missing plugins when dev or build starts. |
 | `host` | `boolean \| string \| { url?, routes?, links? }` | `false` | A website that has the pages the app does not. See [Pages on the website](#pages-on-the-website). |
 | `persistentCache` | `boolean \| { maxAge?, timeout? }` | `true` | Cached data shows at once after a restart. See [Data after a restart](#data-after-a-restart). |
+| `nfc` | `boolean \| { usageDescription? }` | `false` | `useNfc()` reads NFC tags. See [NFC tags](#nfc-tags). |
 
 **`appId`.** In lowercase, with `_` turned into `-`, it becomes the OAuth redirect and deep-link scheme. Without one,
 the build warns and uses `com.example.app`.
@@ -368,6 +369,7 @@ The composables and components below are auto-imported.
 | `onMobileRefresh(fn)` | Runs `fn` when the user pulls to refresh the calling page. See [Pull to refresh](#pull-to-refresh). |
 | `useMobileToaster()` | Props for `<UApp :toaster>`. |
 | `useMobileHost()` | `enabled`, `base`, `url(path)` and `open(path or URL)`: the website of [`host`](#pages-on-the-website). |
+| `useNfc()` | `isSupported()` and `readTagId(options)`: see [NFC tags](#nfc-tags). |
 | `useMobileSplash()` | `visible`, `hold()`, `waitFor(promise)` and `hide()`: see [Splash screen](/modules/interface/mobile/splash-screen#keep-it-up). |
 | `MobileHeader` | The web header, with the page's navbar actions and `leading` and `trailing` slots. |
 | `MobileTabBar` | The web tab bar. |
@@ -537,6 +539,36 @@ export default defineNuxtConfig({
 | `actionSheet({ actions })` | `@capacitor/action-sheet` | Returns `null`: show a menu then. |
 | `confirm({ title, description, destructive })` | `@capacitor/dialog` | `useConfirmDialog` of `@frigear-nu/ui`, or a small modal. |
 | `share({ title, text, url })` | `@capacitor/share` | The Web Share API, else the link is copied to the clipboard. |
+
+### NFC tags
+
+`useNfc()` reads the id (UID) of an NFC tag held to the phone, with
+[`@capgo/capacitor-nfc`](https://github.com/Cap-go/capacitor-nfc) (MPL-2.0). Install the plugin in the app and turn
+`nfc` on, so `frigear-mobile native` adds what the native projects need:
+
+- **iOS**: `NFCReaderUsageDescription` in Info.plist and the `com.apple.developer.nfc.readersession.formats` entitlement
+  with `TAG` (in the file `CODE_SIGN_ENTITLEMENTS` names, else a new `App/App.entitlements`). The App ID needs the NFC
+  Tag Reading capability in the Apple developer portal; automatic signing adds it.
+- **Android**: the `NFC` permission and the `android.hardware.nfc` feature, not required, so the app still installs on
+  phones without NFC.
+
+The doctor checks them.
+
+```ts
+export default defineNuxtConfig({
+  mobile: { nfc: { usageDescription: 'Reads your wristband when you hold it to the phone.' } },
+})
+```
+
+| Method | Result |
+| --- | --- |
+| `isSupported()` | Whether the phone can read tags. `false` in a browser, on the iOS simulator and without the plugin. |
+| `readTagId({ alertMessage, signal, timeout })` | The next tag's id as uppercase hex (`04A224B2C35E80`), or `null` when cancelled. |
+
+`readTagId` rejects with an `NfcError` whose `code` is `unsupported`, `disabled` (NFC is off, Android), `denied` (the
+system refused the session, on iOS a missing entitlement) or `unreadable` (the tag had no id); `isNfcError(error, code)`
+tells them apart. iOS shows its own sheet with `alertMessage` and a cancel button. Android shows nothing, so show a hint
+with a cancel button that aborts `signal`.
 
 ## Hooks
 

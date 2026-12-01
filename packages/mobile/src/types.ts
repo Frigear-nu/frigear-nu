@@ -232,6 +232,19 @@ export interface ModuleOptions {
    * installed); `false` keeps the cache in memory only. In a browser it does nothing.
    */
   persistentCache?: boolean | MobilePersistentCacheOptions
+  /**
+   * Reading NFC tags with `useNfc()` (`@capgo/capacitor-nfc`, a dependency of the app). `frigear-mobile native` adds
+   * what the native projects need: on iOS `NFCReaderUsageDescription` in Info.plist and the
+   * `com.apple.developer.nfc.readersession.formats` entitlement (`TAG`, in `App/App.entitlements`), on Android the `NFC`
+   * permission and the optional `android.hardware.nfc` feature; `doctor` checks them. Off by default; `true` or the
+   * options.
+   */
+  nfc?: boolean | MobileNfcOptions
+}
+
+export interface MobileNfcOptions {
+  /** iOS: why the app reads NFC tags (`NFCReaderUsageDescription`). Default: "Reads NFC tags you hold to the phone." */
+  usageDescription?: string
 }
 
 export interface MobilePersistentCacheOptions {
@@ -296,6 +309,8 @@ export interface MobileNativeManifest {
   allowLocalNetworking: boolean
   /** Capacitor plugins the enabled features use, required ones first. */
   plugins: { name: string, required: boolean, feature: string }[]
+  /** `mobile.nfc`: the native projects need the NFC usage description, entitlement and permission. */
+  nfc?: { usageDescription: string } | null
 }
 
 export interface MobileDeepLinkContext {

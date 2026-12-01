@@ -2,9 +2,10 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { MobileNativeManifest } from '../../types'
-import { ANDROID_MANIFEST, ANDROID_STRINGS, IOS_PLIST, runDoctor, type DoctorFinding } from './doctor'
-import { patchAndroidManifest, readAndroidStrings } from './manifest'
-import { patchInfoPlist } from './plist'
+import { ANDROID_MANIFEST, ANDROID_STRINGS, IOS_ENTITLEMENTS, IOS_PBXPROJ, IOS_PLIST, runDoctor, type DoctorFinding } from './doctor'
+import { patchAndroidManifest, patchAndroidManifestNfc, readAndroidStrings } from './manifest'
+import { readAppBuildSetting, setAppBuildSetting } from './pbxproj'
+import { patchEntitlements, patchInfoPlist } from './plist'
 import { addWatchTarget, IOS_PROJECT, watchFolders } from './watch'
 
 type Platform = 'ios' | 'android'
@@ -176,15 +177,44 @@ export function native(args: CliArgs, io: Io = defaultIo): void {
         schemes: manifest.schemes,
         variables: { PRODUCT_BUNDLE_IDENTIFIER: manifest.appId },
         allowLocalNetworking: manifest.allowLocalNetworking,
+        nfcUsageDescription: manifest.nfc?.usageDescription,
       }), io)
+      if (manifest.nfc) addNfcEntitlement(cwd, io)
     }
     else {
       const strings = existsSync(join(cwd, ANDROID_STRINGS)) ? readAndroidStrings(readFileSync(join(cwd, ANDROID_STRINGS), 'utf8')) : {}
       patchFile(cwd, ANDROID_MANIFEST, xml => patchAndroidManifest(xml, { schemes: manifest.schemes, hosts: manifest.hosts, strings }), io)
+      if (manifest.nfc) patchFile(cwd, ANDROID_MANIFEST, patchAndroidManifestNfc, io)
     }
   }
   if (platforms.includes('ios')) restoreWatchTargets(cwd, manifest, io)
   printFindings(doctor(cwd, manifest), io)
+}
+
+/**
+ * `mobile.nfc` on iOS: the app's entitlements file (the one `CODE_SIGN_ENTITLEMENTS` names, else a new
+ * `App/App.entitlements`) lists the `TAG` NFC reader format, and every configuration of the app target signs with it.
+ * The App ID needs the NFC Tag Reading capability in the Apple developer portal too (automatic signing adds it).
+ */
+function addNfcEntitlement(cwd: string, io: Io) {
+  const project = join(cwd, IOS_PBXPROJ)
+  if (!existsSync(project)) {
+    io.error(`⚠ ${IOS_PBXPROJ} does not exist; the NFC entitlement was not added.`)
+    return
+  }
+  const pbxproj = readFileSync(project, 'utf8')
+  const path = readAppBuildSetting(pbxproj, 'CODE_SIGN_ENTITLEMENTS').find(setting => setting.value && !setting.value.includes('$('))?.value ?? IOS_ENTITLEMENTS
+  const file = join(cwd, 'ios/App', path)
+  const result = patchEntitlements(existsSync(file) ? readFileSync(file, 'utf8') : null, { nfcReaderFormats: ['TAG'] })
+  if (result.changed) {
+    writeFileSync(file, result.contents)
+    io.log(`✔ ios/App/${path}: added ${result.added.join(', ')}.`)
+  }
+  const signing = setAppBuildSetting(pbxproj, 'CODE_SIGN_ENTITLEMENTS', path)
+  if (signing.changed) {
+    writeFileSync(project, signing.contents)
+    io.log(`✔ ${IOS_PBXPROJ}: the app signs with ${path} (CODE_SIGN_ENTITLEMENTS).`)
+  }
 }
 
 /** Adds the watch target of every `watch/<Target>/` folder the iOS project lacks (after `ios/` was regenerated). */

@@ -20,11 +20,15 @@
       "wristbandsPii": "Manage wristbands",
       "wristbandsPiiDescription": "See who wears which wristband at an operation, add, edit, replace, revoke and import wristbands.",
       "wristbandsMe": "Read your wristbands",
-      "wristbandsMeDescription": "See the number of the wristband you wear at an operation."
+      "wristbandsMeDescription": "See the number of the wristband you wear at an operation.",
+      "wristbandsRegister": "Add your wristband",
+      "wristbandsRegisterDescription": "Link the wristband you wear at an operation you take part in to your account."
     },
     "scopes": {
       "operations": "Operations",
-      "operationsDescription": "Read the public operations and the ones you take part in."
+      "operationsDescription": "Read the public operations and the ones you take part in.",
+      "wristbands": "Your wristbands",
+      "wristbandsDescription": "See the wristbands you wear and add your own."
     },
     "admin": {
       "tabs": {
@@ -142,7 +146,7 @@
       "tab": "Wristbands",
       "title": "Wristbands",
       "subject": "wristband {number}",
-      "search": "Search people, numbers and NFC UIDs",
+      "search": "Search people, or a whole number or NFC UID",
       "allStatuses": "All statuses",
       "status": "Status",
       "statuses": {
@@ -196,6 +200,12 @@
       "revokeDescription": "{name} no longer wears it. Its number and NFC UID stay taken at this operation. This cannot be undone.",
       "revokeAction": "Revoke wristband",
       "revoked": "Revoked wristband {number} of {name}",
+      "revokedBy": {
+        "lost": "Marked lost by {name} · {date}",
+        "revoked": "Revoked by {name} · {date}",
+        "replaced": "Replaced by {name} · {date}",
+        "taken_over": "Taken over by {name} · {date}"
+      },
       "revokeFailed": "The wristband could not be changed",
       "deleteTitle": "Delete wristband {number}?",
       "deleteDescription": "Removes the band from {name} and frees its number and NFC UID. For a band that was handed out, mark it lost or revoke it instead.",
@@ -238,6 +248,20 @@
         "identity_missing": "No email, people number or user id",
         "user_not_found": "Nobody has this email, people number or id",
         "people_number_shared": "More than one person has this people number"
+      },
+      "source": "Source",
+      "allSources": "All sources",
+      "sources": {
+        "manual": "Added by staff",
+        "import": "Imported",
+        "self": "Self-registered",
+        "station": "Paired at a station"
+      },
+      "errors": {
+        "wristband_active_exists": "You already have a wristband for this operation. Contact staff to replace it.",
+        "wristband_taken": "This wristband is linked to someone else. Contact staff.",
+        "not_participating": "You can only add a wristband for a current operation you take part in.",
+        "not_configured": "Wristbands are not set up on the server yet."
       }
     }
   }

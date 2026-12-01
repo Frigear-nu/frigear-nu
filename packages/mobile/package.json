@@ -107,6 +107,7 @@
     "@capacitor/splash-screen": ">=8.0.0",
     "@capacitor/status-bar": ">=8.0.0",
     "@capgo/capacitor-native-navigation": ">=8.0.0",
+    "@capgo/capacitor-nfc": ">=8.0.0",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/ui": "workspace:^",
     "@nuxt/ui": "catalog:"
@@ -139,6 +140,9 @@
     "@capgo/capacitor-native-navigation": {
       "optional": true
     },
+    "@capgo/capacitor-nfc": {
+      "optional": true
+    },
     "@frigear-nu/menu": {
       "optional": true
     },
@@ -159,6 +163,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capgo/capacitor-native-navigation": "^8.16.3",
+    "@capgo/capacitor-nfc": "^8.3.11",
     "@frigear-nu/authorization": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/ui": "workspace:^",

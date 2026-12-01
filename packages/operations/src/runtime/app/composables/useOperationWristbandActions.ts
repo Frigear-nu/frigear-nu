@@ -1,9 +1,11 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import OperationWristbandSlideover from '../wristbands/OperationWristbandSlideover.vue'
 import OperationWristbandImportSlideover from '../wristbands/OperationWristbandImportSlideover.vue'
+import { userDisplayName } from '@frigear-nu/users/api'
 import { operationsApi } from '../../utils/api'
+import { OPERATION_WRISTBAND_REVOKED_BY_LABELS } from '../../utils/wristbands'
 import type { OperationWristbandDto } from '../../../types'
-import { $fetch, useAction, useConfirmDialog, useModuleT, useOverlay } from '#imports'
+import { $fetch, useAction, useConfirmDialog, useFormat, useModuleT, useOverlay } from '#imports'
 
 export type OperationWristbandMenuOptions = {
   /** Runs after a band was changed, replaced, revoked or deleted (refresh the list). */
@@ -13,8 +15,9 @@ export type OperationWristbandMenuOptions = {
 /**
  * What staff can do with the wristbands of an operation (`operation-wristbands:pii`): `create`, `edit` and `replace`
  * (a slideover, resolving with the saved band or `false`), `revoke` (`lost` or `revoked`, asks first), `remove` (asks
- * first), `importCsv` (the import slideover, resolving with the number of bands written or `false`) and `menu(band)`,
- * the row menu: Edit, Replace, Mark as lost, Revoke | Delete.
+ * first), `importCsv` (the import slideover, resolving with the number of bands written or `false`), `menu(band)`,
+ * the row menu: Edit, Replace, Mark as lost, Revoke | Delete, and `revokedNote(band)`, who took a band out of use and
+ * when ("Revoked by Ada · 1 Dec 2026, 14:03"; `null` while active or when nobody was recorded).
  */
 export function useOperationWristbandActions() {
   const t = useModuleT('operations')
@@ -22,7 +25,17 @@ export function useOperationWristbandActions() {
   const confirm = useConfirmDialog()
   const { run } = useAction()
 
+  const format = useFormat()
+
   const nameOf = (band: OperationWristbandDto) => band.user?.name || band.user?.email || `#${band.userId}`
+
+  function revokedNote(band: OperationWristbandDto): string | null {
+    if (band.status === 'active' || !band.revokedBy || !band.revokedAt) return null
+    const reason = band.revokedReason ?? band.status
+    const by = band.revokedByUser
+    const name = by ? (userDisplayName(by) || by.email || `#${by.id}`) : `#${band.revokedBy}`
+    return t(`wristbands.revokedBy.${reason}`, OPERATION_WRISTBAND_REVOKED_BY_LABELS[reason], { name, date: format.dateTime(band.revokedAt) })
+  }
 
   async function create(operationId: string): Promise<OperationWristbandDto | false> {
     return await overlay.create(OperationWristbandSlideover, { destroyOnClose: true, props: { operationId } }).open() as OperationWristbandDto | false
@@ -109,5 +122,5 @@ export function useOperationWristbandActions() {
     return [edits, destructive]
   }
 
-  return { create, edit, replace, revoke, remove, importCsv, menu }
+  return { create, edit, replace, revoke, remove, importCsv, menu, revokedNote }
 }

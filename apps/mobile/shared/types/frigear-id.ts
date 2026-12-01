@@ -9,7 +9,11 @@ export type FrigearIdCode = {
   expiresIn: number
 }
 
-/** `POST /api/account/id-code/verify` with `{ code }` (`frigear-id:verify`): who the scanned code belongs to. */
+/**
+ * `POST /api/account/id-code/verify` with `{ code }` (`frigear-id:verify`): who the scanned code belongs to. The code
+ * may also be a typed Frigear ID number (the user id) for wristband staff (`operation-wristbands:pii`); anyone else gets
+ * 403 `scan_required`.
+ */
 export type FrigearIdVerification = {
   valid: true
   user: { id: string, name: string | null, avatar: string | null }
@@ -29,4 +33,19 @@ export type FrigearIdVerification = {
   crew: { operation: { id: string, name: string }, team: { id: string, name: string }, role: { key: string, label: string } }[]
   /** ISO date. */
   verifiedAt: string
+}
+
+/**
+ * `POST /api/account/id-code/search` with `{ q }` (`frigear-id:verify` and `operation-wristbands:pii`, else 403
+ * `scan_required`): the people a typed email (exact, any case) or name (at least 2 characters) may be, at most 10, by
+ * name. Staff pick one and verify it by its number (`id`).
+ */
+export type FrigearIdMatch = {
+  /** The Frigear ID number (the user id). */
+  id: string
+  name: string | null
+  /** Absolute URL, or `null`. */
+  avatar: string | null
+  /** `a***@example.com`, or `null` without an email. */
+  email: string | null
 }

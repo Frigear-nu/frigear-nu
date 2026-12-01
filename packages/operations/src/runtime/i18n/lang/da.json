@@ -20,11 +20,15 @@
       "wristbandsPii": "Administrer armbånd",
       "wristbandsPiiDescription": "Se hvem der bærer hvilket armbånd på en operation, og tilføj, rediger, erstat, inddrag og importér armbånd.",
       "wristbandsMe": "Se dine armbånd",
-      "wristbandsMeDescription": "Se nummeret på det armbånd, du bærer på en operation."
+      "wristbandsMeDescription": "Se nummeret på det armbånd, du bærer på en operation.",
+      "wristbandsRegister": "Tilføj dit armbånd",
+      "wristbandsRegisterDescription": "Knyt det armbånd, du bærer til en operation, du deltager i, til din konto."
     },
     "scopes": {
       "operations": "Operationer",
-      "operationsDescription": "Læs de offentlige operationer og dem, du deltager i."
+      "operationsDescription": "Læs de offentlige operationer og dem, du deltager i.",
+      "wristbands": "Dine armbånd",
+      "wristbandsDescription": "Se de armbånd, du bærer, og tilføj dit eget."
     },
     "admin": {
       "tabs": {
@@ -142,7 +146,7 @@
       "tab": "Armbånd",
       "title": "Armbånd",
       "subject": "armbånd {number}",
-      "search": "Søg i personer, numre og NFC UID'er",
+      "search": "Søg efter personer, eller et helt nummer eller NFC UID",
       "allStatuses": "Alle statusser",
       "status": "Status",
       "statuses": {
@@ -196,6 +200,12 @@
       "revokeDescription": "{name} bærer det ikke længere. Nummeret og NFC UID'et forbliver optaget på denne operation. Det kan ikke fortrydes.",
       "revokeAction": "Inddrag armbånd",
       "revoked": "Inddrog armbånd {number} for {name}",
+      "revokedBy": {
+        "lost": "Markeret som mistet af {name} · {date}",
+        "revoked": "Inddraget af {name} · {date}",
+        "replaced": "Erstattet af {name} · {date}",
+        "taken_over": "Overtaget af {name} · {date}"
+      },
       "revokeFailed": "Armbåndet kunne ikke ændres",
       "deleteTitle": "Slet armbånd {number}?",
       "deleteDescription": "Fjerner armbåndet fra {name} og frigiver nummeret og NFC UID'et. Markér et udleveret armbånd som mistet, eller inddrag det i stedet.",
@@ -238,6 +248,20 @@
         "identity_missing": "Ingen e-mail, personnummer eller bruger-id",
         "user_not_found": "Ingen har denne e-mail, dette personnummer eller id",
         "people_number_shared": "Flere personer har dette personnummer"
+      },
+      "source": "Kilde",
+      "allSources": "Alle kilder",
+      "sources": {
+        "manual": "Tilføjet af personalet",
+        "import": "Importeret",
+        "self": "Selvregistreret",
+        "station": "Parret ved en station"
+      },
+      "errors": {
+        "wristband_active_exists": "Du har allerede et armbånd til denne operation. Kontakt personalet for at få det skiftet.",
+        "wristband_taken": "Dette armbånd er knyttet til en anden. Kontakt personalet.",
+        "not_participating": "Du kan kun tilføje et armbånd til en aktuel operation, du deltager i.",
+        "not_configured": "Armbånd er ikke sat op på serveren endnu."
       }
     }
   }

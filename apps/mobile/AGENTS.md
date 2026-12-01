@@ -18,10 +18,18 @@ app/pages/index.vue             signed out: public home (events, contact form, s
 app/components/home/            the public home's sections
 app/components/Mobile/SplashScreen.vue   the splash screen (full logo)
 app/components/AccountSignOut.vue        sign-out on the Account overview (modules/account-sign-out.ts adds it)
-app/pages/wallet/               the Wallet tab: index (Frigear ID, tickets, Scan button), tickets/[id] (the QR for the
-                                door), scan (Frigear ID / ticket / shift check-in, one page with a mode switch)
-app/components/wallet/          the Wallet's parts: FrigearIdCard, WalletTickets, TicketRow, ScanCamera, ScanResult
+app/pages/wallet/               the Wallet tab: index (Frigear ID, tickets, wristbands, Scan button), tickets/[id] (the
+                                QR for the door), scan/index (one big square tile per scan mode), scan/[mode] (one
+                                mode per screen, one step and one primary button at a time), wristband (add your own
+                                festival wristband)
+app/components/wallet/          the Wallet's parts: FrigearIdCard, WalletTickets, TicketRow, WalletWristbands,
+                                ScanCamera, ScanCheck (the code-checking modes), ScanResult (the full-width verdict),
+                                ScanAction (the scanner's big buttons), WristbandChip (reads a band's NFC chip),
+                                WristbandOperation (the station's operation), WristbandPairing (the station's 3-step
+                                wizard), WristbandOwner ("Whose band?")
 app/composables/useScan*.ts     the scan modes the user may use (`can()`), and the website call and verdict of each
+app/composables/useWristband*.ts  adds the user's own wristband (Register) or pairs one at a station (Pairing) on the
+                                website, and the verdict
 shared/types/frigear-id.ts      a copy of the website's Frigear ID API types (apps/website/shared/types): keep in step
 app/plugins/splash.client.ts    holds the splash screen while the sign-in state is unknown
 i18n/locales/{da,en}.json       the app's own strings (Danish default, English under /en, as the website)
@@ -35,9 +43,28 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
 - Wallet: the user's Frigear ID (`GET /api/account/id-code`, a QR code renewed every `expiresIn` seconds) and tickets
   (`GET /api/events/me/tickets`). `@frigear-nu/events` is a dependency for its `eventsApi` and types only, not a module:
   it is not client-only aware yet (hard `@nuxthub/core`, Stripe, payments and MCP dependencies). The Scan button and
-  the scanner's modes follow `can()`: Frigear ID (`frigear-id:verify`, crew), ticket (`events:manage`) and shift
-  (`shifts:checkin`). On a device the camera is the native scanner of `@capacitor/barcode-scanner` (one code per
+  the scanner's modes follow `can()`: Frigear ID (`frigear-id:verify`, crew), ticket (`events:manage`), shift
+  (`shifts:checkin`) and wristband (`operation-wristbands:pii` and `frigear-id:verify`, coordinators and up). On a device the camera is the native scanner of `@capacitor/barcode-scanner` (one code per
   tap, Swift Package Manager support); in a browser it is shifts' `ShiftQrScanner` (`vue-qrcode-reader`).
+- Wristbands: the Wallet lists the user's festival wristbands (`GET /api/operations/me/wristbands`) and, while a current
+  operation they take part in has none of theirs (`GET .../me/wristbands/register`), offers "Add wristband"
+  (`/wallet/wristband`): the operation (picked for them when there is one), the chip's UID, required (`useNfc()` of
+  `@frigear-nu/mobile`, `@capgo/capacitor-nfc`, `mobile.nfc` in nuxt.config), then the number written on the back of
+  the band (there is no barcode). A phone that cannot read NFC gets no form: staff pair the band. Staff do that in the
+  scanner's wristband mode (`/wallet/scan/wristband`, `WalletWristbandPairing`, one step per screen): pick the operation (`GET /api/admin/operations/wristband-operations`,
+  remembered in `localStorage`), scan the person's Frigear ID (`/api/account/id-code/verify`), tap their band (number
+  only without NFC), type the number, and `POST /api/admin/operations/:id/wristbands` with the verified user id and
+  `source: 'station'`. Clashes show as early as they are known: a band the person wears already on step 1 (the list
+  filtered by `userId`; "Replace it", after a confirm, sends `replace: true`), a chip or typed number that is someone's band on step 2 or 3
+  (lookup by `nfcUid` or `number`; "Use it anyway", after a confirm, sends `force: true` and that band is revoked). Instead of the QR
+  code, staff with `operation-wristbands:pii` may type the person's Frigear ID number (verify), email or name
+  (`POST /api/account/id-code/search`, then pick a match); anyone else gets `scan_required` (the Frigear ID mode too).
+  The "Whose band?" tile (`/wallet/scan/band-owner`, NFC phones only) looks a tapped chip up
+  (`POST /api/admin/operations/:id/wristbands/lookup`): its holder (and who took a band out of use), with Revoke for an active band, or "Not assigned"
+  with a button to the station that carries the chip (`?operation=…&chip=…`). `@frigear-nu/operations` is a dependency
+  for its `operationsApi` and types only, not a module. A second band or one that is someone else's is refused: staff
+  sort it out. The scope is `wristbands`. NFC reads only on a real phone; the App ID needs the NFC Tag Reading
+  capability (`ios/App/App/App.entitlements`, added by `pnpm mobile:native`).
 - Guards: `'/**': { authenticated: true }` with `/` public. Guests go to `/` (`authorization.redirectTo`), which signs
   them in and sends them back. Guards only decide what the app shows: the website's API decides what is allowed.
 - Scopes: the access token carries only the permissions of its scopes, so `identity.ts` asks for what the tabs use. A

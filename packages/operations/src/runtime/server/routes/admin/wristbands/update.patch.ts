@@ -14,16 +14,25 @@ export default defineEventHandler(async (event): Promise<OperationWristbandDto> 
   const existing = await getOperationWristbandOr404(id, wristbandId)
   await authorize(event, permission, operation)
 
+  // The stored number and UID are encrypted: compare the opened ones.
+  const [current] = await openOperationWristbandRows([existing])
   const values: { number?: string, nfcUid?: string | null, note?: string | null } = {}
-  if (patch.number !== undefined && patch.number !== existing.number) values.number = patch.number
-  if (patch.nfcUid !== undefined && patch.nfcUid !== existing.nfcUid) values.nfcUid = patch.nfcUid
+  if (patch.number !== undefined && patch.number !== current!.number) values.number = patch.number
+  if (patch.nfcUid !== undefined && patch.nfcUid !== current!.nfcUid) values.nfcUid = patch.nfcUid
   if (patch.note !== undefined && patch.note !== existing.note) values.note = patch.note
   if (!Object.keys(values).length) return await operationWristbandDto(existing)
 
   await assertOperationWristbandFree(id, values, existing.id)
+  // A changed number or UID seals both again, so a band from before encryption never ends up half sealed.
+  const sealed = values.number !== undefined || values.nfcUid !== undefined
+    ? await sealOperationWristbandColumns(await operationWristbandKeys(), id, {
+        number: values.number ?? current!.number,
+        nfcUid: values.nfcUid !== undefined ? values.nfcUid : current!.nfcUid,
+      })
+    : {}
   const table = schema.operationWristbands
   try {
-    const [row] = await db.update(table).set(values).where(eq(table.id, existing.id)).returning()
+    const [row] = await db.update(table).set({ ...sealed, ...(values.note !== undefined ? { note: values.note } : {}) }).where(eq(table.id, existing.id)).returning()
     return await operationWristbandDto(row!)
   }
   catch (error) {

@@ -53,5 +53,24 @@ export const operationWristbandsAccess = defineAccess('operation-wristbands', {
       group: 'operations',
       implicit: true,
     },
+    // Self-service: every signed-in user links their own band at a current operation they take part in. The route
+    // writes only the caller's own band (`userId` is the caller), so no policy is needed.
+    register: {
+      label: 'Add your wristband',
+      description: 'Link the wristband you wear at an operation you take part in to your account.',
+      labelKey: 'operations.permissions.wristbandsRegister',
+      group: 'operations',
+      implicit: true,
+    },
+  },
+  scopes: {
+    // For apps signing people in (the mobile app): read and add their own wristbands.
+    wristbands: {
+      label: 'Your wristbands',
+      description: 'See the wristbands you wear and add your own.',
+      labelKey: 'operations.scopes.wristbands',
+      icon: 'i-lucide-ticket',
+      permissions: ['operation-wristbands:me', 'operation-wristbands:register'],
+    },
   },
 })

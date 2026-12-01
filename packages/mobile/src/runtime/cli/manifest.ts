@@ -103,3 +103,40 @@ export function patchAndroidManifest(xml: string, options: { schemes: string[], 
   const contents = `${xml.slice(0, before)}${prefix}${blocks.join(nl)}${nl}${xml.slice(before)}`
   return { contents, changed: true, added: [...schemes.map(scheme => `scheme ${scheme}`), ...hosts.map(host => `app link ${host}`)] }
 }
+
+export const NFC_PERMISSION = 'android.permission.NFC'
+export const NFC_FEATURE = 'android.hardware.nfc'
+
+/** Whether the manifest asks for the NFC permission, and declares the NFC feature (and whether it is required). */
+export function readManifestNfc(xml: string): { permission: boolean, feature: boolean, featureRequired: boolean } {
+  const source = withoutComments(xml)
+  const permission = [...source.matchAll(/<uses-permission\b[^>]*>/g)].some(tag => ATTRIBUTE('name').exec(tag[0])?.[1] === NFC_PERMISSION)
+  const feature = [...source.matchAll(/<uses-feature\b[^>]*>/g)].find(tag => ATTRIBUTE('name').exec(tag[0])?.[1] === NFC_FEATURE)
+  return { permission, feature: !!feature, featureRequired: !!feature && ATTRIBUTE('required').exec(feature[0])?.[1] !== 'false' }
+}
+
+/**
+ * Adds the NFC permission and the NFC feature, not required (the app installs on phones without NFC), before
+ * `</manifest>`. Idempotent: what the manifest has already is kept as it is.
+ */
+export function patchAndroidManifestNfc(xml: string): { contents: string, changed: boolean, added: string[] } {
+  const existing = readManifestNfc(xml)
+  const nl = xml.includes('\r\n') ? '\r\n' : '\n'
+  const lines: string[] = []
+  const added: string[] = []
+  if (!existing.permission) {
+    lines.push(`    <uses-permission android:name="${NFC_PERMISSION}" />`)
+    added.push(NFC_PERMISSION)
+  }
+  if (!existing.feature) {
+    lines.push(`    <uses-feature android:name="${NFC_FEATURE}" android:required="false" />`)
+    added.push(NFC_FEATURE)
+  }
+  if (!lines.length) return { contents: xml, changed: false, added }
+  const close = withoutComments(xml).lastIndexOf('</manifest>')
+  if (close === -1) throw new Error('No </manifest> in AndroidManifest.xml.')
+  const lineStart = xml.lastIndexOf('\n', close - 1) + 1
+  const before = /^[ \t]*$/.test(xml.slice(lineStart, close)) ? lineStart : close
+  const prefix = before === close ? nl : ''
+  return { contents: `${xml.slice(0, before)}${prefix}${lines.join(nl)}${nl}${xml.slice(before)}`, changed: true, added }
+}

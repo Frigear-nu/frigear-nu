@@ -28,6 +28,10 @@
     },
     "signOut": {
       "label": "Sign out",
+      "issuer": {
+        "title": "Not the production website",
+        "description": "Signed in at {host}. Data here is from that website."
+      },
       "confirm": {
         "title": "Sign out?",
         "description": "You need to sign in again to use the app."
@@ -88,19 +92,16 @@
         "noPermission": "The camera is not allowed. Allow it for Frigear in Settings, or type the code.",
         "cameraFailed": "The camera could not start. Type the code instead.",
         "modes": {
-          "frigear-id": "Frigear ID",
-          "ticket": "Ticket",
-          "shift": "Shift"
-        },
-        "hints": {
-          "frigear-id": "Scan someone's Frigear ID to see who they are, their membership and their crew teams.",
-          "ticket": "Scan a ticket at the door to check it in.",
-          "shift": "Scan a volunteer's shift pass to check them in on their shift."
+          "frigear-id": "Check ID",
+          "ticket": "Tickets",
+          "shift": "Shifts",
+          "wristband": "Give wristband",
+          "band-owner": "Whose band?"
         },
         "manual": {
-          "label": "Code",
-          "placeholder": "Or type the code",
-          "submit": "Check code"
+          "code": "Type the code",
+          "lookup": "Type Frigear ID number, email or name",
+          "submit": "Check"
         },
         "none": {
           "title": "Nothing to scan for you",
@@ -144,7 +145,9 @@
             "incomplete": "Payment not completed",
             "incomplete_expired": "Payment expired",
             "paused": "Paused"
-          }
+          },
+          "scanRequired": "Scan the person's QR code",
+          "scanRequiredHint": "Only coordinators and admins can type a Frigear ID number, email or name."
         },
         "ticket": {
           "checkedIn": "Ticket checked in",
@@ -170,6 +173,183 @@
           "cancelled": "This person was taken off the shift",
           "notEligible": "This person cannot be checked in on this shift",
           "failed": "Could not check in"
+        },
+        "search": {
+          "tooShort": "Type at least 2 characters",
+          "none": "No one found",
+          "noneHint": "An email must match exactly. Check the spelling, or scan their Frigear ID.",
+          "failed": "The search did not work",
+          "pick": "Pick the right person"
+        },
+        "back": "All scans",
+        "next": "Scan next",
+        "typeInstead": "Type instead",
+        "useCamera": "Use the camera"
+      },
+      "wristbands": {
+        "title": "My wristbands",
+        "empty": "You have not added a wristband yet.",
+        "add": "Add wristband",
+        "addTooltip": "Hold the festival wristband you wear to the phone to link it to your account.",
+        "number": "No. {number}",
+        "error": "Your wristbands could not be loaded.",
+        "retry": "Try again",
+        "signInTitle": "Sign in again to add your wristband",
+        "signInDescription": "The app needs one more permission to show and add your wristbands. Signing in again asks for it.",
+        "signIn": "Sign in again"
+      },
+      "wristband": {
+        "title": "Add wristband",
+        "for": "For {operation}",
+        "operation": "Operation",
+        "operationHint": "The festival or event you wear the wristband at.",
+        "number": "Wristband number",
+        "numberHint": "The number written on the back of the wristband.",
+        "numberPlaceholder": "e.g. 123456",
+        "chip": "Chip",
+        "chipHint": "Hold the wristband to the phone to read its chip.",
+        "chipLast4": "Chip …{last4}",
+        "readChip": "Tap your wristband",
+        "readChipTooltip": "Reads the chip in the wristband when you hold it to the phone.",
+        "readAgain": "Read chip again",
+        "readAgainTooltip": "Reads the chip again, for example if you held another wristband to the phone.",
+        "submit": "Add wristband",
+        "submitTooltip": "Links this wristband to your account. Staff can see and correct it.",
+        "back": "Back to Wallet",
+        "loadError": "Your operations could not be loaded.",
+        "none": {
+          "title": "No wristband to add",
+          "description": "You can add a wristband for a current operation you take part in."
+        },
+        "done": {
+          "title": "Your wristband is added",
+          "description": "You have a wristband for {operations}. Contact staff to replace it."
+        },
+        "noNfc": {
+          "title": "This phone cannot read the wristband",
+          "description": "Adding a wristband needs a phone that reads its chip (NFC). Show your Frigear ID to staff and they add the wristband for you."
+        },
+        "nfc": {
+          "alert": "Hold your wristband near the top of the phone.",
+          "androidHint": "Hold your wristband to the back of the phone.",
+          "cancel": "Stop reading chip",
+          "errors": {
+            "unsupported": "This phone cannot read NFC chips. Staff can add the wristband for you.",
+            "disabled": "NFC is turned off. Turn it on in the phone's settings and try again.",
+            "denied": "The phone did not allow reading the chip. Try again, or ask staff to add the wristband.",
+            "unreadable": "The chip could not be read. Hold the wristband still near the phone and try again.",
+            "failed": "The chip could not be read. Hold the wristband still near the phone and try again."
+          }
+        },
+        "result": {
+          "added": "Wristband added",
+          "activeExists": "You already have a wristband for this operation",
+          "taken": "This wristband is linked to someone else",
+          "contactStaff": "Contact staff to sort it out.",
+          "notParticipating": "You can only add a wristband for a current operation you take part in.",
+          "rateLimited": "Too many tries. Wait a little and try again.",
+          "notConfigured": "Wristbands cannot be added yet. Contact staff.",
+          "invalid": "Check the wristband number and the chip, and try again.",
+          "forbidden": "You are not allowed to add a wristband. Sign in again and try once more.",
+          "failed": "The wristband could not be added."
+        }
+      },
+      "pairing": {
+        "person": "Person",
+        "loadError": "The operations could not be loaded.",
+        "none": {
+          "title": "No current operation",
+          "description": "Wristbands are paired for an operation that is planned or running and not yet over."
+        },
+        "pickOperation": "Choose the operation",
+        "noNfc": "This phone cannot read chips. The number is enough.",
+        "submit": "Pair wristband",
+        "submitTooltip": "Links this wristband to {name} at the operation.",
+        "replace": {
+          "title": "Replace the wristband of {name}?",
+          "titleBand": "Replace the wristband …{last4} of {name}?",
+          "description": "The old band stops working: it is marked as lost, and this one is paired instead.",
+          "confirm": "Replace wristband",
+          "tooltip": "Marks the person's current wristband as lost and pairs this one."
+        },
+        "result": {
+          "paired": "Wristband paired",
+          "replaced": "Wristband replaced",
+          "activeExists": "{name} has a wristband already",
+          "replaceHint": "Replace it if they lost it or got a new one.",
+          "numberTaken": "This number is another person's wristband",
+          "nfcTaken": "This chip is another person's wristband",
+          "takenHint": "Check the wristband. Staff can look the band up on the operation's Wristbands tab.",
+          "userGone": "This person's account no longer exists",
+          "notConfigured": "Wristbands are not set up on the website yet.",
+          "invalid": "Check the wristband number and try again.",
+          "operationGone": "This operation no longer exists",
+          "forbidden": "You may not pair wristbands. Sign in again and try once more.",
+          "failed": "The wristband could not be paired."
+        },
+        "lookup": {
+          "unassigned": "Not assigned",
+          "unassignedHint": "Nobody has this wristband. Scan or find the person, type the number on the back and pair it.",
+          "failed": "The wristband could not be looked up"
+        },
+        "holder": {
+          "source": "Added",
+          "sources": {
+            "manual": "By staff",
+            "import": "Imported",
+            "self": "By the person",
+            "station": "At a station"
+          },
+          "revoke": "Revoke wristband",
+          "revokeTooltip": "Takes the wristband out of use. Its number and chip cannot be given to anyone else.",
+          "revokeTitle": "Revoke the wristband of {name}?",
+          "revokeDescription": "The wristband stops working at this operation. Its number and chip stay with it, so they cannot be paired again.",
+          "revoked": "Wristband revoked",
+          "revokeFailed": "The wristband could not be revoked",
+          "next": "Next wristband"
+        },
+        "changeOperation": "Change",
+        "steps": {
+          "find": "Find the person",
+          "chip": "Tap the wristband",
+          "number": "Type the number"
+        },
+        "chipPrompt": "Hold the wristband to the back of the phone",
+        "readChip": "Read wristband",
+        "numberPrompt": "The number on the back of the wristband",
+        "nextPerson": "Next person",
+        "startOver": "Start over",
+        "tryAgain": "Try again",
+        "existing": {
+          "title": "{name} already has a wristband",
+          "description": "Wristband …{last4}",
+          "replace": "Replace it"
+        },
+        "taken": {
+          "title": "This band belongs to {name}",
+          "description": "{status} · …{last4}",
+          "useAnyway": "Use it anyway",
+          "tooltip": "Takes the band from the other person and gives it to this one.",
+          "tapAnother": "Tap another band",
+          "confirmTitle": "The band is taken from {name}",
+          "confirmDescription": "Their band is revoked and given to {name}."
+        }
+      },
+      "owner": {
+        "prompt": "Hold a wristband to the back of the phone",
+        "noNfc": "This phone cannot read wristbands",
+        "pair": "Give it to someone",
+        "pairTooltip": "Opens the wristband station with this wristband, to pair it with a person.",
+        "status": {
+          "active": "Active wristband",
+          "lost": "Lost wristband",
+          "revoked": "Revoked wristband"
+        },
+        "revokedBy": {
+          "lost": "Marked lost by",
+          "revoked": "Revoked by",
+          "replaced": "Replaced by",
+          "taken_over": "Taken over by"
         }
       }
     }

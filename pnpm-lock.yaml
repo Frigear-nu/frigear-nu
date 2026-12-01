@@ -317,6 +317,9 @@ importers:
       '@capgo/capacitor-native-navigation':
         specifier: ^8.16.3
         version: 8.16.3(@capacitor/core@8.6.2)
+      '@capgo/capacitor-nfc':
+        specifier: ^8.3.11
+        version: 8.3.11(@capacitor/core@8.6.2)
       '@frigear-nu/account':
         specifier: workspace:*
         version: link:../../packages/account
@@ -347,6 +350,9 @@ importers:
       '@frigear-nu/mobile':
         specifier: workspace:*
         version: link:../../packages/mobile
+      '@frigear-nu/operations':
+        specifier: workspace:*
+        version: link:../../packages/operations
       '@frigear-nu/shifts':
         specifier: workspace:*
         version: link:../../packages/shifts
@@ -2392,6 +2398,9 @@ importers:
       '@capgo/capacitor-native-navigation':
         specifier: ^8.16.3
         version: 8.16.3(@capacitor/core@8.6.2)
+      '@capgo/capacitor-nfc':
+        specifier: ^8.3.11
+        version: 8.3.11(@capacitor/core@8.6.2)
       '@frigear-nu/authorization':
         specifier: workspace:^
         version: link:../authorization
@@ -4278,6 +4287,11 @@ packages:
   '@capgo/capacitor-native-navigation@8.16.3':
     resolution: {integrity: sha512-VQbYebD/dNtWI201ndGW/k2BMQsMeLVkkEZq7IEOGTJ4oLenuGRLqxpVXxVlLvcmPW/YAircEUKrsHOK1KTasg==}
     engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capgo/capacitor-nfc@8.3.11':
+    resolution: {integrity: sha512-wjRSJIFGHmkLoUNTYItfzqICE6Eync8okZS56EQ/OjW84SwtkycTTidGtQCR2A6kogEe4Iykml2jyAuW8m0HaQ==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -15925,6 +15939,10 @@ snapshots:
   '@capacitor/synapse@1.0.4': {}
 
   '@capgo/capacitor-native-navigation@8.16.3(@capacitor/core@8.6.2)':
+    dependencies:
+      '@capacitor/core': 8.6.2
+
+  '@capgo/capacitor-nfc@8.3.11(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
 
