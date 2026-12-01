@@ -388,6 +388,54 @@ describe('auth tokens', async () => {
       expect((await call('GET', '/api/test%5Cadmin-only', { cookie: ada })).status).toBe(400)
       expect((await call('GET', '/api/test%2Fadmin-only', { cookie: ada })).status).toBe(400)
     })
+
+    describe('devices', () => {
+      // `device_<id>` resolves to a user-less device listing `events:device` (device-only), `events:admin` and `*`.
+      const device = apiClient({ bearer: 'device_phone-1' })
+
+      it('passes a device on its own device permission, and only on that', async () => {
+        expect(await device.json('GET', '/api/test/device')).toEqual({
+          deviceId: 'phone-1',
+          // A user permission and a wildcard in the resolver's list are dropped.
+          permissions: ['events:device'],
+          meta: { label: 'Phone phone-1' },
+          allows: { 'events:device': true, 'events:read': false, 'events:admin': false, 'account:delete': false },
+        })
+        // Not even an implicit permission, nor one a role's `*` covers.
+        await expectApiError(device.json('GET', authorizeUrl('events:read')), 403, 'insufficient_scope')
+        await expectApiError(device.json('GET', authorizeUrl('events:admin')), 403, 'insufficient_scope')
+        await expectApiError(device.json('GET', '/api/test/admin-only'), 403, 'insufficient_scope')
+        // `sessionOnly` always rejects it.
+        await expectApiError(device.json('GET', authorizeUrl('account:delete')), 403, 'session_required')
+        // `authorize` answers with a user: a device on its own permission still gets a 403 there.
+        await expectApiError(device.json('GET', authorizeUrl('events:device')), 403, 'forbidden')
+      })
+
+      it('never treats a device as a user', async () => {
+        await expectApiError(device.json('GET', '/api/test/me'), 403, 'forbidden')
+        await expectApiError(device.json('POST', '/api/test/account'), 403, 'session_required')
+        await expectApiError(device.json('GET', '/api/test/signed-in'), 403, 'forbidden')
+        await expectApiError(device.json('GET', authApi.me.access), 403, 'forbidden')
+        // Not the cookie session beside it either.
+        await expectApiError(apiClient({ bearer: 'device_phone-1', cookie: ada }).json('GET', '/api/test/me'), 403, 'forbidden')
+        // An invalid device token is rejected, never falling back to the session.
+        await expectApiError(apiClient({ bearer: 'device_none', cookie: ada }).json('GET', '/api/test/me'), 401, 'unauthorized')
+      })
+
+      it('never gives a device permission to a user, a token or authorization:before', async () => {
+        await expectApiError(apiClient().json('GET', '/api/test/device'), 401, 'unauthorized')
+        // Root is an admin with `*`, which never covers a device permission.
+        const root = await login(6)
+        await expectApiError(apiClient({ cookie: root }).json('GET', '/api/test/device'), 403, 'forbidden')
+        await expectApiError(apiClient({ cookie: root }).json('GET', authorizeUrl('events:device')), 403, 'forbidden')
+        const allowed = await fetch(authorizeUrl('events:device'), { headers: { 'cookie': ada, 'x-before': 'allow' } })
+        expect(allowed.status).toBe(403)
+        // Not a scope a token may be given.
+        const scopes = await apiClient({ cookie: root }).json<Array<{ name: string }>>('GET', authApi.scopes)
+        expect(scopes.map(scope => scope.name)).not.toContain('events:device')
+        await expectApiError(apiClient({ cookie: root }).json('POST', authApi.me.tokens, { name: 'x', scopes: ['events:device'] }), 400)
+      })
+    })
   })
 
   describe('POST /api/auth/logout', () => {

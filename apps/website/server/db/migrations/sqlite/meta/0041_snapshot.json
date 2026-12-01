@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c79197bc-772e-47b8-9f7f-58f2ab78f3e8",
+  "id": "c643a98e-061b-4391-8218-dc38e530c993",
   "prevId": "6793ef88-c16d-48bd-bfd8-ce24a197d0eb",
   "tables": {
     "account_email_changes": {
@@ -4477,22 +4477,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "number_hash": {
-          "name": "number_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "nfc_uid": {
           "name": "nfc_uid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "nfc_uid_hash": {
-          "name": "nfc_uid_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -4555,7 +4541,7 @@
           "name": "operation_wristband_number_unique",
           "columns": [
             "operation_id",
-            "number_hash"
+            "number"
           ],
           "isUnique": true
         },
@@ -4563,7 +4549,7 @@
           "name": "operation_wristband_nfc_unique",
           "columns": [
             "operation_id",
-            "nfc_uid_hash"
+            "nfc_uid"
           ],
           "isUnique": true
         },
@@ -4999,7 +4985,21 @@
           "name": "user_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "owner_type": {
+          "name": "owner_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "platform": {
@@ -5086,6 +5086,14 @@
           "name": "push_device_user_idx",
           "columns": [
             "user_id"
+          ],
+          "isUnique": false
+        },
+        "push_device_owner_idx": {
+          "name": "push_device_owner_idx",
+          "columns": [
+            "owner_type",
+            "owner_id"
           ],
           "isUnique": false
         }

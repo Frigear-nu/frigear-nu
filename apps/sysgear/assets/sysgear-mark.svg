@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Frigear Sysgear's mark: a text bubble with a radio signal, white on the website's green. The source of every
+       icon and splash image (`pnpm sysgear:assets` renders the PNGs in this folder, then @capacitor/assets). -->
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M312 300h400a72 72 0 0 1 72 72v232a72 72 0 0 1-72 72H470l-118 96v-96h-40a72 72 0 0 1-72-72V372a72 72 0 0 1 72-72z" stroke-width="44"/>
+    <circle cx="512" cy="488" r="26" fill="#fff" stroke="none"/>
+    <path d="M432 408a113 113 0 0 0 0 160M592 408a113 113 0 0 1 0 160" stroke-width="36"/>
+    <path d="M372 356a198 198 0 0 0 0 264M652 356a198 198 0 0 1 0 264" stroke-width="36"/>
+  </g>
+</svg>

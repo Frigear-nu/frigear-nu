@@ -420,6 +420,81 @@ describe('push (authenticated, database-backed)', async () => {
     })
   })
 
+  // A shared phone that is no user's: another module (sms, owner type `sms-device`) registers and targets it through the
+  // owner utils (`/api/test/owner` stands in for that module's routes).
+  describe('devices of another owner', () => {
+    const owner = (id: string) => ({ type: 'sms-device', id })
+    const ownerApi = <T>(body: Record<string, unknown>) => apiClient({}).json<T>('POST', '/api/test/owner', body)
+    const registerFor = (id: string, token: string, extra: Record<string, unknown> = {}) =>
+      ownerApi<PushDeviceDto>({ action: 'register', owner: owner(id), input: { platform: 'android', token, ...extra } })
+
+    it('registers a device without a user, lists it per owner and sends only to it', async () => {
+      const user = await registerUser('Owner neighbour', 'owner-neighbour@example.com')
+      await register(user.cookie, unique('fcm-ok'))
+      const ownerId = unique('smd')
+      const token = unique('fcm-ok')
+      await getHookCalls(true)
+
+      const device = await registerFor(ownerId, token, { secret: secretOf(ownerId), locale: 'da' })
+      expect(device).toMatchObject({ userId: null, owner: owner(ownerId), platform: 'android', provider: 'fcm', revokedAt: null })
+      // Registering again is idempotent; the hook fires for owner devices too.
+      expect(await registerFor(ownerId, token, { locale: 'da' })).toMatchObject({ id: device.id })
+      expect((await getHookCalls()).filter(call => call.deviceId === device.id)).toHaveLength(2)
+      expect(await ownerApi<PushDeviceDto[]>({ action: 'list', owner: owner(ownerId) })).toEqual([expect.objectContaining({ id: device.id })])
+      expect(await ownerApi({ action: 'list', owner: owner(unique('smd')) })).toEqual([])
+      expect(await ownerApi({ action: 'list', owner: { type: 'other-kind', id: ownerId } })).toEqual([])
+
+      await getProviderCalls(true)
+      const result = await ownerApi<SendPushResult>({ action: 'send', message: { owners: [owner(ownerId), owner(unique('smd'))], title: { da: 'Ny SMS', en: 'New SMS' }, body: 'Outbox', data: { wake: '1' } } })
+      expect(result).toEqual({ sent: 1, failed: 0, revoked: 0 })
+      const fcm = (await getProviderCalls()).filter(call => call.provider === 'fcm')
+      expect(fcm).toHaveLength(1)
+      expect(fcm[0]!.body).toMatchObject({ message: { token, notification: { title: 'Ny SMS' }, data: { wake: '1' } } })
+
+      // A user's push never reaches it, and an owner push never reaches the user.
+      await getProviderCalls(true)
+      expect(await send({ userIds: [user.id], title: 'Hi', body: 'There' })).toEqual({ sent: 1, failed: 0, revoked: 0 })
+      expect((await getProviderCalls()).some(call => (call.body as { message?: { token: string } }).message?.token === token)).toBe(false)
+      expect(await ownerApi({ action: 'send', message: { owners: [], title: 'Hi', body: 'There' } })).toEqual({ sent: 0, failed: 0, revoked: 0 })
+    })
+
+    it('moves a token between a user and an owner only with the installation secret', async () => {
+      const user = await registerUser('Shared phone', 'shared-phone@example.com')
+      const ownerId = unique('smd')
+      const token = unique('fcm-ok')
+      const secret = secretOf(ownerId)
+
+      const device = await registerFor(ownerId, token, { secret })
+      // The user who only knows the token cannot take it; another owner cannot either.
+      await expectApiError(apiClient({ cookie: user.cookie }).json('POST', pushApi.me.devices, { platform: 'android', token, secret: secretOf('guess') }), 409, 'device_owned')
+      await expectApiError(registerFor(unique('smd'), token), 409, 'device_owned')
+      expect((await deviceRows()).find(row => row.id === device.id)).toMatchObject({ userId: null, ownerType: 'sms-device', ownerId })
+
+      // With the secret, the installation moves to the user (a phone handed over) and back.
+      expect(await register(user.cookie, token, 'android', { secret })).toMatchObject({ id: device.id, userId: user.id, owner: null })
+      expect(await ownerApi({ action: 'list', owner: owner(ownerId) })).toEqual([])
+      expect(await registerFor(ownerId, token, { secret })).toMatchObject({ id: device.id, userId: null, owner: owner(ownerId) })
+      expect(await apiClient({ cookie: user.cookie }).json('GET', pushApi.me.devices)).toEqual([])
+    })
+
+    it('removes one device or all of an owner, never another owner\'s, and refuses the owner type user', async () => {
+      const first = unique('smd')
+      const second = unique('smd')
+      const a = await registerFor(first, unique('fcm-ok'))
+      const b = await registerFor(first, unique('fcm-ok'))
+      const c = await registerFor(second, unique('fcm-ok'))
+
+      await ownerApi({ action: 'remove', owner: owner(second), id: a.id })
+      await ownerApi({ action: 'remove', owner: owner(first), id: a.id })
+      expect((await ownerApi<PushDeviceDto[]>({ action: 'list', owner: owner(first) })).map(device => device.id)).toEqual([b.id])
+      await ownerApi({ action: 'remove', owner: owner(first) })
+      expect(await ownerApi({ action: 'list', owner: owner(first) })).toEqual([])
+      expect(await ownerApi({ action: 'list', owner: owner(second) })).toEqual([expect.objectContaining({ id: c.id })])
+
+      await expectApiError(ownerApi({ action: 'register', owner: { type: 'user', id: '1' }, input: { platform: 'android', token: unique('fcm-ok') } }), 500)
+    })
+  })
+
   describe('API tokens', () => {
     it('lets a token with the push scope manage devices, and refuses one without', async () => {
       const user = await registerUser('Token', 'token@example.com')

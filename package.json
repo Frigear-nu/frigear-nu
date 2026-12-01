@@ -33,7 +33,15 @@
     "mobile:ios:device": "pnpm --filter ./apps/mobile run ios:device",
     "mobile:ios:prod": "pnpm --filter ./apps/mobile run ios:prod",
     "mobile:android": "pnpm --filter ./apps/mobile run android:run",
-    "mobile:assets": "pnpm --filter ./apps/mobile run assets"
+    "mobile:assets": "pnpm --filter ./apps/mobile run assets",
+    "dev:sysgear": "pnpm --filter ./apps/sysgear dev",
+    "sysgear:native": "pnpm --filter ./apps/sysgear run native",
+    "sysgear:doctor": "pnpm --filter ./apps/sysgear run doctor",
+    "sysgear:sync": "pnpm --filter ./apps/sysgear run cap:sync",
+    "sysgear:ios": "pnpm --filter ./apps/sysgear run ios:run",
+    "sysgear:android": "pnpm --filter ./apps/sysgear run android:run",
+    "sysgear:apk": "pnpm --filter ./apps/sysgear run android:apk",
+    "sysgear:assets": "pnpm --filter ./apps/sysgear run assets"
   },
   "bin": {
     "frigear-nu": "./packages/cli/bin/cli.mjs"

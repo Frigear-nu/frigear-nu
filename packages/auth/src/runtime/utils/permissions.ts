@@ -41,6 +41,13 @@ export interface PermissionDefinition {
   sensitive?: boolean
   /** Only a cookie session may use it: never held by an API token or an OAuth token, never offered as a scope. */
   sessionOnly?: boolean
+  /**
+   * Only a device (a user-less `device` principal, from a resolver registered with `addAuthResolver`) may hold it, and
+   * only when its credential lists it. Never granted to a role (`grant`, `grantTo`), never `implicit` or `sessionOnly`,
+   * never offered as a scope, never covered by a wildcard (it is `sensitive`). A user never holds it, whatever the
+   * `authorization:before` hook says.
+   */
+  device?: boolean
   /** Held by every signed-in user, also without `@frigear-nu/authorization` (self-service: `tickets:read`). */
   implicit?: boolean
   /** Old names that, when held, also hold this permission. Expanded on the held side only. */
@@ -65,6 +72,8 @@ export interface ResolvedPermission {
   group: string
   sensitive: boolean
   sessionOnly: boolean
+  /** Device-only (`PermissionDefinition.device`). */
+  device: boolean
   implicit: boolean
   aliases: string[]
   /** Roles it is granted to by default (`grantTo`), unioned over every registration. */
@@ -131,8 +140,10 @@ export function resolvePermission(definition: PermissionDefinition): ResolvedPer
     description: definition.description,
     descriptionKey: definition.descriptionKey,
     group: definition.group ?? resource,
-    sensitive: definition.sensitive ?? definition.name.endsWith(PII_SUFFIX),
+    // A device permission is never covered by a wildcard.
+    sensitive: definition.sensitive ?? (definition.device === true || definition.name.endsWith(PII_SUFFIX)),
     sessionOnly: definition.sessionOnly ?? false,
+    device: definition.device ?? false,
     implicit: definition.implicit ?? false,
     aliases: [...new Set(definition.aliases ?? [])],
     grantTo: [...new Set(definition.grantTo ?? [])],
@@ -140,7 +151,7 @@ export function resolvePermission(definition: PermissionDefinition): ResolvedPer
   }
 }
 
-const CONFLICT_KEYS = ['sensitive', 'sessionOnly', 'implicit'] as const
+const CONFLICT_KEYS = ['sensitive', 'sessionOnly', 'device', 'implicit'] as const
 
 /**
  * Merges permission definitions into a registry. The same name may be registered twice (a module and the host) as long
@@ -156,6 +167,11 @@ export function createPermissionRegistry(definitions: readonly PermissionDefinit
       continue
     }
     const next = resolvePermission(definition)
+    const deviceError = deviceDefinitionError(next)
+    if (deviceError) {
+      errors.push(deviceError)
+      continue
+    }
     const previous = own(permissions, next.name)
     if (previous) {
       const conflict = CONFLICT_KEYS.find(key => previous[key] !== next[key])
@@ -189,6 +205,17 @@ export function createPermissionRegistry(definitions: readonly PermissionDefinit
   }
   for (const targets of Object.values(aliases)) targets.sort()
   return { value: { permissions, aliases }, errors }
+}
+
+/** Why a device permission's definition is invalid, or `null`: a device permission belongs to devices only. */
+function deviceDefinitionError(permission: ResolvedPermission): string | null {
+  if (!permission.device) return null
+  if (permission.sessionOnly) return `Permission "${permission.name}" cannot be both \`device\` and \`sessionOnly\`.`
+  if (permission.implicit) return `Permission "${permission.name}" is \`device\` and cannot be \`implicit\`.`
+  if (!permission.sensitive) return `Permission "${permission.name}" is \`device\` and cannot be \`sensitive: false\` (no wildcard may cover it).`
+  if (permission.grantTo.length) return `Permission "${permission.name}" is \`device\` and cannot be granted to roles (\`grantTo\`).`
+  if (permission.aliases.length) return `Permission "${permission.name}" is \`device\` and cannot have aliases.`
+  return null
 }
 
 export function isKnownPermission(name: string, registry: PermissionRegistry): boolean {
@@ -261,19 +288,19 @@ export function parseScopeString(scope: string | undefined | null): string[] {
   return [...new Set((scope ?? '').split(/\s+/).filter(Boolean))]
 }
 
-/** The permissions a delegated credential may ever hold: registered, not `sessionOnly`. */
+/** The permissions a delegated credential may ever hold: registered, neither `sessionOnly` nor `device`. */
 function delegable(registry: PermissionRegistry): ResolvedPermission[] {
-  return Object.values(registry.permissions).filter(p => !p.sessionOnly)
+  return Object.values(registry.permissions).filter(p => !p.sessionOnly && !p.device)
 }
 
 /** Whether `scope` names something: a named scope, a permission (or alias) a token may hold, or a wildcard covering one. */
 export function isKnownScope(scope: string, registry: PermissionRegistry, namedScopes: NamedScopes = {}): boolean {
   if (Object.hasOwn(namedScopes, scope)) return true
   const targets = own(registry.aliases, scope)
-  if (targets) return targets.some(name => !registry.permissions[name]!.sessionOnly)
+  if (targets) return targets.some(name => !registry.permissions[name]!.sessionOnly && !registry.permissions[name]!.device)
   if (isWildcard(scope)) return validateGrant(scope) === null && delegable(registry).some(p => matches(scope, p.name, p))
   const definition = own(registry.permissions, scope)
-  return !!definition && !definition.sessionOnly
+  return !!definition && !definition.sessionOnly && !definition.device
 }
 
 /**
@@ -307,6 +334,7 @@ export function validateNamedScopes(namedScopes: NamedScopes, registry: Permissi
       const definitions = (own(registry.aliases, permission) ?? [permission]).map(name => own(registry.permissions, name))
       if (definitions.some(definition => definition?.sensitive)) errors.push(`Scope "${key}" may not contain the sensitive permission "${permission}".`)
       else if (definitions.some(definition => definition?.sessionOnly)) errors.push(`Scope "${key}" may not contain the session-only permission "${permission}".`)
+      else if (definitions.some(definition => definition?.device)) errors.push(`Scope "${key}" may not contain the device permission "${permission}".`)
       else if (!expandScopes([permission], registry).length) {
         errors.push(`Scope "${key}" grants "${permission}", which matches no permission a token may hold.`)
       }
@@ -524,6 +552,7 @@ export function compileRoles(input: CompileRolesInput): BuildResult<RoleTable> {
       else if (isWildcard(grant) ? !expandHeld([grant], registry).length : !isKnownPermission(grant, registry) && !own(registry.aliases, grant)) {
         errors.push(`Role "${name}" grants "${grant}", which ${isWildcard(grant) ? 'matches no' : 'is not a'} registered permission.`)
       }
+      else if (own(registry.permissions, grant)?.device) errors.push(`Role "${name}" grants "${grant}", a device permission: only devices hold it.`)
     }
     for (const parent of role.inherit ?? []) {
       if (!Object.hasOwn(roles, parent)) errors.push(`Role "${name}" inherits "${parent}", which is not defined.`)
@@ -673,7 +702,12 @@ export function resolveEffectiveRoles(input: EffectiveRolesInput): EffectiveRole
 /** The held list (grants, as configured) of a set of effective roles, plus the implicit permissions. */
 export function rolePermissions(roles: readonly string[], table: RoleTable, registry: PermissionRegistry): string[] {
   const held = new Set(implicitPermissions(registry))
-  for (const name of roles) for (const grant of own(table.roles, name)?.grant ?? []) held.add(grant)
+  for (const name of roles) {
+    for (const grant of own(table.roles, name)?.grant ?? []) {
+      // A device permission is never a user's, also when a role table was built without `compileRoles`' checks.
+      if (!own(registry.permissions, grant)?.device) held.add(grant)
+    }
+  }
   return [...held].sort()
 }
 
@@ -749,7 +783,8 @@ export function validateRoleScopes(roleScopes: Readonly<Record<string, readonly 
 // Decisions
 // ---------------------------------------------------------------------------------------------------------------------
 
-export type PrincipalKind = 'session' | 'user-token' | 'oauth'
+/** `device` is a user-less principal (a phone, a kiosk): it only ever holds `device` permissions. */
+export type PrincipalKind = 'session' | 'user-token' | 'oauth' | 'device'
 
 export type DecisionCode = 'unauthorized' | 'session_required' | 'insufficient_scope' | 'forbidden'
 
@@ -772,7 +807,7 @@ export interface PolicyOutcome {
 
 export interface DecisionPrincipal {
   kind: PrincipalKind
-  /** A bearer credential's permissions, frozen at issue. Missing on a bearer: holds nothing. */
+  /** A bearer credential's permissions, frozen at issue (a device's fixed list). Missing on a bearer: holds nothing. */
   permissions?: readonly string[]
   /** A token from a foreign issuer (`oauth-resource`): its `permissions` replace the user's roles (step 6). */
   foreign?: boolean
@@ -796,12 +831,19 @@ const deny = (status: 401 | 403, code: DecisionCode, via: DecisionVia): Decision
 
 /**
  * Steps 1-4, which no hook or policy can widen: unknown permission, no principal, session-only permission on a bearer,
- * a bearer whose frozen permissions don't cover it. `null` when they pass.
+ * a bearer whose frozen permissions don't cover it. A device permission is only ever a device's, and a device only
+ * holds device permissions its credential lists. `null` when they pass.
  */
 export function precheck(permission: string, registry: PermissionRegistry, principal: DecisionPrincipal | null): Decision | null {
   const definition = own(registry.permissions, permission)
   if (!definition) return deny(403, 'forbidden', 'registry')
   if (!principal) return deny(401, 'unauthorized', 'credential')
+  if (principal.kind === 'device') {
+    if (definition.sessionOnly) return deny(403, 'session_required', 'credential')
+    if (!definition.device || !(principal.permissions ?? []).includes(permission)) return deny(403, 'insufficient_scope', 'credential')
+    return null
+  }
+  if (definition.device) return deny(403, 'forbidden', 'credential')
   if (principal.kind === 'session') return null
   if (definition.sessionOnly) return deny(403, 'session_required', 'credential')
   if (!holds(principal.permissions ?? [], permission, registry)) return deny(403, 'insufficient_scope', 'credential')
@@ -833,11 +875,13 @@ export function decide(input: DecideInput): Decision {
   const early = precheck(permission, registry, principal)
   if (early) return early
 
-  const before = combineBefore(input.before ?? [])
+  // A device has no user: the `authorization:before` hook (about users) never runs for it, and its list is all it holds.
+  const device = principal!.kind === 'device'
+  const before = device ? undefined : combineBefore(input.before ?? [])
   if (before === 'deny') return deny(403, 'forbidden', 'before')
   if (before === 'allow') return { allowed: true, status: 200, via: 'before' }
 
-  const held = principal!.foreign ? principal!.permissions ?? [] : input.granted ?? []
+  const held = principal!.foreign || device ? principal!.permissions ?? [] : input.granted ?? []
   if (!holds(held, permission, registry)) return deny(403, 'forbidden', 'role')
 
   const hasRecord = input.hasRecord ?? false

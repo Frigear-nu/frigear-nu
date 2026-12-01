@@ -49,6 +49,7 @@ are not part of this workspace: they use the published versions.
 - [@frigear-nu/website](./apps/website) - the main website application
 - [@frigear-nu/docs](./apps/docs) - the documentation application
 - [@frigear-nu/mobile-app](./apps/mobile) - the Frigear app for iOS and Android (Capacitor): the website's dashboard, crew, shifts, help center and account, plus a Wallet (Frigear ID, tickets, and a QR scanner for crew and staff), signed in at the website; everything else opens there. Release builds use the production app's client id from the release environment
+- [@frigear-nu/sysgear](./apps/sysgear) - Frigear Sysgear, the app of the shared "BA phone" passed between crew. Its first feature is SMS for `@frigear-nu/sms` (Android sends and receives through its SIM cards; iPhones through Shortcuts automations); MDM guided access and an unlock sign-in are planned. Paired by QR code or an admin's sign-in, with status, a compose screen and admin-locked settings. Sideloaded or installed by MDM
 
 
 ## Packages
@@ -91,3 +92,4 @@ are not part of this workspace: they use the published versions.
 - [@frigear-nu/inbox](./packages/inbox) - Shared support inboxes: the contact form, email, WhatsApp, Messenger and Instagram in one staff inbox, with assignment, internal notes, threads hidden from lower roles, an audit log, retention and GDPR export and erase; channels other modules add with `extendInbox`
 - [@frigear-nu/short-links](./packages/short-links) - App-global link shortener any module can use: random or vanity codes, a public redirect (`/l/:code/:subject`), click counts without IP addresses, a `short-links:clicked` hook for attribution, retention and an admin page
 - [@frigear-nu/campaigns](./packages/campaigns) - Lists people sign up to, also without an account, with double opt-in by email or SMS, stored consent proof, signed one-click unsubscribe links, the global `ListSignup` component (and a plain HTML form for other sites), lists offered or added at account sign-up, signups from a Forms form, the account page and the staff pages for lists and subscribers
+- [@frigear-nu/sms](./packages/sms) - SMS through Twilio, shared phones paired with the Sysgear app and providers other modules add (`extendSms`): numbers, routing with failover (`sendSms`), an outbox and inbound log, light sends to groups, `sms:*` hooks, the SMS driver of notify and the `sms` channel of inbox; works without a database on config providers

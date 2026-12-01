@@ -94,6 +94,7 @@
     "@frigear-nu/forms": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/preferences": "workspace:^",
+    "@frigear-nu/sms": "workspace:^",
     "@frigear-nu/teams": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/ui": "catalog:",
@@ -115,6 +116,9 @@
     "@frigear-nu/preferences": {
       "optional": true
     },
+    "@frigear-nu/sms": {
+      "optional": true
+    },
     "@frigear-nu/teams": {
       "optional": true
     },
@@ -131,6 +135,7 @@
     "@frigear-nu/forms": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/preferences": "workspace:^",
+    "@frigear-nu/sms": "workspace:^",
     "@frigear-nu/teams": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/devtools": "catalog:",

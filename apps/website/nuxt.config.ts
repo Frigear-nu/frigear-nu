@@ -55,6 +55,9 @@ export default defineNuxtConfig({
     '@frigear-nu/shifts',
     '@frigear-nu/help-center',
     '@frigear-nu/inbox',
+    // SMS: Twilio and paired phones (the Sysgear app), notify's SMS driver and the inbox `sms` channel; settings at
+    // /admin/sms. After push (phones get pushes) and inbox (its channel).
+    '@frigear-nu/sms',
     // Short counted links for emails and SMS (`/l/:code`), with the staff list at `/admin/short-links`.
     '@frigear-nu/short-links',
     // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
@@ -480,6 +483,17 @@ export default defineNuxtConfig({
       devRedirectUris: ['http://localhost:3001/auth/callback'],
       // Stays signed in while the app is opened at least every six months.
       refreshToken: { idleTtl: 60 * 60 * 24 * 180 },
+    }, {
+      // apps/sysgear (appId `nu.frigear.sysgear`): an admin signs in on the shared phone only to pair it or unlock its
+      // settings (`sms-pair`), and the app signs out again at once. Admins only; not in the users' application list.
+      id: 'sysgear',
+      name: 'Frigear Sysgear',
+      redirectUris: ['nu.frigear.sysgear:/auth/callback'],
+      devRedirectUris: ['http://localhost:3002/auth/callback'],
+      allowedRoles: ['admin'],
+      listed: false,
+      // Never kept: the app revokes it right after the one call it needs.
+      refreshToken: { idleTtl: 60 * 60, maxAge: 60 * 60 },
     }],
     settings: {
       mcp: true,
@@ -499,6 +513,14 @@ export default defineNuxtConfig({
   shifts: {
     // Shift times follow the app's time zone (`frigearUi.timeZone` in app.config.ts).
     // Station codes are signed with a key derived from NUXT_APP_SECRET, or NUXT_SHIFTS_STATION_KEY (see .env.example).
+  },
+  // Providers of the admin are stored with their secrets sealed by NUXT_SMS_SECRET_KEY, or a key derived from
+  // NUXT_APP_SECRET. Twilio from env (NUXT_SMS_PROVIDERS_TWILIO_*, see .env.example) shows as "Not configured" and is
+  // never used until its account SID, auth token and numbers are set.
+  sms: {
+    providers: {
+      twilio: { type: 'twilio', name: 'Twilio', accountSid: '', authToken: '', messagingServiceSid: '', numbers: '' },
+    },
   },
   // Secrets come from NUXT_STRIPE_SECRET_KEY, NUXT_STRIPE_WEBHOOK_SECRET and NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.
   stripe: {},

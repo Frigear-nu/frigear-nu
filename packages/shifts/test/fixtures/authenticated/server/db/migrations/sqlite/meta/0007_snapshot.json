@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cf54c898-7ed2-4169-92cc-b0fefc968074",
-  "prevId": "d2af2dd9-42e5-4a9e-87a9-40c4d6cbbfbd",
+  "id": "d2af2dd9-42e5-4a9e-87a9-40c4d6cbbfbd",
+  "prevId": "821aee94-4d67-45a4-aa0c-8d82e90e3418",
   "tables": {
     "auth_user_tokens": {
       "name": "auth_user_tokens",
@@ -871,20 +871,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "revokedBy": {
-          "name": "revokedBy",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "revokedReason": {
-          "name": "revokedReason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "updatedAt": {
           "name": "updatedAt",
           "type": "integer",
@@ -1174,7 +1160,21 @@
           "name": "userId",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ownerType": {
+          "name": "ownerType",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ownerId": {
+          "name": "ownerId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "platform": {
@@ -1261,6 +1261,14 @@
           "name": "push_device_user_idx",
           "columns": [
             "userId"
+          ],
+          "isUnique": false
+        },
+        "push_device_owner_idx": {
+          "name": "push_device_owner_idx",
+          "columns": [
+            "ownerType",
+            "ownerId"
           ],
           "isUnique": false
         }

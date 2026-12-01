@@ -38,13 +38,32 @@ export type AuthPrincipal
 
 export type AuthPrincipalKind = AuthPrincipal['kind']
 
+/**
+ * A non-human caller without a user (a phone, a kiosk, a sensor), from a bearer resolver registered with
+ * `addAuthResolver`. It holds only `device` permissions, and only those in `permissions`. Never on
+ * `event.context.auth` and never returned by `getAuth` / `requireAuth` / `authorize`: read it with `getAuthDevice`,
+ * check it with `authorizeDevice`.
+ */
+export interface AuthDevicePrincipal {
+  kind: 'device'
+  /** The device's id, as the resolving module knows it. */
+  deviceId: string
+  /** The device permissions the credential holds: a fixed list, by name (no wildcards). Others are dropped. */
+  permissions: string[]
+  /** Anything else the resolving module wants to hand to its routes (a label, the paired line, ...). */
+  meta?: Record<string, unknown>
+}
+
+/** Any authenticated caller: a user principal or a device. */
+export type AuthCaller = AuthPrincipal | AuthDevicePrincipal
+
 export interface RequireUserOptions {
   /** Reject bearer credentials (user tokens, OAuth access tokens). Use for account-level actions. */
   sessionOnly?: boolean
 }
 
-/** Turns a bearer token into a principal, or `null` when the token is not valid. */
-export type AuthResolverFn = (event: H3Event, token: string) => Promise<AuthPrincipal | null>
+/** Turns a bearer token into a principal (a user's, or a device's), or `null` when the token is not valid. */
+export type AuthResolverFn = (event: H3Event, token: string) => Promise<AuthCaller | null>
 
 /** A user as the store keeps it, credentials included. Never put one in a session or a response as is: use `mapUserToSession`. */
 export interface AuthStoredUser {
