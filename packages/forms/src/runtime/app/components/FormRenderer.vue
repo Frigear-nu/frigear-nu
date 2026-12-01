@@ -19,6 +19,8 @@ const props = defineProps<{
   preview?: boolean
   /** Overrides the locale of translated form content (defaults to the app's locale). */
   locale?: string
+  /** The host already frames the renderer (a card): the thank-you state drops its own border. */
+  framed?: boolean
 }>()
 const emit = defineEmits<{ submitted: [id: string | null], previewed: [answers: Record<string, unknown>] }>()
 const listening = !!getCurrentInstance()?.vnode.props?.onPreviewed
@@ -140,6 +142,7 @@ function sendAnother() {
   <UEmpty
     v-else-if="done"
     icon="i-lucide-circle-check"
+    :variant="props.framed ? 'naked' : undefined"
     :title="title(submitSettings?.successMessage) || t('success.title', 'Thank you!')"
     :description="title(submitSettings?.successMessage) ? undefined : t('success.description', 'Your answers have been sent.')"
     :actions="submitSettings?.allowResubmit ? [{ label: t('actions.sendAnother', 'Send another'), onClick: sendAnother }] : []"
