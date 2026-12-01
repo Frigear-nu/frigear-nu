@@ -240,6 +240,26 @@
             "text": "Den dukker op i admins beskedlog og i indbakken inden for få sekunder."
           }
         }
+      },
+      "picture": {
+        "label": "Færdig ser den sådan ud",
+        "runImmediately": "Kør med det samme",
+        "notifyWhenRun": "Giv besked ved kørsel",
+        "repeatItem": "Gentaget emne",
+        "shortcutInput": "Genvejsinput",
+        "send": {
+          "trigger": "Når jeg får en e-mail fra {sender} med emne der indeholder {subject}",
+          "sender": "serverens adresse",
+          "repeat": "Gentag med hvert emne i {list}",
+          "message": "Send {body} til {to}",
+          "endRepeat": "Slut på gentagelse"
+        },
+        "receive": {
+          "trigger": "Når jeg får en besked fra {sender}",
+          "anyone": "Alle",
+          "senderField": "Afsender",
+          "contentField": "Indhold"
+        }
       }
     },
     "signIn": {

@@ -240,6 +240,26 @@
             "text": "It shows in the admin's message log and the inbox within seconds."
           }
         }
+      },
+      "picture": {
+        "label": "When it is done, it looks like this",
+        "runImmediately": "Run Immediately",
+        "notifyWhenRun": "Notify When Run",
+        "repeatItem": "Repeat Item",
+        "shortcutInput": "Shortcut Input",
+        "send": {
+          "trigger": "When I get an email from {sender} with subject containing {subject}",
+          "sender": "the server's address",
+          "repeat": "Repeat with each item in {list}",
+          "message": "Send {body} to {to}",
+          "endRepeat": "End Repeat"
+        },
+        "receive": {
+          "trigger": "When I get a message from {sender}",
+          "anyone": "Anyone",
+          "senderField": "Sender",
+          "contentField": "Content"
+        }
       }
     },
     "signIn": {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ShortcutBlock } from '~/components/ShortcutGuide.vue'
 import { SMS_WAKE_EMAIL_SUBJECT } from '~/utils/shortcuts'
 import { SysgearSms } from '~/utils/sysgear-native'
 
@@ -17,6 +18,72 @@ const sendSteps = computed(() => (['trigger', 'get', 'repeat', 'message', 'mark'
   .map(key => ({ title: t(`app.shortcut.send.steps.${key}.title`), text: t(`app.shortcut.send.steps.${key}.text`, { subject: SMS_WAKE_EMAIL_SUBJECT }) })))
 const receiveSteps = computed(() => (['trigger', 'action', 'fields', 'test'] as const)
   .map(key => ({ title: t(`app.shortcut.receive.steps.${key}.title`), text: t(`app.shortcut.receive.steps.${key}.text`) })))
+
+// The finished automations, as the Shortcuts editor shows them. Sysgear's own actions keep their English names on
+// every phone (`SysgearIntents.swift`), the rest follow the phone's language.
+// A block's line keeps its `{name}` markers for the pills (vue-i18n would fill them in).
+function line(key: string, ...names: string[]) {
+  return t(`app.shortcut.picture.${key}`, Object.fromEntries(names.map(name => [name, `{${name}}`])))
+}
+const runSettings = computed(() => [
+  { label: t('app.shortcut.picture.runImmediately'), on: true },
+  { label: t('app.shortcut.picture.notifyWhenRun'), on: false },
+])
+const sendBlocks = computed((): ShortcutBlock[] => [
+  {
+    step: 1,
+    icon: 'i-lucide-mail',
+    tone: 'mail',
+    text: line('send.trigger', 'sender', 'subject'),
+    tokens: { sender: t('app.shortcut.picture.send.sender'), subject: SMS_WAKE_EMAIL_SUBJECT },
+    settings: runSettings.value,
+  },
+  { step: 2, icon: 'i-lucide-smartphone', tone: 'sysgear', text: 'Get Waiting Texts' },
+  {
+    step: 3,
+    icon: 'i-lucide-repeat',
+    tone: 'control',
+    text: line('send.repeat', 'list'),
+    tokens: { list: 'Waiting Texts' },
+  },
+  {
+    step: 4,
+    icon: 'i-lucide-message-circle',
+    tone: 'message',
+    text: line('send.message', 'body', 'to'),
+    tokens: { body: `${t('app.shortcut.picture.repeatItem')} · Body`, to: `${t('app.shortcut.picture.repeatItem')} · To` },
+    indent: true,
+  },
+  {
+    step: 5,
+    icon: 'i-lucide-smartphone',
+    tone: 'sysgear',
+    text: 'Mark {id} as sent',
+    tokens: { id: `${t('app.shortcut.picture.repeatItem')} · Message ID` },
+    indent: true,
+  },
+  { icon: 'i-lucide-repeat', tone: 'control', text: t('app.shortcut.picture.send.endRepeat') },
+])
+const receiveBlocks = computed((): ShortcutBlock[] => [
+  {
+    step: 1,
+    icon: 'i-lucide-message-circle',
+    tone: 'message',
+    text: line('receive.trigger', 'sender'),
+    tokens: { sender: t('app.shortcut.picture.receive.anyone') },
+    settings: runSettings.value,
+  },
+  {
+    step: '2–3',
+    icon: 'i-lucide-smartphone',
+    tone: 'sysgear',
+    text: 'Report text from {sender} with {content}',
+    tokens: {
+      sender: `${t('app.shortcut.picture.shortcutInput')} · ${t('app.shortcut.picture.receive.senderField')}`,
+      content: `${t('app.shortcut.picture.shortcutInput')} · ${t('app.shortcut.picture.receive.contentField')}`,
+    },
+  },
+])
 
 async function openShortcuts() {
   try {
@@ -62,6 +129,8 @@ async function openShortcuts() {
       :description="t('app.shortcut.send.description')"
       icon="i-lucide-send"
       :steps="sendSteps"
+      :blocks="sendBlocks"
+      :picture-label="t('app.shortcut.picture.label')"
     />
 
     <ShortcutGuide
@@ -70,6 +139,8 @@ async function openShortcuts() {
       :description="t('app.shortcut.receive.description')"
       icon="i-lucide-message-square-text"
       :steps="receiveSteps"
+      :blocks="receiveBlocks"
+      :picture-label="t('app.shortcut.picture.label')"
     />
   </div>
 </template>
