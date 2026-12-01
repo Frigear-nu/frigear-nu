@@ -228,8 +228,13 @@ describe('sms with its database', async () => {
       iphone = await admin.json<SmsDeviceDto>('PATCH', smsApi.admin.device(iphone.id), { wakeEmail: 'BA-iPhone@Example.test', number: '+45 20 00 03 00' })
       expect(iphone).toMatchObject({ platform: 'ios', wakeEmail: 'ba-iphone@example.test' })
       const lines = (await admin.json<SmsNumberDto[]>('GET', smsApi.admin.numbers)).filter(number => number.deviceId === iphone.id)
-      expect(lines.map(number => [number.simSubscriptionId, number.number, number.enabled])).toEqual([[0, '+4520000300', false]])
-      iosLine = await admin.json<SmsNumberDto>('PATCH', smsApi.admin.number(lines[0]!.id), { enabled: true })
+      // The admin typing the number is the check: the line is on at once, and the phone sees it on its next heartbeat.
+      expect(lines.map(number => [number.simSubscriptionId, number.number, number.enabled])).toEqual([[0, '+4520000300', true]])
+      iosLine = lines[0]!
+      const state = await iosPhone.json<SmsDeviceStateDto>('POST', smsApi.device.heartbeat, { platform: 'ios' })
+      expect(state.numbers.map(number => [number.number, number.enabled, number.canSend])).toEqual([['+4520000300', true, true]])
+      // A number another provider or phone has already is refused, not dropped.
+      await expectApiError(admin.json('PATCH', smsApi.admin.device(iphone.id), { number: '+4520000100' }), 409)
     })
 
     it('emails the iPhone when a message waits for it, at most once a minute', async () => {

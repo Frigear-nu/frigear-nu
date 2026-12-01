@@ -10,7 +10,7 @@ import { SMS_DEVICE_TOKEN_PREFIX, SMS_PUSH_OWNER_TYPE } from '../../utils'
 import { normalizeSmsNumber, SMS_DEVICE_DEFAULT_RATE_LIMIT } from '../../utils/phone'
 import { useSmsDb } from './sms-db'
 import { SMS_DEVICE_PROVIDER_ID } from './sms-providers'
-import { smsNumberDtos } from './sms-numbers'
+import { smsCheckNumberFree, smsNumberDtos } from './sms-numbers'
 import { smsApplyStatus, smsFailover, smsFireMessageHook } from './sms-send'
 
 /** How long a pairing or unlock code is valid. */
@@ -118,8 +118,9 @@ export async function smsUpdateDevice(id: string, patch: Partial<SmsDeviceInput>
 export const SMS_IOS_LINE_SUBSCRIPTION_ID = 0
 
 /**
- * Sets an iPhone's number (an admin types it: iOS cannot read it). The phone gets one line, created disabled like any
- * new line, for the admin to enable; a cleared number keeps the line without one.
+ * Sets an iPhone's number (an admin types it: iOS cannot read it). The phone gets one line, switched on at once: the
+ * admin typing the number is the check a reported SIM line waits for. A cleared number keeps the line without one.
+ * 409 when another provider or phone has the number already.
  */
 async function smsSetIosLine(deviceId: string, number: string | null) {
   const normalized = number ? normalizeSmsNumber(number) : null
@@ -127,13 +128,15 @@ async function smsSetIosLine(deviceId: string, number: string | null) {
   const { db, schema } = useSmsDb()
   const [existing] = await db.select().from(schema.smsNumbers)
     .where(and(eq(schema.smsNumbers.deviceId, deviceId), eq(schema.smsNumbers.simSubscriptionId, SMS_IOS_LINE_SUBSCRIPTION_ID))).limit(1)
+  if (existing?.number === normalized && (!normalized || existing.enabled)) return
+  await smsCheckNumberFree(normalized, existing?.id)
   if (existing) {
-    if (existing.number === normalized) return
-    await db.update(schema.smsNumbers).set({ number: normalized, updatedAt: new Date() }).where(eq(schema.smsNumbers.id, existing.id))
+    await db.update(schema.smsNumbers).set({ number: normalized, ...(normalized ? { enabled: true } : {}), updatedAt: new Date() })
+      .where(eq(schema.smsNumbers.id, existing.id))
     return
   }
   if (!normalized) return
-  await smsSyncLines(deviceId, [{ subscriptionId: SMS_IOS_LINE_SUBSCRIPTION_ID, number: normalized, carrier: 'iPhone', slot: null }])
+  await smsSyncLines(deviceId, [{ subscriptionId: SMS_IOS_LINE_SUBSCRIPTION_ID, number: normalized, carrier: 'iPhone', slot: null }], { enabled: true })
 }
 
 /** Forgets the phone's push registration (there is no foreign key into push). */
@@ -280,7 +283,7 @@ export async function smsDeviceOfToken(token: string): Promise<DeviceRow | undef
  * Stores the SIM lines a phone reports (by subscription id). A new line starts disabled, for an admin to check, label and
  * enable; a known one gets the number its SIM reports when it had none.
  */
-export async function smsSyncLines(deviceId: string, lines: SmsDeviceLine[]): Promise<void> {
+export async function smsSyncLines(deviceId: string, lines: SmsDeviceLine[], options: { enabled?: boolean } = {}): Promise<void> {
   const { db, schema } = useSmsDb()
   const existing = await db.select().from(schema.smsNumbers).where(eq(schema.smsNumbers.deviceId, deviceId))
   const bySubscription = new Map(existing.map(row => [row.simSubscriptionId, row]))
@@ -307,7 +310,7 @@ export async function smsSyncLines(deviceId: string, lines: SmsDeviceLine[]): Pr
       operationId: null,
       isDefault: false,
       priority: 100,
-      enabled: false,
+      enabled: options.enabled ?? false,
       rateLimit: SMS_DEVICE_DEFAULT_RATE_LIMIT,
       createdAt: now,
       updatedAt: now,
