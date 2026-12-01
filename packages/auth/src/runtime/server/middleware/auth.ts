@@ -2,7 +2,7 @@ import { apiError, badRequest } from '@frigear-nu/module-kit/server'
 import { exempt, rules } from '#auth/route-rules'
 import { normalizeRequestPath, resolveAccessRouteRule } from '../../utils/route-rules'
 import { resolveBearer, requireAuth, getAuth } from '../utils/auth'
-import { authorize } from '../utils/access'
+import { authorize, authorizeDevice } from '../utils/access'
 import type { Permission } from '../../utils/access'
 
 // Resolves bearer credentials early so `event.context.auth` is set for every handler, including other modules'
@@ -24,12 +24,14 @@ export default defineEventHandler(async (event) => {
   const rule = resolveAccessRouteRule(rules, pathname, exempt)
   if (!rule) return
   if (rule.guest) {
-    if (await getAuth(event)) throw apiError(403, 'guest_only', 'Only for signed-out users.')
+    if (event.context.authDevice || await getAuth(event)) throw apiError(403, 'guest_only', 'Only for signed-out users.')
     return
   }
   if (typeof rule.permission === 'string') {
-    // Checked against the registry at build time (an unknown permission fails the build).
-    await authorize(event, rule.permission as Permission)
+    // Checked against the registry at build time (an unknown permission fails the build). A device passes only a
+    // device permission it holds.
+    if (event.context.authDevice) await authorizeDevice(event, rule.permission as Permission)
+    else await authorize(event, rule.permission as Permission)
     return
   }
   if (rule.authenticated) await requireAuth(event)

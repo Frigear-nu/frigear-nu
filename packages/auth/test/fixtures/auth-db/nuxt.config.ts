@@ -21,6 +21,8 @@ export default defineNuxtConfig({
       registerPreloadProvider(nuxt, { area: 'staff', key: 'test:admin', handler: preload('profile') })
       // A host resolver that maps its token to a user without the store (`tokens.test.ts`, missing stored user).
       addAuthResolver(nuxt, { name: 'ghost', prefix: 'ghost_', resolver: fileURLToPath(new URL('./server/resolvers/ghost', import.meta.url)) })
+      // A device resolver: `device_<id>` tokens are user-less devices (`tokens.test.ts`, devices).
+      addAuthResolver(nuxt, { name: 'device', prefix: 'device_', resolver: fileURLToPath(new URL('./server/resolvers/device', import.meta.url)) })
       // Roles without `@frigear-nu/authorization`: an admin role, and a provider reading the test user's `role`.
       addRole(nuxt, { name: 'admin', label: 'Admin', grant: ['*'], source: 'host' })
       setRoleProvider(nuxt, { path: fileURLToPath(new URL('./server/roles/provider', import.meta.url)) })
@@ -51,6 +53,7 @@ export default defineNuxtConfig({
       { name: 'events:write', description: 'Change events', implicit: true },
       { name: 'events:admin', description: 'Administer events' },
       { name: 'account:delete', description: 'Delete your account', sessionOnly: true },
+      { name: 'events:device', description: 'Act as a paired device', device: true },
     ],
   },
 })
