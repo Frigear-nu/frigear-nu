@@ -50,8 +50,9 @@ useHead({ title: computed(() => access.value?.name ?? '') })
       <UPageHeader
         v-if="access"
         :title="access.name"
+        class="mx-auto w-full max-w-2xl"
       />
-      <UPageBody class="max-w-2xl">
+      <UPageBody class="mx-auto w-full max-w-2xl">
         <UAlert
           v-if="access && !access.open"
           icon="i-lucide-calendar-x"
@@ -89,11 +90,13 @@ useHead({ title: computed(() => access.value?.name ?? '') })
           </form>
         </SectionCard>
 
-        <FormRenderer
-          v-else-if="!needsSignIn"
-          :slug="slug"
-          :password="unlocked || undefined"
-        />
+        <SectionCard v-else-if="!needsSignIn">
+          <FormRenderer
+            :slug="slug"
+            :password="unlocked || undefined"
+            framed
+          />
+        </SectionCard>
       </UPageBody>
     </UPage>
   </UContainer>
