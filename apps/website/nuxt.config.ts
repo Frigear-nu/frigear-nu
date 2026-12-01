@@ -62,6 +62,9 @@ export default defineNuxtConfig({
     '@frigear-nu/short-links',
     // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
     '@frigear-nu/campaigns',
+    // Documents: files in folders in Blob, who sees each one by grant list; browsed at /dashboard/documents, managed at
+    // /admin/documents.
+    '@frigear-nu/documents',
   ],
 
   $development: {
@@ -90,7 +93,8 @@ export default defineNuxtConfig({
         binding: 'KV',
         namespaceId: process.env.NUXT_HUB_CLOUDFLARE_KV_NAMESPACE_ID,
       },
-      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays and uploaded avatars (@frigear-nu/users).
+      // Blob (R2) holds form submission files (@frigear-nu/forms), map underlays, uploaded avatars (@frigear-nu/users) and
+      // documents (@frigear-nu/documents).
       blob: {
         driver: 'cloudflare-r2',
         binding: 'BLOB',
@@ -256,16 +260,7 @@ export default defineNuxtConfig({
   },
   account: {
     settings: {
-      pages: { index: true, profile: true, security: true, documents: true, apiTokens: true },
-      // Ported from the old `account/documents.vue`. `permission` only decides what is listed: the files are static
-      // assets under public/, so anyone with the URL can fetch them (as before). `documents:crew` is held by crew and
-      // every role above it (`authorization.roles`).
-      documents: [
-        { id: 'handbook', label: { da: 'Frivillig Håndbog', en: 'Volunteer Handbook' }, path: '/assets/files/Frivillig håndbog.docx' },
-        { id: 'ba-folder', label: { da: 'BA-mappe', en: 'BA folder' }, path: '/assets/files/BA-mappe.pdf', permission: 'documents:crew' },
-        { id: 'shift-overview', label: 'Vagtoversigt', path: '/assets/files/Vagtoversigt.pdf', permission: 'documents:crew' },
-        { id: 'ba-coordinator-meeting', label: { da: 'BA Koordinatormøde 25.03.2026', en: 'BA coordinator meeting 25.03.2026' }, path: '/assets/files/BA-Koordinatormøde-2503-2026.docx', permission: 'documents:crew' },
-      ],
+      pages: { index: true, profile: true, security: true, apiTokens: true },
     },
   },
   admin: {
@@ -278,7 +273,6 @@ export default defineNuxtConfig({
   authentication: {
     // The app's own permissions; roles grant them in `authorization.roles`.
     permissions: [
-      { name: 'documents:crew', label: 'Read crew documents', labelKey: 'permissions.documentsCrew', description: 'See the crew documents on the account page.', group: 'documents' },
       // Frigear ID (server/api/account/id-code*): show your own (every signed-in user), and scan someone else's (crew and
       // up, `authorization.roles`). Both are OAuth scopes by these names (the mobile app asks for them).
       { name: 'frigear-id:read', label: 'Show your Frigear ID', labelKey: 'permissions.frigearIdRead', description: 'Show your own Frigear ID code.', group: 'frigear-id', implicit: true },
@@ -326,7 +320,7 @@ export default defineNuxtConfig({
     //   (setting a user's role was a user write; a role is assigned only by someone strictly above it, so a manager
     //   assigns event manager and below, a coordinator manager and below);
     // - coordinator: the volunteering staff permissions only, which the modules grant to `admin` (`grantTo`):
-    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts and help-center management
+    //   operations (and their wristbands, `operation-wristbands:pii`), teams, crew, shifts, help-center and documents management
     //   with their `:pii` (`crew:pii` included), crew
     //   invites, shift broadcasts, and inbox assign/hide; inbox manage/channels/`:pii`/audit and push manage/send stay
     //   with `admin`;
@@ -345,7 +339,7 @@ export default defineNuxtConfig({
         grant: [
           'operations:manage', 'operation-wristbands:pii', 'teams:manage', 'teams:pii', 'crew:manage', 'crew:invite', 'crew:pii',
           'shifts:manage', 'shifts:broadcast', 'shifts:pii', 'help-center:manage', 'help-center:send', 'help-center:pii',
-          'inbox:assign', 'inbox:hide',
+          'inbox:assign', 'inbox:hide', 'documents:manage',
         ],
         inherit: ['manager'],
       },
@@ -361,7 +355,7 @@ export default defineNuxtConfig({
       eventmanager: { label: 'Event manager', labelKey: 'roles.eventmanager', grant: ['events:manage', 'events:refund', 'events:pii'], inherit: ['barmanager'] },
       // Bar managers and up scan anyone's shift pass on any shift (`POST /api/shifts/check-in`).
       barmanager: { label: 'Bar manager', labelKey: 'roles.barmanager', grant: ['shifts:checkin'], inherit: ['crew'] },
-      crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['documents:crew', 'frigear-id:verify'], inherit: ['member'] },
+      crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['frigear-id:verify'], inherit: ['member'] },
       member: { label: 'Member', labelKey: 'roles.member', inherit: ['user'] },
       supplier: { label: 'Supplier', labelKey: 'roles.supplier', inherit: ['user'] },
       partner: { label: 'Partner', labelKey: 'roles.partner', inherit: ['user'] },
@@ -482,12 +476,12 @@ export default defineNuxtConfig({
       origins: ['capacitor://localhost', 'https://localhost'],
       paths: ['/api/'],
     },
-    // apps/mobile (appId `nu.frigear.app`) signs in with PKCE as this public client. Its dev server's redirect URI,
+    // apps/mobile (appId `nu.frigear.app.v1`) signs in with PKCE as this public client. Its dev server's redirect URI,
     // and so its origin `http://localhost:3001` for CORS, is accepted under `nuxt dev` only.
     clients: [{
       id: 'mobile',
       name: 'Frigear app',
-      redirectUris: ['nu.frigear.app:/auth/callback'],
+      redirectUris: ['nu.frigear.app.v1:/auth/callback', 'nu.frigear.app:/auth/callback'],
       devRedirectUris: ['http://localhost:3001/auth/callback'],
       // Stays signed in while the app is opened at least every six months.
       refreshToken: { idleTtl: 60 * 60 * 24 * 180 },

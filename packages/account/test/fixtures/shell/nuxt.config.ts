@@ -25,8 +25,7 @@ export default defineNuxtConfig({
   account: {
     settings: {
       // Every shipped page, so the 'opt-in' suite of `shell.test.ts` shares this fixture.
-      pages: { index: true, profile: true, security: true, documents: true, apiTokens: true },
-      documents: [{ id: 'handbook', label: { en: 'Volunteer Handbook' }, path: '/assets/handbook.docx' }],
+      pages: { index: true, profile: true, security: true, apiTokens: true },
     },
   },
 })

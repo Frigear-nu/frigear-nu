@@ -31,7 +31,6 @@ export async function useAccountNav() {
     { id: 'profile', to: pages?.profile, label: t('menu.profile.label', 'Profile'), description: t('menu.profile.description', 'Manage your profile details and email address.'), icon: 'i-lucide-user-round-pen' },
     { id: 'security', to: pages?.security, label: t('menu.security.label', 'Security'), description: t('menu.security.description', 'Change your password and manage passkeys.'), icon: 'i-lucide-shield-user' },
     { id: 'api-tokens', to: pages?.apiTokens, label: t('menu.apiTokens.label', 'API tokens'), description: t('menu.apiTokens.description', 'Create tokens for scripts and tools.'), icon: 'i-lucide-key-round' },
-    { id: 'documents', to: pages?.documents, label: t('menu.documents.label', 'Documents'), description: t('menu.documents.description', 'Handbooks and other files for you.'), icon: 'i-lucide-files' },
   ].filter((item): item is typeof item & { to: string } => !!item.to)
 
   const items = computed<AccountNavItem[]>(() => menu

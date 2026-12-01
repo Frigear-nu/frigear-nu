@@ -80,17 +80,11 @@ export default defineNuxtModule<ModuleOptions>({
       available: () => hasNuxtModule('@frigear-nu/menu', nuxt),
       fallback: 'undefined',
       fallbackType: 'undefined',
-    }, {
-      // `@frigear-nu/authorization` is optional: without it nothing can be checked, so permission-gated documents are hidden.
-      name: 'useAuthorization',
-      available: () => hasNuxtModule('@frigear-nu/authorization', nuxt),
-      fallback: 'undefined',
-      fallbackType: 'undefined',
     }])
-    for (const document of settings.documents ?? []) {
-      if ((document as { roles?: unknown }).roles !== undefined) {
-        throw new Error(`[@frigear-nu/account] \`account.settings.documents[].roles\` was removed (document "${document.id}"): use \`permission\` (a \`resource:action\` string) instead.`)
-      }
+    // The documents page moved to `@frigear-nu/documents` (account 0.7.0): fail loudly rather than drop the files.
+    const removed = settings as { documents?: unknown, pages?: { documents?: unknown } }
+    if (removed.documents !== undefined || removed.pages?.documents !== undefined) {
+      throw new Error('[@frigear-nu/account] `account.settings.documents` and `account.settings.pages.documents` were removed: install `@frigear-nu/documents` and upload the files through `/admin/documents`. `frigear-nu upgrade` removes the options.')
     }
 
     addImports([
@@ -105,7 +99,6 @@ export default defineNuxtModule<ModuleOptions>({
     // since it only lists the tiles contributed through that module.
     const profilePath = resolvePagePath(settings.pages?.profile, '/account/profile')
     const securityPath = resolvePagePath(settings.pages?.security, '/account/security')
-    const documentsPath = resolvePagePath(settings.pages?.documents, '/account/documents')
     // No API tokens page when `@frigear-nu/auth` has user API tokens turned off (`authentication.apiTokens: false`).
     const withApiTokens = nuxt.options.authentication?.apiTokens !== false
     const apiTokensPath = withApiTokens ? resolvePagePath(settings.pages?.apiTokens, '/account/api-tokens') : undefined
@@ -120,8 +113,7 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     nuxt.options.runtimeConfig.public.account = {
-      pages: { index: indexPath, profile: profilePath, security: securityPath, documents: documentsPath, apiTokens: apiTokensPath },
-      documents: settings.documents ?? [],
+      pages: { index: indexPath, profile: profilePath, security: securityPath, apiTokens: apiTokensPath },
       signedInApps: false,
     }
     // Known once every module is installed, whatever their order.
@@ -132,13 +124,12 @@ export default defineNuxtModule<ModuleOptions>({
     addModulePages('@frigear-nu/account', resolver, [
       { name: 'account-index', path: indexPath, file: './runtime/app/pages/index.vue' },
       { name: 'account-profile', path: profilePath, file: './runtime/app/pages/profile.vue' },
-      { name: 'account-documents', path: documentsPath, file: './runtime/app/pages/documents.vue' },
       { name: 'account-security', path: securityPath, file: './runtime/app/pages/security.vue' },
       { name: 'account-api-tokens', path: apiTokensPath, file: './runtime/app/pages/api-tokens.vue' },
     ])
 
     // Configured pages outside `/account` (e.g. `pages.profile: '/me'`) belong to the area as well.
-    const outside = [indexPath, profilePath, securityPath, documentsPath, apiTokensPath]
+    const outside = [indexPath, profilePath, securityPath, apiTokensPath]
       .filter((path): path is string => !!path && path !== '/account' && !path.startsWith('/account/'))
     // With @nuxtjs/i18n every page also exists under `/<locale>/...`, so rules apply to each prefix.
     const areaBase = ['/account', '/account/**', ...outside]

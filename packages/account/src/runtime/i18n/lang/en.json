@@ -19,10 +19,6 @@
         "label": "Security",
         "description": "Change your password and manage passkeys."
       },
-      "documents": {
-        "label": "Documents",
-        "description": "Handbooks and other files for you."
-      },
       "apiTokens": {
         "label": "API tokens",
         "description": "Create tokens for scripts and tools."
@@ -129,13 +125,6 @@
         "saved": "Photo choices saved",
         "saveFailed": "Could not save your photo choices."
       }
-    },
-    "documents": {
-      "title": "Documents",
-      "description": "Your documents.",
-      "download": "Download",
-      "downloadNamed": "Download {name}",
-      "empty": "No documents for you yet."
     },
     "security": {
       "title": "Security",

@@ -146,6 +146,13 @@
       "placeholder": "Vælg en plan",
       "search": "Søg i planer",
       "typed": "Plan-nøgle, for eksempel member"
+    },
+    "grants": {
+      "plan": "Medlemskabsplan",
+      "anyPlan": "Ethvert medlemskab",
+      "somePlans": "Bestemte planer",
+      "scope": "Medlemskab",
+      "choosePlans": "Vælg planer"
     }
   }
 }
