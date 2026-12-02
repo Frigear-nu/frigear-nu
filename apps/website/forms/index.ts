@@ -174,19 +174,6 @@ export const projectApplicationForm: SeedForm = {
             },
           },
           {
-            key: 'accountableParties',
-            type: 'textarea',
-            required: true,
-            label: {
-              da: 'Ansvarlige personer',
-              en: 'Accountable persons',
-            },
-            placeholder: {
-              da: 'Søren Banjomus: banjo(at)mus.lol ... \nSorte Slyngel: ... \nAnden: ...',
-              en: 'Jane Doe: jane(at)example.com ...\nJohn Doe: ...\nOther: ...',
-            },
-          },
-          {
             key: 'organizationEmail',
             type: 'email',
             required: true,
@@ -229,6 +216,23 @@ export const projectApplicationForm: SeedForm = {
             },
             validation: {
               min: 0,
+            },
+          },
+          {
+            key: 'accountableParties',
+            type: 'repeat',
+            required: true,
+            label: {
+              da: 'Ansvarlige personer',
+              en: 'Accountable persons',
+            },
+            repeat: {
+              addLabel: { da: 'Tilføj ansvarlig person', en: 'Add accountable person' },
+              fields: [
+                { key: 'fullName', type: 'text', label: { da: 'Fuldt navn', en: 'Full name' }, required: true },
+                { key: 'email', type: 'email', label: { da: 'E-mail', en: 'Email' }, required: true },
+                { key: 'phone', type: 'tel', label: { da: 'Telefonnummer', en: 'Phone number' } },
+              ],
             },
           },
         ],
@@ -276,6 +280,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationFacebook',
             type: 'text',
+            icon: 'i-simple-icons-facebook',
+            prefill: 'https://www.facebook.com/',
             label: {
               da: 'Facebook',
               en: 'Facebook',
@@ -284,6 +290,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationInstagram',
             type: 'text',
+            icon: 'i-simple-icons-instagram',
+            prefill: 'https://www.instagram.com/',
             label: {
               da: 'Instagram',
               en: 'Instagram',
@@ -292,6 +300,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationTikTok',
             type: 'text',
+            icon: 'i-simple-icons-tiktok',
+            prefill: 'https://www.tiktok.com/',
             label: {
               da: 'TikTok',
               en: 'TikTok',
@@ -300,6 +310,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationYouTube',
             type: 'text',
+            icon: 'i-simple-icons-youtube',
+            prefill: 'https://www.youtube.com/',
             label: {
               da: 'YouTube',
               en: 'YouTube',
@@ -308,9 +320,26 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationLinkedIn',
             type: 'text',
+            icon: 'i-simple-icons-linkedin',
+            prefill: 'https://www.linkedin.com/',
             label: {
               da: 'LinkedIn',
               en: 'LinkedIn',
+            },
+          },
+          {
+            key: 'organizationOtherSocialMedia',
+            type: 'repeat',
+            label: {
+              da: 'Andre sociale medier',
+              en: 'Other social media',
+            },
+            repeat: {
+              addLabel: { da: 'Tilføj andet socialt medie', en: 'Add other social media' },
+              fields: [
+                { key: 'platform', type: 'text', label: { da: 'Platform', en: 'Platform' }, required: true },
+                { key: 'profile', type: 'text', label: { da: 'Profillink eller brugernavn', en: 'Profile link or username' } },
+              ],
             },
           },
         ],
@@ -503,6 +532,7 @@ export const projectApplicationForm: SeedForm = {
           'organizationTikTok',
           'organizationYouTube',
           'organizationLinkedIn',
+          'organizationOtherSocialMedia',
           'bankName',
           'regNr',
           'accountNumber',

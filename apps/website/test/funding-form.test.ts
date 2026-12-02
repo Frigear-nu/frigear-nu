@@ -15,13 +15,20 @@ describe('project funding application', () => {
       organizationAddressStreet: 'Example Street 1',
       organizationAddressPostcode: '4000',
       organizationAddressCity: 'Roskilde',
-      accountableParties: 'Jane Doe',
+      accountableParties: [
+        { fullName: 'Jane Doe', email: 'jane@example.org' },
+        { fullName: 'John Doe', email: 'john@example.org', phone: '+45 12345678' },
+      ],
       organizationEmail: 'info@example.org',
       paidStaffAmount: 0,
     }
     const finances = { bankName: 'Example Bank', regNr: '1234', accountNumber: '1234567890', annualBudget: 0, ownContribution: 0 }
 
-    expect(buildFormSchema(definition, organization, { stepIndex: organizationStep }).parse(organization)).toHaveProperty('paidStaffAmount', 0)
+    const schema = buildFormSchema(definition, organization, { stepIndex: organizationStep })
+    expect(definition.steps[organizationStep]?.fields.at(-1)?.key).toBe('accountableParties')
+    expect(schema.parse(organization)).toEqual(organization)
+    expect(schema.safeParse({ ...organization, accountableParties: [] }).success).toBe(false)
+    expect(schema.safeParse({ ...organization, accountableParties: [{ fullName: 'Jane Doe' }] }).success).toBe(false)
     expect(buildFormSchema(definition, finances, { stepIndex: financialStep }).parse(finances)).toEqual(finances)
   })
 
@@ -33,5 +40,23 @@ describe('project funding application', () => {
     expect(schema.safeParse({ ...answers, organizationWebsite: 'https://www.example.org/' }).success).toBe(true)
     expect(schema.safeParse({ ...answers, organizationWebsite: 'localhost' }).success).toBe(false)
     expect(schema.safeParse({ ...answers, organizationWebsite: 'info@example.org' }).success).toBe(false)
+  })
+
+  it('offers social profile prefixes on demand and validates additional platforms as rows', () => {
+    const fields = definition.steps[aboutStep]?.fields ?? []
+    const about = { organizationAbout: 'Run by volunteers.' }
+    const schema = buildFormSchema(definition, about, { stepIndex: aboutStep })
+    expect(fields.filter(field => field.prefill).map(field => [field.icon, field.prefill])).toEqual([
+      ['i-simple-icons-facebook', 'https://www.facebook.com/'],
+      ['i-simple-icons-instagram', 'https://www.instagram.com/'],
+      ['i-simple-icons-tiktok', 'https://www.tiktok.com/'],
+      ['i-simple-icons-youtube', 'https://www.youtube.com/'],
+      ['i-simple-icons-linkedin', 'https://www.linkedin.com/'],
+    ])
+    expect(fields.at(-1)?.key).toBe('organizationOtherSocialMedia')
+    expect(schema.parse(about)).toEqual({ ...about, organizationOtherSocialMedia: [] })
+    const organizationOtherSocialMedia = [{ platform: 'Mastodon', profile: '@club@example.org' }, { platform: 'Bluesky' }]
+    expect(schema.parse({ ...about, organizationOtherSocialMedia })).toHaveProperty('organizationOtherSocialMedia', organizationOtherSocialMedia)
+    expect(schema.safeParse({ ...about, organizationOtherSocialMedia: [{ profile: '@club@example.org' }] }).success).toBe(false)
   })
 })

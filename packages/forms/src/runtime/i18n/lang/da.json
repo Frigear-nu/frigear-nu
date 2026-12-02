@@ -39,6 +39,7 @@
       "device": "Enhed"
     },
     "field": {
+      "insertPrefill": "Indsæt {value} i det tomme felt",
       "phoneCountry": "Land",
       "help": "Mere om dette felt",
       "helpFor": "Mere om {label}",
@@ -324,6 +325,9 @@
       "secretImmediate": "Gemmes med det samme, uafhængigt af formularens Gem."
     },
     "builder": {
+      "inputIcon": "Feltikon",
+      "inputPrefill": "Foreslået tekst",
+      "inputPrefillHint": "Besøgende kan indsætte teksten i det tomme felt.",
       "singleConfirmTitle": "Skift til én side?",
       "singleConfirmDescription": "Alle trin samles på én side. Trinnenes titler, beskrivelser og betingelser går tabt, og hvis du skifter tilbage til trin, bliver de ikke gendannet.",
       "singleConfirmButton": "Skift til én side",
