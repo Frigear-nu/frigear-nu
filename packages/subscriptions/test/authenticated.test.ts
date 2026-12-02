@@ -49,6 +49,40 @@ describe('subscriptions (authenticated, database-backed)', async () => {
   await setup({ rootDir, dev: true, serverStartTimeout: 180_000, setupTimeout: 240_000 })
 
   describe('webhook handlers', () => {
+    it('alerts staff about a failed membership payment and retries only the channel that failed', async () => {
+      const user = await registerUser('Payment Alert', 'payment-alert@example.com')
+      await sendSubscription('customer.subscription.created', 'alert-subscription', {
+        id: 'sub_alert', customer: user.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly',
+      })
+      const invoice = { object: 'invoice', id: 'in_alert', customer: user.customerId, amount_due: 500, currency: 'usd' }
+      const getAlerts = () => $fetch<{ email: Array<{ to: string, text: string }>, slack: Array<{ text: string }>, slackAttempts: number }>('/api/test/payment-alerts')
+
+      expect((await postWebhook(makeEvent(eventId('one-off-alert'), 'invoice.payment_failed', invoice))).status).toBe(200)
+      expect(await getAlerts()).toEqual({ email: [], slack: [], slackAttempts: 0 })
+
+      const event = makeEvent(eventId('payment-alert'), 'invoice.payment_failed', {
+        ...invoice,
+        parent: { subscription_details: { subscription: 'sub_alert' } },
+      })
+      expect((await postWebhook(event)).status).toBe(500)
+      const retry = await postWebhook(event)
+      expect(retry.status, await retry.clone().text()).toBe(200)
+      expect(await (await postWebhook(event)).json()).toMatchObject({ duplicate: true })
+
+      const alerts = await getAlerts()
+      expect(alerts.slackAttempts).toBe(2)
+      expect(alerts.email).toHaveLength(1)
+      expect(alerts.slack).toHaveLength(1)
+      expect(alerts.email[0]?.to).toBe('economy@example.test')
+      const text = alerts.slack[0]?.text
+      expect(text).toContain('Member: Payment Alert')
+      expect(text).toContain('Plan: Member')
+      expect(text).toContain('Amount due: $5.00')
+      expect(text).toContain('Stripe reason: Your card was declined.')
+      expect(text).toContain(`https://example.test/admin/users/${user.id}`)
+      expect(alerts.email[0]?.text).toBe(text)
+    })
+
     it('inserts a subscription for a known user, resolving the plan by lookup key', async () => {
       const user = await registerUser('Ada', 'ada@example.com')
       await sendSubscription('customer.subscription.created', 'create', {

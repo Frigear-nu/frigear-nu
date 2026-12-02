@@ -35,6 +35,12 @@ function respond(call: FakeStripeCall): Response {
   if (method === 'POST' && path === '/v1/customers') return json({ id: `cus_fake_${++customerCounter}`, object: 'customer' })
   if (method === 'POST' && path === '/v1/checkout/sessions') return json({ id: 'cs_test_1', object: 'checkout.session', url: 'https://checkout.stripe.test/c/cs_test_1' })
   if (method === 'POST' && path === '/v1/billing_portal/sessions') return json({ id: 'bps_1', object: 'billing_portal.session', url: 'https://billing.stripe.test/p/session' })
+  if (path === '/v1/invoice_payments') {
+    return json({ object: 'list', has_more: false, data: [{ is_default: true, payment: { payment_intent: 'pi_failed' } }] })
+  }
+  if (path === '/v1/payment_intents/pi_failed') {
+    return json({ id: 'pi_failed', object: 'payment_intent', last_payment_error: { message: 'Your card was declined.' } })
+  }
   const subMatch = path.match(/^\/v1\/subscriptions\/(.+)$/)
   if (subMatch) {
     const id = subMatch[1]!
@@ -54,10 +60,24 @@ export const resetFakeStripeCalls = () => {
   calls.length = 0
 }
 
-export default defineNitroPlugin(() => {
+const alerts = { email: [] as Array<{ to: unknown, text?: string, body: string }>, slack: [] as Array<{ text: string }>, slackAttempts: 0 }
+
+export const getPaymentAlerts = () => alerts
+
+export default defineNitroPlugin((nitro) => {
+  nitro.hooks.hook('notify:email', ({ notification }) => {
+    if (notification.to === 'economy@example.test') {
+      alerts.email.push({ to: notification.to, text: notification.text, body: notification.body })
+    }
+  })
   const realFetch = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+    if (url.hostname === 'hooks.slack.com') {
+      if (++alerts.slackAttempts === 1) return new Response('try again', { status: 500 })
+      alerts.slack.push(JSON.parse(String(init?.body)) as { text: string })
+      return new Response('ok')
+    }
     if (url.hostname !== 'api.stripe.com') return realFetch(input, init)
 
     const params: Record<string, string> = Object.fromEntries(url.searchParams)
