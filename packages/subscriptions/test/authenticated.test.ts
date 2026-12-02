@@ -371,6 +371,35 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       expect(await entitled(target.id)).toBe(false)
     })
 
+    it('exports all matching members with contact columns only for staff with PII access', async () => {
+      const staff = await registerUser('Membership export staff', 'export-staff@example.com')
+      const member = await registerUser('Membership export active', 'export-active@example.com')
+      await registerUser('Membership export nonmember', 'export-nonmember@example.com')
+      const grant = await staffFetch(staff.cookie, 'POST', subscriptionsApi.admin.membership(member.id), { planKey: 'member' })
+      expect(grant.status, await grant.text()).toBe(201)
+
+      const url = `${subscriptionsApi.admin.export}?q=Membership+export&membershipPlan=member&page=2&pageSize=1`
+      await expectApiError(fetch(url), 401)
+      await expectApiError(fetch(url, { headers: { cookie: member.cookie } }), 403)
+
+      const withContact = await staffFetch(staff.cookie, 'GET', url)
+      expect(withContact.status, await withContact.clone().text()).toBe(200)
+      expect(withContact.headers.get('content-disposition')).toContain('members.csv')
+      expect(withContact.headers.get('cache-control')).toBe('no-store')
+      const fullCsv = await withContact.text()
+      expect(fullCsv.trim().split('\r\n')).toEqual([
+        'Name,Email,Phone,Plan,Member since,Renews or expires',
+        expect.stringMatching(/^Membership export active,export-active@example\.com,,member,/),
+      ])
+
+      const withoutContact = await fetch(url, { headers: { ...staffHeaders(staff.cookie), 'x-no-contact': '1' } })
+      expect(withoutContact.status).toBe(200)
+      expect((await withoutContact.text()).trim().split('\r\n')).toEqual([
+        'Name,Plan,Member since,Renews or expires',
+        expect.stringMatching(/^Membership export active,member,/),
+      ])
+    })
+
     it('grants a free membership that counts as active, then revokes it', async () => {
       const staff = await registerUser('Staff', 'staff@example.com')
       const target = await registerUser('Free Member', 'free@example.com')

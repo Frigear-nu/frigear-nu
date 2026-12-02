@@ -222,6 +222,17 @@ const addUser = () => actions.create()
           :aria-label="t('admin.filters.membershipPlan', 'Membership plan')"
           class="w-40"
         />
+        <TooltipButton
+          v-if="data?.membershipExportUrl && filters.membership !== 'none'"
+          :to="{ path: data.membershipExportUrl, query }"
+          external
+          download
+          variant="outline"
+          color="neutral"
+          icon="i-lucide-download"
+          :label="t('admin.exportMembers', 'Export members')"
+          :tooltip="t('admin.exportMembersHint', 'Download all memberships matching the filters as CSV')"
+        />
         <UButton
           v-if="filtered"
           variant="ghost"

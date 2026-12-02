@@ -140,7 +140,8 @@
     },
     "permissions": {
       "read": "Read your membership",
-      "manage": "Manage memberships"
+      "manage": "Manage memberships",
+      "export": "Export memberships"
     },
     "planSelect": {
       "placeholder": "Choose a plan",

@@ -17,6 +17,8 @@ export const subscriptionsApi = {
     portal: `${BASE}/me/portal`,
   },
   admin: {
+    /** `GET` the filtered member list as CSV (`subscriptions:export` and `users:list`). */
+    export: '/api/admin/subscriptions/members/export',
     /** `GET` the user's current membership and grantable plans / `POST` a free grant / `DELETE` the free grant (staff). */
     membership: userBase,
     /** `GET` the user's whole subscription history (staff). */

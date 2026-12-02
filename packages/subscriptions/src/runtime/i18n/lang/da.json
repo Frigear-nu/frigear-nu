@@ -140,7 +140,8 @@
     },
     "permissions": {
       "read": "Se dit medlemskab",
-      "manage": "Administrere medlemskaber"
+      "manage": "Administrere medlemskaber",
+      "export": "Eksportér medlemskaber"
     },
     "planSelect": {
       "placeholder": "Vælg en plan",

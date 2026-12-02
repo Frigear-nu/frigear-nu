@@ -1,5 +1,5 @@
 import { db, schema } from '@nuxthub/db'
-import { and, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm'
 import { chunkGrantParams, GRANT_PARAM_CHUNK } from '@frigear-nu/auth/grants'
 import { isoDate } from '@frigear-nu/module-kit/server'
 import type { MeResponse, SubscriptionDto } from '../../../types'
@@ -22,6 +22,14 @@ export function subscriptionsEntitledWhere(now: Date, statuses = DEFAULT_ENTITLE
     isNull(endedAt),
     or(ne(source, 'manual'), isNull(currentPeriodEnd), gt(currentPeriodEnd, now)),
   )
+}
+
+export function subscriptionsMembershipRowWhere(status: 'active' | 'expired', plan: string | undefined, now: Date) {
+  const subscriptions = schema.subscriptions
+  const condition = status === 'expired'
+    ? or(isNotNull(subscriptions.endedAt), eq(subscriptions.status, 'canceled'), and(eq(subscriptions.source, 'manual'), lte(subscriptions.currentPeriodEnd, now)))
+    : subscriptionsEntitledWhere(now)
+  return and(condition, plan ? eq(subscriptions.planKey, plan) : undefined)
 }
 
 /** The allowlisted DTO of a subscription row: no customer ids, no internal columns. */

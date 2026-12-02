@@ -204,6 +204,9 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'me/checkout', file: 'me/checkout.post' },
       { method: 'post', path: 'me/portal', file: 'me/portal.post' },
     ], { base: '/api/subscriptions' })
+    addModuleRoutes(resolver, [
+      { method: 'get', path: 'members/export', file: 'admin/members-export.get' },
+    ], { base: '/api/admin/subscriptions' })
     // The account area loads it together with the other modules' data (`useSubscription()` reads the same key).
     registerPreloadProvider(nuxt, {
       area: 'account',
