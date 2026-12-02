@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { FormField } from '../../../types'
+import { emptyRepeatRow, repeatLimits, repeatRows } from '../../utils/repeat'
 import { isCountryPhone, renderMarkdown, translate } from '../../utils'
-import { computed, useModuleT, useRuntimeConfig } from '#imports'
+import { computed, toRaw, useModuleT, useRuntimeConfig } from '#imports'
 
 const props = defineProps<{
   field: FormField
   locale: string
+  name?: string
   /** Admin preview: captcha fields render a stub instead of the provider widget. */
   preview?: boolean
   /** Bumped by the form after a failed submit so captcha widgets reset. */
@@ -15,6 +17,7 @@ const model = defineModel<unknown>()
 const emit = defineEmits<{
   /** A lookup found answers for other fields (see `FormCompanyLookup`). */
   fill: [values: Record<string, string>, overwrite: boolean]
+  rowsChanged: [name: string]
 }>()
 
 const t = useModuleT('forms')
@@ -46,6 +49,37 @@ const companyLookup = computed(() => props.field.type === 'text' && props.field.
 
 // Checkboxes carry their label next to the box instead of above it.
 const isCheckbox = computed(() => props.field.type === 'checkbox')
+const inputName = computed(() => props.name ?? props.field.key)
+const limits = computed(() => repeatLimits(props.field))
+const rows = computed(() => repeatRows(model.value))
+const rowIds = new WeakMap<Record<string, unknown>, number>()
+let nextRowId = 0
+
+function rowId(row: Record<string, unknown>) {
+  const raw = toRaw(row)
+  if (!rowIds.has(raw)) rowIds.set(raw, nextRowId++)
+  return rowIds.get(raw)!
+}
+
+function addRow() {
+  if (!props.field.repeat || rows.value.length >= limits.value.max) return
+  model.value = [...rows.value, emptyRepeatRow(props.field.repeat.fields)]
+  emit('rowsChanged', inputName.value)
+}
+
+function removeRow(index: number) {
+  if (rows.value.length <= limits.value.min) return
+  model.value = rows.value.filter((_, position) => position !== index)
+  emit('rowsChanged', inputName.value)
+}
+
+function updateRow(index: number, key: string, value: unknown) {
+  const row = rows.value[index]
+  if (!row) return
+  const next = { ...row, [key]: value }
+  rowIds.set(next, rowId(row))
+  model.value = rows.value.map((entry, position) => position === index ? next : entry)
+}
 </script>
 
 <template>
@@ -93,7 +127,7 @@ const isCheckbox = computed(() => props.field.type === 'checkbox')
 
   <UFormField
     v-else
-    :name="field.key"
+    :name="inputName"
     :label="isCheckbox ? undefined : text(field.label)"
     :description="isCheckbox ? undefined : descriptionHtml"
     :required="field.required"
@@ -114,8 +148,50 @@ const isCheckbox = computed(() => props.field.type === 'checkbox')
         :label="text(field.label)"
       />
     </template>
+    <div
+      v-if="field.type === 'repeat' && field.repeat"
+      class="space-y-3"
+    >
+      <fieldset
+        v-for="(row, index) in rows"
+        :key="`${index}:${rowId(row)}`"
+        class="space-y-3 rounded-md border border-default p-3"
+      >
+        <legend class="px-1 text-sm font-medium">
+          {{ t('field.repeatRow', 'Row {number}', { number: index + 1 }) }}
+        </legend>
+        <FormField
+          v-for="child in field.repeat.fields"
+          :key="child.key"
+          :model-value="row[child.key]"
+          :name="`${inputName}.${index}.${child.key}`"
+          :field="child"
+          :locale="locale"
+          @update:model-value="updateRow(index, child.key, $event)"
+        />
+        <TooltipButton
+          v-if="rows.length > limits.min"
+          type="button"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-trash-2"
+          :label="t('field.removeRow', 'Remove row')"
+          :tooltip="t('field.removeRowHint', 'Remove row {number} and its answers', { number: index + 1 })"
+          @click="removeRow(index)"
+        />
+      </fieldset>
+      <TooltipButton
+        type="button"
+        variant="outline"
+        icon="i-lucide-plus"
+        :disabled="rows.length >= limits.max"
+        :label="text(field.repeat.addLabel) || t('field.addRow', 'Add row')"
+        :tooltip="t('field.addRowHint', 'Add another set of answers to this group')"
+        @click="addRow"
+      />
+    </div>
     <UTextarea
-      v-if="field.type === 'textarea'"
+      v-else-if="field.type === 'textarea'"
       v-model="model as string"
       :placeholder="text(field.placeholder)"
       :rows="5"

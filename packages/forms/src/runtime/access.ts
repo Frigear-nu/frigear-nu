@@ -10,7 +10,7 @@ export const formsAccess = defineAccess('forms', {
     },
     pii: {
       label: 'See submission answers',
-      description: 'See submission answers and file names (MCP tools). Never covered by a wildcard.',
+      description: 'Export submission answers and see answers and file names in MCP tools. Never covered by a wildcard.',
       sensitive: true,
       grantTo: ['admin'],
     },

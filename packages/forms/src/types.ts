@@ -14,7 +14,7 @@ export type FormStorage = 'db' | 'none'
 export type DeliveryStatus = 'none' | 'pending' | 'delivered' | 'failed'
 
 export type FieldType
-  = 'text' | 'email' | 'tel' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'date' | 'file' | 'markdown' | 'captcha'
+  = 'text' | 'email' | 'tel' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'date' | 'file' | 'markdown' | 'captcha' | 'repeat'
 
 export type CaptchaProvider = 'turnstile' | 'recaptcha' | 'hcaptcha'
 
@@ -113,7 +113,23 @@ export type FormField = {
   draft?: boolean
   /** `text` fields only: a company register lookup on this field. */
   lookup?: FieldLookup
+  /** `repeat` fields only: answers are arrays of objects keyed by the child fields. */
+  repeat?: RepeatConfig
   showIf?: Condition
+}
+
+export type RepeatField = Omit<FormField, 'type' | 'content' | 'multiple' | 'captcha' | 'lookup' | 'repeat' | 'showIf'> & {
+  type: Exclude<FieldType, 'file' | 'markdown' | 'captcha' | 'repeat'>
+}
+
+export type RepeatConfig = {
+  /** Child keys are unique within the group. */
+  fields: RepeatField[]
+  /** Defaults to zero, or one when the group is required. */
+  minRows?: number
+  /** Defaults to 50. */
+  maxRows?: number
+  addLabel?: Translated
 }
 
 export type FormStep = {

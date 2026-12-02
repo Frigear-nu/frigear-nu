@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SubmissionDto } from '../../../types'
-import { formsApi, isAnswerField, resolveVisibility, translate } from '../../utils'
+import { formatValue, formsApi, isAnswerField, resolveVisibility, translate } from '../../utils'
 import { computed, useFormsLocale, useModuleT } from '#imports'
 
 const props = defineProps<{ submission: SubmissionDto }>()
@@ -14,16 +14,13 @@ const sections = computed(() => resolveVisibility(props.submission.definition, p
   title: translate(step.title, locale.value),
   rows: fields.filter(isAnswerField).map((field) => {
     const value = props.submission.answers[field.key]
-    const option = (v: string) => translate(field.options?.find(o => o.value === v)?.label, locale.value) || v
     return {
       key: field.key,
       label: translate(field.label, locale.value) || field.key,
       type: field.type,
       value: field.type === 'checkbox'
         ? (value ? t('value.yes', 'Yes') : t('value.no', 'No'))
-        : (field.type === 'select' || field.type === 'radio') && typeof value === 'string'
-            ? option(value)
-            : value === undefined || value === null || value === '' ? '' : String(value),
+        : formatValue(field, value, locale.value),
       files: props.submission.files.filter(file => file.fieldKey === field.key),
     }
   }),
