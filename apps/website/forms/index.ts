@@ -211,6 +211,26 @@ export const projectApplicationForm: SeedForm = {
               en: '42666642',
             },
           },
+          {
+            key: 'paidStaffAmount',
+            type: 'number',
+            required: true,
+            label: {
+              da: 'Antal lønnede medarbejdere',
+              en: 'Number of staff on payroll',
+            },
+            description: {
+              da: 'Angiv 0, hvis organisationen ikke har lønnede medarbejdere.',
+              en: 'Enter 0 if the organisation has no staff on payroll.',
+            },
+            placeholder: {
+              da: '0',
+              en: '0',
+            },
+            validation: {
+              min: 0,
+            },
+          },
         ],
       },
       {
@@ -245,6 +265,13 @@ export const projectApplicationForm: SeedForm = {
               en: 'Website',
             },
             autocomplete: 'url',
+            validation: {
+              pattern: '^(?:[Hh][Tt][Tt][Pp][Ss]?://)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+(?:[a-zA-Z]{2,63}|[Xx][Nn]--[a-zA-Z0-9-]{1,59})/?$',
+              message: {
+                da: 'Indtast et domænenavn, f.eks. https://forening.dk.',
+                en: 'Enter a domain name, for example https://example.org.',
+              },
+            },
           },
           {
             key: 'organizationFacebook',
@@ -361,29 +388,8 @@ export const projectApplicationForm: SeedForm = {
             },
           },
           {
-            key: 'paidStaffAmount',
-            type: 'number',
-            required: true,
-            label: {
-              da: 'Lønnede ansatte?',
-              en: 'Paid staff?',
-            },
-            description: {
-              da: 'Har jeres org. faste månedslønnede ansatte?',
-              en: 'Does your org. have monthly paid, year round staff?',
-            },
-            placeholder: {
-              da: '0',
-              en: '0',
-            },
-            validation: {
-              min: 0,
-            },
-          },
-          {
             key: 'financialPatrons',
             type: 'textarea',
-            required: true,
             label: {
               da: 'Andre bidragsydere til projektet',
               en: 'Other financial patrons?',
