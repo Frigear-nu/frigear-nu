@@ -41,7 +41,10 @@ watch(() => form.value?.definition, (next) => {
 })
 
 const stepper = useFormStepper(definition, state, { t: () => t, locale })
-const formRef = useTemplateRef<{ setErrors: (errors: { name: string, message: string }[]) => void }>('formRef')
+const formRef = useTemplateRef<{
+  clear: (name: RegExp) => void
+  setErrors: (errors: { name: string, message: string }[]) => void
+}>('formRef')
 const submitting = ref(false)
 const captchaResetKey = ref(0)
 const done = ref(false)
@@ -99,7 +102,7 @@ async function onSubmit() {
   catch (error) {
     const issues = submissionIssues(error)
     if (issues.length) {
-      formRef.value?.setErrors(issues.map(issue => ({ name: String(issue.path[0] ?? ''), message: issue.message })))
+      formRef.value?.setErrors(issues.map(issue => ({ name: issue.path.join('.'), message: issue.message })))
       toast.add({ title: t('error.invalid', 'Please check the highlighted fields.'), color: 'error' })
     }
     else {
@@ -207,6 +210,7 @@ function sendAnother() {
         :preview="preview"
         :captcha-reset-key="captchaResetKey"
         @fill="fill"
+        @rows-changed="formRef?.clear(new RegExp(`^${$event}(?:\\.|$)`))"
       />
     </template>
 

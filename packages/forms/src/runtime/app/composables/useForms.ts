@@ -1,3 +1,4 @@
+import { emptyRepeatRow, repeatLimits } from '../../utils/repeat'
 import type { FormAccessInfoDto, FormDefinition, FormField, PublicFormDto, SubmitResponse } from '../../../types'
 import { formsApi, resolveVisibility, translate } from '../../utils'
 import { $fetch, computed, toValue, useCopyToClipboard, useFetch, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig } from '#imports'
@@ -40,6 +41,10 @@ export function emptyAnswers(definition: Pick<FormDefinition, 'steps'>): Record<
   for (const step of definition.steps) {
     for (const field of step.fields) {
       if (field.type === 'file') state[field.key] = []
+      else if (field.type === 'repeat' && field.repeat) {
+        const { fields } = field.repeat
+        state[field.key] = Array.from({ length: repeatLimits(field).min }, () => emptyRepeatRow(fields))
+      }
       else if (field.type === 'checkbox') state[field.key] = false
       else if (field.type !== 'markdown') state[field.key] = undefined // captcha: the token, set by the widget
     }
@@ -66,11 +71,11 @@ export async function submitAnswers(slug: string, definition: Pick<FormDefinitio
   const headers = password ? { [FORM_PASSWORD_HEADER]: password } : undefined
   const files: { key: string, file: File }[] = []
   const plain: Record<string, unknown> = {}
-  const visible = new Set(resolveVisibility(definition as FormDefinition, answers).flatMap(step => step.fields.map(field => field.key)))
+  const visible = new Map(resolveVisibility(definition as FormDefinition, answers).flatMap(step => step.fields.map(field => [field.key, field.type] as const)))
 
   for (const [key, value] of Object.entries(answers)) {
     if (!visible.has(key)) continue
-    if (Array.isArray(value) && value.every(item => item instanceof File)) {
+    if (visible.get(key) === 'file' && Array.isArray(value) && value.every(item => item instanceof File)) {
       files.push(...value.map(file => ({ key, file })))
       continue
     }

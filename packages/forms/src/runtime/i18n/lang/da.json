@@ -41,7 +41,12 @@
     "field": {
       "phoneCountry": "Land",
       "help": "Mere om dette felt",
-      "helpFor": "Mere om {label}"
+      "helpFor": "Mere om {label}",
+      "repeatRow": "Række {number}",
+      "addRow": "Tilføj række",
+      "addRowHint": "Tilføj et sæt svar til denne gruppe",
+      "removeRow": "Fjern række",
+      "removeRowHint": "Fjern række {number} og dens svar"
     },
     "draft": {
       "restored": "Vi har gendannet dine svar",
@@ -97,9 +102,13 @@
       "maxFiles": "Upload højst {max} fil(er).",
       "maxSize": "{name} er større end {max} MB.",
       "accept": "{name} er ikke en tilladt filtype.",
-      "captcha": "Udfyld captchaen."
+      "captcha": "Udfyld captchaen.",
+      "minRows": "Tilføj mindst {min} række(r).",
+      "maxRows": "Tilføj højst {max} række(r)."
     },
     "admin": {
+      "exportSubmission": "Download svar som CSV",
+      "exportSubmissionHint": "Gem svarene fra denne indsendelse som en CSV-fil",
       "title": "Formularer",
       "new": "Ny formular",
       "newHint": "Navngiv en ny formular, og byg derefter felterne i editoren",
@@ -394,14 +403,22 @@
         "checkbox": "Afkrydsningsfelt",
         "file": "Filupload",
         "markdown": "Tekstblok",
-        "captcha": "Captcha"
+        "captcha": "Captcha",
+        "repeat": "Gentagelig feltgruppe"
       },
       "translate": "Oversæt",
       "translateHint": "Skriv en separat tekst til hvert sprog",
       "singleLanguage": "Samme tekst på alle sprog",
       "singleLanguageHint": "Behold teksten på {locale} og fjern de andre sprog",
       "addLanguage": "Tilføj sprog, f.eks. en",
-      "addLanguageHint": "Tilføj en række til den sprogkode, du har skrevet"
+      "addLanguageHint": "Tilføj en række til den sprogkode, du har skrevet",
+      "repeatMin": "Mindste antal rækker",
+      "repeatMax": "Største antal rækker",
+      "repeatAddLabel": "Tekst på knappen til at tilføje en række",
+      "removeRepeatField": "Fjern felt fra gruppe",
+      "removeRepeatFieldHint": "Fjern dette felt fra alle rækker",
+      "addRepeatField": "Tilføj felt til gruppe",
+      "addRepeatFieldHint": "Vælg et felt, der vises i hver række"
     },
     "permissions": {
       "manage": "Administrer formularer",

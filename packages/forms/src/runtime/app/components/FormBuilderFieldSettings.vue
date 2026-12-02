@@ -12,6 +12,7 @@ import { computed, useModuleT } from '#imports'
 const props = defineProps<{
   field: FormField
   at: FieldPosition
+  child?: boolean
   /** The titles of the steps the field can move to; only given for stepped forms. */
   steps?: FormStep[]
   /** Keys of the fields the field's condition may look at. */
@@ -149,6 +150,26 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
       @update:options="emit('patch', { options: $event })"
     />
 
+    <FormBuilderRepeatSettings
+      v-if="field.type === 'repeat' && field.repeat"
+      :config="field.repeat"
+      :required="field.required"
+      @update:config="emit('patch', { repeat: $event })"
+    >
+      <template #child="{ field: childField, patch }">
+        <FormBuilderFieldSettings
+          :field="childField"
+          :at="at"
+          :condition-fields="[]"
+          :secrets="secrets"
+          :drafts="drafts"
+          child
+          @patch="patch"
+          @rename="patch({ key: $event })"
+        />
+      </template>
+    </FormBuilderRepeatSettings>
+
     <div
       v-if="hasLength || field.type === 'number'"
       class="grid grid-cols-2 gap-2"
@@ -202,6 +223,7 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
     </UFormField>
 
     <FormBuilderCondition
+      v-if="!child"
       :model-value="field.showIf"
       :fields="conditionFields"
       @update:model-value="emit('patch', { showIf: $event })"

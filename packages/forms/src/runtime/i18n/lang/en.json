@@ -41,7 +41,12 @@
     "field": {
       "phoneCountry": "Country",
       "help": "More about this field",
-      "helpFor": "More about {label}"
+      "helpFor": "More about {label}",
+      "repeatRow": "Row {number}",
+      "addRow": "Add row",
+      "addRowHint": "Add another set of answers to this group",
+      "removeRow": "Remove row",
+      "removeRowHint": "Remove row {number} and its answers"
     },
     "draft": {
       "restored": "We restored your answers",
@@ -97,9 +102,13 @@
       "maxFiles": "Upload at most {max} file(s).",
       "maxSize": "{name} is larger than {max} MB.",
       "accept": "{name} is not an accepted file type.",
-      "captcha": "Please complete the captcha."
+      "captcha": "Please complete the captcha.",
+      "minRows": "Add at least {min} row(s).",
+      "maxRows": "Add at most {max} row(s)."
     },
     "admin": {
+      "exportSubmission": "Download answers CSV",
+      "exportSubmissionHint": "Save the answers from this submission to a CSV file",
       "title": "Forms",
       "new": "New form",
       "newHint": "Name a new form, then build its fields in the editor",
@@ -394,14 +403,22 @@
         "checkbox": "Checkbox",
         "file": "File upload",
         "markdown": "Text block",
-        "captcha": "Captcha"
+        "captcha": "Captcha",
+        "repeat": "Repeatable group"
       },
       "translate": "Translate",
       "translateHint": "Write a separate text for each language",
       "singleLanguage": "Same text in every language",
       "singleLanguageHint": "Keep the {locale} text and drop the other languages",
       "addLanguage": "Add language, e.g. da",
-      "addLanguageHint": "Add a row for the language code you typed"
+      "addLanguageHint": "Add a row for the language code you typed",
+      "repeatMin": "Minimum rows",
+      "repeatMax": "Maximum rows",
+      "repeatAddLabel": "Add row button label",
+      "removeRepeatField": "Remove child field",
+      "removeRepeatFieldHint": "Remove this field from every row",
+      "addRepeatField": "Add child field",
+      "addRepeatFieldHint": "Choose an input to show in every row"
     },
     "permissions": {
       "manage": "Manage forms",

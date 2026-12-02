@@ -5,6 +5,7 @@ import type { Answers } from './conditions'
 import { phoneIssue } from './phone'
 import { translate } from '@frigear-nu/ui/translated'
 import { defaultMessages } from './text'
+import { repeatLimits } from './repeat'
 import type { MessageTranslator } from './text'
 
 export type SchemaOptions = {
@@ -47,6 +48,15 @@ export function buildFieldSchema(field: FormField, options: SchemaOptions = {}):
   if (field.type === 'checkbox') {
     const boolean = z.boolean({ error: requiredMessage })
     return required ? boolean.refine(value => value === true, { error: requiredMessage }) : boolean.optional()
+  }
+
+  if (field.type === 'repeat') {
+    const { min, max } = repeatLimits(field)
+    const row = z.object(Object.fromEntries((field.repeat?.fields ?? []).map(child => [child.key, buildFieldSchema(child, options)])))
+    const rows = z.array(row, { error: requiredMessage })
+      .min(min, { error: () => message('minRows', 'Add at least {min} row(s).', { min }) })
+      .max(max, { error: () => message('maxRows', 'Add at most {max} row(s).', { max }) })
+    return min === 0 ? rows.default([]) : rows
   }
 
   if (field.type === 'file') {

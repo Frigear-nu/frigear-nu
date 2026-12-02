@@ -243,6 +243,49 @@ describe('forms (authenticated, database-backed)', async () => {
   })
 
   describe('submitting (storage: db)', () => {
+    it('validates, stores, renders and exports repeatable rows', { timeout: 30_000 }, async () => {
+      const form = await create('Repeated', { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{
+        key: 'contacts',
+        type: 'repeat',
+        label: 'Contacts',
+        repeat: { minRows: 1, maxRows: 2, addLabel: { da: 'Tilføj kontakt', en: 'Add contact' }, fields: [
+          { key: 'name', type: 'text', label: 'Full name', required: true },
+          { key: 'email', type: 'email', label: 'Email', required: true },
+        ] },
+      }] }] })
+
+      const html = await $fetch<string>(`/forms/${form.slug}`)
+      expect(html).toContain('Add contact')
+      expect(html).toContain('Full name')
+      expect(html).not.toContain('Remove row')
+
+      const missing = await submit(form.slug, { contacts: [] })
+      expect(missing.status).toBe(400)
+      expect((await missing.json() as Json).data.issues[0].path).toEqual(['contacts'])
+      const invalid = await submit(form.slug, { contacts: [{ name: 'Ada', email: 'bad' }] })
+      expect(invalid.status).toBe(400)
+      expect((await invalid.json() as Json).data.issues[0].path).toEqual(['contacts', 0, 'email'])
+
+      const contacts = [{ name: 'Ada', email: 'ada@example.test' }, { name: '=2+2', email: 'grace@example.test' }]
+      const { id } = await ok(await submit(form.slug, { contacts: contacts.map(row => ({ ...row, stray: 'removed' })) }))
+      const detail = await ok(await json(staff.cookie, 'GET', formsApi.admin.submission(id)))
+      expect(detail.answers.contacts).toEqual(contacts)
+      expect(detail.definition.steps[0].fields[0].repeat.fields).toHaveLength(2)
+      expect((await ok(await json(staff.cookie, 'GET', formsApi.admin.submissions(form.id)))).items[0].preview[0].value)
+        .toContain('Email: ada@example.test')
+
+      const url = formsApi.admin.submissionExport(id)
+      expect((await json(undefined, 'GET', url)).status).toBe(401)
+      expect((await json(nobody.cookie, 'GET', url)).status).toBe(403)
+      const wildcard = await registerUser('Wildcard exporter', 'exporter@wild.test')
+      expect((await json(wildcard.cookie, 'GET', url)).status).toBe(403)
+      const csv = await json(staff.cookie, 'GET', url)
+      expect(csv.status).toBe(200)
+      expect(csv.headers.get('content-disposition')).toContain('attachment;')
+      expect(csv.headers.get('cache-control')).toBe('no-store')
+      expect(await csv.text()).toContain(`"contacts.2.name","Contacts (2) · Full name","'=2+2"`)
+    })
+
     it('validates the whole form, skipping hidden steps', async () => {
       const form = await create('Stepped', stepped)
 

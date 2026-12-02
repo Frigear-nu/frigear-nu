@@ -1,5 +1,6 @@
 import type { FormDefinition, FormField, Translated } from '../../types'
 import { isAnswerField, resolveVisibility } from './conditions'
+import { repeatLimits, repeatRows } from './repeat'
 import { translate } from '@frigear-nu/ui/translated'
 
 // Pure email rendering (no Nitro / Vue), shared by the delivery plugin and the admin preview.
@@ -13,6 +14,12 @@ const optionLabel = (field: FormField, value: string, locale: string) =>
 
 export function formatValue(field: FormField, value: unknown, locale: string): string {
   if (value === undefined || value === null || value === '') return ''
+  if (field.type === 'repeat') {
+    return repeatRows(value).map(row => (field.repeat?.fields ?? []).map((child) => {
+      const label = translate(child.label, locale) || child.key
+      return `${label}: ${formatValue(child, row[child.key], locale) || '-'}`
+    }).join('\n')).join('\n\n')
+  }
   if (field.type === 'checkbox') return (YES_NO[locale.split(/[-_]/)[0]!] ?? YES_NO.en!)[value === true ? 0 : 1]
   if (field.type === 'file') return Array.isArray(value) ? value.map(file => (file as { name: string }).name).join(', ') : ''
   if ((field.type === 'select' || field.type === 'radio') && typeof value === 'string') return optionLabel(field, value, locale)
@@ -169,6 +176,8 @@ const sampleValue = (field: FormField): unknown => {
     case 'checkbox': return true
     case 'date': return '2026-01-31'
     case 'file': return [{ name: 'document.pdf' }]
+    case 'repeat': return Array.from({ length: Math.max(1, repeatLimits(field).min) }, () =>
+      Object.fromEntries((field.repeat?.fields ?? []).map(child => [child.key, sampleValue(child)])))
     default: return 'Sample text'
   }
 }
