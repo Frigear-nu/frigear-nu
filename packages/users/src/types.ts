@@ -1,4 +1,12 @@
 import type { H3Event } from 'h3'
+import type { SQL } from 'drizzle-orm'
+
+export type UsersMembershipFilterContext = {
+  status?: 'active' | 'expired' | 'none'
+  plan?: string
+  condition?: SQL
+  plans: { value: string, label: string }[]
+}
 
 /**
  * Context of `users:deleted`: a staff member deleted the user (`DELETE /api/admin/users/:id`). Modules that keep rows

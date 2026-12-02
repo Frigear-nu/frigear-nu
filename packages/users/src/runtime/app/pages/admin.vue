@@ -16,7 +16,7 @@ const actions = useUserActions()
 // `all` stands for no filter (a select cannot hold an empty value).
 const { page, pageSize, search, sort: sortState, filters, query, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
-  filters: { verified: 'all', role: 'all', mediaOptOut: 'all' },
+  filters: { verified: 'all', role: 'all', mediaOptOut: 'all', membership: 'all', membershipPlan: '*' },
 })
 const sort = useTableSort(null, sortState)
 const { sorting } = sort
@@ -34,10 +34,32 @@ const forbidden = computed(() => [401, 403].includes(error.value?.statusCode ?? 
 const roleLabels = computed(() => new Map(roles.value.map(role => [role.value, role.label])))
 const roleLabel = (value: string) => roleLabels.value.get(value) ?? value
 const roleFilterItems = computed(() => [{ label: t('admin.filters.allRoles', 'All roles'), value: 'all' }, ...roles.value.map(({ value, label }) => ({ value, label }))])
+const membershipOptions = computed(() => [
+  { label: t('admin.filters.anyMembership', 'Any membership status'), value: 'all' },
+  { label: t('admin.filters.activeMember', 'Active membership'), value: 'active' },
+  { label: t('admin.filters.expiredMember', 'Expired membership'), value: 'expired' },
+  { label: t('admin.filters.noMembership', 'No membership'), value: 'none' },
+])
+const membershipPlanItems = computed(() => data.value?.membershipPlans ?? [])
+const membershipPlanOptions = computed(() => [
+  { label: t('admin.filters.allPlans', 'All plans'), value: '*' },
+  ...membershipPlanItems.value,
+])
 const pending = computed(() => status.value === 'pending')
 // The previous page stays on screen (dimmed) while the next one loads; skeletons only on the very first load.
 const loading = computed(() => pending.value && !data.value)
 const refreshing = computed(() => pending.value && !!data.value)
+
+function showMembers() {
+  reset()
+  filters.membership = 'active'
+  page.value = 1
+}
+
+function selectMembership(value: string) {
+  filters.membership = value
+  if (value === 'none') filters.membershipPlan = '*'
+}
 
 const StatusBadge = resolveComponent('StatusBadge')
 const TableIdentity = resolveComponent('TableIdentity')
@@ -176,6 +198,29 @@ const addUser = () => actions.create()
           :items="roleFilterItems"
           class="w-48"
           icon="i-lucide-shield"
+        />
+        <UButton
+          v-if="hasSubscriptions"
+          color="neutral"
+          :variant="filters.membership === 'active' ? 'soft' : 'outline'"
+          icon="i-lucide-badge-check"
+          :label="t('admin.filters.members', 'Members')"
+          @click="showMembers"
+        />
+        <USelect
+          v-if="hasSubscriptions"
+          :model-value="filters.membership"
+          :items="membershipOptions"
+          :aria-label="t('admin.filters.membershipStatus', 'Membership status')"
+          class="w-48"
+          @update:model-value="selectMembership"
+        />
+        <USelect
+          v-if="hasSubscriptions && membershipPlanItems.length && filters.membership !== 'none'"
+          v-model="filters.membershipPlan"
+          :items="membershipPlanOptions"
+          :aria-label="t('admin.filters.membershipPlan', 'Membership plan')"
+          class="w-40"
         />
         <UButton
           v-if="filtered"

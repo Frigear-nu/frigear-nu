@@ -4,6 +4,7 @@ import { afterAll, describe, it, expect } from 'vitest'
 import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { eventId, getStripeCalls, iso, makeEvent, postWebhook, subscriptionObject } from './helpers'
 import { authApi } from '@frigear-nu/auth/api'
+import { usersApi } from '@frigear-nu/users/api'
 import { apiClient, expectApiError } from '@frigear-nu/module-kit/testing'
 import { subscriptionsApi } from '../src/runtime/utils/api'
 
@@ -314,6 +315,50 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       (await $fetch<{ has: boolean }>(`/api/test/entitlement?userId=${userId}`)).has
     // The fixture's `member` role is `auto` with `requirements: { subscription: '*' }`.
     const roles = async (cookie: string) => (await $fetch<{ roles?: string[] }>(authApi.me.access, { headers: { cookie } })).roles
+
+    it('filters and counts users by membership before pagination', async () => {
+      const staff = await registerUser('Membership filter staff', 'filter-staff@example.com')
+      const active = await registerUser('Membership filter active', 'filter-active@example.com')
+      const trial = await registerUser('Membership filter trial', 'filter-trial@example.com')
+      const expired = await registerUser('Membership filter expired', 'filter-expired@example.com')
+      const history = await registerUser('Membership filter history', 'filter-history@example.com')
+      const paused = await registerUser('Membership filter paused', 'filter-paused@example.com')
+      await sendSubscription('customer.subscription.created', 'filter-active', {
+        id: 'sub_filter_active', customer: active.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly',
+      })
+      await sendSubscription('customer.subscription.created', 'filter-trial', {
+        id: 'sub_filter_trial', customer: trial.customerId, priceId: 'price_patron_y', status: 'trialing',
+      })
+      await sendSubscription('customer.subscription.deleted', 'filter-expired', {
+        id: 'sub_filter_expired', customer: expired.customerId, priceId: 'price_patron_y', status: 'canceled', endedAt: 1710000000,
+      })
+      await sendSubscription('customer.subscription.deleted', 'filter-past', {
+        id: 'sub_filter_past', customer: history.customerId, priceId: 'price_patron_y', status: 'canceled', endedAt: 1710000000,
+      })
+      await sendSubscription('customer.subscription.paused', 'filter-paused', {
+        id: 'sub_filter_paused', customer: paused.customerId, priceId: 'price_patron_y', status: 'paused',
+      })
+      const grant = await staffFetch(staff.cookie, 'POST', subscriptionsApi.admin.membership(history.id), { planKey: 'member' })
+      expect(grant.status, await grant.text()).toBe(201)
+
+      const path = `${usersApi.admin.users}?q=Membership+filter&sort=id&order=asc`
+      await expectApiError(fetch(`${path}&membership=active`), 401)
+      const list = async (filters: string) => {
+        const response = await staffFetch(staff.cookie, 'GET', `${path}&${filters}`)
+        expect(response.status, await response.clone().text()).toBe(200)
+        const result = await response.json() as { total: number, items: { id: number }[], membershipPlans: { value: string, label: string }[] }
+        return { total: result.total, ids: result.items.map(item => item.id), plans: result.membershipPlans }
+      }
+
+      expect(await list('membership=active&pageSize=1&page=2')).toMatchObject({
+        total: 3,
+        ids: [trial.id],
+        plans: expect.arrayContaining([{ value: 'member', label: 'Member' }, { value: 'patron', label: 'Patron' }]),
+      })
+      expect(await list('membershipPlan=member')).toMatchObject({ total: 2, ids: [active.id, history.id] })
+      expect(await list('membership=expired&membershipPlan=patron')).toMatchObject({ total: 1, ids: [expired.id] })
+      expect(await list('membership=none')).toMatchObject({ total: 1, ids: [staff.id] })
+    })
 
     it('requires a signed-in staff member', async () => {
       const target = await registerUser('Target Auth', 'target-auth@example.com')
