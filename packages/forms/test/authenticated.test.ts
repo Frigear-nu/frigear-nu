@@ -142,7 +142,7 @@ describe('forms (authenticated, database-backed)', async () => {
       const form = await create('Suggested', {
         mode: 'single',
         storage: 'db',
-        steps: [{ id: 's', fields: [{ key: 'profile', type: 'text', label: 'Profile', icon: 'i-lucide-link', prefill: 'https://example.test/' }] }],
+        steps: [{ id: 's', fields: [{ key: 'profile', type: 'text', label: 'Profile', icon: 'i-lucide-link', suggestedValue: 'https://example.test/' }] }],
       })
       const html = await $fetch<string>(`/forms/${form.slug}`)
       expect(html).toContain('placeholder="https://example.test/"')

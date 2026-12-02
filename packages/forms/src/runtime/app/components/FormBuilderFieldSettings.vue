@@ -118,13 +118,13 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
           />
         </UFormField>
         <UFormField
-          :label="t('builder.inputPrefill', 'Suggested input')"
-          :description="t('builder.inputPrefillHint', 'Visitors can insert this text into the empty field.')"
+          :label="t('builder.inputSuggestion', 'Suggested input')"
+          :description="t('builder.inputSuggestionHint', 'Visitors can insert this text into the empty field.')"
         >
           <UInput
-            :model-value="field.prefill"
+            :model-value="field.suggestedValue"
             class="w-full"
-            @update:model-value="emit('patch', { prefill: $event || undefined })"
+            @update:model-value="emit('patch', { suggestedValue: $event || undefined })"
           />
         </UFormField>
       </template>

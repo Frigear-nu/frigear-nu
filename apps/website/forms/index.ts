@@ -281,7 +281,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'organizationFacebook',
             type: 'text',
             icon: 'i-simple-icons-facebook',
-            prefill: 'https://www.facebook.com/',
+            suggestedValue: 'https://www.facebook.com/',
             label: {
               da: 'Facebook',
               en: 'Facebook',
@@ -291,7 +291,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'organizationInstagram',
             type: 'text',
             icon: 'i-simple-icons-instagram',
-            prefill: 'https://www.instagram.com/',
+            suggestedValue: 'https://www.instagram.com/',
             label: {
               da: 'Instagram',
               en: 'Instagram',
@@ -301,7 +301,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'organizationTikTok',
             type: 'text',
             icon: 'i-simple-icons-tiktok',
-            prefill: 'https://www.tiktok.com/',
+            suggestedValue: 'https://www.tiktok.com/',
             label: {
               da: 'TikTok',
               en: 'TikTok',
@@ -311,7 +311,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'organizationYouTube',
             type: 'text',
             icon: 'i-simple-icons-youtube',
-            prefill: 'https://www.youtube.com/',
+            suggestedValue: 'https://www.youtube.com/',
             label: {
               da: 'YouTube',
               en: 'YouTube',
@@ -321,7 +321,7 @@ export const projectApplicationForm: SeedForm = {
             key: 'organizationLinkedIn',
             type: 'text',
             icon: 'i-simple-icons-linkedin',
-            prefill: 'https://www.linkedin.com/',
+            suggestedValue: 'https://www.linkedin.com/',
             label: {
               da: 'LinkedIn',
               en: 'LinkedIn',

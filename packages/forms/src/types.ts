@@ -101,7 +101,7 @@ export type FormField = {
   /** `text` fields: an Iconify icon name, e.g. `i-lucide-link`. */
   icon?: string
   /** `text` fields: text the visitor can explicitly insert into an empty input. */
-  prefill?: string
+  suggestedValue?: string
   required?: boolean
   options?: FieldOption[]
   /** `file` fields only: allow more than one file. */

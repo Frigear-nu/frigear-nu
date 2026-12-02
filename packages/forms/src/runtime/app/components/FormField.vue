@@ -23,9 +23,9 @@ const emit = defineEmits<{
 const t = useModuleT('forms')
 const textInput = useTemplateRef<{ inputRef?: HTMLInputElement }>('textInput')
 
-function insertPrefill() {
-  if (!props.field.prefill || model.value) return
-  model.value = props.field.prefill
+function insertSuggestion() {
+  if (!props.field.suggestedValue || model.value) return
+  model.value = props.field.suggestedValue
   textInput.value?.inputRef?.focus()
 }
 
@@ -275,12 +275,12 @@ function updateRow(index: number, key: string, value: unknown) {
       :type="field.type === 'date' ? 'date' : field.type === 'tel' ? 'tel' : field.type === 'email' ? 'email' : 'text'"
       :inputmode="field.type === 'tel' ? 'tel' : undefined"
       :autocomplete="field.autocomplete ?? defaultAutocomplete[field.type]"
-      :placeholder="text(field.placeholder) ?? field.prefill"
+      :placeholder="text(field.placeholder) ?? field.suggestedValue"
       :icon="field.icon"
       class="w-full"
     >
       <template
-        v-if="field.prefill"
+        v-if="field.suggestedValue"
         #trailing
       >
         <TooltipButton
@@ -290,8 +290,8 @@ function updateRow(index: number, key: string, value: unknown) {
           variant="ghost"
           icon="i-lucide-text-cursor-input"
           :disabled="!!model"
-          :tooltip="t('field.insertPrefill', 'Insert {value} into the empty field', { value: field.prefill })"
-          @click="insertPrefill"
+          :tooltip="t('field.insertSuggestion', 'Insert {value} into the empty field', { value: field.suggestedValue })"
+          @click="insertSuggestion"
         />
       </template>
     </UInput>

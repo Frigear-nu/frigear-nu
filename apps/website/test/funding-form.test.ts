@@ -46,7 +46,7 @@ describe('project funding application', () => {
     const fields = definition.steps[aboutStep]?.fields ?? []
     const about = { organizationAbout: 'Run by volunteers.' }
     const schema = buildFormSchema(definition, about, { stepIndex: aboutStep })
-    expect(fields.filter(field => field.prefill).map(field => [field.icon, field.prefill])).toEqual([
+    expect(fields.filter(field => field.suggestedValue).map(field => [field.icon, field.suggestedValue])).toEqual([
       ['i-simple-icons-facebook', 'https://www.facebook.com/'],
       ['i-simple-icons-instagram', 'https://www.instagram.com/'],
       ['i-simple-icons-tiktok', 'https://www.tiktok.com/'],
