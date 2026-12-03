@@ -27,7 +27,6 @@ export function activityAdminWidget(resolve: (path: string) => string) {
     component: resolve('./runtime/app/widgets/RecentActivity.vue'),
     title: 'Recent activity',
     titleKey: 'activity.admin.title',
-    icon: 'i-lucide-history',
     order: 25,
     size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
     permission: activityAccess.permissions.read,
