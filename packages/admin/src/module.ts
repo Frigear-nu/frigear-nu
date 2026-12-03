@@ -1,15 +1,18 @@
 import {
+  addTypeTemplate,
   createResolver,
   defineNuxtModule,
   extendPages,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, getSearchIndexes, inlineModuleRuntime, registerLocales, registerModule, registerTailwindSource } from '@frigear-nu/module-kit/utils'
+import { addModuleRoutes, defineVirtualRegistry, getSearchIndexes, inlineModuleRuntime, registerLocales, registerModule, registerTailwindSource } from '@frigear-nu/module-kit/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import type { PermissionDefinition } from '@frigear-nu/auth/utils'
 import { adminAccess, searchAccess } from './runtime/access'
 import { extendMenu } from '@frigear-nu/menu/utils'
-import { ADMIN_NAV_GROUPS } from './runtime/utils'
+import { extendWidgets } from '@frigear-nu/widget/utils'
+import { ADMIN_DASHBOARD, ADMIN_DASHBOARD_AREA, ADMIN_NAV_GROUPS, adminAttentionTemplate, extendAdminDashboard, getAdminAttention, toAdminDashboardItem } from './runtime/utils'
+import type { AdminDashboardWidget } from './runtime/utils'
 import type { ModuleOptions, PublicModuleOptions } from './types'
 
 export type { ModuleOptions, PublicModuleOptions } from './types'
@@ -168,6 +171,61 @@ export default defineNuxtModule<ModuleOptions>({
         order: 90,
         permission: searchAccess.permissions.reindex,
       })
+    })
+
+    // The dashboard's own items: quick links to the Manage and Settings pages, at the end.
+    if (dashboardPath) {
+      extendAdminDashboard(nuxt, {
+        id: 'admin-quick-links',
+        component: resolver.resolve('./runtime/app/widgets/AdminQuickLinks.vue'),
+        title: 'Quick links',
+        titleKey: 'admin.quickLinks.title',
+        order: 90,
+        size: { cols: 2, minCols: 1, maxCols: 4 },
+      }, 'side')
+    }
+
+    // "Needs attention" (`extendAdminAttention`): one card for every module's checks, and `GET /api/admin/attention`
+    // behind it. Both only once a module registered a check, which is known when every module is set up. The checks
+    // name their permissions, so the route needs `@frigear-nu/auth`.
+    const hasAttention = () => !!getAdminAttention(nuxt).length && hasNuxtModule('@frigear-nu/auth', nuxt)
+    const attentionWidget: AdminDashboardWidget = {
+      id: 'admin-attention',
+      component: resolver.resolve('./runtime/app/widgets/AdminAttention.vue'),
+      title: 'Needs attention',
+      titleKey: 'admin.attention.title',
+      order: 15,
+      size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
+    }
+    if (dashboardPath) {
+      // With Dashboard: added from its `dashboard:extend` (in its `modules:done`), where the checks are all known.
+      const hooks = nuxt.hooks as unknown as { hook: (name: 'dashboard:extend', fn: (extend: (name: string, items: AdminDashboardWidget[]) => void) => void) => void }
+      hooks.hook('dashboard:extend', (extend) => {
+        if (hasAttention()) extend(ADMIN_DASHBOARD, [toAdminDashboardItem(attentionWidget, 'main')])
+      })
+    }
+    defineVirtualRegistry(nuxt, {
+      filename: '#admin-attention',
+      target: 'server',
+      collect: () => hasAttention() ? getAdminAttention(nuxt) : [],
+      contents: adminAttentionTemplate,
+    })
+    addTypeTemplate({
+      filename: 'types/admin-attention.d.ts',
+      getContents: () => `declare module '#admin-attention' {
+  export const checks: Array<import('@frigear-nu/admin/utils').AdminAttentionItem & { handler: (event: import('h3').H3Event) => import('@frigear-nu/admin/api').AdminAttentionResult | Promise<import('@frigear-nu/admin/api').AdminAttentionResult> }>
+}
+export {}
+`,
+    }, { nitro: true, nuxt: true })
+    nuxt.hook('modules:done', () => {
+      if (!hasAttention()) return
+      addModuleRoutes(resolver, [{ method: 'get', path: 'attention', file: 'attention.get' }], { base: '/api/admin' })
+      // Without Dashboard: the main widget area (a widget added in `modules:done` is still written).
+      if (dashboardPath && !hasNuxtModule('@frigear-nu/dashboard', nuxt)) {
+        const { title: _title, titleKey: _titleKey, ...widget } = attentionWidget
+        extendWidgets(nuxt, ADMIN_DASHBOARD_AREA, widget)
+      }
     })
 
     extendPages((pages) => {

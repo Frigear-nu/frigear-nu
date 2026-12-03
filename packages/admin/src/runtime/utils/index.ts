@@ -34,6 +34,9 @@ export const ADMIN_DASHBOARD_SIDE_AREA = 'admin.dashboard.side'
 /** The `@frigear-nu/dashboard` dashboard drawn at `/admin` when that module is installed. */
 export const ADMIN_DASHBOARD = 'admin'
 
+export { adminAttentionTemplate, extendAdminAttention, getAdminAttention } from './attention'
+export type { AdminAttentionItem } from './attention'
+
 export type AdminDashboardPosition = 'top' | 'main' | 'side'
 
 const DASHBOARD_AREAS: Record<AdminDashboardPosition, string> = {

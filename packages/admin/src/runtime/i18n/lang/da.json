@@ -11,7 +11,7 @@
     },
     "dashboard": {
       "title": "Oversigt",
-      "description": "Overblik og genveje til administratorer.",
+      "description": "Det, der venter på dig, de vigtigste tal og den seneste aktivitet.",
       "empty": "Her er endnu intet. Moduler tilføjer deres admin-sider og widgets automatisk."
     },
     "backToSite": "Tilbage til siden",
@@ -42,6 +42,19 @@
       "done": "Søgning genopbygget: {updated} rækker opdateret",
       "table": "{table}: {scanned} læst, {updated} opdateret",
       "error": "Kunne ikke genopbygge søgningen."
+    },
+    "attention": {
+      "title": "Kræver opmærksomhed",
+      "error": "Kunne ikke hente det, der kræver opmærksomhed.",
+      "retry": "Prøv igen",
+      "clearTitle": "Alt er klaret",
+      "clearDescription": "Intet venter på en administrator lige nu.",
+      "nothingToWatch": "Ingen af tjekkene her gælder for dig.",
+      "checkFailed": "Kunne ikke tjekke det lige nu.",
+      "alsoClear": "Alt er klaret: {items}"
+    },
+    "quickLinks": {
+      "title": "Genveje"
     }
   }
 }

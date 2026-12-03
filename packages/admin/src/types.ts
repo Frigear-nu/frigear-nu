@@ -40,6 +40,37 @@ export type PublicModuleOptions = {
   backToDefault?: boolean
 }
 
+/** How urgent an attention item is when its count is above zero: the colour of its row on the admin dashboard. */
+export type AdminAttentionSeverity = 'error' | 'warning' | 'info'
+
+/**
+ * What an attention handler answers (`extendAdminAttention`): how many things wait, optionally with a link that beats
+ * the registered `to` (a filtered list, one record), or `null` when the check does not apply to the caller (the item
+ * is left out).
+ */
+export type AdminAttentionResult = number | { count: number, to?: string } | null
+
+/** One item of `GET /api/admin/attention` (`adminApi.attention`). */
+export type AdminAttentionItemDto = {
+  id: string
+  label: string
+  /** i18n key of the label. */
+  labelKey?: string
+  icon?: string
+  severity: AdminAttentionSeverity
+  /** Things waiting; `0` reads as "all clear". */
+  count: number
+  /** Where the admin deals with them: a path (localised by the client) or an absolute URL. */
+  to?: string
+  /** The check failed: `count` is `0` and means nothing. */
+  error?: boolean
+}
+
+/** The answer of `GET /api/admin/attention`: the checks the caller may see, in registration `order`. */
+export type AdminAttentionDto = {
+  items: AdminAttentionItemDto[]
+}
+
 /** The answer of `POST /api/admin/search/reindex` (`adminApi.search.reindex`). */
 export type AdminSearchReindexDto = {
   /** One entry per registered search index, in registration order. */
