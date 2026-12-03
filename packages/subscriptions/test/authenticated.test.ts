@@ -145,7 +145,7 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       await fail('status-renewal', 'subscription_cycle')
       await fail('status-renewal-retry', 'subscription_cycle')
       expect(await statusEmails(email)).toEqual([
-        { to: email, locale: 'da', subject: 'Betalingen for dit medlemskab mislykkedes', text: expect.stringContaining('https://billing.stripe.com/p/login/test_link') },
+        { to: email, locale: 'da', subject: 'Betalingen for dit medlemskab mislykkedes', text: expect.stringContaining('Opdater betalingskort: https://billing.stripe.com/p/login/test_link') },
       ])
       await sendSubscription('customer.subscription.updated', 'status-scheduled-end', { ...membership, cancelAtPeriodEnd: true })
       expect(await statusEmails(email)).toHaveLength(1)
@@ -153,7 +153,7 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       await sendSubscription('customer.subscription.deleted', 'status-ended-repeat', { ...membership, status: 'canceled' })
       expect(await statusEmails(email)).toEqual([
         expect.objectContaining({ locale: 'da', subject: 'Betalingen for dit medlemskab mislykkedes' }),
-        { to: email, locale: 'da', subject: 'Dit medlemskab er ophørt', text: expect.stringContaining('https://example.test/account/membership#membership-billing') },
+        { to: email, locale: 'da', subject: 'Dit medlemskab er ophørt', text: expect.stringContaining('Se dit medlemskab: https://example.test/account/membership#membership-billing') },
       ])
     })
 
@@ -626,6 +626,7 @@ describe('subscriptions (authenticated, database-backed)', async () => {
         { to: email, locale: 'en', subject: 'Your membership has ended', text: expect.stringContaining('https://example.test/account/membership') },
       ])
       expect(await statusEmails(email, '2041-01-18T08:00:00Z')).toHaveLength(1)
+      expect(await statusEmails(email, '2042-01-17T08:00:00Z')).toHaveLength(1)
     })
 
     it('grants a free membership that counts as active, then revokes it', async () => {
