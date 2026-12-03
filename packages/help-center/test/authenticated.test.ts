@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { rm } from 'node:fs/promises'
 import { afterAll, describe, it, expect } from 'vitest'
-import { fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { apiClient, expectApiError, fixtureSqlite, reindexOf, runSearchReindex } from '@frigear-nu/module-kit/testing'
 import type { ApiMethod } from '@frigear-nu/module-kit/testing'
 import { authApi } from '@frigear-nu/auth/api'
@@ -1541,6 +1541,41 @@ describe('help center (authenticated, database-backed)', async () => {
         expect(faqPage.html).not.toContain(`help-admin-faq-${help.category.slug}"`)
         expect(faqPage.html).not.toContain(`Adminhelp question ${suffix}`)
       })
+    })
+  })
+
+  // The generated demo data (`runtime/server/seed.ts`) through the dev task: users, then the neutral help content (the
+  // fixture has no operations, and its `role` grant kind is a stand-in). Last in the file: seeded user ids sit in the
+  // reserved range, and users registered after them would too.
+  describe('seed', () => {
+    const task = (name: string, payload: Json = {}) => $fetch<{ result: Json[] }>(`/_nitro/tasks/${name}`, { method: 'POST', body: { payload } })
+
+    it('writes categories, articles, checklists and reads, fills their search columns, and removes them again', async () => {
+      const today = new Date().toISOString().slice(0, 10)
+      const { result } = await task('db:seed', { now: today })
+      const step = result.find(entry => entry.step === 'help')!
+      expect(step.tables).toEqual(expect.arrayContaining([
+        expect.objectContaining({ table: 'help_categories', inserted: 7 }),
+        expect.objectContaining({ table: 'help_articles', inserted: 20 }),
+        expect.objectContaining({ table: 'help_checklists', inserted: 2 }),
+      ]))
+      const reindex = result.find(entry => entry.step === 'reindex')!
+      expect(reindexOf(reindex.reindex, 'help_articles')!.updated).toBeGreaterThanOrEqual(20)
+
+      // A public article reads anonymously; a signed-in one does not; the search finds a seeded title.
+      const article = await ok(await json(undefined, 'GET', `${helpCenterApi.article('demo-create-an-account')}?public=1`))
+      expect(article.title).toMatchObject({ en: 'Create an account' })
+      await expectApiError(json(undefined, 'GET', `${helpCenterApi.article('demo-complete-your-profile')}?public=1`), 404)
+      const found = await ok(await json(undefined, 'GET', `${helpCenterApi.articles}?public=1&q=${encodeURIComponent('Sign in')}`)) as unknown as Json[]
+      expect(found.map(item => item.slug)).toContain('demo-sign-in')
+
+      // A second run finds every row and writes nothing.
+      const again = (await task('db:seed', { now: today })).result.find(entry => entry.step === 'help')!
+      expect(again.tables.every((table: Json) => table.inserted === 0)).toBe(true)
+
+      const removed = await task('db:seed:reset')
+      expect(removed.result).toEqual(expect.arrayContaining([{ table: 'help_categories', deleted: 7 }, { table: 'help_articles', deleted: 20 }]))
+      await expectApiError(json(undefined, 'GET', `${helpCenterApi.article('demo-create-an-account')}?public=1`), 404)
     })
   })
 })

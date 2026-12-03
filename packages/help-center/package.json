@@ -41,6 +41,11 @@
       "types": "./src/runtime/server/source.ts",
       "import": "./src/runtime/server/source.ts",
       "default": "./src/runtime/server/source.ts"
+    },
+    "./seed": {
+      "types": "./src/runtime/seed/index.ts",
+      "import": "./src/runtime/seed/index.ts",
+      "default": "./src/runtime/seed/index.ts"
     }
   },
   "publishConfig": {
@@ -69,6 +74,11 @@
         "types": "./dist/runtime/server/source.d.ts",
         "import": "./dist/runtime/server/source.js",
         "default": "./dist/runtime/server/source.js"
+      },
+      "./seed": {
+        "types": "./dist/runtime/seed/index.d.ts",
+        "import": "./dist/runtime/seed/index.js",
+        "default": "./dist/runtime/seed/index.js"
       }
     },
     "main": "./dist/module.mjs",

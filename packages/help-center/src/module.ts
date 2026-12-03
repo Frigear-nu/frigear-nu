@@ -17,6 +17,7 @@ import {
   inlineModuleRuntime,
   registerDatabaseTable,
   registerSearchIndex,
+  registerSeed,
   registerLocales,
   registerModule,
   registerTailwindSource,
@@ -224,7 +225,11 @@ export default defineNuxtModule<ModuleOptions>({
     ], { base: '/api/admin/help-center' })
 
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils.
-    if (!isClientOnlyApp(nuxt)) addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    if (!isClientOnlyApp(nuxt)) {
+      addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+      // Generated demo data (categories, articles, checklists, reads); does nothing outside a seed-enabled build.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
+    }
     inlineModuleRuntime(nuxt, resolver)
 
     // `@nuxt/content` is optional: the server reaches it through one virtual module, with a stand-in that throws when it
