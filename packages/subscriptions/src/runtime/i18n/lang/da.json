@@ -3,6 +3,11 @@
     "emails": {
       "greeting": "Hej,",
       "namedGreeting": "Hej {name},",
+      "cardExpiry": {
+        "subject": "Dit betalingskort udløber snart",
+        "message": "Kortet til dit medlemskab udløber ved udgangen af denne måned. Opdater kortet for at fortsætte dit medlemskab.",
+        "actionLabel": "Opdater betalingskort"
+      },
       "payment-failed": {
         "subject": "Betalingen for dit medlemskab mislykkedes",
         "message": "Vi kunne ikke gennemføre betalingen for at forny dit medlemskab. Du kan opdatere dit betalingskort.",

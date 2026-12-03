@@ -35,6 +35,8 @@ export type ModuleOptions = {
   welcomeEmail?: boolean
   /** Send member notices for failed renewals and ended memberships. Enable after switching off Stripe's failed-payment email. */
   membershipStatusEmails?: boolean
+  /** Remind members about the card used for automatic renewals. Defaults to false. */
+  cardExpiryEmail?: boolean
   renewalReminder?: Partial<RenewalReminderConfig>
   settings?: {
     // Expose this module's MCP tools, resources and prompts on the MCP endpoint. Defaults to `false`.
@@ -103,6 +105,7 @@ export type SubscriptionsRuntimeConfig = {
   paymentFailureAlerts: PaymentFailureAlertsConfig
   welcomeEmail: boolean
   membershipStatusEmails: boolean
+  cardExpiryEmail: boolean
   renewalReminder: RenewalReminderConfig
 }
 
