@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { crewSeedSettings } from '@frigear-nu/crew/seed'
 import { parseFormDefinition } from '@frigear-nu/forms/utils'
 import { helpSeedSettings } from '@frigear-nu/help-center/seed'
+import { inboxSeedSettings } from '@frigear-nu/inbox/seed'
 import { operationsSeedSettings, seedOperationLocation, seedOperationVenueLayout, seedOperationVenuePlacement } from '@frigear-nu/operations/seed'
 import { shiftsSeedSettings } from '@frigear-nu/shifts/seed'
 import { seedItemKey, teamsSeedSettings } from '@frigear-nu/teams/seed'
@@ -20,6 +21,7 @@ type NuxtConfig = {
   teams: { ladders: Record<string, TeamLadder> }
   i18n: { locales: Array<{ code: string }> }
   helpCenter: { settings: { requiredLocales: string[] } }
+  inbox: { email: { inbound: Record<string, boolean> }, mailboxes: unknown[] }
 }
 const nuxtConfig = (await import('../nuxt.config')).default as unknown as NuxtConfig
 
@@ -123,5 +125,30 @@ describe('the website seed config', () => {
     const shifts = shiftsSeedSettings.parse(modules.shifts)
     const keys = Object.values(teams.perOperation ?? {}).flat().map(item => seedItemKey(item))
     for (const perk of shifts.perks ?? []) if (perk.team) expect(keys).toContain(perk.team)
+  })
+
+  it('has inbox mailboxes the website\'s coordinators read, on channels it receives', () => {
+    const inbox = inboxSeedSettings.parse(modules.inbox)
+    for (const role of inbox.staffRoles) {
+      expect(roles).toContain(role)
+      expect(config.personas?.some(persona => persona.roles?.includes(role)), `a persona with staff role ${role}`).toBe(true)
+    }
+    if (inbox.hiddenRole) expect(inbox.staffRoles).toContain(inbox.hiddenRole)
+    checkGrants(inbox.readers as Array<string | Record<string, unknown>> | undefined)
+    // The website configures no mailboxes of its own, so the seeded keys cannot collide with one.
+    expect(nuxtConfig.inbox.mailboxes).toEqual([])
+    expect(inbox.mailboxes?.length).toBeGreaterThan(0)
+    for (const mailbox of inbox.mailboxes ?? []) {
+      checkGrants(mailbox.grants as Array<string | Record<string, unknown>>)
+      if (mailbox.channels?.includes('email')) expect(Object.values(nuxtConfig.inbox.email.inbound)).toContain(true)
+    }
+  })
+
+  it('has push shares between 0 and 1', () => {
+    // `pushSeedSettings` lives in the push seed (server code), so the shares are checked here by hand.
+    const push = (modules.push ?? {}) as Record<string, unknown>
+    expect(Object.keys(push).every(key => key === 'devices' || key === 'revoked')).toBe(true)
+    for (const value of Object.values(push)) expect(value).toBeGreaterThanOrEqual(0)
+    for (const value of Object.values(push)) expect(value).toBeLessThanOrEqual(1)
   })
 })

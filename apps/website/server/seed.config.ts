@@ -62,5 +62,31 @@ export default defineSeedConfig({
       slots: [{ start: '10:00', end: '15:00' }, { start: '15:00', end: '20:00' }, { start: '20:00', end: '23:00' }],
     },
     help: { categories: helpCategories, checklists: helpChecklists },
+    inbox: {
+      // Coordinators hold `inbox:assign` and `inbox:hide` (`authorization.roles`) and read the mailboxes through their
+      // grants; admins read every mailbox (`inbox:manage`). One thread is hidden below admin, so coordinators do not see it.
+      staffRoles: ['admin', 'coordinator'],
+      hiddenRole: 'admin',
+      // The website configures no mailboxes in nuxt.config.ts (`inbox.mailboxes: []`; staff create them, or
+      // NUXT_INBOX_MAILBOXES), and receives email (`inbox.email.inbound`) and the contact form. Addresses are
+      // `demo.<key>@example.test`; the first bar team of the festival also gets a mailbox its leads read.
+      mailboxes: [
+        {
+          key: 'volunteers',
+          name: { da: 'Frivillige', en: 'Volunteers' },
+          grants: ['role:coordinator'],
+          channels: ['email', 'form'],
+        },
+        {
+          key: 'contact',
+          name: { da: 'Kontakt', en: 'Contact' },
+          grants: ['role:coordinator'],
+          channels: ['email'],
+        },
+      ],
+    },
+    // Every persona has a registered phone; about half of the other users do, a few of them revoked. Tokens are fake
+    // (`seed-<hex>`), and nothing is sent.
+    push: { devices: 0.5, revoked: 0.1 },
   },
 })
