@@ -1958,6 +1958,9 @@ importers:
       '@frigear-nu/campaigns':
         specifier: workspace:^
         version: link:../campaigns
+      '@frigear-nu/dashboard':
+        specifier: workspace:^
+        version: link:../dashboard
       '@frigear-nu/menu':
         specifier: workspace:^
         version: link:../menu

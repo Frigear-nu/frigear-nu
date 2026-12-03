@@ -103,6 +103,7 @@
   },
   "peerDependencies": {
     "@frigear-nu/campaigns": "workspace:^",
+    "@frigear-nu/dashboard": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/ui": "catalog:",
@@ -110,6 +111,9 @@
   },
   "peerDependenciesMeta": {
     "@frigear-nu/campaigns": {
+      "optional": true
+    },
+    "@frigear-nu/dashboard": {
       "optional": true
     },
     "@frigear-nu/menu": {
@@ -124,6 +128,7 @@
   },
   "devDependencies": {
     "@frigear-nu/campaigns": "workspace:^",
+    "@frigear-nu/dashboard": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/devtools": "catalog:",
