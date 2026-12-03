@@ -68,6 +68,21 @@
       "types": "./src/runtime/testing/index.ts",
       "import": "./src/runtime/testing/index.ts",
       "default": "./src/runtime/testing/index.ts"
+    },
+    "./seed": {
+      "types": "./src/runtime/seed/index.ts",
+      "import": "./src/runtime/seed/index.ts",
+      "default": "./src/runtime/seed/index.ts"
+    },
+    "./seed/server": {
+      "types": "./src/runtime/seed/server.ts",
+      "import": "./src/runtime/seed/server.ts",
+      "default": "./src/runtime/seed/server.ts"
+    },
+    "./seed/testing": {
+      "types": "./src/runtime/seed/testing.ts",
+      "import": "./src/runtime/seed/testing.ts",
+      "default": "./src/runtime/seed/testing.ts"
     }
   },
   "typesVersions": {
@@ -101,6 +116,15 @@
       ],
       "testing": [
         "./src/runtime/testing/index.ts"
+      ],
+      "seed": [
+        "./src/runtime/seed/index.ts"
+      ],
+      "seed/server": [
+        "./src/runtime/seed/server.ts"
+      ],
+      "seed/testing": [
+        "./src/runtime/seed/testing.ts"
       ]
     }
   },
@@ -155,6 +179,21 @@
         "types": "./dist/runtime/testing/index.d.ts",
         "import": "./dist/runtime/testing/index.js",
         "default": "./dist/runtime/testing/index.js"
+      },
+      "./seed": {
+        "types": "./dist/runtime/seed/index.d.ts",
+        "import": "./dist/runtime/seed/index.js",
+        "default": "./dist/runtime/seed/index.js"
+      },
+      "./seed/server": {
+        "types": "./dist/runtime/seed/server.d.ts",
+        "import": "./dist/runtime/seed/server.js",
+        "default": "./dist/runtime/seed/server.js"
+      },
+      "./seed/testing": {
+        "types": "./dist/runtime/seed/testing.d.ts",
+        "import": "./dist/runtime/seed/testing.js",
+        "default": "./dist/runtime/seed/testing.js"
       }
     },
     "main": "./dist/module.mjs",
@@ -189,6 +228,15 @@
         ],
         "testing": [
           "./dist/runtime/testing/index.d.ts"
+        ],
+        "seed": [
+          "./dist/runtime/seed/index.d.ts"
+        ],
+        "seed/server": [
+          "./dist/runtime/seed/server.d.ts"
+        ],
+        "seed/testing": [
+          "./dist/runtime/seed/testing.d.ts"
         ]
       }
     }
@@ -214,6 +262,7 @@
     "test:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit"
   },
   "dependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@nuxt/kit": "catalog:",
     "@nuxthub/core": "catalog:",
     "defu": "^6.1.7",
@@ -224,6 +273,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
     "@nuxt/devtools": "catalog:",
     "@nuxt/eslint-config": "catalog:",
     "@nuxt/module-builder": "catalog:",

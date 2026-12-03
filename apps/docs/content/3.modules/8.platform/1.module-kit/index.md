@@ -24,6 +24,7 @@ The package is `@frigear-nu/module-kit`. Every `@frigear-nu/*` module depends on
   - Menu sources, [registries](/guide/concepts/glossary) and preload providers, so modules add to each other.
   - Database helpers that let one module own a table while others add columns.
   - Test helpers for routes and for schema parity between dialects.
+  - [Seeding](/modules/platform/module-kit/seeding): generated demo data for development and previews.
 - **Emails.** None.
 
 :module-runtime{server}
@@ -98,7 +99,10 @@ Import each helper from the entry that holds it. `useModuleT` is the only auto-i
 | `@frigear-nu/module-kit/time` | Wall-clock times in a time zone: `zonedTimeToUtc`, `dayKey`, `clockOf` and the rest. |
 | `@frigear-nu/module-kit/server` | The [server toolkit](/modules/platform/module-kit/server-toolkit) for route handlers. |
 | `@frigear-nu/module-kit/secret` | [Module secrets](/modules/platform/module-kit/server-toolkit#module-secrets) that fall back to a key derived from `NUXT_APP_SECRET`. Server only, inside a Nuxt build. |
-| `@frigear-nu/module-kit/testing` | [Route test helpers](/modules/platform/module-kit/server-toolkit#testing-routes) and [schema parity](/modules/platform/module-kit/database#one-schema-file-per-dialect) checks. |
+| `@frigear-nu/module-kit/testing` | [Route test helpers](/modules/platform/module-kit/server-toolkit#testing-routes) and [schema parity](/modules/platform/module-kit/database#one-schema-file-per-dialect) checks, and [`planSeed`](/modules/platform/module-kit/seeding#testing-a-seed). |
+| `@frigear-nu/module-kit/seed` | [Seeding](/modules/platform/module-kit/seeding): `defineSeed`, `defineSeedConfig`, `matchSeedRows` and the seed engine. Seed code only. |
+| `@frigear-nu/module-kit/seed/server` | The seed's server API (`runSeedStep`, `removeSeed`, `seedStatus`), inside a seed-enabled Nitro build. |
+| `@frigear-nu/module-kit/seed/testing` | `planSeed`, without the route test helpers. |
 
 ### `/schedule`
 
