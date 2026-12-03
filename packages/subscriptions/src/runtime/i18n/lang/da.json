@@ -1,5 +1,19 @@
 {
   "subscriptions": {
+    "emails": {
+      "greeting": "Hej,",
+      "namedGreeting": "Hej {name},",
+      "payment-failed": {
+        "subject": "Betalingen for dit medlemskab mislykkedes",
+        "message": "Vi kunne ikke gennemføre betalingen for at forny dit medlemskab. Du kan opdatere dit betalingskort.",
+        "actionLabel": "Opdater betalingskort"
+      },
+      "ended": {
+        "subject": "Dit medlemskab er ophørt",
+        "message": "Dit medlemskab er ophørt. Du kan se dine medlemsmuligheder på din medlemskabsside.",
+        "actionLabel": "Se dit medlemskab"
+      }
+    },
     "plans": {
       "loading": "Henter planer…",
       "empty": "Der er ingen planer tilgængelige lige nu.",

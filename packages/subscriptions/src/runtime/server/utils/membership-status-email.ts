@@ -2,7 +2,7 @@ import { db, schema } from '@nuxthub/db'
 import { kv } from '@nuxthub/kv'
 import { and, eq } from 'drizzle-orm'
 import { subscriptionsEntitledWhere } from './subscriptions'
-import { dispatchMembershipEmail, membershipEmailLinks, membershipEmailRecipient } from './subscription-email'
+import { dispatchMembershipEmail, membershipEmailLinks, membershipEmailRecipient, subscriptionEmailMessages } from './subscription-email'
 
 export async function sendMembershipStatusEmail(
   userId: number,
@@ -28,23 +28,12 @@ export async function sendMembershipStatusEmail(
   if (kind === 'payment-failed' && !link) return
   const recipient = await membershipEmailRecipient(userId)
   if (!recipient) return
-  const da = recipient.locale === 'da'
-  const failed = kind === 'payment-failed'
+  const { subject, message, actionLabel } = subscriptionEmailMessages[recipient.locale][kind]
   await dispatchMembershipEmail(recipient, `subscriptions-membership-${kind}`, {
-    subject: failed
-      ? (da ? 'Betalingen for dit medlemskab mislykkedes' : 'Your membership payment failed')
-      : (da ? 'Dit medlemskab er ophørt' : 'Your membership has ended'),
-    message: failed
-      ? (da ? 'Vi kunne ikke gennemføre betalingen for at forny dit medlemskab. Du kan opdatere dit betalingskort.' : 'We could not process your membership renewal payment. You can update your payment card.')
-      : (da ? 'Dit medlemskab er ophørt. Du kan se dine medlemsmuligheder på din medlemskabsside.' : 'Your membership has ended. You can review your options on your membership page.'),
-    action: link
-      ? {
-          url: link.href,
-          label: failed
-            ? (da ? 'Opdater betalingskort' : 'Update payment card')
-            : (da ? 'Se dit medlemskab' : 'View your membership'),
-        }
-      : undefined,
+    subject,
+    message,
+    action: link ? { url: link.href, label: actionLabel } : undefined,
   })
+  // Keep the receipt after Stripe's webhook retries or the scheduled task's lookback window.
   await kv.set(key, true)
 }

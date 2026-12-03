@@ -1,3 +1,8 @@
+import da from '../../i18n/lang/da.json'
+import en from '../../i18n/lang/en.json'
+
+export const subscriptionEmailMessages = { da: da.subscriptions.emails, en: en.subscriptions.emails }
+
 export const escapeSubscriptionEmailHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -25,9 +30,8 @@ export async function membershipEmailRecipient(userId: number) {
   const language = member.locale ?? config.i18n?.defaultLocale ?? 'en'
   const locale = language.toLowerCase().split(/[-_]/)[0] === 'da' ? 'da' : 'en'
   const name = member.name?.trim()
-  const greeting = locale === 'da'
-    ? (name ? `Hej ${name},` : 'Hej,')
-    : (name ? `Hi ${name},` : 'Hi,')
+  const messages = subscriptionEmailMessages[locale]
+  const greeting = name ? messages.namedGreeting.replace('{name}', () => name) : messages.greeting
   return { email: member.email, name, locale, greeting }
 }
 

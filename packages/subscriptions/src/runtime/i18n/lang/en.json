@@ -1,5 +1,19 @@
 {
   "subscriptions": {
+    "emails": {
+      "greeting": "Hi,",
+      "namedGreeting": "Hi {name},",
+      "payment-failed": {
+        "subject": "Your membership payment failed",
+        "message": "We could not process your membership renewal payment. You can update your payment card.",
+        "actionLabel": "Update payment card"
+      },
+      "ended": {
+        "subject": "Your membership has ended",
+        "message": "Your membership has ended. You can review your options on your membership page.",
+        "actionLabel": "View your membership"
+      }
+    },
     "plans": {
       "loading": "Loading plans…",
       "empty": "No plans are available right now.",
