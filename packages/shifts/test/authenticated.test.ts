@@ -2131,4 +2131,40 @@ describe('shifts (authenticated, database-backed)', async () => {
       expect(await withShifts.json<Json>('GET', shiftsApi.onDuty(setup.op.id))).toMatchObject({ type: 'FeatureCollection', features: [] })
     })
   })
+
+  // The generated demo data (`runtime/server/seed.ts`) through the dev task: users, operations, teams, forms and crew,
+  // then shifts' schedules, shifts, assignments, swaps and perks. Last in the file: seeded user ids sit in the reserved
+  // range, and users registered after them would too.
+  describe('seed', () => {
+    const task = async (name: string, payload: Json = {}) => {
+      const response = await fetch(`/_nitro/tasks/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ payload }) })
+      return (await ok(response)) as { result: Json[] }
+    }
+
+    it('gives every demo operation a published schedule with staffed shifts, and removes them again', async () => {
+      const today = new Date().toISOString().slice(0, 10)
+      const { result } = await task('db:seed', { now: today })
+      const step = result.find(entry => entry.step === 'shifts')!
+      const inserted = Object.fromEntries(step.tables.map((table: Json) => [table.table, table.inserted]))
+      // Two neutral operations, three teams each with a crew and a lead role; two slots a day plus a lead shift, on
+      // 5 + 3 days. Stations on the first operation only (it checks in at stations).
+      expect(inserted).toMatchObject({ shift_schedules: 2, shift_roles: 12, shift_stations: 3, shifts: 72, shift_perks: 4 })
+      expect(inserted.shift_assignments).toBeGreaterThan(0)
+
+      const operation = await ok(await json(undefined, 'GET', operationsApi.operation('demo-operation-1')))
+      const schedules = await ok(await json(staff.cookie, 'GET', `${shiftsApi.admin.schedules}?operationId=${operation.id}`)) as unknown as Json[]
+      expect(schedules).toHaveLength(1)
+      expect(schedules[0]).toMatchObject({ status: 'published', approval: 'lead', shiftCount: 45 })
+      const perks = await ok(await json(staff.cookie, 'GET', shiftsApi.admin.perks(operation.id))) as unknown as Json[]
+      expect(perks.map(perk => perk.voucherType).sort()).toEqual(['drink', 'meal'])
+
+      // A second run finds every row and writes nothing.
+      const again = (await task('db:seed', { now: today })).result.find(entry => entry.step === 'shifts')!
+      expect(again.tables.every((table: Json) => table.inserted === 0)).toBe(true)
+
+      const removed = await task('db:seed:reset')
+      expect(removed.result).toEqual(expect.arrayContaining([{ table: 'shifts', deleted: 72 }, { table: 'shift_schedules', deleted: 2 }]))
+      await expectApiError(json(undefined, 'GET', operationsApi.operation('demo-operation-1')), 404)
+    })
+  })
 })

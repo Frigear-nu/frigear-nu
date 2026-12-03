@@ -21,6 +21,7 @@ import {
   joinPagePath,
   resolveDashboardHubPath,
   isClientOnlyApp,
+  registerSeed,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { defineMapLayer, extendMaps } from '@frigear-nu/maps/utils'
@@ -283,6 +284,8 @@ export default defineNuxtModule<ModuleOptions>({
       // Cancels future assignments when people leave a team or lose the role a shift needs.
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/teams'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/station-key'))
+      // Generated demo data (schedules, shifts, assignments, swaps, perks); does nothing outside a seed-enabled build.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
 
       // The `shifts-swap-*`, `shifts-reminder` and `shifts-broadcast` emails, as templates `@frigear-nu/email-templates` renders when installed.
       nuxt.hook('notify:email:templates', sources => sources.push({ dir: resolver.resolve('./runtime/emails') }))
