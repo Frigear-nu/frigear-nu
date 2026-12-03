@@ -1,4 +1,6 @@
-import { Faker, base, da, en } from '@faker-js/faker'
+import type { Faker, LocaleDefinition } from '@faker-js/faker'
+import { faker as fakerDa } from '@faker-js/faker/locale/da'
+import { faker as fakerEn } from '@faker-js/faker/locale/en'
 import type { SeedFaker, SeedRandom } from './types'
 
 /**
@@ -96,8 +98,17 @@ export function createSeedRandom(key: string): SeedRandom {
   }
 }
 
-const makeFaker = (locale: typeof da, key: string, now: Date): Faker => {
-  const faker = new Faker({ locale: [locale, en, base] })
+// Only the locale subpaths are imported: the package index pulls in every locale, and Nitro would bundle them all.
+// Each subpath exports a ready instance whose merged definitions are da/en over en over base, so new instances are
+// built from those definitions with the class of the instance itself.
+const FakerClass = fakerDa.constructor as typeof Faker
+const definitions: Record<'da' | 'en', LocaleDefinition> = {
+  da: fakerDa.rawDefinitions,
+  en: fakerEn.rawDefinitions,
+}
+
+const makeFaker = (locale: 'da' | 'en', key: string, now: Date): Faker => {
+  const faker = new FakerClass({ locale: definitions[locale] })
   faker.seed(seedHashWords(key)[0])
   faker.setDefaultRefDate(now)
   return faker
@@ -106,8 +117,8 @@ const makeFaker = (locale: typeof da, key: string, now: Date): Faker => {
 /** A {@link SeedFaker}: the main instance for `locale` (`da`, otherwise `en`), plus `da` and `en`, each seeded from `key`. */
 export function createSeedFaker(key: string, locale: string, now: Date): SeedFaker {
   const instances = {
-    da: makeFaker(da, `${key}:da`, now),
-    en: makeFaker(en, `${key}:en`, now),
+    da: makeFaker('da', `${key}:da`, now),
+    en: makeFaker('en', `${key}:en`, now),
   }
   const main = (locale === 'da' ? instances.da : instances.en) as SeedFaker
   // The main instance is one of the two, so its calls and theirs share one sequence.
