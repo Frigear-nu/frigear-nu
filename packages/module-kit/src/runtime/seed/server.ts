@@ -172,7 +172,9 @@ export async function seedStatus(event?: H3Event, options: SeedRunOptions = {}):
       logins: [],
     }
   }
-  const plan = await planFor({ ...options, now })
+  // No step is written, so `ctx.isWriting()` is false everywhere: the status skips costly work (auth's password hash)
+  // and needs no seed password. It counts rows by their markers only.
+  const plan = await planFor({ ...options, now }, '')
   const statuses = new Map((await seedStepStatus(database(), plan)).map(status => [status.step, status]))
   return {
     allowed: true,

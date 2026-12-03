@@ -23,6 +23,7 @@ import {
   registerDatabaseTable,
   registerLocales,
   registerModule,
+  registerSeed,
   registerTailwindSource,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, addRole, extendGrants, registerAccess, setDefaultRoles, setRoleProvider } from '@frigear-nu/auth/utils'
@@ -230,6 +231,8 @@ export default defineNuxtModule<ModuleOptions>({
         file: dialect => `./runtime/server/db/users.${dialect}`,
       })
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/role-migration'))
+      // The seeded personas' roles, in development and seed-enabled preview builds only.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
 
       addModuleRoutes(resolver, [
         { method: 'get', path: 'roles', file: 'admin/roles.get' },

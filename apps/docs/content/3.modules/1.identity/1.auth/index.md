@@ -234,6 +234,23 @@ Without `@nuxt/ui`, add your own page at that path that posts the `code`.
 | [Client mode](/modules/identity/auth/client-mode) | Sign-in for an SPA or a Capacitor app at an issuer, with tokens instead of a session. | App developers, client mode |
 | [Resource mode](/modules/identity/auth/resource-mode) | Client mode's sign-in, plus a server of your own that accepts the issuer's access tokens. | App developers, resource mode |
 
+## Seed data
+
+In server mode, in development and seed-enabled previews, the `auth` [seed](/modules/platform/module-kit/seeding)
+lets the seeded people sign in:
+
+- Every seeded user gets the **one shared password** and a verified email (`emailVerifiedAt`). The password is hashed
+  once with `hashPassword`, so the app's scrypt settings apply, and only in the `users` step.
+- The password is **`FRIGEAR_SEED_PASSWORD`**, else one derived from `NUXT_APP_SECRET`:
+  `base64url(HMAC-SHA256(NUXT_APP_SECRET, 'frigear-seed-password'))`, cut to 20 characters. It is stable per
+  environment, differs on every preview, and does not reveal the secret. With neither set, the `users` step fails: no
+  password is ever written in code. Never logged.
+- **`seed:run`** (session only, granted to `admin`) is the permission the demo data routes check. It and the
+  auto-imported `authSeedPassword()` (`{ password, derived }`, for showing a derived password once to the admin who
+  seeded) exist only in builds that get the seed.
+
+Auth's own tables (tokens, passkeys, sign-in links) are not seeded.
+
 ## Next steps
 
 - [Protect a route](/examples/tasks/protect-a-route) – require a signed-in user on a route of your own.

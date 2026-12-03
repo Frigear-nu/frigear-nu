@@ -166,6 +166,12 @@
       "failed": "The sign-in could not be completed. Try again.",
       "denied": "The sign-in was cancelled in the browser.",
       "expired": "The sign-in took too long. Start it again."
+    },
+    "seed": {
+      "permissions": {
+        "run": "Seed demo data",
+        "runDescription": "Write and remove the generated demo data (development and preview builds only)."
+      }
     }
   }
 }

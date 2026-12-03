@@ -296,6 +296,13 @@ The `users.role` column is still added to the `users` table, for the one-off mig
 role, and a later release drops it. See
 [the role migration](/modules/identity/authorization/roles-and-requirements#the-usersrole-migration).
 
+## Seed data
+
+The `authorization` [seed](/modules/platform/module-kit/seeding) stores the `roles` of each persona in the app's seed
+config as `authorization_user_roles` rows with `source: 'manual'`, as if an admin had assigned them. `users.role` keeps
+its default `user`. Filler users get no stored role; default and `auto` roles apply to them as to anyone. A role name
+the app does not configure is stored and ignored, like any unknown role. `authorization_meta` is not seeded.
+
 ## Next steps
 
 - [Roles and requirements](/modules/identity/authorization/roles-and-requirements) – how roles are built and assigned.

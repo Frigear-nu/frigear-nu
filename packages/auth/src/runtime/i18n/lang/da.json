@@ -166,6 +166,12 @@
       "failed": "Log ind kunne ikke gennemføres. Prøv igen.",
       "denied": "Log ind blev annulleret i browseren.",
       "expired": "Log ind tog for lang tid. Start forfra."
+    },
+    "seed": {
+      "permissions": {
+        "run": "Opret demodata",
+        "runDescription": "Skriv og fjern de genererede demodata (kun i udviklings- og preview-builds)."
+      }
     }
   }
 }

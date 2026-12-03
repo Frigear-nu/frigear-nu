@@ -32,6 +32,8 @@ import {
   defineVirtualRegistry,
   readLocaleRouting,
   isClientOnlyApp,
+  isSeedEnabled,
+  registerSeed,
 } from '@frigear-nu/module-kit/utils'
 import type { ModuleRoute } from '@frigear-nu/module-kit/utils'
 import type { LocaleRouting } from '@frigear-nu/module-kit/server'
@@ -55,7 +57,8 @@ import type {
   RoleProviderRegistration,
   RoleRequirementRegistration,
 } from './runtime/utils/build'
-import { sessionMapperContents } from './runtime/utils/build'
+import { registerAccess, sessionMapperContents } from './runtime/utils/build'
+import { seedAccess } from './runtime/utils/seed-access'
 import { accessTypes, compileAccess, routeRulePermissions, sharedPolicyImportErrors } from './runtime/utils/access-compile'
 import { pickAccessRouteRules } from './runtime/utils/route-rules'
 import type { CompiledAccess, RoleRegistration } from './runtime/utils/access-compile'
@@ -463,6 +466,15 @@ function setupServerMode(options: ModuleOptions, nuxt: Nuxt, resolver: ReturnTyp
     resolver,
     file: dialect => `./runtime/db/users.${dialect}`,
   })
+
+  // Demo data (development and seed-enabled preview builds): the shared password and verified emails of the seeded
+  // users, the `seed:run` permission the admin's seed routes check, and `authSeedPassword()` to show a derived
+  // password once. None of it exists in other builds.
+  registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
+  if (isSeedEnabled(nuxt)) {
+    registerAccess(nuxt, seedAccess)
+    addServerImports([{ name: 'authSeedPassword', from: resolver.resolve('./runtime/server/seed-password') }])
+  }
 
   // Cookie sessions end `maxAge` seconds after sign-in, however active the user is: the cookie gets that `Max-Age`, and
   // `resolveAuthSession` refuses a session whose `signedInAt` (stamped by `startAuthSession`) is older, since Nuxt's

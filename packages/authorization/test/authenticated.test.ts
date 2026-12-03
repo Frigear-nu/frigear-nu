@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { rm } from 'node:fs/promises'
 import { afterAll, describe, it, expect } from 'vitest'
 import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
+import { createHmac } from 'node:crypto'
 import { authApi } from '@frigear-nu/auth/api'
 import type { AccessDto } from '@frigear-nu/auth/policies'
 import { authorizationApi } from '../src/runtime/utils/api'
@@ -388,6 +389,46 @@ describe('authorization (authenticated)', async () => {
       roles = await $fetch<AuthorizationUserRolesDto>(authorizationApi.admin.userRoles(linus.id), as(grace.cookie))
       expect(roles.assigned).toEqual([])
       expect((await access(linus.cookie)).roles).toEqual(['user'])
+    })
+  })
+
+  // users, auth and authorization seeds end to end, through the dev server's Nitro tasks.
+  describe('seed', () => {
+    const runTask = (name: string, payload: Record<string, unknown> = {}) =>
+      $fetch(`/_nitro/tasks/${name}`, { method: 'POST', body: { payload } })
+    const login = (email: string, password: string) => fetch(authApi.login, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+
+    it('seeds people who sign in with the password derived from the app secret, the admin persona with its role and seed:run', async () => {
+      await runTask('db:seed', { now: '2027-01-01' })
+      // No FRIGEAR_SEED_PASSWORD: the fallback derived from the fixture's app secret.
+      const password = createHmac('sha256', 'a-test-only-app-secret-at-least-32-characters').update('frigear-seed-password').digest('base64url').slice(0, 20)
+
+      const admin = await login('admin@example.test', password)
+      expect(admin.status, await admin.clone().text()).toBe(200)
+      const adminCookie = admin.headers.get('set-cookie')!
+      const adminAccess = await access(adminCookie)
+      expect(adminAccess.roles).toEqual(expect.arrayContaining(['admin', 'user']))
+      expect(adminAccess.permissions).toContain('seed:run')
+      const adminRoles = await $fetch<AuthorizationUserRolesDto>(authorizationApi.admin.userRoles(900_000_000), as(adminCookie))
+      expect(adminRoles.assigned).toEqual([expect.objectContaining({ role: 'admin', source: 'manual' })])
+
+      const member = await login('member@example.test', password)
+      expect(member.status).toBe(200)
+      const memberAccess = await access(member.headers.get('set-cookie')!)
+      expect(memberAccess.roles).toEqual(['user'])
+      expect(memberAccess.permissions).not.toContain('seed:run')
+
+      // Removing the demo data removes the logins and their roles.
+      const removed = await runTask('db:seed:reset') as { result: Array<{ table: string, deleted: number }> }
+      expect(removed.result).toEqual(expect.arrayContaining([
+        { table: 'authorization_user_roles', deleted: 1 },
+        { table: 'users', deleted: 14 },
+      ]))
+      expect((await login('admin@example.test', password)).status).toBe(401)
     })
   })
 })

@@ -201,3 +201,29 @@ export type UserTermsAcceptanceDto = {
   ipHash: string | null
   userAgent: string | null
 }
+
+/** A seeded persona (`defineSeedConfig({ personas })`, or the neutral defaults) and the user row planned for it. */
+export type UsersSeedPersona = {
+  key: string
+  /** Global roles from the persona (`@frigear-nu/authorization` seeds them). */
+  roles: string[]
+  /** The persona as the app configured it, with any keys other modules' seeds read (`team`, `teamRole`). */
+  config: Readonly<Record<string, unknown>>
+  user: { id: number, email: string, name: string, createdAt: Date }
+}
+
+/** What the users seed offers other seeds, as `ctx.services.users`. */
+export type UsersSeedServices = {
+  /** Every persona, in config order. Filled by the users seed's plan: call it from a seed that depends on `users`. */
+  personas: () => UsersSeedPersona[]
+  /** The persona with this key; throws when there is none. */
+  persona: (key: string) => UsersSeedPersona
+  /** Used by the users seed itself to record its personas. */
+  addPersona: (persona: UsersSeedPersona) => void
+}
+
+declare module '@frigear-nu/module-kit/seed' {
+  interface SeedServices {
+    users: UsersSeedServices
+  }
+}

@@ -308,7 +308,8 @@ describe('auth tokens', async () => {
       const root = await login(6)
       const access = await apiClient({ cookie: root }).json<{ permissions: string[], roles: string[] }>('GET', authApi.me.access)
       expect(access.roles).toEqual(['admin'])
-      expect(access.permissions).toEqual(['account:delete', 'events:admin', 'events:read', 'events:write'])
+      // `seed:run` exists because the fixture runs in development (`isSeedEnabled`), granted to `admin`.
+      expect(access.permissions).toEqual(['account:delete', 'events:admin', 'events:read', 'events:write', 'seed:run'])
     })
 
     it('answers authorize with 401, session_required, insufficient_scope and forbidden', async () => {

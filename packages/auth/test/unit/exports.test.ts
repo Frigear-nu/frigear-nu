@@ -50,10 +50,10 @@ describe('package exports', () => {
   })
 
   it('keeps `@frigear-nu/auth/access` framework-free, so `access.ts` and `roles.ts` load in nuxt.config, the client and tests', async () => {
-    const source = ['access.ts', 'utils/access.ts', 'utils/permissions.ts'].map(file => readFileSync(`${root}/src/runtime/${file}`, 'utf8')).join('\n')
+    const source = ['access.ts', 'utils/access.ts', 'utils/permissions.ts', 'utils/seed-access.ts'].map(file => readFileSync(`${root}/src/runtime/${file}`, 'utf8')).join('\n')
     expect(source).not.toMatch(/from '(@nuxt\/|nuxt|#|h3|vue)/)
     const access = await import('../../src/runtime/access')
-    expect(Object.keys(access).sort()).toEqual(['defineAccess', 'defineRoles', 'rolesGranting'])
+    expect(Object.keys(access).sort()).toEqual(['defineAccess', 'defineRoles', 'rolesGranting', 'seedAccess'])
   })
 
   it('keeps `@frigear-nu/auth/grants` framework-free, so grant kinds and request schemas load in the client and tests', async () => {

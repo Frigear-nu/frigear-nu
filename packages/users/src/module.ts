@@ -8,7 +8,7 @@ import {
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
+import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerSeed, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
 import { AUTH_WIDGET_AREAS, registerAccess, setAuthUserStore } from '@frigear-nu/auth/utils'
 import { resolveAuthMode } from '@frigear-nu/auth/mode'
 import { setNotifyRecipientStore } from '@frigear-nu/notify/utils'
@@ -131,6 +131,8 @@ export default defineNuxtModule<ModuleOptions>({
       // The emails this module sends, as templates @frigear-nu/email-templates renders when installed.
       nuxt.hook('notify:email:templates', sources => sources.push({ dir: resolver.resolve('./runtime/emails') }))
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+      // Demo people (personas and filler users), in development and seed-enabled preview builds only.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
     }
     inlineModuleRuntime(nuxt, resolver)
 
