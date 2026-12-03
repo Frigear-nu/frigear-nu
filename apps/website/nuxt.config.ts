@@ -359,6 +359,7 @@ export default defineNuxtConfig({
       barmanager: { label: 'Bar manager', labelKey: 'roles.barmanager', grant: ['shifts:checkin'], inherit: ['crew'] },
       crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['frigear-id:verify'], inherit: ['member'] },
       member: { label: 'Member', labelKey: 'roles.member', inherit: ['user'] },
+      board: { label: 'Board', labelKey: 'roles.board', grant: ['admin:access', 'users:list', 'subscriptions:export'], inherit: ['user'] },
       supplier: { label: 'Supplier', labelKey: 'roles.supplier', inherit: ['user'] },
       partner: { label: 'Partner', labelKey: 'roles.partner', inherit: ['user'] },
       user: { label: 'User', labelKey: 'roles.user' },

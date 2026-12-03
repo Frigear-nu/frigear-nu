@@ -160,6 +160,7 @@ const siteLocations = computed(() => location.value ? [{ id: props.operation.id,
           <TooltipButton
             :loading="busy"
             :disabled="!dirty"
+            :kbds="['meta', 'enter']"
             :label="t('admin.saveVenue', 'Save venue layout')"
             :tooltip="t('admin.saveVenueHint', 'Store the layout and where it sits on the map')"
             data-testid="operations-venue-save"

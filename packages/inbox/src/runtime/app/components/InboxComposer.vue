@@ -81,6 +81,7 @@ async function send(status?: 'pending' | 'closed') {
       />
       <TooltipButton
         :icon="mode === 'reply' ? 'i-lucide-send' : 'i-lucide-sticky-note'"
+        :kbds="['meta', 'enter']"
         :disabled="disabled || !body.trim()"
         :loading="busy"
         :label="mode === 'reply' ? t('composer.send', 'Send reply') : t('composer.addNote', 'Add note')"

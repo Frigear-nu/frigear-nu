@@ -62,6 +62,8 @@ watch(() => route.query.application, openFromQuery)
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.new', 'Add application')"
           :tooltip="t('admin.newHint', 'Register an app that lets people sign in with this site')"

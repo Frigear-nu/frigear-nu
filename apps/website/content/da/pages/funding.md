@@ -27,6 +27,15 @@ seo:
   ---
   :::
 
+  :::u-button
+  ---
+  color: neutral
+  size: lg
+  to: /general-assembly
+  variant: outline
+  label: Om generalforsamlingen
+  ---
+  :::
 
 ::
 

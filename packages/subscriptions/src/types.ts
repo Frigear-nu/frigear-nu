@@ -29,6 +29,8 @@ export type PlanAvailability = {
 export type ModuleOptions = {
   /** Plans keyed by plan key. Leave empty to use the module as "any active subscription". */
   plans?: Record<string, PlanConfig>
+  /** Private destinations for the staff alerts sent when Stripe reports a failed membership payment. */
+  paymentFailureAlerts?: Partial<PaymentFailureAlertsConfig>
   settings?: {
     // Expose this module's MCP tools, resources and prompts on the MCP endpoint. Defaults to `false`.
     mcp?: boolean
@@ -45,6 +47,15 @@ export type ModuleOptions = {
     /** Hint for the UI: let customers change plan in the Stripe billing portal instead of in-app. */
     allowChangeInPortal?: boolean
   }
+}
+
+export type PaymentFailureAlertsConfig = {
+  /** Send an email only when this address is set. */
+  email: string
+  /** Post to Slack only when this incoming webhook URL is set. */
+  slackWebhookUrl: string
+  /** Origin for admin user links. Falls back to the site's public URL or the incoming request origin. */
+  adminOrigin: string
 }
 
 /**
@@ -75,6 +86,7 @@ export type PublicModuleOptions = {
 /** Private server runtime config (`useRuntimeConfig().subscriptions`). */
 export type SubscriptionsRuntimeConfig = {
   plans: Record<string, { prices: PlanPriceRef[], label?: string, description?: string, rank: number, features?: string[], availability?: PlanAvailability }>
+  paymentFailureAlerts: PaymentFailureAlertsConfig
 }
 
 export type PlanPrice = {

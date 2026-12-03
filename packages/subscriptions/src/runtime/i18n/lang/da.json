@@ -140,7 +140,8 @@
     },
     "permissions": {
       "read": "Se dit medlemskab",
-      "manage": "Administrere medlemskaber"
+      "manage": "Administrere medlemskaber",
+      "export": "Eksportér medlemskaber"
     },
     "planSelect": {
       "placeholder": "Vælg en plan",
@@ -153,6 +154,15 @@
       "somePlans": "Bestemte planer",
       "scope": "Medlemskab",
       "choosePlans": "Vælg planer"
+    }
+  },
+  "audit": {
+    "actions": {
+      "subscriptions": {
+        "members": {
+          "exported": "Eksporterede medlemmer"
+        }
+      }
     }
   }
 }

@@ -644,9 +644,10 @@ function jumpToSettings() {
         </form>
         <template #footer>
           <div class="flex justify-end gap-2">
-            <UButton
+            <TooltipButton
               type="submit"
               form="crew-settings-form"
+              :kbds="['meta', 'enter']"
               :loading="saving"
               :label="t('admin.saveSettings', 'Save settings')"
             />

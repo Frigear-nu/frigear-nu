@@ -1,29 +1,25 @@
 # Deploys preview environments for pull requests on Cloudflare.
 #
-# Flow (see issue: deploy main and PRs opened by collaborators):
-#  - PR opened/updated by a collaborator (OWNER/MEMBER/COLLABORATOR) -> deploy
-#    straight to a Cloudflare Worker preview version.
-#  - PR opened by anyone else -> no preview is deployed.
-#  - A collaborator PR is only deployed when it can change the website: a file
+# Flow:
+#  - Only PRs from branches in this repository, opened by an owner, organization
+#    member or repository collaborator, can deploy and tear down a preview.
+#  - An eligible PR is only deployed when it can change the website: a file
 #    under apps/website/**, under packages/** (except **/*.md and **/test/**),
 #    or pnpm-lock.yaml, pnpm-workspace.yaml or the root package.json. PRs that
 #    touch only docs, starters, workflows or scripts are ignored, so they skip
 #    the full website build. The files are listed through the API, never by
 #    checking out the PR. Adding the `preview` label forces a deploy (and keeps
 #    forcing it on later pushes while the label is on the PR).
-#  - PR closed (merged or not) -> delete the Worker Preview and the per-PR D1
+#  - Eligible PR closed (merged or not) -> delete the Worker Preview and the per-PR D1
 #    preview database, then update the preview comment to say the deployment was deleted (the link is
 #    inactive).
 #
-# `pull_request_target` (not `pull_request`) is used so that the
-# "resolve"/"teardown" jobs get write permissions and secrets even when the PR
-# comes from a fork. This is safe here because neither of those jobs checks out
-# the PR's own code; only the "deploy" job does that, and only for
-# collaborator-authored PRs.
+# Use pull_request so fork workflows keep GitHub's restricted token and cannot
+# access repository secrets. Skip fork jobs even when the author is a member.
 name: Deploy Preview
 
 on:
-  pull_request_target:
+  pull_request:
     types: [ opened, synchronize, reopened, labeled, closed ]
 
 # Adding any other label gets a group of its own, so it cannot cancel a deploy
@@ -42,14 +38,12 @@ env:
 jobs:
   resolve:
     name: Resolve PR context
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME }}
-      CLOUDFLARE_DB_NAME: ${{ vars.CLOUDFLARE_DB_NAME }}
-      CLOUDFLARE_DOMAIN_ROOT: ${{ vars.CLOUDFLARE_DOMAIN_ROOT }}
-      NITRO_PRESET: cloudflare_module
-    if: github.repository_owner == 'Frigear-nu'
+    if: >-
+      github.repository == 'Frigear-nu/frigear-nu'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    permissions:
+      pull-requests: read
     runs-on: ubuntu-latest
     outputs:
       action: ${{ steps.resolve.outputs.action }}
@@ -68,7 +62,6 @@ jobs:
             const closed = pr.state === 'closed'
             console.log({ authorAssociation, prNumber: pr.number, sha: pr.head.sha, closed })
 
-            const authorized = ['OWNER', 'MEMBER', 'COLLABORATOR', 'ADMIN'].includes(authorAssociation)
             const forced = pr.labels.some((label) => label.name === 'preview')
 
             // Files that can change the website build (see the header comment).
@@ -81,7 +74,6 @@ jobs:
             let action
             // Labelling a PR that is already closed must not tear it down again.
             if (closed) action = context.payload.action === 'closed' ? 'teardown' : 'ignore'
-            else if (!authorized) action = 'ignore'
             // Another label was added: nothing to deploy that the last push did not.
             else if (context.payload.action === 'labeled' && context.payload.label.name !== 'preview') action = 'ignore'
             else if (forced) action = 'deploy'
@@ -121,7 +113,9 @@ jobs:
       environment: preview
       ref: ${{ matrix.deployment.sha }}
       pr-number: ${{ matrix.deployment.pr }}
-    secrets: inherit
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
 
   teardown:
@@ -139,6 +133,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # A closed PR's merge ref can disappear. Use the repository's cleanup scripts.
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6

@@ -96,9 +96,10 @@ const menu = computed(() => form.value
           />
         </template>
         <template #actions>
-          <UButton
+          <TooltipButton
             :loading="saving"
             :disabled="!checked.definition"
+            :kbds="['meta', 'enter']"
             :label="t('admin.save', 'Save form')"
             @click="save"
           />
