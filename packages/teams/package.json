@@ -94,6 +94,7 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "@frigear-nu/activity": "workspace:^",
     "@frigear-nu/admin": "workspace:^",
     "@frigear-nu/dashboard": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
@@ -104,6 +105,9 @@
     "@nuxthub/core": "catalog:"
   },
   "peerDependenciesMeta": {
+    "@frigear-nu/activity": {
+      "optional": true
+    },
     "@frigear-nu/admin": {
       "optional": true
     },
@@ -127,6 +131,7 @@
     }
   },
   "devDependencies": {
+    "@frigear-nu/activity": "workspace:^",
     "@frigear-nu/admin": "workspace:^",
     "@frigear-nu/dashboard": "workspace:^",
     "@frigear-nu/menu": "workspace:^",

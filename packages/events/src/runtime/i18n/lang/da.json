@@ -291,5 +291,15 @@
         "notCheckedIn": "Ikke tjekket ind"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "events": {
+        "ticket": {
+          "cancelled": "Annullerede en billet",
+          "refunded": "Refunderede en billet"
+        }
+      }
+    }
   }
 }

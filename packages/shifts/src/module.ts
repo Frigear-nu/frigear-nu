@@ -21,12 +21,14 @@ import {
   joinPagePath,
   resolveDashboardHubPath,
   isClientOnlyApp,
+  registerActions,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { defineMapLayer, extendMaps } from '@frigear-nu/maps/utils'
 import { OPERATIONS_VENUE_SURFACE } from '@frigear-nu/operations/utils'
 import { addPolicies, registerAccess } from '@frigear-nu/auth/utils'
 import { perksAccess, shiftsAccess } from './runtime/access'
+import { shiftsActions } from './runtime/actions'
 import { SHIFTS_DEFAULT_PAGES, SHIFTS_HOME_TAB, SHIFTS_HUB_SHIFT_SEGMENT, shiftsMinePath, shiftsSwapsPath } from './runtime/utils/links'
 import { resolveCrewHomePath } from '@frigear-nu/crew/utils'
 import type { ModuleOptions as CrewModuleOptions } from '@frigear-nu/crew/utils'
@@ -276,6 +278,8 @@ export default defineNuxtModule<ModuleOptions>({
     ], { base: '/api/admin/shifts' })
 
     inlineModuleRuntime(nuxt, resolver)
+    // Schedules and swap decisions, recorded with `recordAction` for the audit log and the activity feed (`runtime/actions.ts`).
+    registerActions(nuxt, { module: 'shifts', actions: shiftsActions })
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils, plugins, emails or
     // scheduled tasks.
     if (!isClientOnlyApp(nuxt)) {

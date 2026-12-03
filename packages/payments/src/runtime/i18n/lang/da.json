@@ -43,5 +43,14 @@
     "scopes": {
       "payments": "Dine betalinger"
     }
+  },
+  "audit": {
+    "actions": {
+      "payments": {
+        "payment": {
+          "refunded": "Betaling refunderet"
+        }
+      }
+    }
   }
 }

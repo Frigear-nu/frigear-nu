@@ -130,5 +130,14 @@
       "typed": "Rollens navn, for eksempel admin",
       "search": "Søg i roller"
     }
+  },
+  "audit": {
+    "actions": {
+      "authorization": {
+        "roles": {
+          "changed": "Ændrede en brugers roller"
+        }
+      }
+    }
   }
 }

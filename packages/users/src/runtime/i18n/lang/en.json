@@ -239,5 +239,15 @@
         "loadFailed": "Your terms could not be loaded."
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "users": {
+        "user": {
+          "created": "Created a user",
+          "deleted": "Deleted a user"
+        }
+      }
+    }
   }
 }

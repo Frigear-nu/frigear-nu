@@ -258,5 +258,14 @@
       "visibleTo": "Seen by"
     },
     "tryAgain": "Try again"
+  },
+  "audit": {
+    "actions": {
+      "inbox": {
+        "contact": {
+          "exported": "Exported a contact's data"
+        }
+      }
+    }
   }
 }

@@ -654,5 +654,18 @@
         "swaps": "Bytter"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "shifts": {
+        "schedule": {
+          "published": "Offentliggjorde en vagtplan"
+        },
+        "swap": {
+          "approved": "Godkendte et vagtbytte",
+          "rejected": "Afviste et vagtbytte"
+        }
+      }
+    }
   }
 }

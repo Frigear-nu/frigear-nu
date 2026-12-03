@@ -18,6 +18,11 @@ export default defineEventHandler(async (event) => {
 
   const stored = await blob.get(file.pathname)
   if (!stored) throw notFound('File not found.')
+  // A person's file goes out: the download is recorded (the audit log keeps it when installed).
+  await recordAction(event, 'forms.submissionFile.downloaded', {
+    target: { type: 'form-submission', id },
+    data: { format: file.filename.split('.').pop()?.toLowerCase() || file.contentType, rowCount: 1, filters: {} },
+  })
   setResponseHeader(event, 'content-type', file.contentType)
   setResponseHeader(event, 'content-disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`)
   setResponseHeader(event, 'x-content-type-options', 'nosniff')

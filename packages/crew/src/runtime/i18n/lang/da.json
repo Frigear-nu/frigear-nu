@@ -259,6 +259,13 @@
       "crew": {
         "mediaOptOuts": {
           "exported": "Eksporterede fravalg af fotos"
+        },
+        "member": {
+          "added": "Tilføjede en person til crewet",
+          "approved": "Godkendte en crewansøgning",
+          "rejected": "Afviste en crewansøgning",
+          "waitlisted": "Satte en person på crewets venteliste",
+          "withdrawn": "Markerede et crewmedlem som trukket tilbage"
         }
       }
     }

@@ -20,6 +20,7 @@ import {
   addOptionalMenuSource,
   extendDatabaseTable,
   inlineModuleRuntime,
+  registerActions,
   registerDatabaseTable,
   registerLocales,
   registerModule,
@@ -195,6 +196,8 @@ export default defineNuxtModule<ModuleOptions>({
     if (server) {
       // The module's own permissions (`runtime/access.ts`).
       registerAccess(nuxt, authorizationAccess)
+      // Role changes, recorded with `recordAction` for the audit log (a security change: never in the activity feed).
+      registerActions(nuxt, { module: 'authorization', actions: { 'authorization.roles.changed': { kind: 'security' } } })
       // The host's roles merge into a module's role of the same name (`replace: true` drops the module's); auth compiles
       // them and fails the build on errors.
       addRole(nuxt, ...Object.entries(options.roles ?? {}).map(([name, role]) => ({ ...role, name, source: 'host' as const, replace: role.replace ?? false })))

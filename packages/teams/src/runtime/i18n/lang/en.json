@@ -408,5 +408,16 @@
         "unnamed": "Someone on the project"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "teams": {
+        "member": {
+          "added": "Added a team member",
+          "changed": "Changed a team member's role or status",
+          "removed": "Removed a team member"
+        }
+      }
+    }
   }
 }

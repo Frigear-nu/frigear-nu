@@ -8,7 +8,7 @@ import {
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
+import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, registerActions, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
 import { AUTH_WIDGET_AREAS, registerAccess, setAuthUserStore } from '@frigear-nu/auth/utils'
 import { resolveAuthMode } from '@frigear-nu/auth/mode'
 import { setNotifyRecipientStore } from '@frigear-nu/notify/utils'
@@ -136,6 +136,15 @@ export default defineNuxtModule<ModuleOptions>({
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     }
     inlineModuleRuntime(nuxt, resolver)
+    // Accounts staff create or delete (`/api/admin/users`), recorded with `recordAction` for the audit log; a new account
+    // is in the staff's activity feed too. Accounts people make for themselves are not recorded.
+    registerActions(nuxt, {
+      module: 'users',
+      actions: {
+        'users.user.created': { kind: 'change', feed: true, icon: 'i-lucide-user-plus' },
+        'users.user.deleted': { kind: 'security' },
+      },
+    })
 
     // --- Self-service: the signed-in user changes their own profile, email and password --------------
     // Every route of the module, read off two tables (paths relative to `/api/users` and `/api/admin/users`;

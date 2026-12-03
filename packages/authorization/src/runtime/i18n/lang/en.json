@@ -130,5 +130,14 @@
       "typed": "Role name, for example admin",
       "search": "Search roles"
     }
+  },
+  "audit": {
+    "actions": {
+      "authorization": {
+        "roles": {
+          "changed": "Changed a user's roles"
+        }
+      }
+    }
   }
 }

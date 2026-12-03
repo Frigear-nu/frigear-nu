@@ -41,6 +41,7 @@ export default defineStripeEventHandler<PaymentEventType>(async (event) => {
       .where(eq(schema.payments.id, row.id))
       .returning()
     if (updated) await nitro.hooks.callHook(hookFor[hook], { payment: toPaymentDto(updated) })
+    return updated
   }
 
   switch (event.type) {
@@ -72,13 +73,20 @@ export default defineStripeEventHandler<PaymentEventType>(async (event) => {
       const full = charge.amount_refunded >= charge.amount
       const [row] = await db.select().from(schema.payments).where(eq(schema.payments.paymentIntentId, intent)).limit(1)
       if (!row || row.refundedAmount === charge.amount_refunded) return
-      await transition(
+      const refunded = await transition(
         eq(schema.payments.paymentIntentId, intent),
         full ? 'refunded' : 'partially_refunded',
         { refundedAmount: charge.amount_refunded },
         ['paid', 'partially_refunded'],
         'refunded',
       )
+      // Whoever started it (staff here, or someone in the Stripe dashboard), the money moved when Stripe says so.
+      if (refunded) {
+        await recordSystemAction('payments.payment.refunded', {
+          target: { type: 'payment', id: refunded.id },
+          data: { refunded: charge.amount_refunded - row.refundedAmount, refundedTotal: charge.amount_refunded, amount: refunded.amount, currency: refunded.currency, full },
+        })
+      }
     }
   }
 })

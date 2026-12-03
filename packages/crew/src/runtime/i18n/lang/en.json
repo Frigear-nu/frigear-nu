@@ -259,6 +259,13 @@
       "crew": {
         "mediaOptOuts": {
           "exported": "Exported photo opt-outs"
+        },
+        "member": {
+          "added": "Added a person to the crew",
+          "approved": "Approved a crew application",
+          "rejected": "Rejected a crew application",
+          "waitlisted": "Put a person on the crew waiting list",
+          "withdrawn": "Marked a crew member as withdrawn"
         }
       }
     }

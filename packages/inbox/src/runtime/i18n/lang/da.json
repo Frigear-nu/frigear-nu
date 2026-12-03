@@ -258,5 +258,14 @@
       "visibleTo": "Ses af"
     },
     "tryAgain": "Prøv igen"
+  },
+  "audit": {
+    "actions": {
+      "inbox": {
+        "contact": {
+          "exported": "Eksporterede en kontakts data"
+        }
+      }
+    }
   }
 }

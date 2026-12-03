@@ -408,5 +408,16 @@
         "unnamed": "En person på projektet"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "teams": {
+        "member": {
+          "added": "Tilføjede et teammedlem",
+          "changed": "Ændrede et teammedlems rolle eller status",
+          "removed": "Fjernede et teammedlem"
+        }
+      }
+    }
   }
 }

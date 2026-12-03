@@ -39,6 +39,9 @@ export default defineEventHandler(async (event): Promise<AuthorizationUserRolesD
     throw apiError(plan.status, plan.code, plan.message, { role: plan.role, ...('missing' in plan ? { missing: plan.missing } : {}) })
   }
   await applyAuthorizationRoleAssignment(id, plan, Number(principal.user.id))
+  if (plan.add.length || plan.remove.length) {
+    await recordAction(event, 'authorization.roles.changed', { target: { type: 'user', id }, data: { added: plan.add, removed: plan.remove } })
+  }
   // No `event`: the roles cached earlier in this request (the caller may be the target) are stale now.
   const assignable = assignableRoles(table, registry, await getUserGrants(undefined, principal.user))
   return toAuthorizationUserRolesDto(undefined, target, assignable)

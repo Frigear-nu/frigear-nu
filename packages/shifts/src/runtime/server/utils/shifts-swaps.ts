@@ -552,7 +552,9 @@ export async function shiftsApproveSwap(event: H3Event, swap: ShiftSwapRow, by: 
   await shiftsAssertExchange(event, owner, offer.userId, back ?? null)
   const claimed = await shiftsMoveSwap(swap, 'pending_approval', 'accepted')
   if (!claimed) throw apiError(409, 'swap_changed', 'The swap changed meanwhile.')
-  return shiftsCompleteSwap(event, claimed, offer, by)
+  const dto = await shiftsCompleteSwap(event, claimed, offer, by)
+  await recordAction(event, 'shifts.swap.approved', { target: { type: 'shift-swap', id: swap.id }, data: { offerId: offer.id } })
+  return dto
 }
 
 /**
@@ -572,6 +574,7 @@ export async function shiftsRejectSwap(event: H3Event, swap: ShiftSwapRow, by: n
     await shiftsSendSwapEmail(event, 'rejected', { swap: dto, offer: offerDto, to: rejected.userId })
     await shiftsSendSwapEmail(event, 'rejected', { swap: dto, offer: offerDto, to: dto.owner.userId })
   }
+  await recordAction(event, 'shifts.swap.rejected', { target: { type: 'shift-swap', id: swap.id }, data: { offerId: rejected?.id ?? null } })
   return dto
 }
 

@@ -99,7 +99,6 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@frigear-nu/audit-log": "workspace:^",
     "@frigear-nu/email-templates": "workspace:^",
     "@frigear-nu/menu": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
@@ -107,9 +106,6 @@
     "@nuxthub/core": "catalog:"
   },
   "peerDependenciesMeta": {
-    "@frigear-nu/audit-log": {
-      "optional": true
-    },
     "@frigear-nu/email-templates": {
       "optional": true
     },

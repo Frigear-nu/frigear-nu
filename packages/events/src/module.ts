@@ -22,6 +22,7 @@ import {
   isPathUnder,
   joinPagePath,
   resolveDashboardHubPath,
+  registerActions,
 } from '@frigear-nu/module-kit/utils'
 import { adminRoute, extendAdminDashboard } from '@frigear-nu/admin/utils'
 import { extendGrants, registerAccess } from '@frigear-nu/auth/utils'
@@ -204,6 +205,15 @@ export default defineNuxtModule<ModuleOptions>({
 
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
+    // Ticket cancellations and refunds, recorded with `recordAction` for the audit log (people's tickets and money:
+    // never in the activity feed).
+    registerActions(nuxt, {
+      module: 'events',
+      actions: {
+        'events.ticket.cancelled': { kind: 'change' },
+        'events.ticket.refunded': { kind: 'change' },
+      },
+    })
     if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/payment-hooks'))
 

@@ -291,5 +291,15 @@
         "notCheckedIn": "Not checked in"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "events": {
+        "ticket": {
+          "cancelled": "Cancelled a ticket",
+          "refunded": "Refunded a ticket"
+        }
+      }
+    }
   }
 }
