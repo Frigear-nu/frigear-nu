@@ -157,7 +157,7 @@ describe('dashboard layouts API', async () => {
       expect(html).toContain('aria-label="Dashboard navigation"')
       // The stand-in area is a shortcut (not the Overview, which is the page itself) and a navigation entry. Shortcuts are
       // compact: the label without the description.
-      const shortcuts = html.slice(html.indexOf('data-dashboard-shortcuts'), html.indexOf('data-dashboard="home"'))
+      const shortcuts = html.slice(html.indexOf('data-dashboard-shortcuts'), html.indexOf(' data-dashboard="home"'))
       expect(shortcuts).toContain('Crew')
       expect(shortcuts).toContain('href="/dashboard/crew"')
       expect(shortcuts).not.toContain('Your shifts and teams.')

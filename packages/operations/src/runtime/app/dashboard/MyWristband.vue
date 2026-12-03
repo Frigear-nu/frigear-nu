@@ -20,11 +20,18 @@ const { data, status, error, refresh } = useLazyFetch<MyOperationWristbandDto[]>
 const bands = computed(() => data.value ?? [])
 const loading = computed(() => status.value === 'pending' && !bands.value.length)
 
-watchEffect(() => {
-  item.loading.value = loading.value
-  item.error.value = bands.value.length ? null : error.value
-  // `empty` is newer than `useDashboardItem()` itself: an older `@frigear-nu/dashboard` shows the title over nothing.
-  if (item.empty) item.empty.value = !loading.value && !error.value && !bands.value.length
+const sources = {
+  loading: () => loading.value,
+  error: () => bands.value.length ? null : error.value,
+  empty: () => !loading.value && !error.value && !bands.value.length,
+}
+// `bind` lets the server render the item's final state; an older `@frigear-nu/dashboard` has only the refs (and the
+// oldest no `empty`: it shows the title over nothing).
+if (item.bind) item.bind(sources)
+else watchEffect(() => {
+  item.loading.value = sources.loading()
+  item.error.value = sources.error()
+  if (item.empty) item.empty.value = sources.empty()
 })
 item.onRefresh(refresh)
 
