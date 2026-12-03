@@ -482,6 +482,48 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       expect(JSON.stringify(exported.map(row => row.data))).not.toContain('Membership export')
     })
 
+    it('sends one reminder per period for paid renewal and free expiry', async () => {
+      const staff = await registerUser('Reminder Staff', 'reminder-staff@example.com')
+      const free = await registerUser('Free Reminder', 'free-reminder@example.com')
+      const paid = await registerUser('Paid Reminder', 'paid-reminder@example.com')
+      const far = await registerUser('Later Reminder', 'later-reminder@example.com')
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'da' }, headers: { cookie: free.cookie } })
+      await $fetch(subscriptionsApi.admin.membership(free.id), {
+        method: 'POST',
+        headers: staffHeaders(staff.cookie),
+        body: { planKey: 'member', endsAt: '2040-01-17T00:00:00Z' },
+      })
+
+      const periodEnd = (date: string) => Date.parse(date) / 1000
+      const membership = { id: `sub_${eventId('reminder')}`, customer: paid.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly' }
+      await sendSubscription('customer.subscription.created', 'reminder-soon', {
+        ...membership, end: periodEnd('2040-01-15T00:00:00Z'),
+      })
+      await sendSubscription('customer.subscription.created', 'reminder-later', {
+        ...membership, id: `sub_${eventId('reminder-later')}`, customer: far.customerId, end: periodEnd('2040-02-15T00:00:00Z'),
+      })
+
+      const run = (now: string) => $fetch<{
+        result: { sent: number, failed: number }
+        emails: Array<{ to: string, subject: string, text: string, locale: string }>
+      }>('/api/test/renewal-reminders', { method: 'POST', body: { now } })
+      const first = await run('2040-01-03T00:00:00Z')
+      expect(first.result).toEqual({ sent: 2, failed: 0 })
+      expect(first.emails).toEqual(expect.arrayContaining([
+        { to: 'paid-reminder@example.com', locale: 'en', subject: 'Your membership renews soon', text: expect.stringContaining('https://billing.stripe.com/p/login/test_link') },
+        { to: 'free-reminder@example.com', locale: 'da', subject: 'Dit medlemskab udløber snart', text: expect.stringContaining('https://example.test/account/membership#membership-billing') },
+      ]))
+      expect(first.emails).toHaveLength(2)
+      expect((await run('2040-01-04T00:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
+
+      await sendSubscription('customer.subscription.updated', 'reminder-next-period', {
+        ...membership, end: periodEnd('2040-01-28T00:00:00Z'),
+      })
+      const next = await run('2040-01-17T00:00:00Z')
+      expect(next.result).toEqual({ sent: 1, failed: 0 })
+      expect(next.emails.filter(email => email.to === 'paid-reminder@example.com')).toHaveLength(2)
+    })
+
     it('grants a free membership that counts as active, then revokes it', async () => {
       const staff = await registerUser('Staff', 'staff@example.com')
       const target = await registerUser('Free Member', 'free@example.com')

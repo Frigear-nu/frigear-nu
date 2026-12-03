@@ -1,5 +1,5 @@
 import { kv } from '@nuxthub/kv'
-import { escapeSubscriptionEmailHtml } from './subscription-email'
+import { dispatchMembershipEmail, membershipEmailRecipient } from './subscription-email'
 
 const receiptKey = (id: string) => `subscriptions:welcome:${id}`
 
@@ -17,24 +17,11 @@ export async function sendQueuedMembershipWelcome(id: string, userId: number) {
 }
 
 export async function sendMembershipWelcome(userId: number) {
-  const member = (await loadUserRefs([userId])).get(userId)
-  if (!member?.email) return
-  const config = useRuntimeConfig().public as { i18n?: { defaultLocale?: string } }
-  const language = member.locale ?? config.i18n?.defaultLocale ?? 'en'
-  const locale = language.toLowerCase().split(/[-_]/)[0] === 'da' ? 'da' : 'en'
-  const name = member.name?.trim()
-  const subject = locale === 'da' ? 'Velkommen som medlem!' : 'Welcome to your membership!'
-  const greeting = locale === 'da'
-    ? (name ? `Hej ${name},` : 'Hej,')
-    : (name ? `Hi ${name},` : 'Hi,')
-  const message = locale === 'da'
-    ? 'Dit medlemskab er nu aktivt. Tak, fordi du er med!'
-    : 'Your membership is now active. Thank you for joining!'
-  await dispatchEmailNotification({
-    to: member.email,
-    subject,
-    text: `${greeting}\n\n${message}`,
-    body: `<p>${escapeSubscriptionEmailHtml(greeting)}</p><p>${escapeSubscriptionEmailHtml(message)}</p>`,
-    template: { name: 'subscriptions-welcome', locale, props: { name, subject, greeting, message } },
+  const recipient = await membershipEmailRecipient(userId)
+  if (!recipient) return
+  const danish = recipient.locale === 'da'
+  await dispatchMembershipEmail(recipient, 'subscriptions-welcome', {
+    subject: danish ? 'Velkommen som medlem!' : 'Welcome to your membership!',
+    message: danish ? 'Dit medlemskab er nu aktivt. Tak, fordi du er med!' : 'Your membership is now active. Thank you for joining!',
   })
 }

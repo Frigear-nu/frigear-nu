@@ -41,6 +41,7 @@ export default defineNuxtConfig({
     kv: true,
   },
   subscriptions: {
+    renewalReminder: { origin: 'https://example.test', portalLoginUrl: 'https://billing.stripe.com/p/login/test_link' },
     paymentFailureAlerts: {
       email: 'economy@example.test',
       slackWebhookUrl: 'https://hooks.slack.com/services/TEAM/CHANNEL/fake-test-hook',
