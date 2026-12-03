@@ -71,9 +71,11 @@ const alerts = { email: [] as Array<{ to: unknown, text?: string, body: string }
 export const getPaymentAlerts = () => alerts
 const welcomes: Array<{ to: unknown, subject: string, text?: string, locale?: string }> = []
 const reminders: typeof welcomes = []
+const membershipStatusEmails: typeof welcomes = []
 let failWelcome = true
 export const getWelcomeEmails = () => welcomes
 export const getRenewalReminderEmails = () => reminders
+export const getMembershipStatusEmails = () => membershipStatusEmails
 
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('notify:email', ({ notification }) => {
@@ -89,6 +91,9 @@ export default defineNitroPlugin((nitro) => {
     }
     if (notification.template?.name === 'subscriptions-renewal-reminder') {
       reminders.push({ to: notification.to, subject: notification.subject, text: notification.text, locale: notification.template.locale })
+    }
+    if (notification.template?.name?.startsWith('subscriptions-membership-')) {
+      membershipStatusEmails.push({ to: notification.to, subject: notification.subject, text: notification.text, locale: notification.template.locale })
     }
   })
   const realFetch = globalThis.fetch
