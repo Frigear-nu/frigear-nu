@@ -18,7 +18,7 @@ export function shiftsDashboardItems(resolve: (path: string) => string): Dashboa
       icon: 'i-lucide-calendar-clock',
       order: 20,
       // The shift's time, team and place, and a button to its pass.
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
       permission: shiftsAccess.permissions.read,
     },
     {
@@ -29,7 +29,7 @@ export function shiftsDashboardItems(resolve: (path: string) => string): Dashboa
       icon: 'i-lucide-users',
       order: 30,
       // A row per team with a lead badge and the names of who is on.
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
       permission: shiftsAccess.permissions.read,
     },
     {
@@ -39,7 +39,7 @@ export function shiftsDashboardItems(resolve: (path: string) => string): Dashboa
       titleKey: 'shifts.dashboard.swaps',
       icon: 'i-lucide-repeat',
       order: 40,
-      size: { cols: 1, maxCols: 2 },
+      size: { cols: 1, maxCols: 4 },
       permission: shiftsAccess.permissions.read,
     },
   ]

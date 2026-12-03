@@ -21,7 +21,7 @@ export function crewDashboardItems(resolve: (path: string) => string): Dashboard
       icon: 'i-lucide-hand-heart',
       order: 10,
       // A short list of operations with a status badge each.
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
       permission: crewAccess.permissions.read,
     },
   ]

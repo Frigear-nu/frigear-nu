@@ -21,7 +21,7 @@ describe('teams dashboard items', () => {
       ['teams.mine', 'teams:read'],
     ])
     // Sized for the four-column grid of `crew.home` and the hub.
-    expect(widgets.map(widget => widget.size)).toEqual([{ cols: 2, minCols: 1 }])
+    expect(widgets.map(widget => widget.size)).toEqual([{ cols: 2, minCols: 1, maxCols: 4 }])
     // Every component is a file of this module, found through the resolver.
     expect(widgets.every(widget => widget.component.startsWith('/abs/./runtime/app/'))).toBe(true)
   })

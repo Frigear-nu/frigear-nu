@@ -13,9 +13,10 @@ export function eventsHubDashboardItems(resolve: (path: string) => string): Dash
       title: 'My next ticket',
       titleKey: 'events.dashboard.nextTicket',
       icon: 'i-lucide-ticket',
-      order: 25,
+      // Beside "My crew status" (10), before the shift items: the two tall cards share a row.
+      order: 15,
       // The event's date, name and ticket type, with a button to the ticket (or to pay for it).
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
       // Most people hold no ticket for an upcoming event: the item only joins the grid when there is one.
       optional: true,
       permission: eventsAccess.permissions['tickets:read'],

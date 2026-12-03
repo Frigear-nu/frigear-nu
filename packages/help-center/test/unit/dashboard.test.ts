@@ -14,14 +14,14 @@ describe('help-center dashboard items', () => {
     extendDashboard(nuxt, HELP_CENTER_DASHBOARD, helpCenterDashboardItems(path => `/abs/${path}`))
     expect(HELP_CENTER_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'help-center.onboarding', title: 'Your onboarding', titleKey: 'helpCenter.dashboard.onboarding' },
+      { id: 'help-center.onboarding', title: 'Your onboarding', titleKey: 'helpCenter.dashboard.onboarding', icon: 'i-lucide-list-checks', optional: true },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission])).toEqual([
       ['help-center.onboarding', 'help-center:read'],
     ])
     // A stat card sized for the four-column grid, `framed`: the dashboard's title is its heading.
-    expect(widgets.map(widget => [widget.size, widget.props])).toEqual([[{ cols: 2, minCols: 1 }, { framed: true }]])
+    expect(widgets.map(widget => [widget.size, widget.props])).toEqual([[{ cols: 2, minCols: 1, maxCols: 4 }, { framed: true }]])
     // Every component is a file of this module, found through the resolver.
     expect(widgets.every(widget => widget.component.startsWith('/abs/./runtime/app/'))).toBe(true)
   })

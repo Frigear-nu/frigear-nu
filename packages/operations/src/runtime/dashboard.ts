@@ -18,7 +18,7 @@ export function operationsDashboardItems(resolve: (path: string) => string): Das
       icon: 'i-lucide-tent',
       order: 50,
       // A short list of operations with their dates.
-      size: { cols: 1, maxCols: 2 },
+      size: { cols: 1, maxCols: 4 },
       permission: operationsAccess.permissions.read,
     },
   ]
@@ -37,7 +37,7 @@ export function operationsWristbandDashboardItems(resolve: (path: string) => str
       // Most people have no band: the item joins the grid only once it has one, instead of flashing.
       optional: true,
       // A band or two: the operation and the number.
-      size: { cols: 1, maxCols: 2 },
+      size: { cols: 1, maxCols: 4 },
       permission: operationWristbandsAccess.permissions.me,
     },
   ]

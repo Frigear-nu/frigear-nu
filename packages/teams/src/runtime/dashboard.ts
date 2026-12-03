@@ -18,7 +18,7 @@ export function teamsDashboardItems(resolve: (path: string) => string): Dashboar
       icon: 'i-lucide-users-round',
       order: 60,
       // A row per team with its role badges.
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
       permission: teamsAccess.permissions.read,
     },
   ]

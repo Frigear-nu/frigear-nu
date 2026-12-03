@@ -17,7 +17,7 @@ describe('events hub dashboard items', () => {
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission, widget.size])).toEqual([
-      ['events.next-ticket', 'tickets:read', { cols: 2, minCols: 1 }],
+      ['events.next-ticket', 'tickets:read', { cols: 2, minCols: 1, maxCols: 4 }],
     ])
     expect(widgets[0]?.component).toBe('/abs/./runtime/app/dashboard/MyNextTicket.vue')
   })

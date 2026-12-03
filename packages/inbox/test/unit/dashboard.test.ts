@@ -14,14 +14,14 @@ describe('inbox dashboard items', () => {
     extendDashboard(nuxt, INBOX_DASHBOARD, inboxDashboardItems(path => `/abs/${path}`))
     expect(INBOX_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'inbox.unassigned', title: 'Unassigned messages', titleKey: 'inbox.dashboard.unassigned', platforms: ['web'], optional: true },
-      { id: 'inbox.mine', title: 'Assigned to me', titleKey: 'inbox.dashboard.mine', platforms: ['web'], optional: true },
+      { id: 'inbox.unassigned', title: 'Unassigned messages', titleKey: 'inbox.dashboard.unassigned', icon: 'i-lucide-inbox', platforms: ['web'], optional: true },
+      { id: 'inbox.mine', title: 'Assigned to me', titleKey: 'inbox.dashboard.mine', icon: 'i-lucide-user-check', platforms: ['web'], optional: true },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     // Two stat cards side by side, after the other personal items.
     expect(widgets.map(widget => [widget.id, widget.order, widget.permission, widget.size])).toEqual([
-      ['inbox.unassigned', 80, 'inbox:read', { cols: 2, minCols: 1 }],
-      ['inbox.mine', 81, 'inbox:read', { cols: 2, minCols: 1 }],
+      ['inbox.unassigned', 80, 'inbox:read', { cols: 2, minCols: 1, maxCols: 4 }],
+      ['inbox.mine', 81, 'inbox:read', { cols: 2, minCols: 1, maxCols: 4 }],
     ])
     // Every component is a file of this module, found through the resolver.
     expect(widgets.every(widget => widget.component.startsWith('/abs/./runtime/app/'))).toBe(true)
