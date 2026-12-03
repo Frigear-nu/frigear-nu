@@ -117,7 +117,9 @@ const menu = computed(() => form.value
           {{ form.name }} <span class="text-muted text-base font-normal">v{{ form.version }}</span>
         </template>
         <template #badge>
+          <!-- A template's status means nothing to the public; only Archived is worth showing. -->
           <StatusBadge
+            v-if="!template || form.status === 'archived'"
             :status="form.status"
             :label="t(`status.${form.status}`, form.status)"
             :colors="{ archived: 'warning' }"
@@ -167,19 +169,23 @@ const menu = computed(() => form.value
       />
 
       <SectionCard :title="t('admin.details', 'Details')">
-        <fieldset
-          :disabled="managed"
-          class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        <!-- Each control gets `disabled` itself: Nuxt UI's selects open on pointer events and ignore a disabled fieldset.
+             A template has no status field: it is never public, and Use template always makes a draft. -->
+        <div
+          class="grid gap-4 sm:grid-cols-2"
+          :class="draft.type === 'template' ? 'lg:grid-cols-3' : 'lg:grid-cols-4'"
         >
           <UFormField :label="t('admin.name', 'Name')">
             <UInput
               v-model="draft.name"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
           <UFormField :label="t('admin.slug', 'Slug')">
             <UInput
               v-model="draft.slug"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
@@ -187,17 +193,22 @@ const menu = computed(() => form.value
             <USelect
               v-model="draft.type"
               :items="types"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
-          <UFormField :label="t('admin.status', 'Status')">
+          <UFormField
+            v-if="draft.type !== 'template'"
+            :label="t('admin.status', 'Status')"
+          >
             <USelect
               v-model="draft.status"
               :items="statuses.map(value => ({ value, label: t(`status.${value}`, value) }))"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
-        </fieldset>
+        </div>
       </SectionCard>
 
       <PageTabs
@@ -207,7 +218,8 @@ const menu = computed(() => form.value
 
       <!-- The builder has its own chrome (canvas and settings panel), so it is not framed again; settings and
            access render their own `SectionCard`s, one per topic. -->
-      <!-- A managed form shows its definition read-only: a disabled fieldset disables every control inside. -->
+      <!-- A managed form shows its definition read-only: `disabled` covers the Nuxt UI controls, the fieldset the plain
+           buttons (add, move, delete). -->
       <fieldset
         v-if="tab === 'builder'"
         :disabled="managed"
@@ -216,6 +228,7 @@ const menu = computed(() => form.value
         <FormBuilder
           v-model="definition"
           :form-id="form.id"
+          :disabled="managed"
         >
           <template #preview>
             <FormPreview
@@ -233,7 +246,10 @@ const menu = computed(() => form.value
         :disabled="managed"
         class="contents"
       >
-        <FormBuilderSettings v-model="definition" />
+        <FormBuilderSettings
+          v-model="definition"
+          :disabled="managed"
+        />
       </fieldset>
 
       <FormBuilderAccess

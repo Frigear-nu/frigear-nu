@@ -123,6 +123,7 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
           <template #status-cell="{ row }">
             <div class="flex flex-wrap items-center gap-1.5">
               <StatusBadge
+                v-if="row.original.type !== 'template' || row.original.status === 'archived'"
                 :status="row.original.status"
                 :label="t(`status.${row.original.status}`, row.original.status)"
                 :colors="{ archived: 'warning' }"
