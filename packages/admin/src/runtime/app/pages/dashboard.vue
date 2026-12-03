@@ -29,7 +29,7 @@ const dashboard = ref<{ canEdit: boolean } | null>(null)
       :description="t('dashboard.description', 'What needs you, the numbers that matter and the latest activity.')"
     >
       <template
-        v-if="dashboard?.canEdit && !editing"
+        v-if="(dashboard?.canEdit ?? true) && !editing"
         #actions
       >
         <TooltipButton

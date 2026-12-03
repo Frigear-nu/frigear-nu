@@ -49,7 +49,7 @@ const DASHBOARD_AREAS: Record<AdminDashboardPosition, string> = {
 export const ADMIN_DASHBOARD_SIZES: Record<AdminDashboardPosition, WidgetSize> = {
   top: { cols: 1, maxCols: 2 },
   main: { cols: 2, minCols: 1, maxCols: 4 },
-  side: { cols: 2, minCols: 1 },
+  side: { cols: 2, minCols: 1, maxCols: 4 },
 }
 
 /** An admin dashboard widget: a widget with the title the dashboard's frame shows (`@frigear-nu/dashboard`). */
