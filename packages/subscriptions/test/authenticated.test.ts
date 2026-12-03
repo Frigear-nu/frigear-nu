@@ -398,6 +398,21 @@ describe('subscriptions (authenticated, database-backed)', async () => {
         'Name,Plan,Member since,Renews or expires',
         expect.stringMatching(/^Membership export active,member,/),
       ])
+
+      // Each download is in the audit log: who, how many rows and the filters, never the search text.
+      type AuditRow = { action: string, kind: string, module: string, actorId: string | null, credential: string, data: Record<string, unknown> }
+      const exported = (await $fetch<AuditRow[]>('/api/test/audit')).filter(entry => entry.action === 'subscriptions.members.exported')
+      // Both land in the same second, so match them by content rather than order.
+      const entry = (contactColumns: boolean) => ({
+        kind: 'download',
+        module: 'subscriptions',
+        actorId: String(staff.id),
+        credential: 'session',
+        data: { format: 'csv', rowCount: 1, contactColumns, filters: { membership: 'active', plan: 'member', searched: true } },
+      })
+      expect(exported).toEqual(expect.arrayContaining([expect.objectContaining(entry(true)), expect.objectContaining(entry(false))]))
+      expect(exported).toHaveLength(2)
+      expect(JSON.stringify(exported.map(row => row.data))).not.toContain('Membership export')
     })
 
     it('grants a free membership that counts as active, then revokes it', async () => {

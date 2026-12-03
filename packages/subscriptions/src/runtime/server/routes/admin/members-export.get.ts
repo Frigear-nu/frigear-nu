@@ -1,17 +1,11 @@
 import { db, schema } from '@nuxthub/db'
 import { and, desc, eq, sql } from 'drizzle-orm'
-import { isoDate } from '@frigear-nu/module-kit/server'
+import { isoDate, toCsv } from '@frigear-nu/module-kit/server'
 import { subscriptionsAccess } from '../../../access'
 import { subscriptionsMembershipRowWhere } from '../../utils/subscriptions'
 
-function csvCell(value: string | null | undefined) {
-  const text = value ?? ''
-  const safe = /^[\t\r\n]|^\s*[=+\-@]/.test(text) ? `'${text}` : text
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
-}
-
 export default defineEventHandler(async (event) => {
-  const { user: actor } = await authorize(event, subscriptionsAccess.permissions.export)
+  await authorize(event, subscriptionsAccess.permissions.export)
   await authorizeUsersAdmin(event, 'list')
   const query = await getValidatedQuery(event, usersAdminListQuerySchema.parse)
   const status = query.membership ?? 'active'
@@ -47,27 +41,26 @@ export default defineEventHandler(async (event) => {
       plan,
       isoDate(memberSince),
       isoDate(endedAt ?? periodEnd),
-    ].map(csvCell).join(',')
+    ]
   }))
 
-  console.info('[subscriptions:export]', JSON.stringify({
-    userId: actor.id,
-    at: new Date().toISOString(),
-    filters: {
+  // The search text stays out of the log (`searched: true` instead); `contactColumns` says whether emails and phones went out.
+  await subscriptionsRecordExport(event, {
+    rowCount: rows.length,
+    filters: Object.fromEntries(Object.entries({
       membership: status,
       plan: query.membershipPlan,
       role: query.role,
       verified: query.verified,
       mediaOptOut: query.mediaOptOut,
-      hasSearch: Boolean(query.q),
-    },
-    rowCount: rows.length,
-    contactColumns: canReadPii,
-  }))
+      searched: query.q ? true : undefined,
+    }).filter(([, value]) => value !== undefined)),
+    data: { contactColumns: canReadPii },
+  })
   setResponseHeaders(event, {
     'content-type': 'text/csv; charset=utf-8',
     'content-disposition': 'attachment; filename="members.csv"',
     'cache-control': 'no-store',
   })
-  return `\uFEFF${[header.join(','), ...values].join('\r\n')}\r\n`
+  return toCsv([header, ...values])
 })
