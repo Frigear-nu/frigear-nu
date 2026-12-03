@@ -77,6 +77,8 @@ const columns = computed<TableColumn<StaffOperationSummary>[]>(() => [
     >
       <template #actions>
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.create', 'Add operation')"
           :tooltip="t('admin.createHint', 'Start a new operation; it begins in planning')"

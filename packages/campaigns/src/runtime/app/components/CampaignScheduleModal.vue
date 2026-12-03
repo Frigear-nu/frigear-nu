@@ -67,9 +67,11 @@ function submit(event: FormSubmitEvent<{ at: string }>) {
         variant="outline"
         @click="emit('close', false)"
       />
-      <UButton
+      <TooltipButton
         type="submit"
         form="campaign-schedule-form"
+        :kbds="$attrs.open !== false ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         icon="i-lucide-calendar-clock"
         :label="t('campaign.scheduleAction', 'Schedule campaign')"
       />

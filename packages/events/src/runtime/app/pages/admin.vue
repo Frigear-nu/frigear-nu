@@ -72,6 +72,8 @@ const columns = computed<TableColumn<StaffEventSummary>[]>(() => [
     >
       <template #actions>
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.create', 'New event')"
           :tooltip="t('admin.createHint', 'Create a draft event; it stays hidden until you publish it')"

@@ -6,6 +6,8 @@ export default defineNuxtConfig({
     '@nuxthub/core',
     '@frigear-nu/users',
     '@frigear-nu/stripe',
+    // The members export records itself there.
+    '@frigear-nu/audit-log',
     SubscriptionsModule,
     // `member` is held by everyone with an active subscription on any plan (the `subscription` requirement); `insider`
     // by everyone on the `secret` plan, and it grants `test:insider`, which staff only hold with the `x-insider` header
@@ -39,6 +41,11 @@ export default defineNuxtConfig({
     kv: true,
   },
   subscriptions: {
+    paymentFailureAlerts: {
+      email: 'economy@example.test',
+      slackWebhookUrl: 'https://hooks.slack.com/services/TEAM/CHANNEL/fake-test-hook',
+      adminOrigin: 'https://example.test',
+    },
     plans: {
       member: { label: 'Member', description: 'Basic membership', rank: 1, prices: [{ lookupKey: 'member_monthly' }, { lookupKey: 'member_yearly' }] },
       patron: { label: 'Patron', rank: 2, prices: ['price_patron_y'] },

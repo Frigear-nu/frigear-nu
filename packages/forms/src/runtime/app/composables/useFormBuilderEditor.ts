@@ -41,11 +41,12 @@ export function useFormBuilderEditor(definition: Ref<FormDefinition>) {
     selection.value?.kind === 'field' && selection.value.at.step === step && selection.value.at.index === index
   const isStepSelected = (index: number) => selection.value?.kind === 'step' && selection.value.index === index
 
+  // Clicking the open row again collapses it.
   const selectField = (at: FieldPosition) => {
-    selection.value = { kind: 'field', at }
+    selection.value = isSelected(at.step, at.index) ? undefined : { kind: 'field', at }
   }
   const selectStep = (index: number) => {
-    selection.value = { kind: 'step', index }
+    selection.value = isStepSelected(index) ? undefined : { kind: 'step', index }
   }
 
   // ---- drag and drop -------------------------------------------------------------------------

@@ -236,6 +236,10 @@ async function uploadImages(view: EditorView, files: File[], position?: number) 
 const imageFiles = (list: FileList | null | undefined) => Array.from(list ?? []).filter(file => file.type.startsWith('image/'))
 
 const editorProps = computed(() => ({
+  // ⌘↵ / Ctrl+Enter belongs to the surrounding form's submit shortcut (`kbds`), not a line break; Shift+Enter
+  // still inserts one. Handling it here stops the editor's keymap, and the key still reaches the page shortcut.
+  handleKeyDown: (_view: EditorView, event: KeyboardEvent) =>
+    event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey,
   handlePaste: (view: EditorView, event: ClipboardEvent) => {
     const files = imageFiles(event.clipboardData?.files)
     if (!props.upload || !files.length) return false

@@ -14,6 +14,8 @@ export default defineNuxtConfig({
     '@frigear-nu/teams',
     '@frigear-nu/forms',
     '@frigear-nu/notify',
+    // Crew's downloads record themselves there.
+    '@frigear-nu/audit-log',
     CrewModule,
     // Roles without `@frigear-nu/authorization`: a provider reading the test user's email (see `server/roles/provider.ts`),
     // and a small role chain: `supervisor` inherits `member`. `admin` holds what the modules `grantTo` it

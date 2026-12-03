@@ -166,6 +166,10 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
 - **Actions explain themselves.** Buttons that create, delete or do something destructive, icon-only buttons and
   buttons on crowded action screens are `TooltipButton` (`@frigear-nu/ui`, every `UButton` prop plus `tooltip`/`#tooltip`)
   with one short translated sentence about the result, not the label again.
+- **Keyboard shortcuts.** Submit/save buttons and a page's single primary action take `:kbds="['meta','enter']"`
+  (⌘↵, Ctrl+↵ off macOS) on `TooltipButton`, with `shortcut-level` `overlay` (slideovers, modals), `form` (inline
+  forms, the default) or `page`; `FormSlideover` and non-destructive `useConfirmDialog` already do. Destructive
+  confirms never take a shortcut. Keys without a button go through `useShortcut`.
 - **Destructive actions confirm** with `useConfirmDialog({ destructive: true })` and say what else is affected; never
   `window.confirm`.
 - **Loading.** Pages `await` their data (`useCachedFetch` for data that should survive navigation); `useLazyFetch`

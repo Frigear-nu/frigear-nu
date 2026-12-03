@@ -196,8 +196,9 @@ const columns = computed<TableColumn<HelpProgressRow>[]>(() => [
         </div>
         <template #footer>
           <div class="flex justify-end">
-            <UButton
+            <TooltipButton
               :loading="busy"
+              :kbds="['meta', 'enter']"
               :label="t('admin.saveChecklistItems', 'Save articles')"
               @click="save"
             />

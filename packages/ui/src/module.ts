@@ -1,10 +1,31 @@
+import { defu } from 'defu'
 import { defineNuxtModule, createResolver, addComponentsDir, addImportsDir, addPlugin, hasNuxtModule } from '@nuxt/kit'
 import { addOptionalImports, inlineModuleRuntime, registerTailwindSource } from '@frigear-nu/module-kit/utils'
 import { defaultI18nConfig } from './internal/utils'
 
 const resolver = createResolver(import.meta.url)
 
-export default defineNuxtModule({
+export interface ModuleOptions {
+  /** Keyboard shortcuts on buttons (`TooltipButton :kbds`, `useShortcut`), such as ⌘↵ to submit a form. */
+  shortcuts?: {
+    /** `false` turns every shortcut off: no keys bind and no hints show. Default `true`. */
+    enabled?: boolean
+    /** `false` hides the key hints on buttons and in tooltips; the keys still work. Default `true`. */
+    hints?: boolean
+  }
+}
+
+declare module 'nuxt/schema' {
+  interface NuxtConfig {
+    frigearUi?: ModuleOptions
+  }
+
+  interface PublicRuntimeConfig {
+    frigearUi?: { shortcuts?: { enabled?: boolean, hints?: boolean } }
+  }
+}
+
+export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: '@frigear-nu/ui',
     configKey: 'frigearUi',
@@ -12,6 +33,9 @@ export default defineNuxtModule({
     compatibility: {
       nuxt: '>=4.0.0',
     },
+  },
+  defaults: {
+    shortcuts: { enabled: true, hints: true },
   },
   moduleDependencies: {
     '@nuxt/ui': {},
@@ -24,8 +48,13 @@ export default defineNuxtModule({
       optional: true,
     },
   },
-  setup(_options, nuxt) {
+  setup(options, nuxt) {
     inlineModuleRuntime(nuxt, resolver)
+
+    // Public, so the runtime reads it and `NUXT_PUBLIC_FRIGEAR_UI_SHORTCUTS_HINTS=false` can override it per deploy.
+    nuxt.options.runtimeConfig.public.frigearUi = defu(nuxt.options.runtimeConfig.public.frigearUi as object | undefined, {
+      shortcuts: { enabled: options.shortcuts?.enabled !== false, hints: options.shortcuts?.hints !== false },
+    })
 
     // Tailwind must see the classes of these components, wherever the package is installed.
     registerTailwindSource(nuxt, resolver.resolve('./runtime'))

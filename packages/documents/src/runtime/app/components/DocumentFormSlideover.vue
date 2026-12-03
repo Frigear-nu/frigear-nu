@@ -113,7 +113,7 @@ async function save() {
     :loading="busy"
     @close="emit('close', false)"
   >
-    <template #footer="{ cancel }">
+    <template #footer="{ cancel, open }">
       <UButton
         :label="actions('cancel', 'Cancel')"
         color="neutral"
@@ -121,11 +121,13 @@ async function save() {
         :disabled="busy"
         @click="cancel"
       />
-      <UButton
+      <TooltipButton
         type="submit"
         form="document-form"
         :label="submitLabel"
         :loading="busy"
+        :kbds="open ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
       />
     </template>
     <UForm

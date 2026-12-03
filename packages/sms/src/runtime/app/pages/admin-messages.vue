@@ -88,6 +88,8 @@ const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-send"
           :label="t('broadcast.send', 'Send SMS')"
           :tooltip="t('broadcast.sendHint', 'Send one text to roles, teams or operations')"

@@ -54,7 +54,24 @@ export default defineNuxtConfig({
 
 ## Options
 
-The module has no options.
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  frigearUi: {
+    shortcuts: {
+      enabled: true, // false: no keyboard shortcuts on buttons at all (⌘↵ to submit, …)
+      hints: true, // false: keep the shortcuts, hide the key hints on buttons and in tooltips
+    },
+  },
+})
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `shortcuts.enabled` | `true` | Turns every `TooltipButton :kbds` and `useShortcut` binding on or off. |
+| `shortcuts.hints` | `true` | Shows the key hint (for example ⌘ ↵) on buttons and in their tooltips. |
+
+Both are public runtime config, so a deploy can override them with `NUXT_PUBLIC_FRIGEAR_UI_SHORTCUTS_ENABLED=false` or
+`NUXT_PUBLIC_FRIGEAR_UI_SHORTCUTS_HINTS=false`.
 
 ## Module pages
 
