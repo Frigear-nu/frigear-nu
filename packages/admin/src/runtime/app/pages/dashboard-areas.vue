@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, useLocaleLink, useMenu, useModuleT, useWidgets } from '#imports'
+import { computed, useFormat, useLocaleLink, useMenu, useModuleT, useState, useWidgets } from '#imports'
 
 defineOptions({ name: 'AdminDashboardAreasPage' })
 
 const t = useModuleT('admin')
 const { localize } = useLocaleLink()
+// Today's date above the title, in the app's time zone (`useFormat`); the server's text is kept, so hydration matches.
+const format = useFormat()
+const today = useState('admin-dashboard-today', () => format.date(new Date(), { dateStyle: 'full' }))
 // Shortcuts to the Manage and Settings pages; the Overview group only holds this dashboard.
 const { data: menu } = await useMenu('admin.nav.*')
 const items = computed(() => (menu.value ?? []).filter(item => item.group !== 'nav.overview' && item.id !== 'admin-dashboard'))
@@ -24,8 +27,9 @@ const stack = 'flex flex-col gap-4'
 <template>
   <div class="flex flex-col gap-4">
     <PageHeading
+      :breadcrumb="today"
       :title="t('dashboard.title', 'Dashboard')"
-      :description="t('dashboard.description', 'Overview and shortcuts for administrators.')"
+      :description="t('dashboard.description', 'What needs you, the numbers that matter and the latest activity.')"
     />
 
     <template v-if="hasWidgets">

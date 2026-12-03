@@ -258,6 +258,10 @@
       "unassigned": "Unassigned {subject}",
       "visibleTo": "Seen by"
     },
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "attention": {
+      "unassigned": "Unassigned inbox messages",
+      "mine": "Inbox messages assigned to you"
+    }
   }
 }

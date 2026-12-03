@@ -122,7 +122,10 @@
         "stat": "Kommende arrangementer",
         "title": "Kommende arrangementer",
         "empty": "Ingen kommende arrangementer.",
-        "all": "Alle arrangementer"
+        "all": "Alle arrangementer",
+        "next": "Næste: {name}, {date}",
+        "none": "Intet planlagt endnu",
+        "error": "Kunne ikke hente de kommende arrangementer."
       },
       "saved": "Gemt.",
       "details": "Detaljer",

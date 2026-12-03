@@ -140,5 +140,21 @@ export default defineNuxtModule<ModuleOptions>({
 
     // The staff page in the Settings group of the admin sidebar (`admin.nav.settings`).
     if (adminPath) addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus/admin'), menu: 'admin.nav.settings' })
+
+    // "Recent activity" on the admin dashboard: the latest entries, for staff who may read the log (the route checks it
+    // too). An item of the `admin` dashboard with @frigear-nu/dashboard, else a widget of the `admin.dashboard` area.
+    if (adminPath && hasNuxtModule('@frigear-nu/widget')) {
+      const { extendAdminDashboard } = await import('@frigear-nu/admin/utils')
+      extendAdminDashboard(nuxt, {
+        id: 'audit-log-recent',
+        component: resolver.resolve('./runtime/app/widgets/RecentActivity.vue'),
+        title: 'Recent activity',
+        icon: 'i-lucide-history',
+        titleKey: 'audit.admin.recent.title',
+        order: 25,
+        size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
+        permission: auditAccess.permissions.pii,
+      })
+    }
   },
 })

@@ -122,7 +122,10 @@
         "stat": "Upcoming events",
         "title": "Upcoming events",
         "empty": "No upcoming events.",
-        "all": "All events"
+        "all": "All events",
+        "next": "Next: {name}, {date}",
+        "none": "Nothing planned yet",
+        "error": "Could not load the upcoming events."
       },
       "saved": "Saved.",
       "details": "Details",

@@ -34,7 +34,14 @@
       "time": "Time",
       "title": "Audit log",
       "tryAgain": "Try again",
-      "unknownUser": "Deleted user {id}"
+      "unknownUser": "Deleted user {id}",
+      "recent": {
+        "title": "Recent activity",
+        "description": "The latest entries of the audit log.",
+        "error": "Could not load the audit log.",
+        "empty": "Nothing recorded yet.",
+        "viewAll": "Open the audit log"
+      }
     },
     "credentials": {
       "anonymous": "Not signed in",

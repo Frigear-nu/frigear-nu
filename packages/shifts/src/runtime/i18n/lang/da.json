@@ -205,7 +205,12 @@
       "viewSwaps": "Bytter til godkendelse ({count})",
       "viewSwapsTitle": "Bytter til godkendelse",
       "when": "Hvornår",
-      "who": "Hvem"
+      "who": "Hvem",
+      "attention": {
+        "approvals": "Vagtbytter, der venter på godkendelse",
+        "unfilled": "Vagter uden nok folk de næste 7 dage",
+        "swaps": "Åbne ønsker om vagtbytte"
+      }
     },
     "broadcast": {
       "anyRole": "Alle på holdet",

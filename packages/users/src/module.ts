@@ -346,14 +346,18 @@ export default defineNuxtModule<ModuleOptions>({
           titleKey: 'users.admin.dashboard.newUsersStat',
           order: 10,
           size: { cols: 1, maxCols: 2 },
+          // Shown to staff who may read the numbers (the route checks it too).
+          permission: usersAccess.permissions.list,
         }, 'top')
         extendAdminDashboard(nuxt, {
           id: 'users-new-users',
           component: resolver.resolve('./runtime/app/widgets/NewUsers.vue'),
           title: 'Latest sign-ups',
+          icon: 'i-lucide-users',
           titleKey: 'users.admin.dashboard.newUsers',
           order: 20,
           size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
+          permission: usersAccess.permissions.list,
         })
       }
     }

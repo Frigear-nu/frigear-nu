@@ -346,6 +346,11 @@ export type InboxSummaryDto = {
   mine: number
   /** Mailboxes the caller reads. */
   mailboxes: number
+  /**
+   * Whether the caller can open the staff thread list: it is on, and they hold the permission of the admin area
+   * (`admin:access` by default) when one guards it. The hub's cards link there only then.
+   */
+  canOpenAdmin: boolean
 }
 
 export type InboxContactExportDto = {
