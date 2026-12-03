@@ -15,8 +15,6 @@ const listPath = adminPage ? localize(adminPage.replace(/\/+$/, '')) : undefined
 const { data, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { key: 'admin-users-new', default: () => [] })
 // The six newest: a glance, the full list is one click away.
 const users = computed(() => data.value?.slice(0, 6) ?? [])
-// A date this year without the year ("Dec 3"); older ones in full.
-const shortDate = (value: string | Date) => format.date(value, new Date(value).getFullYear() === new Date().getFullYear() ? { dateStyle: undefined, month: 'short', day: 'numeric' } : {})
 </script>
 
 <template>
@@ -65,7 +63,7 @@ const shortDate = (value: string | Date) => format.date(value, new Date(value).g
       <time
         class="text-muted shrink-0 text-xs tabular-nums"
         :datetime="user.createdAt"
-      >{{ shortDate(user.createdAt) }}</time>
+      >{{ format.shortDate(user.createdAt) }}</time>
     </li>
   </ListCard>
 </template>

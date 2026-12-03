@@ -35,10 +35,6 @@ const actionLabel = (action: string) => t(`actions.${action}`, auditActionWords(
 const actorName = (entry: AuditEntryDto) => entry.actor?.name
   ?? (entry.actorId ? t('admin.unknownUser', 'Deleted user {id}', { id: entry.actorId }) : t('system', 'System'))
 const entryLink = (entry: AuditEntryDto) => viewer ? `${viewer}?entry=${encodeURIComponent(entry.id)}` : undefined
-// "Dec 3, 2:02 PM" this year, the full date and time before.
-const shortDateTime = (value: string) => new Date(value).getFullYear() === new Date().getFullYear()
-  ? format.dateTime(value, { dateStyle: undefined, timeStyle: undefined, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-  : format.dateTime(value)
 // Static classes, so Tailwind sees them; the tones follow the viewer's kind badges (`AUDIT_KIND_COLORS`).
 const kindTones: Record<string, string> = { download: 'text-info', security: 'text-warning' }
 const iconColor = (kind: string) => kindTones[kind] ?? 'text-muted'
@@ -81,7 +77,7 @@ const iconColor = (kind: string) => kindTones[kind] ?? 'text-muted'
       <time
         class="text-muted shrink-0 text-xs tabular-nums"
         :datetime="entry.createdAt"
-      >{{ shortDateTime(entry.createdAt) }}</time>
+      >{{ format.shortDateTime(entry.createdAt) }}</time>
     </li>
   </ListCard>
 </template>

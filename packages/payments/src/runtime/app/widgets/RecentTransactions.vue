@@ -23,8 +23,6 @@ const usersPage = useRuntimeConfig().public.users?.pages?.admin
 const usersPath = usersPage ? localize(usersPage.replace(/\/+$/, '')) : undefined
 const { data, status: fetchStatus } = useLazyFetch<RecentPaymentsDto>(paymentsApi.admin.recent, { key: 'admin-payments-recent' })
 
-// A date this year without the year ("Dec 3"); older ones in full.
-const shortDate = (value: string | Date) => format.date(value, new Date(value).getFullYear() === new Date().getFullYear() ? { dateStyle: undefined, month: 'short', day: 'numeric' } : {})
 const userTo = (id: number) => usersPath ? { path: `${usersPath}/${id}`, query: { tab: props.tabId } } : undefined
 </script>
 
@@ -53,7 +51,7 @@ const userTo = (id: number) => usersPath ? { path: `${usersPath}/${id}`, query: 
           class="text-highlighted block truncate font-medium"
         >{{ payment.userName ?? payment.description ?? t('defaultDescription', 'Payment') }}</span>
         <p class="text-muted truncate text-xs">
-          {{ shortDate(payment.paidAt ?? payment.createdAt) }}<template v-if="payment.description && payment.userName">
+          {{ format.shortDate(payment.paidAt ?? payment.createdAt) }}<template v-if="payment.description && payment.userName">
             · {{ payment.description }}
           </template>
         </p>
