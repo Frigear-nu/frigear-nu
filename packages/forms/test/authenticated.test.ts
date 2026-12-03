@@ -138,6 +138,21 @@ describe('forms (authenticated, database-backed)', async () => {
   })
 
   describe('pages', () => {
+    it('renders the suggested text for an optional input without submitting the suggestion', { timeout: 30_000 }, async () => {
+      const form = await create('Suggested', {
+        mode: 'single',
+        storage: 'db',
+        steps: [{ id: 's', fields: [{ key: 'profile', type: 'text', label: 'Profile', icon: 'i-lucide-link', suggestedValue: 'https://example.test/' }] }],
+      })
+      const html = await $fetch<string>(`/forms/${form.slug}`)
+      expect(html).toContain('placeholder="https://example.test/"')
+      expect(html).toContain('i-lucide-link')
+      expect(html).toContain('aria-label="Insert https://example.test/ into the empty field"')
+      const { id } = await ok(await submit(form.slug, {}))
+      const detail = await ok(await json(staff.cookie, 'GET', formsApi.admin.submission(id)))
+      expect(detail.answers).toEqual({})
+    })
+
     // The first server render in dev mode compiles the page, which can exceed the 5s default on a busy CI runner.
     it('server-renders the public form and the admin shells', { timeout: 30_000 }, async () => {
       const form = await create('Rendered', {
@@ -243,6 +258,89 @@ describe('forms (authenticated, database-backed)', async () => {
   })
 
   describe('submitting (storage: db)', () => {
+    it('renders row instructions and validates and stores attachments under their own row', async () => {
+      const form = await create('Repeated uploads', { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{
+        key: 'items',
+        type: 'repeat',
+        repeat: { minRows: 1, maxRows: 2, fields: [
+          { key: 'instructions', type: 'markdown', content: '**Attach the receipt**' },
+          { key: 'receipt', type: 'file', label: 'Receipt', required: true, validation: { accept: ['text/plain'] } },
+        ] },
+      }] }] })
+
+      expect(await $fetch<string>(`/forms/${form.slug}`)).toContain('<strong>Attach the receipt</strong>')
+      const answers = { items: [{ receipt: [{ name: 'fake.txt', size: 1, type: 'text/plain' }] }, {}] }
+      const invalid = await submit(form.slug, answers)
+      expect(invalid.status).toBe(400)
+      expect((await invalid.json() as Json).data.issues.map((issue: Json) => issue.path))
+        .toEqual([['items', 0, 'receipt'], ['items', 1, 'receipt']])
+
+      const body = new FormData()
+      body.append('answers', JSON.stringify(answers))
+      body.append('file:items.0.receipt', new File(['first'], 'first.txt', { type: 'text/plain' }))
+      body.append('file:items.1.receipt', new File(['second'], 'second.txt', { type: 'text/plain' }))
+      body.append('file:items.2.receipt', new File(['extra'], 'extra.txt', { type: 'text/plain' }))
+      const { id } = await ok(await fetch(formsApi.submit(form.slug), { method: 'POST', body }))
+      const detail = await ok(await json(staff.cookie, 'GET', formsApi.admin.submission(id)))
+      expect(detail.answers.items).toEqual([
+        { receipt: [{ name: 'first.txt', size: 5, type: 'text/plain' }] },
+        { receipt: [{ name: 'second.txt', size: 6, type: 'text/plain' }] },
+      ])
+      expect(detail.files.map((file: Json) => file.fieldKey).sort()).toEqual(['items.0.receipt', 'items.1.receipt'])
+      const second = detail.files.find((file: Json) => file.fieldKey === 'items.1.receipt')
+      const fileUrl = formsApi.admin.submissionFile(id, second.id)
+      expect(await (await json(staff.cookie, 'GET', fileUrl)).text()).toBe('second')
+      const admin = await $fetch<string>(`/admin/forms/${form.id}/submissions/${id}`, { headers: { cookie: staff.cookie } })
+      expect(admin).toContain('Row 2 · Receipt')
+      expect(admin).toContain(`href="${fileUrl}"`)
+      const csv = await (await json(staff.cookie, 'GET', formsApi.admin.submissionExport(id))).text()
+      expect(csv).toContain('"items.2.receipt","items (2) · Receipt","second.txt"')
+      expect(csv).not.toContain('instructions')
+    })
+
+    it('validates, stores, renders and exports repeatable rows', { timeout: 30_000 }, async () => {
+      const form = await create('Repeated', { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{
+        key: 'contacts',
+        type: 'repeat',
+        label: 'Contacts',
+        repeat: { minRows: 1, maxRows: 2, addLabel: { da: 'Tilføj kontakt', en: 'Add contact' }, fields: [
+          { key: 'name', type: 'text', label: 'Full name', required: true },
+          { key: 'email', type: 'email', label: 'Email', required: true },
+        ] },
+      }] }] })
+
+      const html = await $fetch<string>(`/forms/${form.slug}`)
+      expect(html).toContain('Add contact')
+      expect(html).toContain('Full name')
+      expect(html).not.toContain('Remove row')
+
+      const missing = await submit(form.slug, { contacts: [] })
+      expect(missing.status).toBe(400)
+      expect((await missing.json() as Json).data.issues[0].path).toEqual(['contacts'])
+      const invalid = await submit(form.slug, { contacts: [{ name: 'Ada', email: 'bad' }] })
+      expect(invalid.status).toBe(400)
+      expect((await invalid.json() as Json).data.issues[0].path).toEqual(['contacts', 0, 'email'])
+
+      const contacts = [{ name: 'Ada', email: 'ada@example.test' }, { name: '=2+2', email: 'grace@example.test' }]
+      const { id } = await ok(await submit(form.slug, { contacts: contacts.map(row => ({ ...row, stray: 'removed' })) }))
+      const detail = await ok(await json(staff.cookie, 'GET', formsApi.admin.submission(id)))
+      expect(detail.answers.contacts).toEqual(contacts)
+      expect(detail.definition.steps[0].fields[0].repeat.fields).toHaveLength(2)
+      expect((await ok(await json(staff.cookie, 'GET', formsApi.admin.submissions(form.id)))).items[0].preview[0].value)
+        .toContain('Email: ada@example.test')
+
+      const url = formsApi.admin.submissionExport(id)
+      expect((await json(undefined, 'GET', url)).status).toBe(401)
+      expect((await json(nobody.cookie, 'GET', url)).status).toBe(403)
+      const wildcard = await registerUser('Wildcard exporter', 'exporter@wild.test')
+      expect((await json(wildcard.cookie, 'GET', url)).status).toBe(403)
+      const csv = await json(staff.cookie, 'GET', url)
+      expect(csv.status).toBe(200)
+      expect(csv.headers.get('content-disposition')).toContain('attachment;')
+      expect(csv.headers.get('cache-control')).toBe('no-store')
+      expect(await csv.text()).toContain(`"contacts.2.name","Contacts (2) · Full name","'=2+2"`)
+    })
+
     it('validates the whole form, skipping hidden steps', async () => {
       const form = await create('Stepped', stepped)
 

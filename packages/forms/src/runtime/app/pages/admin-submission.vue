@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { authApi } from '@frigear-nu/auth/api'
 import type { FormAdminDto, SubmissionDto } from '../../../types'
+import { formsAccess } from '../../access'
 import { formsApi } from '../../utils'
 import { computed, errorMessage, useFetch, useFormActions, useFormat, useFormsPaths, useModuleT, useRoute } from '#imports'
 
@@ -12,6 +14,8 @@ const id = computed(() => String(route.params.id))
 const submissionId = computed(() => String(route.params.submissionId))
 const { data: form } = await useFetch<FormAdminDto>(() => formsApi.admin.form(id.value), { key: `forms:admin:form:${id.value}` })
 const { data: submission, error, refresh } = await useFetch<SubmissionDto>(() => formsApi.admin.submission(submissionId.value))
+const { data: access } = await useFetch<{ permissions: string[] }>(authApi.me.access, { key: 'forms:access' })
+const canExport = computed(() => access.value?.permissions.includes(formsAccess.permissions.pii))
 
 const breadcrumb = computed(() => [
   { label: t('admin.title', 'Forms'), to: paths('admin') },
@@ -42,6 +46,16 @@ const notFound = computed(() => error.value?.statusCode === 404)
           />
         </template>
         <template #actions>
+          <TooltipButton
+            v-if="canExport"
+            :to="formsApi.admin.submissionExport(submission.id)"
+            external
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-download"
+            :label="t('admin.exportSubmission', 'Download answers CSV')"
+            :tooltip="t('admin.exportSubmissionHint', 'Save the answers from this submission to a CSV file')"
+          />
           <RowMenu
             :items="menu"
             :subject="format.dateTime(submission.createdAt)"

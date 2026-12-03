@@ -140,6 +140,7 @@ export function useFormBuilderEditor(definition: Ref<FormDefinition>) {
   /** Inserts a new field of `type` at exactly `at` and selects it. */
   function addField(type: FieldType, at: FieldPosition) {
     const field = createField(definition.value, type)
+    if (type === 'repeat') field.repeat = { fields: [] }
     const next = insertField(definition.value, at, field)
     definition.value = next
     // `definition` is a v-model: reading it straight after assigning still gives the old value, so look the

@@ -3,7 +3,6 @@ import type { FormField, FormStep } from '../../../types'
 import type { CaptchaSecrets } from '../composables/useCaptchaSecrets'
 import { draftableType, translate } from '../../utils'
 import type { FieldPosition } from '../../utils'
-import { useFormBuilderLabels } from '../composables/useFormBuilderLabels'
 import { useFormsLocale } from '../composables/useForms'
 import { computed, useModuleT } from '#imports'
 
@@ -12,6 +11,7 @@ import { computed, useModuleT } from '#imports'
 const props = defineProps<{
   field: FormField
   at: FieldPosition
+  child?: boolean
   /** The titles of the steps the field can move to; only given for stepped forms. */
   steps?: FormStep[]
   /** Keys of the fields the field's condition may look at. */
@@ -30,7 +30,6 @@ const emit = defineEmits<{
 
 const t = useModuleT('forms')
 const locale = useFormsLocale()
-const { typeLabel } = useFormBuilderLabels()
 
 const hasOptions = computed(() => props.field.type === 'select' || props.field.type === 'radio')
 const hasPlaceholder = computed(() => ['text', 'email', 'tel', 'number', 'textarea', 'select'].includes(props.field.type))
@@ -49,10 +48,26 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
 </script>
 
 <template>
-  <aside class="my-1 space-y-4 rounded-md border border-primary/40 bg-elevated/40 p-3">
-    <h3 class="font-semibold">
-      {{ typeLabel(field.type) }}
-    </h3>
+  <div class="space-y-4 p-3">
+    <FormBuilderRepeatSettings
+      v-if="field.type === 'repeat' && field.repeat"
+      :config="field.repeat"
+      :required="field.required"
+      @update:config="emit('patch', { repeat: $event })"
+    >
+      <template #child="{ field: childField, patch }">
+        <FormBuilderFieldSettings
+          :field="childField"
+          :at="at"
+          :condition-fields="[]"
+          :secrets="secrets"
+          :drafts="drafts"
+          child
+          @patch="patch"
+          @rename="patch({ key: $event })"
+        />
+      </template>
+    </FormBuilderRepeatSettings>
 
     <UFormField
       v-if="field.type === 'markdown'"
@@ -107,6 +122,26 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
           @update:model-value="emit('patch', { placeholder: $event })"
         />
       </UFormField>
+      <template v-if="field.type === 'text'">
+        <UFormField :label="t('builder.inputIcon', 'Input icon')">
+          <UInput
+            :model-value="field.icon"
+            placeholder="i-lucide-link"
+            class="w-full"
+            @update:model-value="emit('patch', { icon: $event?.trim() || undefined })"
+          />
+        </UFormField>
+        <UFormField
+          :label="t('builder.inputSuggestion', 'Suggested input')"
+          :description="t('builder.inputSuggestionHint', 'Visitors can insert this text into the empty field.')"
+        >
+          <UInput
+            :model-value="field.suggestedValue"
+            class="w-full"
+            @update:model-value="emit('patch', { suggestedValue: $event || undefined })"
+          />
+        </UFormField>
+      </template>
       <USwitch
         :model-value="!!field.required"
         :label="t('builder.required', 'Required')"
@@ -202,9 +237,10 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
     </UFormField>
 
     <FormBuilderCondition
+      v-if="!child"
       :model-value="field.showIf"
       :fields="conditionFields"
       @update:model-value="emit('patch', { showIf: $event })"
     />
-  </aside>
+  </div>
 </template>

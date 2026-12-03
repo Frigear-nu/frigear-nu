@@ -6,6 +6,7 @@ import { db, schema } from '@nuxthub/db'
 import { blob } from '@nuxthub/blob'
 import type { DeliveredContext, FileDescriptor, FormDefinition, SubmittedContext, SubmittedFile } from '../../../types'
 import { buildFormSchema, newId, resolveAccess, resolveCaptcha, validatedFields } from '../../utils'
+import { mapFileAnswer } from '../../utils/file-answers'
 
 type Upload = { filename: string, type: string, data: Uint8Array }
 type FormRow = typeof schema.forms.$inferSelect
@@ -26,7 +27,8 @@ const submissionBodySchema = z.object({
 /**
  * Reads the submission body: `multipart/form-data` with an `answers` JSON part, an optional
  * `locale` part and one `file:<key>` part per uploaded file, or a plain JSON body
- * `{ answers, locale }` for forms without files. Either shape is validated with `submissionBodySchema`
+ * `{ answers, locale }` for forms without files. A file inside a repeated row uses
+ * `file:<group>.<zero-based row index>.<field>`. Either shape is validated with `submissionBodySchema`
  * (400 "Validation Error" with the zod issues in `data.issues` when it does not match).
  */
 async function readSubmission(event: H3Event): Promise<SubmissionBody> {
@@ -80,9 +82,10 @@ export async function processSubmission(event: H3Event, form: FormRow, userId: n
   // File answers are descriptors of what was actually uploaded, never what the client claims.
   const answers: Record<string, unknown> = { ...raw }
   for (const field of validatedFields(definition, raw)) {
-    if (field.type !== 'file') continue
-    const files = uploads.get(field.key) ?? []
-    answers[field.key] = files.map((file): FileDescriptor => ({ name: file.filename, size: file.data.byteLength, type: file.type }))
+    answers[field.key] = mapFileAnswer(field, raw[field.key], (key) => {
+      const files = uploads.get(key) ?? []
+      return files.map((file): FileDescriptor => ({ name: file.filename, size: file.data.byteLength, type: file.type }))
+    })
   }
 
   // Submissions with a valid API token are automated by design and skip the captcha (access.auth is already enforced).
@@ -109,15 +112,24 @@ export async function processSubmission(event: H3Event, form: FormRow, userId: n
   const files: SubmittedFile[] = []
 
   if (stored) {
-    for (const field of validatedFields(definition, answers)) {
-      if (field.type !== 'file') continue
-      for (const upload of uploads.get(field.key) ?? []) {
+    const acceptedUploads = new Map<string, Upload[]>()
+    if (uploads.size) {
+      for (const field of validatedFields(definition, answers)) {
+        mapFileAnswer(field, validated[field.key], (key, value) => {
+          const parts = uploads.get(key)
+          if (parts?.length && Array.isArray(value) && value.length) acceptedUploads.set(key, parts)
+          return value
+        })
+      }
+    }
+    for (const [fieldKey, parts] of acceptedUploads) {
+      for (const upload of parts) {
         const saved = await blob.put(safeFilename(upload.filename), upload.data, {
           contentType: upload.type,
-          prefix: `forms/${form.slug}/${submissionId}/${field.key}`,
+          prefix: `forms/${form.slug}/${submissionId}/${fieldKey}`,
           addRandomSuffix: true,
         })
-        files.push({ fieldKey: field.key, filename: upload.filename, contentType: upload.type, size: upload.data.byteLength, pathname: saved.pathname })
+        files.push({ fieldKey, filename: upload.filename, contentType: upload.type, size: upload.data.byteLength, pathname: saved.pathname })
       }
     }
 

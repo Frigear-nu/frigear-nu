@@ -39,9 +39,15 @@
       "device": "Device"
     },
     "field": {
+      "insertSuggestion": "Insert {value} into the empty field",
       "phoneCountry": "Country",
       "help": "More about this field",
-      "helpFor": "More about {label}"
+      "helpFor": "More about {label}",
+      "repeatRow": "Row {number}",
+      "addRow": "Add row",
+      "addRowHint": "Add another set of answers to this group",
+      "removeRow": "Remove row",
+      "removeRowHint": "Remove row {number} and its answers"
     },
     "draft": {
       "restored": "We restored your answers",
@@ -97,9 +103,13 @@
       "maxFiles": "Upload at most {max} file(s).",
       "maxSize": "{name} is larger than {max} MB.",
       "accept": "{name} is not an accepted file type.",
-      "captcha": "Please complete the captcha."
+      "captcha": "Please complete the captcha.",
+      "minRows": "Add at least {min} row(s).",
+      "maxRows": "Add at most {max} row(s)."
     },
     "admin": {
+      "exportSubmission": "Download answers CSV",
+      "exportSubmissionHint": "Save the answers from this submission to a CSV file",
       "title": "Forms",
       "new": "New form",
       "newHint": "Name a new form, then build its fields in the editor",
@@ -315,6 +325,9 @@
       "secretImmediate": "Saved immediately, independent of the form Save."
     },
     "builder": {
+      "inputIcon": "Input icon",
+      "inputSuggestion": "Suggested input",
+      "inputSuggestionHint": "Visitors can insert this text into the empty field.",
       "singleConfirmTitle": "Switch to a single page?",
       "singleConfirmDescription": "All steps are merged into one page. Step titles, descriptions and step conditions are lost, and switching back to steps will not restore them.",
       "singleConfirmButton": "Switch to single page",
@@ -394,7 +407,8 @@
         "checkbox": "Checkbox",
         "file": "File upload",
         "markdown": "Text block",
-        "captcha": "Captcha"
+        "captcha": "Captcha",
+        "repeat": "Repeatable group"
       },
       "translate": "Translate",
       "translateHint": "Write a separate text for each language",
@@ -403,7 +417,15 @@
       "removeLanguage": "Remove {locale}",
       "removeLanguageHint": "Remove this language and its text",
       "addLanguage": "Add language, e.g. da",
-      "addLanguageHint": "Add a row for the language code you typed"
+      "addLanguageHint": "Add a row for the language code you typed",
+      "repeatMin": "Minimum rows",
+      "repeatMax": "Maximum rows",
+      "repeatAddLabel": "Add row button label",
+      "removeRepeatField": "Remove child field",
+      "removeRepeatFieldHint": "Remove this field from every row",
+      "addRepeatField": "Add child field",
+      "selectRepeatField": "Select field",
+      "addRepeatFieldHint": "Choose a field to show in every row"
     },
     "permissions": {
       "manage": "Manage forms",
