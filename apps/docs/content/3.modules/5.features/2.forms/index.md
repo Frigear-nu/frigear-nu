@@ -236,7 +236,7 @@ See [roles and requirements](/modules/identity/authorization/roles-and-requireme
 
 ## Recorded actions
 
-Recorded with `recordAction` ([Recorded actions](/modules/platform/module-kit/registries-and-menus#recorded-actions)): the [Audit log](/modules/platform/audit-log) keeps each, and the [Activity](/modules/platform/activity) feed shows those marked feed.
+Recorded with `recordAction` ([Recorded actions](/modules/platform/module-kit/registries-and-menus#recorded-actions)): the [Audit log](/modules/platform/audit-log) keeps each, and [Activity](/modules/platform/activity) shares those marked feed with their scopes and keeps the others for the people they name (`user`).
 
 | Action | Kind | Feed | Scopes |
 | --- | --- | :---: | --- |

@@ -6,10 +6,13 @@ CREATE TABLE `activity_entries` (
 	`target_type` text,
 	`target_id` text,
 	`target_label` text,
+	`target_path` text,
+	`feed` integer DEFAULT true NOT NULL,
 	`created_at` integer NOT NULL
 );
 --> statement-breakpoint
 CREATE INDEX `activity_entries_created_idx` ON `activity_entries` (`created_at`);--> statement-breakpoint
+CREATE INDEX `activity_entries_actor_idx` ON `activity_entries` (`actor_id`,`created_at`);--> statement-breakpoint
 CREATE TABLE `activity_scopes` (
 	`entry_id` text NOT NULL,
 	`scope_type` text NOT NULL,

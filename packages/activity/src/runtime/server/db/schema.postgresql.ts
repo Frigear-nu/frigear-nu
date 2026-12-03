@@ -1,7 +1,8 @@
-import { pgTable, text, jsonb, timestamp, index, primaryKey } from 'drizzle-orm/pg-core'
+import { pgTable, text, jsonb, timestamp, boolean, index, primaryKey } from 'drizzle-orm/pg-core'
 
-// One row per action a module recorded for the feed (`feed: true` in its catalogue). No foreign keys to the records it
-// names: an entry outlives them, until the `activity:prune` task removes it.
+// One row per recorded action the feed keeps: the shared ones (`feed: true` in their catalogue) and, with `feed` false,
+// the ones only their actor and the people they were about see. No foreign keys to the records it names: an entry
+// outlives them, until the `activity:prune` task removes it.
 export const activityEntries = pgTable('activity_entries', {
   /** `act_` + random id. */
   id: text().primaryKey(),
@@ -15,9 +16,14 @@ export const activityEntries = pgTable('activity_entries', {
   targetType: text(),
   targetId: text(),
   targetLabel: jsonb().$type<string | Record<string, string>>(),
+  /** Where staff open the record (`/admin/forms/frm_1`), without the locale prefix; `null` when it has no page. */
+  targetPath: text(),
+  /** Whether it belongs to the shared feeds (its catalogue's `feed`); `false` for an entry only its actor and the people it was about see. */
+  feed: boolean().notNull().default(true),
   createdAt: timestamp({ withTimezone: true }).notNull().$defaultFn(() => new Date()),
 }, t => [
   index('activity_entries_created_idx').on(t.createdAt),
+  index('activity_entries_actor_idx').on(t.actorId, t.createdAt),
 ])
 
 // Who an entry is for: the operations, teams or users it happened in (`recordAction`'s `scopes`). A viewer sees the

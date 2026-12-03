@@ -40,7 +40,11 @@ export default defineEventHandler(async (event): Promise<AuthorizationUserRolesD
   }
   await applyAuthorizationRoleAssignment(id, plan, Number(principal.user.id))
   if (plan.add.length || plan.remove.length) {
-    await recordAction(event, 'authorization.roles.changed', { target: { type: 'user', id }, data: { added: plan.add, removed: plan.remove } })
+    await recordAction(event, 'authorization.roles.changed', {
+      target: { type: 'user', id, path: recordPath('users', 'adminUser', id, { tab: 'roles' }) },
+      scopes: [{ type: 'user', id }],
+      data: { added: plan.add, removed: plan.remove },
+    })
   }
   // No `event`: the roles cached earlier in this request (the caller may be the target) are stale now.
   const assignable = assignableRoles(table, registry, await getUserGrants(undefined, principal.user))

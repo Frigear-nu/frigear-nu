@@ -374,7 +374,8 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.runtimeConfig.public.users = {
       profilePath: settings.profilePath,
       mcp: settings.mcp === true,
-      pages: { admin: adminPagePath },
+      // `adminUser`: a user's staff page, for links to it (`recordPath('users', 'adminUser', id)`).
+      pages: { admin: adminPagePath, adminUser: adminPagePath ? `${adminPagePath.replace(/\/+$/, '')}/:id` : undefined },
       ...(terms ? { terms: { version: terms.version, url: terms.url, ...(terms.privacyUrl ? { privacyUrl: terms.privacyUrl } : {}) } } : {}),
       avatarUpload,
       maxAvatarBytes: options.maxAvatarBytes ?? USERS_MAX_AVATAR_BYTES,

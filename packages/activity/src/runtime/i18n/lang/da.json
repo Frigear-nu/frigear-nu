@@ -13,8 +13,45 @@
     "system": "Systemet",
     "deletedUser": "En tidligere bruger",
     "permissions": {
-      "read": "Se al aktivitet",
-      "readDescription": "Se hele aktivitetsstrømmen på admin-dashboardet, på tværs af alle operationer og teams."
+      "read": "Se din aktivitet",
+      "readDescription": "Se hvad du har gjort, hvad der er sket for dig, og hvad der sker på dine hold og operationer.",
+      "admin": "Administrér al aktivitet",
+      "adminDescription": "Se alle aktivitetsposter, også for den enkelte bruger, slet poster og ryd gamle op."
+    },
+    "entry": {
+      "open": "Åbn posten",
+      "delete": "Slet post",
+      "deleteTitle": "Slet \"{name}\"?",
+      "deleteDescription": "Ingen ser den i et feed mere. Revisionsloggen beholder handlingen og sletningen.",
+      "deleteGroupDescription": "Kun den nyeste af de {count} poster slettes. Ingen ser den i et feed mere; revisionsloggen beholder handlingen og sletningen.",
+      "deleted": "Slettede \"{name}\"",
+      "deleteFailed": "Kunne ikke slette \"{name}\""
+    },
+    "table": {
+      "action": "Hvad skete der",
+      "actor": "Hvem",
+      "target": "Post",
+      "when": "Hvornår",
+      "thisUser": "{name} (denne bruger)"
+    },
+    "user": {
+      "tab": "Aktivitet",
+      "title": "Aktivitet",
+      "description": "Hvad {name} har gjort, og hvad der er sket for dem, nyeste først. Poster kun til dem er med.",
+      "empty": "Ingen aktivitet endnu",
+      "emptyDescription": "Hvad {name} gør, og hvad der sker for dem, vises her.",
+      "auditLog": "Åbn revisionsloggen",
+      "loadFailed": "Aktiviteten kunne ikke hentes"
+    }
+  },
+  "audit": {
+    "actions": {
+      "activity": {
+        "entry": {
+          "deleted": "Slettede en aktivitetspost"
+        },
+        "pruned": "Ryddede gammel aktivitet op"
+      }
     }
   }
 }

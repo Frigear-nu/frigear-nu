@@ -84,6 +84,7 @@ export default defineStripeEventHandler<PaymentEventType>(async (event) => {
       if (refunded) {
         await recordSystemAction('payments.payment.refunded', {
           target: { type: 'payment', id: refunded.id },
+          scopes: [{ type: 'user', id: refunded.userId }],
           data: { refunded: charge.amount_refunded - row.refundedAmount, refundedTotal: charge.amount_refunded, amount: refunded.amount, currency: refunded.currency, full },
         })
       }

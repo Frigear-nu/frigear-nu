@@ -37,8 +37,11 @@ export interface ActivityItemDto {
   /** The i18n key of the action's label (`audit.actions.<action>` unless the catalogue says otherwise). */
   labelKey: string
   actor: ActivityActorDto | null
-  /** The record, for one action; `null` for a group of several. `label` is one text or one per locale. */
-  target: { type: string, id: string, label: string | Record<string, string> | null } | null
+  /**
+   * The record, for one action; `null` for a group of several. `label` is one text or one per locale; `path` is where
+   * staff open it (without the locale prefix), when it has a page.
+   */
+  target: { type: string, id: string, label: string | Record<string, string> | null, path: string | null } | null
   count: number
   createdAt: string
   since: string
@@ -56,12 +59,14 @@ export interface ModuleOptions {
   /** When the prune runs, as a cron expression (nightly by default). `false` registers the task without a schedule. */
   retentionCron?: string | false
   /**
-   * Where the feed shows: the admin dashboard's "Recent activity" (`activity:read`) and the hub's "What's happening"
-   * (each user's own scopes, hidden when there is nothing). Both on by default.
+   * Where the feed shows: the admin dashboard's "Recent activity" (`activity:admin`) and the hub's "What's happening"
+   * (each user's own scopes, hidden when there is nothing). All on by default.
    */
   widgets?: {
     admin?: boolean
     hub?: boolean
+    /** The "Activity" tab of a user's staff page (`activity:admin`). */
+    user?: boolean
   }
 }
 

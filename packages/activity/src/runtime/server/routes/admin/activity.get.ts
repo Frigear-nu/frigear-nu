@@ -1,10 +1,11 @@
 import { activityAccess } from '../../../access'
 import type { ActivityPageDto } from '../../../../types'
 
-// The whole feed, every scope, repeats grouped, newest first: the admin dashboard's "Recent activity". `activity:read`;
-// no record policy, so it is every entry.
+// Staff's view of the feed (`activity:admin`), repeats grouped, newest first: every shared entry (the admin dashboard's
+// "Recent activity"), or with `user` everything that user did or that was about them (their Activity tab).
 export default defineEventHandler(async (event): Promise<ActivityPageDto> => {
-  await authorize(event, activityAccess.permissions.read)
-  const query = await getValidatedQuery(event, activityFeedQuery.parse)
-  return activityPage(null, { limit: query.limit, before: parseActivityCursor(query.before) })
+  await authorize(event, activityAccess.permissions.admin)
+  const query = await getValidatedQuery(event, activityAdminQuery.parse)
+  const filter = query.user ? { kind: 'user' as const, userId: String(query.user) } : { kind: 'all' as const }
+  return activityPage(filter, { limit: query.limit, before: parseActivityCursor(query.before) })
 })

@@ -416,7 +416,7 @@ export async function crewApply(event: H3Event, input: { operation: CrewOperatio
  */
 export function crewActionInput(entry: CrewEntry, operationId: string, extra: { from: string | null }) {
   return {
-    target: { type: 'crew-member', id: entry.member.id, label: entry.team.name },
+    target: { type: 'crew-member', id: entry.member.id, label: entry.team.name, path: recordPath('operations', 'adminOperation', operationId, { tab: 'crew' }) },
     scopes: [
       { type: 'operation', id: operationId },
       { type: 'team', id: entry.team.id },

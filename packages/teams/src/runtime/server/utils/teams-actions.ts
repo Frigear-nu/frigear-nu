@@ -6,7 +6,7 @@ import type { TeamRow } from './teams'
  */
 export function teamsActionInput(team: TeamRow, userId: number, data: Record<string, unknown>) {
   return {
-    target: { type: 'team', id: team.id, label: team.name },
+    target: { type: 'team', id: team.id, label: team.name, path: recordPath('teams', 'adminTeam', team.id) },
     scopes: [
       { type: 'team', id: team.id },
       ...(team.ownerType === 'operation' && team.ownerId ? [{ type: 'operation', id: team.ownerId }] : []),

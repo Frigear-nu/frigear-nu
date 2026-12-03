@@ -17,6 +17,6 @@ export default defineEventHandler(async (event): Promise<AttendeeDto> => {
     .where(and(eq(schema.eventTickets.id, id), inArray(schema.eventTickets.status, ['pending', 'paid'])))
     .returning()
   if (!updated) throw conflict(`Ticket is already ${ticket.status}.`, { status: ticket.status })
-  await recordAction(event, 'events.ticket.cancelled', { target: { type: 'event-ticket', id: updated.id }, data: { eventId: updated.eventId, from: ticket.status } })
+  await recordAction(event, 'events.ticket.cancelled', { target: { type: 'event-ticket', id: updated.id }, scopes: [{ type: 'user', id: updated.userId }], data: { eventId: updated.eventId, from: ticket.status } })
   return toAttendeeDto(updated, await ticketHolder(updated.userId))
 })

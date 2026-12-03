@@ -13,8 +13,45 @@
     "system": "System",
     "deletedUser": "A former user",
     "permissions": {
-      "read": "Read all activity",
-      "readDescription": "See the whole activity feed on the admin dashboard, across every operation and team."
+      "read": "Read your activity",
+      "readDescription": "See what you did, what was done to you, and what happened in your teams and operations.",
+      "admin": "Manage all activity",
+      "adminDescription": "See every activity entry, also per user, delete entries and prune old ones."
+    },
+    "entry": {
+      "open": "Open record",
+      "delete": "Delete entry",
+      "deleteTitle": "Delete \"{name}\"?",
+      "deleteDescription": "Nobody sees it in a feed any more. The audit log keeps the action and the deletion.",
+      "deleteGroupDescription": "Only the newest of these {count} entries is deleted. Nobody sees it in a feed any more; the audit log keeps the action and the deletion.",
+      "deleted": "Deleted \"{name}\"",
+      "deleteFailed": "Could not delete \"{name}\""
+    },
+    "table": {
+      "action": "What happened",
+      "actor": "Who",
+      "target": "Record",
+      "when": "When",
+      "thisUser": "{name} (this user)"
+    },
+    "user": {
+      "tab": "Activity",
+      "title": "Activity",
+      "description": "What {name} did and what was done to them, newest first. Entries that were only for them are included.",
+      "empty": "No activity yet",
+      "emptyDescription": "What {name} does, and what is done to them, shows here.",
+      "auditLog": "Open the audit log",
+      "loadFailed": "The activity could not be loaded"
+    }
+  },
+  "audit": {
+    "actions": {
+      "activity": {
+        "entry": {
+          "deleted": "Deleted an activity entry"
+        },
+        "pruned": "Pruned old activity"
+      }
     }
   }
 }

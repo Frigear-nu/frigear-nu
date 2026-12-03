@@ -26,8 +26,8 @@ const action = (overrides: Partial<RecordedAction> = {}): RecordedAction => ({
   labelKey: 'audit.actions.crew.member.approved',
   actorId: '7',
   credential: 'session',
-  target: { type: 'crew-member', id: 'tmm_1', label: 'Bar' },
-  scopes: [{ type: 'operation', id: 'op_1' }, { type: 'team', id: '3' }, { type: 'team', id: '3' }],
+  target: { type: 'crew-member', id: 'tmm_1', label: 'Bar', path: '/admin/operations/op_1?tab=crew' },
+  scopes: [{ type: 'operation', id: 'op_1' }, { type: 'team', id: '3' }, { type: 'team', id: '3' }, { type: 'user', id: '9' }],
   data: { email: 'never@stored.test' },
   at: new Date('2026-12-03T12:00:00.000Z'),
   ...overrides,
@@ -49,13 +49,35 @@ describe('activityStore', () => {
     const id = await activityStore(action())
     expect(id).toMatch(/^act_/)
     const [entry, scopes] = state.inserted
-    expect(entry!.values).toEqual({ id, action: 'crew.member.approved', module: 'crew', actorId: '7', targetType: 'crew-member', targetId: 'tmm_1', targetLabel: 'Bar', createdAt: new Date('2026-12-03T12:00:00.000Z') })
-    expect(scopes!.values).toEqual([{ entryId: id, scopeType: 'operation', scopeId: 'op_1' }, { entryId: id, scopeType: 'team', scopeId: '3' }])
+    expect(entry!.values).toEqual({
+      id,
+      action: 'crew.member.approved',
+      module: 'crew',
+      actorId: '7',
+      targetType: 'crew-member',
+      targetId: 'tmm_1',
+      targetLabel: 'Bar',
+      targetPath: '/admin/operations/op_1?tab=crew',
+      feed: true,
+      createdAt: new Date('2026-12-03T12:00:00.000Z'),
+    })
+    expect(scopes!.values).toEqual([
+      { entryId: id, scopeType: 'operation', scopeId: 'op_1' },
+      { entryId: id, scopeType: 'team', scopeId: '3' },
+      { entryId: id, scopeType: 'user', scopeId: '9' },
+    ])
     expect(JSON.stringify(state.inserted)).not.toContain('never@stored.test')
   })
 
-  it('leaves out actions not catalogued for the feed', async () => {
-    expect(await activityStore(action({ feed: false }))).toBeNull()
+  it('keeps an action outside the shared feed for its actor and the users it was about only', async () => {
+    const id = await activityStore(action({ action: 'crew.member.rejected', feed: false }))
+    const [entry, scopes] = state.inserted
+    expect(entry!.values).toMatchObject({ id, action: 'crew.member.rejected', feed: false, actorId: '7' })
+    expect(scopes!.values).toEqual([{ entryId: id, scopeType: 'user', scopeId: '9' }])
+  })
+
+  it('leaves out an action outside the shared feed that has neither an actor nor a user', async () => {
+    expect(await activityStore(action({ feed: false, actorId: null, scopes: [{ type: 'operation', id: 'op_1' }] }))).toBeNull()
     expect(state.inserted).toEqual([])
   })
 })
@@ -83,7 +105,7 @@ describe('activityScopesOf', () => {
 })
 
 describe('the feed DTO and cursor', () => {
-  const row = (id: string, minute: number) => ({ id, action: 'crew.member.approved', module: 'crew', actorId: '7', targetType: 'crew-member', targetId: id, targetLabel: 'Bar', createdAt: new Date(Date.UTC(2026, 11, 3, 12, minute)) })
+  const row = (id: string, minute: number) => ({ id, action: 'crew.member.approved', module: 'crew', actorId: '7', targetType: 'crew-member', targetId: id, targetLabel: 'Bar', targetPath: null, feed: true, createdAt: new Date(Date.UTC(2026, 11, 3, 12, minute)) })
 
   it('takes the icon and label from the catalogue, and drops the target of a group', () => {
     const actors = new Map([['7', { id: 7, name: 'Kari' }]])
@@ -92,7 +114,7 @@ describe('the feed DTO and cursor', () => {
       icon: 'i-lucide-user-check',
       labelKey: 'audit.actions.crew.member.approved',
       actor: { id: 7, name: 'Kari' },
-      target: { type: 'crew-member', id: 'b', label: 'Bar' },
+      target: { type: 'crew-member', id: 'b', label: 'Bar', path: null },
       count: 1,
     })
     expect(toActivityItemDto({ entries: [row('b', 2), row('a', 1)] }, actors)).toMatchObject({

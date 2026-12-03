@@ -1,9 +1,10 @@
-import { addServerImportsDir, createResolver, defineNuxtModule, hasNuxtModule } from '@nuxt/kit'
+import { addImports, addServerImportsDir, createResolver, defineNuxtModule, hasNuxtModule } from '@nuxt/kit'
 import {
   addModuleRoutes,
   inlineModuleRuntime,
   isClientOnlyApp,
   registerActionListener,
+  registerActions,
   registerDatabaseTable,
   registerLocales,
   registerModule,
@@ -13,7 +14,7 @@ import {
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { activityAccess } from './runtime/access'
 import { activityAdminWidget, activityHubItems } from './runtime/dashboard'
-import { ACTIVITY_DEFAULT_RETENTION_DAYS, ACTIVITY_LISTENER } from './runtime/utils/feed'
+import { ACTIVITY_DEFAULT_RETENTION_DAYS, ACTIVITY_LISTENER, ACTIVITY_MODULE } from './runtime/utils/feed'
 import type { ActivityRuntimeConfig, ActivityScopesContext, ModuleOptions } from './types'
 
 export type * from './types'
@@ -47,7 +48,7 @@ export default defineNuxtModule<ModuleOptions>({
   meta: { name: MODULE_NAME, configKey: 'activity' },
   defaults: {
     retentionDays: ACTIVITY_DEFAULT_RETENTION_DAYS,
-    widgets: { admin: true, hub: true },
+    widgets: { admin: true, hub: true, user: true },
   },
   moduleDependencies: nuxt => ({
     ...serverModuleDependencies(nuxt, { '@nuxthub/core': { version: '>=0.10' } }),
@@ -80,14 +81,31 @@ export default defineNuxtModule<ModuleOptions>({
     addModuleRoutes(resolver, [
       { method: 'get', path: '/api/activity/me', file: 'me/activity.get' },
       { method: 'get', path: '/api/admin/activity', file: 'admin/activity.get' },
+      { method: 'post', path: '/api/admin/activity/prune', file: 'admin/activity-prune.post' },
+      { method: 'delete', path: '/api/admin/activity/:id', file: 'admin/activity-entry.delete' },
     ], { base: '/api/activity' })
+
+    // What staff do to the feed itself, for the audit log.
+    registerActions(nuxt, {
+      module: ACTIVITY_MODULE,
+      actions: {
+        'activity.entry.deleted': { kind: 'change' },
+        'activity.pruned': { kind: 'change' },
+      },
+    })
 
     if (!isClientOnlyApp(nuxt)) {
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
-      // Stores the actions catalogued with `feed: true`, after the response.
+      // Stores the recorded actions after the response: the shared ones in full, the others for their actor and subjects.
       registerActionListener(nuxt, { name: ACTIVITY_LISTENER, handler: resolver.resolve('./runtime/server/listener'), mode: 'background' })
     }
     inlineModuleRuntime(nuxt, resolver)
+
+    // --- App runtime ----------------------------------------------------------------------
+    addImports([
+      { name: 'useActivityItem', from: resolver.resolve('./runtime/app/composables/useActivityItem') },
+      { name: 'useActivityEntryActions', from: resolver.resolve('./runtime/app/composables/useActivityEntryActions') },
+    ])
 
     // --- Retention --------------------------------------------------------------------------
     // The `activity:prune` Nitro task on `retentionCron` (nightly unless set; `false` registers it without a schedule).
@@ -119,10 +137,23 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     // --- Widgets ------------------------------------------------------------------------------
-    // "Recent activity" on the admin dashboard, for `activity:read`.
+    // "Recent activity" on the admin dashboard, for `activity:admin`.
     if (options.widgets?.admin !== false && hasNuxtModule('@frigear-nu/admin') && hasNuxtModule('@frigear-nu/widget')) {
       const { extendAdminDashboard } = await import('@frigear-nu/admin/utils')
       extendAdminDashboard(nuxt, activityAdminWidget(path => resolver.resolve(path)))
+    }
+    // The "Activity" tab of a user's staff page (`admin.users` of @frigear-nu/users), for `activity:admin`.
+    if (options.widgets?.user !== false && hasNuxtModule('@frigear-nu/admin') && hasNuxtModule('@frigear-nu/widget')) {
+      const { extendTabs } = await import('@frigear-nu/widget/utils')
+      extendTabs(nuxt, 'admin.users', {
+        id: 'activity',
+        component: resolver.resolve('./runtime/app/tabs/UserActivity.vue'),
+        order: 80,
+        label: 'Activity',
+        labelKey: 'activity.user.tab',
+        icon: 'i-lucide-activity',
+        permission: activityAccess.permissions.admin,
+      })
     }
     // "What's happening" on the hub's dashboard, when there is a hub: each user's own feed, hidden while it is empty.
     if (options.widgets?.hub !== false && hasNuxtModule('@frigear-nu/dashboard')) {

@@ -20,7 +20,7 @@ export function activityHubItems(resolve: (path: string) => string): DashboardIt
   ]
 }
 
-/** "Recent activity" on the admin dashboard (`extendAdminDashboard`): the whole feed, for `activity:read`. */
+/** "Recent activity" on the admin dashboard (`extendAdminDashboard`): the shared feed, for `activity:admin`. */
 export function activityAdminWidget(resolve: (path: string) => string) {
   return {
     id: 'activity-recent',
@@ -29,6 +29,6 @@ export function activityAdminWidget(resolve: (path: string) => string) {
     titleKey: 'activity.admin.title',
     order: 25,
     size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
-    permission: activityAccess.permissions.read,
+    permission: activityAccess.permissions.admin,
   }
 }

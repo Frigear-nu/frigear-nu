@@ -18,11 +18,20 @@ const SCOPES_PER_QUERY = 40
 export type ActivityEntryRow = typeof schema.activityEntries.$inferSelect
 
 /**
- * Stores a recorded action whose catalogue entry has `feed: true`, with its scopes. Anything else is left out: the
- * feed is curated. Answers the entry's id, or `null` when it was not stored.
+ * Stores a recorded action. A shared one (`feed: true` in its catalogue) keeps all its scopes. Any other is kept for its
+ * actor and the people it was about only: its `user` scopes, never a team or an operation, with `feed` false. An action
+ * with neither an actor nor a user scope is left out. Answers the entry's id, or `null` when it was not stored.
  */
 export async function activityStore(action: RecordedAction): Promise<string | null> {
-  if (!action.feed) return null
+  const seen = new Set<string>()
+  const scopes = action.scopes.filter((scope) => {
+    if (!action.feed && scope.type !== 'user') return false
+    const key = activityScopeKey(scope.type, scope.id)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  if (!action.feed && !action.actorId && !scopes.length) return null
   const id = newId('act')
   await db.insert(schema.activityEntries).values({
     id,
@@ -32,14 +41,9 @@ export async function activityStore(action: RecordedAction): Promise<string | nu
     targetType: action.target?.type ?? null,
     targetId: action.target?.id ?? null,
     targetLabel: action.target?.label ?? null,
+    targetPath: action.target?.path ?? null,
+    feed: action.feed,
     createdAt: action.at,
-  })
-  const seen = new Set<string>()
-  const scopes = action.scopes.filter((scope) => {
-    const key = activityScopeKey(scope.type, scope.id)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
   })
   for (const chunk of chunkParams(scopes, 30)) {
     await db.insert(schema.activityScopes).values(chunk.map(scope => ({ entryId: id, scopeType: scope.type, scopeId: scope.id })))
@@ -94,10 +98,31 @@ export function parseActivityCursor(value: string | undefined): ActivityCursor |
 }
 
 /**
- * Up to `limit` entries, newest first, after `before`: every entry (`scopes` is `null`, for staff) or those in any of
- * `scopes`. A long list of scopes is read in parts and merged, so no statement binds more than D1 allows.
+ * Which entries a read covers:
+ * - `all`: every shared entry (staff, "Recent activity").
+ * - `scopes`: the shared entries in any of these `type:id` scopes ("What's happening").
+ * - `actor`: everything this user did, shared or not ("Mine").
+ * - `about`: everything scoped to this user, shared or not ("About me").
+ * - `user`: everything this user did or that was about them (staff, a user's Activity tab).
  */
-export async function activityRows(scopes: string[] | null, options: { limit: number, before?: ActivityCursor | null }): Promise<ActivityEntryRow[]> {
+export type ActivityFilter
+  = | { kind: 'all' }
+    | { kind: 'scopes', scopes: string[] }
+    | { kind: 'actor', userId: string }
+    | { kind: 'about', userId: string }
+    | { kind: 'user', userId: string }
+
+/** The ids of the entries scoped to user `userId`, as a sub-select. */
+function aboutUser(userId: string) {
+  const scope = schema.activityScopes
+  return db.select({ id: scope.entryId }).from(scope).where(and(eq(scope.scopeType, 'user'), eq(scope.scopeId, userId)))
+}
+
+/**
+ * Up to `limit` entries that `filter` covers, newest first, after `before`. A long list of scopes is read in parts and
+ * merged, so no statement binds more than D1 allows.
+ */
+export async function activityRows(filter: ActivityFilter, options: { limit: number, before?: ActivityCursor | null }): Promise<ActivityEntryRow[]> {
   const entries = schema.activityEntries
   const cursor = options.before
   // Entries recorded in the same second share a timestamp: the id breaks the tie, as in the order.
@@ -105,14 +130,19 @@ export async function activityRows(scopes: string[] | null, options: { limit: nu
     ? or(lt(entries.createdAt, cursor.createdAt), and(eq(entries.createdAt, cursor.createdAt), lt(entries.id, cursor.id)))
     : undefined
   const order = [desc(entries.createdAt), desc(entries.id)]
-  if (scopes === null) return db.select().from(entries).where(before).orderBy(...order).limit(options.limit)
+  const read = (where: SQL | undefined) => db.select().from(entries).where(and(where, before)).orderBy(...order).limit(options.limit)
+  switch (filter.kind) {
+    case 'all': return read(eq(entries.feed, true))
+    case 'actor': return read(eq(entries.actorId, filter.userId))
+    case 'about': return read(inArray(entries.id, aboutUser(filter.userId)))
+    case 'user': return read(or(eq(entries.actorId, filter.userId), inArray(entries.id, aboutUser(filter.userId))))
+  }
 
-  const parsed = scopes.map(parseActivityScopeKey).filter((scope): scope is ActivityScope => scope !== null)
+  const parsed = filter.scopes.map(parseActivityScopeKey).filter((scope): scope is ActivityScope => scope !== null)
   const rows = new Map<string, ActivityEntryRow>()
   for (const chunk of chunkParams(parsed, SCOPES_PER_QUERY)) {
     const inScope = db.select({ id: schema.activityScopes.entryId }).from(schema.activityScopes).where(scopesWhere(chunk))
-    const found = await db.select().from(entries).where(and(inArray(entries.id, inScope), before)).orderBy(...order).limit(options.limit)
-    for (const row of found) rows.set(row.id, row)
+    for (const row of await read(and(eq(entries.feed, true), inArray(entries.id, inScope)))) rows.set(row.id, row)
   }
   return [...rows.values()]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
@@ -139,20 +169,31 @@ export function toActivityItemDto(group: ActivityGroup<ActivityEntryRow>, actors
     icon: entry?.icon ?? ACTIVITY_KIND_ICONS[entry?.kind ?? 'other'] ?? ACTIVITY_KIND_ICONS.other!,
     labelKey: entry?.labelKey ?? `audit.actions.${newest.action}`,
     actor: newest.actorId ? actors.get(newest.actorId) ?? null : null,
-    target: single && newest.targetType && newest.targetId ? { type: newest.targetType, id: newest.targetId, label: newest.targetLabel ?? null } : null,
+    target: single && newest.targetType && newest.targetId
+      ? { type: newest.targetType, id: newest.targetId, label: newest.targetLabel ?? null, path: newest.targetPath ?? null }
+      : null,
     count: group.entries.length,
     createdAt: isoDate(newest.createdAt)!,
     since: isoDate(oldest.createdAt)!,
   }
 }
 
+/** Deletes one entry and its scopes; `false` when there is none. */
+export async function activityDelete(id: string): Promise<boolean> {
+  const [found] = await db.select({ id: schema.activityEntries.id }).from(schema.activityEntries).where(eq(schema.activityEntries.id, id)).limit(1)
+  if (!found) return false
+  await db.delete(schema.activityScopes).where(eq(schema.activityScopes.entryId, id))
+  await db.delete(schema.activityEntries).where(eq(schema.activityEntries.id, id))
+  return true
+}
+
 /**
  * One page of the feed: `limit` lines, repeats grouped. Reads a few more rows than lines, and stops before a group the
  * rows may have cut off, so a group is never split across pages unless it is longer than a whole read.
  */
-export async function activityPage(scopes: string[] | null, options: { limit: number, before?: ActivityCursor | null }): Promise<ActivityPageDto> {
+export async function activityPage(filter: ActivityFilter, options: { limit: number, before?: ActivityCursor | null }): Promise<ActivityPageDto> {
   const read = options.limit * 4
-  const rows = await activityRows(scopes, { limit: read, before: options.before })
+  const rows = await activityRows(filter, { limit: read, before: options.before })
   let groups = groupActivity(rows, { limit: options.limit })
   const used = groups.reduce((total, group) => total + group.entries.length, 0)
   // The read was full and every row went into the page: the last group may go on past it. Leave it for the next page,
