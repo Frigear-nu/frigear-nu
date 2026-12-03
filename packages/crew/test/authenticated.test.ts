@@ -1313,4 +1313,45 @@ describe('crew (authenticated, database-backed)', async () => {
       }
     })
   })
+
+  // The generated demo data (`runtime/server/seed.ts`) through the dev task: users, operations, teams, then crew's forms,
+  // settings, applications and invites. Last in the file: seeded user ids sit in the reserved range, and users
+  // registered after them would too.
+  describe('seed', () => {
+    const task = (name: string, payload: Json = {}) => $fetch<{ result: Json[] }>(`/_nitro/tasks/${name}`, { method: 'POST', body: { payload } })
+
+    it('recruits every demo operation with its own form and turns the team members into applications', async () => {
+      const today = new Date().toISOString().slice(0, 10)
+      const { result } = await task('db:seed', { now: today })
+      const step = result.find(entry => entry.step === 'crew')!
+      // Two neutral operations with three teams of four: 24 applications, each with a submission.
+      expect(step.tables).toEqual(expect.arrayContaining([
+        expect.objectContaining({ table: 'forms', inserted: 2 }),
+        expect.objectContaining({ table: 'form_submissions', inserted: 24 }),
+        expect.objectContaining({ table: 'crew_settings', inserted: 2 }),
+        expect.objectContaining({ table: 'crew_invites', inserted: 2 }),
+      ]))
+
+      const operation = await ok(await json(undefined, 'GET', operationsApi.operation('demo-operation-2')))
+      const settings = await ok(await json(staff.cookie, 'GET', crewApi.admin.settings(operation.id)))
+      expect(settings).toMatchObject({ source: 'stored', presets: false, waitlist: true })
+      const forms = await ok(await json(staff.cookie, 'GET', `${crewApi.admin.forms}?operationId=${operation.id}`)) as unknown as Json[]
+      expect(forms.find(item => item.id === settings.formId)).toMatchObject({ slug: 'demo-crew-operation-2', status: 'published' })
+
+      const members = await ok(await json(staff.cookie, 'GET', crewApi.admin.members(operation.id)))
+      expect(members.total).toBe(12)
+      expect(members.items.filter((member: Json) => member.crewStatus === 'approved')).toHaveLength(settings.approved)
+      const submission = await ok(await json(staff.cookie, 'GET', crewApi.admin.submission(members.items[0].id)))
+      expect(submission).toMatchObject({ formSlug: 'demo-crew-operation-2' })
+      expect(submission.answers.length).toBeGreaterThan(0)
+
+      // A second run finds every row and writes nothing.
+      const again = (await task('db:seed', { now: today })).result.find(entry => entry.step === 'crew')!
+      expect(again.tables.every((table: Json) => table.inserted === 0)).toBe(true)
+
+      const removed = await task('db:seed:reset')
+      expect(removed.result).toEqual(expect.arrayContaining([{ table: 'crew_settings', deleted: 2 }, { table: 'form_submissions', deleted: 24 }]))
+      await expectApiError(json(undefined, 'GET', operationsApi.operation('demo-operation-2')), 404)
+    })
+  })
 })

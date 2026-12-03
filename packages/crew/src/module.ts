@@ -22,6 +22,7 @@ import {
   isPathUnder,
   resolveDashboardHubPath,
   isClientOnlyApp,
+  registerSeed,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, guardPages, registerAccess } from '@frigear-nu/auth/utils'
@@ -179,6 +180,8 @@ export default defineNuxtModule<ModuleOptions>({
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/participation'))
       // Registers an application when the operation's crew form is submitted (`forms:submitted`).
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/forms'))
+      // Generated demo data (crew forms, settings, applications, invites); does nothing outside a seed-enabled build.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
 
       // The `crew-status-*` emails, as templates `@frigear-nu/email-templates` renders when installed.
       nuxt.hook('notify:email:templates', sources => sources.push({ dir: resolver.resolve('./runtime/emails') }))
