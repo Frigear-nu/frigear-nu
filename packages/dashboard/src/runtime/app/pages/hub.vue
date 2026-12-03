@@ -70,11 +70,12 @@ const greeting = computed(() => {
       </template>
     </PageHeading>
 
-    <!-- Shortcuts to the hub's areas (the same as its navigation): a row of compact tiles, secondary to the dashboard. -->
+    <!-- Shortcuts to the hub's areas (the same as its navigation): compact tiles, two to a row on phones, then as many of at
+         least 11rem as the column holds. Secondary to the dashboard below. -->
     <nav
       v-if="shortcuts.length"
       :aria-label="t('hub.shortcuts', 'Shortcuts')"
-      class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+      class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
       data-dashboard-shortcuts
     >
       <NuxtLink
@@ -94,8 +95,9 @@ const greeting = computed(() => {
         </span>
         <span class="text-highlighted min-w-0 flex-1 truncate text-sm font-medium">{{ item.label }}</span>
         <UIcon
-          :name="item.external ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-right'"
-          class="text-dimmed group-hover:text-muted hidden size-4 shrink-0 transition-[color,translate] group-hover:translate-x-0.5 sm:block"
+          v-if="item.external"
+          name="i-lucide-arrow-up-right"
+          class="text-dimmed group-hover:text-muted size-4 shrink-0 transition-colors"
         />
       </NuxtLink>
     </nav>

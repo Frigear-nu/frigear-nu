@@ -40,7 +40,8 @@
       "tallerHint": "Take up one row more",
       "resetSize": "Reset the size of {title}",
       "resetSizeHint": "Go back to the default size of this item",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "nothingYet": "Nothing to show you right now. It appears here when there is."
     },
     "hidden": {
       "title": "Hidden items",

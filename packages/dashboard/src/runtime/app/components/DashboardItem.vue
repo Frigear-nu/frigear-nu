@@ -324,6 +324,14 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
         class="flex-1"
         data-dashboard-skeleton
       />
+      <!-- While editing, an item with nothing for this viewer says so instead of an empty box. -->
+      <p
+        v-if="editing && !error && !loading && (empty || blank)"
+        class="border-default text-muted flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed p-4 text-center text-xs"
+        data-dashboard-item-placeholder
+      >
+        {{ t('item.nothingYet', 'Nothing to show you right now. It appears here when there is.') }}
+      </p>
       <!-- Grows to the row's height, and so does the component's root, so cards in a row line up. -->
       <div
         v-show="!error && !loading"

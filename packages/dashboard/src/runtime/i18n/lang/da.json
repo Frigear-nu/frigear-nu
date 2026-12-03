@@ -40,7 +40,8 @@
       "tallerHint": "Fylder én række mere",
       "resetSize": "Nulstil størrelsen på {title}",
       "resetSizeHint": "Gå tilbage til elementets standardstørrelse",
-      "viewAll": "Se alle"
+      "viewAll": "Se alle",
+      "nothingYet": "Intet at vise dig lige nu. Det dukker op her, når der er noget."
     },
     "hidden": {
       "title": "Skjulte elementer",
