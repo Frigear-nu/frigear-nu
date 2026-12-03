@@ -98,7 +98,7 @@ async function resetLayout() {
       :class="[surfaceClass, 'flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3']"
       data-dashboard-edit-bar
     >
-      <div class="flex min-w-0 flex-1 items-start gap-3">
+      <div class="flex min-w-0 flex-1 basis-72 items-start gap-3">
         <span class="bg-primary/10 text-primary ring-primary/25 flex shrink-0 items-center justify-center rounded-full p-2 ring ring-inset">
           <UIcon
             name="i-lucide-layout-panel-left"
@@ -121,7 +121,7 @@ async function resetLayout() {
           </p>
         </div>
       </div>
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="ms-auto flex shrink-0 items-center gap-2">
         <TooltipButton
           color="neutral"
           variant="outline"
