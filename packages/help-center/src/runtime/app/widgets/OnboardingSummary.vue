@@ -33,7 +33,18 @@ const finished = computed(() => required.value > 0 && read.value >= required.val
     :label="framed ? undefined : t('label', 'Your onboarding')"
     icon="i-lucide-list-checks"
     :to="paths.signedIn.index()"
-    :value="finished ? t('done', 'All read') : t('progress', '{read} of {total} read', { read, total: required })"
+    :icon-color="finished ? 'success' : 'primary'"
     :hint="finished ? undefined : t('hint', 'Articles to read before you start')"
-  />
+  >
+    <div class="flex w-full flex-col gap-2">
+      <span>{{ finished ? t('done', 'All read') : t('progress', '{read} of {total} read', { read, total: required }) }}</span>
+      <UProgress
+        :model-value="read"
+        :max="required"
+        :color="finished ? 'success' : 'primary'"
+        size="sm"
+        :aria-label="t('progressLabel', 'Onboarding progress')"
+      />
+    </div>
+  </StatCard>
 </template>

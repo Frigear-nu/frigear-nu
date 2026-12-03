@@ -2,7 +2,7 @@
 import { crewApi } from '../../utils/api'
 import { CREW_ME_KEY, CREW_STATUS_LABELS } from '../../utils/status'
 import type { CrewStatus, MyCrewDto } from '../../../types'
-import { computed, surfaceClass, useCachedFetch, useCrewLinks, useCrewTranslate, useModuleT } from '#imports'
+import { computed, iconTintClass, surfaceClass, useCachedFetch, useCrewLinks, useCrewTranslate, useDashboardItem, useModuleT, watchEffect } from '#imports'
 
 defineOptions({ name: 'CrewStatusItem' })
 
@@ -28,17 +28,37 @@ const entries = computed(() => {
   return (open.length ? open : all).slice(0, 4)
 })
 
+// "My crew" in the item's header, next to the title. `link` is newer than `useDashboardItem()`: an older
+// `@frigear-nu/dashboard` has none, and the card keeps its own link at the bottom then.
+const item = useDashboardItem()
+const headerLink = computed(() => !!item.link)
+watchEffect(() => {
+  if (item.link) item.link.value = entries.value.length ? { to: links.status(), label: t('dashboard.statusLink', 'My crew') } : null
+})
+
 const label = (value: CrewStatus) => t(`admin.statuses.${value}`, CREW_STATUS_LABELS[value])
+const statusIcon = (value: CrewStatus) => ({ approved: 'i-lucide-check', applied: 'i-lucide-hourglass', waitlisted: 'i-lucide-list-ordered', rejected: 'i-lucide-x', withdrawn: 'i-lucide-undo-2' } as const)[value]
+const tint = (value: CrewStatus) => iconTintClass(color(value))
 const color = (value: CrewStatus) => ({ approved: 'success', applied: 'info', waitlisted: 'neutral', rejected: 'error', withdrawn: 'neutral' } as const)[value]
 </script>
 
 <template>
   <div
     v-if="loading"
-    :class="[surfaceClass, 'h-full space-y-3 p-4']"
+    :class="[surfaceClass, 'flex h-full flex-col gap-4 p-4']"
+    aria-busy="true"
   >
-    <USkeleton class="h-4 w-2/3" />
-    <USkeleton class="h-4 w-1/3" />
+    <div
+      v-for="index in 2"
+      :key="index"
+      class="flex items-center gap-3"
+    >
+      <USkeleton class="size-9 shrink-0 rounded-full" />
+      <div class="flex flex-1 flex-col gap-2">
+        <USkeleton class="h-4 w-1/2" />
+        <USkeleton class="h-3 w-1/3" />
+      </div>
+    </div>
   </div>
   <div
     v-else-if="error && !data?.length"
@@ -66,9 +86,18 @@ const color = (value: CrewStatus) => ({ approved: 'success', applied: 'info', wa
       <li
         v-for="entry in entries"
         :key="entry.operationId"
-        class="flex items-center justify-between gap-3"
+        class="flex items-center gap-3"
       >
-        <div class="flex min-w-0 flex-col">
+        <span
+          :class="[tint(entry.crewStatus), 'flex size-9 shrink-0 items-center justify-center rounded-full ring ring-inset']"
+          aria-hidden="true"
+        >
+          <UIcon
+            :name="statusIcon(entry.crewStatus)"
+            class="size-4"
+          />
+        </span>
+        <div class="flex min-w-0 flex-1 flex-col">
           <span class="text-highlighted truncate font-medium">{{ tr(entry.operationName) }}</span>
           <span class="text-muted truncate text-xs">{{ tr(entry.teamName) }} · {{ tr(entry.roleLabel) }}</span>
         </div>
@@ -79,7 +108,10 @@ const color = (value: CrewStatus) => ({ approved: 'success', applied: 'info', wa
         />
       </li>
     </ul>
-    <div class="border-default border-t px-4 py-2.5">
+    <div
+      v-if="!headerLink"
+      class="border-default border-t px-4 py-2.5"
+    >
       <UButton
         :to="links.status()"
         variant="link"

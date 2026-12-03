@@ -122,7 +122,10 @@
         "stat": "Kommende arrangementer",
         "title": "Kommende arrangementer",
         "empty": "Ingen kommende arrangementer.",
-        "all": "Alle arrangementer"
+        "all": "Alle arrangementer",
+        "next": "Næste: {name}, {date}",
+        "none": "Intet planlagt endnu",
+        "error": "Kunne ikke hente de kommende arrangementer."
       },
       "saved": "Gemt.",
       "details": "Detaljer",
@@ -290,6 +293,18 @@
         "checkedIn": "Tjekket ind",
         "notCheckedIn": "Ikke tjekket ind"
       }
+    },
+    "dashboard": {
+      "nextTicket": "Min næste billet",
+      "allTickets": "Alle billetter",
+      "ticketToday": "I dag",
+      "ticketTomorrow": "I morgen",
+      "ticketInDays": "Om {count} dage",
+      "ticketUnpaid": "Billetten er ikke betalt endnu",
+      "ticketUnpaidHint": "Betal for den for at beholde din plads.",
+      "payTicket": "Betal for billetten",
+      "showTicket": "Vis min billet",
+      "moreTickets": "{count} mere på vej"
     }
   },
   "audit": {

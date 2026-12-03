@@ -6,11 +6,12 @@ import { dashboardItemKey, type DashboardItemContext } from '../composables/useD
 import { useDashboardLayout } from '../composables/useDashboardLayout'
 import { setItemSettings, toggleCollapsed } from '../../shared/layout'
 import { DASHBOARD_MAX_SIZE, resolveItemSize, type PackPlacement } from '../../shared/pack'
-import type { DashboardItemSizeOverride } from '../../../types'
+import type { DashboardItemLink, DashboardItemSizeOverride } from '../../../types'
 import { getDashboardComponent } from '../utils/components'
 
 /**
- * The frame of one dashboard item: its title with a collapse toggle, the item's component, a skeleton while the item
+ * The frame of one dashboard item: a header with the item's `icon`, its title (a collapse toggle) and the link the item
+ * sets (`useDashboardItem().link`, "All tickets"), then the item's component, a skeleton while the item
  * reports `loading`, an error with a retry, and nothing while it reports `empty` or renders nothing at all (a `v-if` on
  * its root, as widgets shared with other widget areas do). An `optional` item stays out of the grid, with no title or
  * skeleton, until it has shown content once, so an item with nothing for this viewer never flashes. Provides
@@ -51,6 +52,7 @@ const label = computed(() => props.item.title ?? props.item.id)
 const loading = ref(false)
 const error = ref<unknown>(null)
 const empty = ref(false)
+const link = ref<DashboardItemLink | null>(null)
 const renderKey = ref(0)
 let refreshHandler: (() => unknown) | undefined
 
@@ -61,6 +63,7 @@ const itemContext: DashboardItemContext = {
   loading,
   error,
   empty,
+  link,
   collapsed,
   settings: computed(() => layout.value.settings?.[props.item.id] ?? {}),
   setSettings: value => update(current => setItemSettings(current, props.item.id, value)),
@@ -139,139 +142,180 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
   <!-- Static classes, so Tailwind sees them: the placement comes in through the CSS variables of `style`. -->
   <div
     v-show="visible"
-    class="flex min-w-0 flex-col gap-2 @2xl:[grid-column:var(--c2,auto)/span_var(--w2,1)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,1)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]"
+    :class="[
+      'flex min-w-0 flex-col @2xl:[grid-column:var(--c2,auto)/span_var(--w2,1)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,1)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]',
+      surfaceClass,
+      editing && 'outline-primary/40 outline-2 outline-offset-2 outline-dashed',
+    ]"
     :style="style"
     :data-dashboard-item="item.id"
+    :data-dashboard-item-editing="editing || undefined"
   >
+    <!-- The header, inside the card's top edge: icon, title (the collapse toggle), the item's link, the edit toolbar. -->
     <div
-      v-if="item.title || editing"
-      class="flex min-h-7 flex-wrap items-center justify-between gap-2"
+      v-if="item.title"
+      :class="['flex min-h-11 items-center justify-between gap-2 px-4 py-2', (!collapsed || editing) && 'border-default border-b']"
+      data-dashboard-item-header
     >
       <button
         v-if="item.title"
         type="button"
-        class="text-highlighted flex min-w-0 items-center gap-1 text-sm font-semibold"
+        class="group text-highlighted focus-visible:outline-primary flex min-w-0 items-center gap-2 rounded-md text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
         :aria-expanded="!collapsed"
         :disabled="saving"
         :aria-label="collapsed ? t('item.expand', 'Expand {title}', { title: label }) : t('item.collapse', 'Collapse {title}', { title: label })"
         @click="toggle"
       >
-        <UIcon
-          :name="collapsed ? 'i-lucide-chevron-right' : 'i-lucide-chevron-down'"
-          class="text-muted size-4 shrink-0"
-        />
+        <span
+          v-if="item.icon"
+          class="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-md"
+          data-dashboard-item-icon
+        >
+          <UIcon
+            :name="item.icon"
+            class="size-3.5"
+          />
+        </span>
         <span class="truncate">{{ item.title }}</span>
+        <UIcon
+          name="i-lucide-chevron-down"
+          :class="['text-dimmed group-hover:text-muted size-4 shrink-0 transition-transform', collapsed && '-rotate-90']"
+        />
       </button>
-      <span v-else />
-      <div
-        v-if="editing"
-        class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1"
-        data-dashboard-item-toolbar
+      <ULink
+        v-if="link && !editing && !collapsed"
+        :to="link.to"
+        class="text-muted hover:text-primary ms-auto flex shrink-0 items-center gap-1 text-xs font-medium transition-colors"
+        data-dashboard-item-link
       >
-        <template v-if="resizableWidth">
-          <TooltipButton
-            icon="i-lucide-fold-horizontal"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            :disabled="shownCols <= size.minCols || disabled"
-            :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
-            :tooltip="t('item.narrowerHint', 'Take up one column less')"
-            data-dashboard-narrower
-            @click="resize({ cols: shownCols - 1 })"
-          />
-          <TooltipButton
-            icon="i-lucide-unfold-horizontal"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            :disabled="shownCols >= size.maxCols || disabled"
-            :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
-            :tooltip="t('item.widerHint', 'Take up one column more')"
-            data-dashboard-wider
-            @click="resize({ cols: shownCols + 1 })"
-          />
-        </template>
+        {{ link.label || t('item.viewAll', 'View all') }}
+        <UIcon
+          name="i-lucide-arrow-right"
+          class="size-3.5"
+        />
+      </ULink>
+    </div>
+    <!-- The edit toolbar: a strip of its own under the header, the same on every item whatever its width or title. -->
+    <div
+      v-if="editing"
+      :class="['bg-elevated/60 flex flex-wrap items-center justify-end gap-0.5 px-2 py-1', !collapsed && 'border-default border-b']"
+      data-dashboard-item-toolbar
+    >
+      <template v-if="resizableWidth">
         <TooltipButton
-          icon="i-lucide-fold-vertical"
+          icon="i-lucide-fold-horizontal"
           size="xs"
           color="neutral"
           variant="ghost"
-          :disabled="size.rows <= 1 || disabled"
-          :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
-          :tooltip="t('item.shorterHint', 'Take up one row less')"
-          data-dashboard-shorter
-          @click="resize({ rows: size.rows - 1 })"
+          :disabled="shownCols <= size.minCols || disabled"
+          :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
+          :tooltip="t('item.narrowerHint', 'Take up one column less')"
+          data-dashboard-narrower
+          @click="resize({ cols: shownCols - 1 })"
         />
         <TooltipButton
-          icon="i-lucide-unfold-vertical"
+          icon="i-lucide-unfold-horizontal"
           size="xs"
           color="neutral"
           variant="ghost"
-          :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
-          :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
-          :tooltip="t('item.tallerHint', 'Take up one row more')"
-          data-dashboard-taller
-          @click="resize({ rows: size.rows + 1 })"
+          :disabled="shownCols >= size.maxCols || disabled"
+          :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
+          :tooltip="t('item.widerHint', 'Take up one column more')"
+          data-dashboard-wider
+          @click="resize({ cols: shownCols + 1 })"
         />
-        <TooltipButton
-          v-if="item.customSize"
-          icon="i-lucide-undo-2"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="disabled"
-          :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
-          :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
-          data-dashboard-reset-size
-          @click="emit('resize', null)"
-        />
-        <USeparator
-          orientation="vertical"
-          class="h-4"
-        />
-        <TooltipButton
-          icon="i-lucide-arrow-up"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="first || disabled"
-          :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
-          :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
-          @click="emit('moveUp')"
-        />
-        <TooltipButton
-          icon="i-lucide-arrow-down"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="last || disabled"
-          :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
-          :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
-          @click="emit('moveDown')"
-        />
-        <TooltipButton
-          icon="i-lucide-eye-off"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="disabled"
-          :aria-label="t('item.hide', 'Hide {title}', { title: label })"
-          :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
-          @click="emit('hide')"
-        />
-      </div>
+      </template>
+      <TooltipButton
+        icon="i-lucide-fold-vertical"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="size.rows <= 1 || disabled"
+        :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
+        :tooltip="t('item.shorterHint', 'Take up one row less')"
+        data-dashboard-shorter
+        @click="resize({ rows: size.rows - 1 })"
+      />
+      <TooltipButton
+        icon="i-lucide-unfold-vertical"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
+        :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
+        :tooltip="t('item.tallerHint', 'Take up one row more')"
+        data-dashboard-taller
+        @click="resize({ rows: size.rows + 1 })"
+      />
+      <TooltipButton
+        v-if="item.customSize"
+        icon="i-lucide-undo-2"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="disabled"
+        :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
+        :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
+        data-dashboard-reset-size
+        @click="emit('resize', null)"
+      />
+      <USeparator
+        orientation="vertical"
+        class="h-4"
+      />
+      <TooltipButton
+        icon="i-lucide-arrow-up"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="first || disabled"
+        :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
+        :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
+        @click="emit('moveUp')"
+      />
+      <TooltipButton
+        icon="i-lucide-arrow-down"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="last || disabled"
+        :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
+        :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
+        @click="emit('moveDown')"
+      />
+      <TooltipButton
+        icon="i-lucide-eye-off"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="disabled"
+        :aria-label="t('item.hide', 'Hide {title}', { title: label })"
+        :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
+        @click="emit('hide')"
+      />
     </div>
 
-    <template v-if="!collapsed">
+    <!-- The body fills the rest of the card, and so does the item's component. A card the component draws itself
+         (StatCard, ListCard, a surface of its own) loses its frame here: the item's card is the frame. -->
+    <div
+      v-if="!collapsed"
+      class="flex min-h-0 flex-1 flex-col *:flex-1 *:rounded-none! *:bg-transparent! *:shadow-none! *:ring-0!"
+      data-dashboard-item-body
+    >
       <div
         v-if="error"
-        :class="[surfaceClass, 'flex flex-col items-start gap-2 p-4']"
+        class="flex flex-col items-start gap-2 p-4"
         role="alert"
       >
-        <p class="text-highlighted text-sm font-medium">
-          {{ t('item.error', '{title} could not be loaded.', { title: label }) }}
-        </p>
+        <div class="flex items-center gap-2">
+          <UIcon
+            name="i-lucide-circle-alert"
+            class="text-error size-4 shrink-0"
+          />
+          <p class="text-highlighted text-sm font-medium">
+            {{ t('item.error', '{title} could not be loaded.', { title: label }) }}
+          </p>
+        </div>
         <p class="text-muted text-xs">
           {{ errorMessage(error, t('item.errorHint', 'Something went wrong. Try again in a moment.')) }}
         </p>
@@ -284,20 +328,22 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           @click="itemContext.refresh()"
         />
       </div>
-      <div
+      <DashboardSkeleton
         v-if="!error && loading && (settled || editing)"
-        :class="[surfaceClass, 'space-y-3 p-4']"
         data-dashboard-skeleton
+      />
+      <!-- While editing, an item with nothing for this viewer says so instead of an empty card. -->
+      <p
+        v-if="editing && !error && !loading && (empty || blank)"
+        class="text-muted flex items-center justify-center p-4 text-center text-xs"
+        data-dashboard-item-placeholder
       >
-        <USkeleton class="h-4 w-1/3" />
-        <USkeleton class="h-5 w-2/3" />
-        <USkeleton class="h-4 w-1/2" />
-      </div>
-      <!-- Grows to the row's height, and so does the component's root, so cards in a row line up. -->
+        {{ t('item.nothingYet', 'Nothing to show you right now. It appears here when there is.') }}
+      </p>
       <div
         v-show="!error && !loading"
         ref="content"
-        class="flex min-h-0 flex-1 flex-col *:flex-1"
+        class="flex min-h-0 flex-col *:flex-1 *:rounded-none! *:bg-transparent! *:shadow-none! *:ring-0!"
       >
         <component
           :is="component"
@@ -305,6 +351,6 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           v-bind="{ ...item.props, ...context }"
         />
       </div>
-    </template>
+    </div>
   </div>
 </template>

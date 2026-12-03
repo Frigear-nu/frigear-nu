@@ -23,6 +23,8 @@ The package is `@frigear-nu/events`. Money goes through [Payments](/modules/comm
 - **Server routes** (on by default): browsing events, buying and paying for tickets, and a staff API for events,
   attendees, refunds and check-in. The staff API is guarded by the `events:manage` and `events:refund`
   [permissions](#permissions), which the `admin` role holds.
+- **My next ticket** (with [Dashboard](/modules/interface/dashboard#the-hub)): the user's next event on the signed-in
+  hub, with a button to the ticket or to pay for it (see [My next ticket](/modules/features/events/app#my-next-ticket)).
 - **Composables and helpers** (on by default): `useEvents`, `useEvent` and `useMyTickets`.
 - **Emails.** None built in. Send a confirmation from the `events:ticket:paid` hook, which runs when a ticket is paid,
   or install [Campaigns](/modules/communication/campaigns) for a Messages tab on each event.
@@ -43,7 +45,7 @@ The package is `@frigear-nu/events`. Money goes through [Payments](/modules/comm
 **Optional:** [Admin](/modules/interface/admin) for the admin pages, [Subscriptions](/modules/commerce/subscriptions) as
 the membership provider, [Widget](/modules/interface/widget) for the event page tabs, [Menu](/modules/interface/menu)
 for menu items, [Dashboard](/modules/interface/dashboard) (or [Account](/modules/identity/account)) for the navigation
-around the tickets page, and [Campaigns](/modules/communication/campaigns) for the event's messages.
+around the tickets page and the hub's **My next ticket**, and [Campaigns](/modules/communication/campaigns) for the event's messages.
 ::
 
 ## Quick setup

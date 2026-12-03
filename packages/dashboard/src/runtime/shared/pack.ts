@@ -141,10 +141,10 @@ export function packDashboard(items: readonly PackItem[], columns: number): Reco
 }
 
 /** The height of a grid row that holds at least one expanded item: it grows with its content from there. */
-export const DASHBOARD_ROW_MIN = 'minmax(10rem,auto)'
+export const DASHBOARD_ROW_MIN = 'minmax(7rem,auto)'
 
 /**
- * The `grid-template-rows` of a packing: a row is at least 10rem tall (`DASHBOARD_ROW_MIN`) when an item that is not
+ * The `grid-template-rows` of a packing: a row is at least 7rem tall (`DASHBOARD_ROW_MIN`) when an item that is not
  * collapsed covers it, else `auto`, so a row of collapsed items stays as short as their titles. `'none'` for no rows.
  */
 export function packRowTemplate(placements: Record<string, PackPlacement>, collapsed: (id: string) => boolean): string {

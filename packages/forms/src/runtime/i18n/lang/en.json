@@ -168,7 +168,19 @@
       "tryAgain": "Try again",
       "formLoadFailed": "The form could not be loaded",
       "submissionsLoadFailed": "Submissions could not be loaded",
-      "submissionLoadFailed": "The submission could not be loaded"
+      "submissionLoadFailed": "The submission could not be loaded",
+      "dashboard": {
+        "submissionsStat": "Submissions, 7 days"
+      },
+      "summary": {
+        "title": "Submissions, 7 days",
+        "none": "No new submissions",
+        "error": "Could not load the submissions.",
+        "versus": "vs. {previous} the week before"
+      },
+      "attention": {
+        "failed": "Form submissions that failed delivery"
+      }
     },
     "schedule": {
       "closed": "This form is closed.",

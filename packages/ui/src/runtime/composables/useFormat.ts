@@ -1,6 +1,6 @@
 import { useAppConfig } from '#imports'
 import type { DateValue } from '../types'
-import { appTimeZoneOf, formatDate, formatDateRange, formatDateTime, formatTime } from '../utils/format'
+import { appTimeZoneOf, formatDate, formatDateRange, formatDateTime, formatShortDate, formatShortDateTime, formatTime } from '../utils/format'
 import { formatMoney } from '../shared/money'
 import { useTranslatedLocale } from './useTranslatedLocales'
 
@@ -13,6 +13,8 @@ import { useTranslatedLocale } from './useTranslatedLocales'
  * ```ts
  * const format = useFormat()
  * format.date(event.startsAt) // "15 Oct 2026"
+ * format.date(event.startsAt, { weekday: 'long', day: 'numeric' }) // parts of the date replace the default style
+ * format.shortDate(event.startsAt) // "15 Oct" this year, "15 Oct 2027" otherwise
  * format.money(15000, 'DKK') // "DKK 150.00"
  * ```
  */
@@ -29,6 +31,10 @@ export function useFormat() {
     date: (value: Value, options?: Options) => formatDate(value, locale.value, withZone(options)),
     dateTime: (value: Value, options?: Options) => formatDateTime(value, locale.value, withZone(options)),
     time: (value: Value, options?: Options) => formatTime(value, locale.value, withZone(options)),
+    /** "3 Dec" in the current year (in the app's time zone), else "3 Dec 2027", in the locale's order. */
+    shortDate: (value: Value) => formatShortDate(value, locale.value, { timeZone }),
+    /** "3 Dec, 10:00" in the current year, else with the year. */
+    shortDateTime: (value: Value) => formatShortDateTime(value, locale.value, { timeZone }),
     dateRange: (start: Value, end: Value, options?: Options) => formatDateRange(start, end, locale.value, withZone(options)),
     /** An amount in minor units (cents, øre) of `currency`. */
     money: (amount: number, currency: string) => formatMoney(amount, currency, locale.value),

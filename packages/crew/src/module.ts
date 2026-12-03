@@ -162,6 +162,7 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: 'operations/:operationId/invites', file: 'admin/invites.get' },
       { method: 'get', path: 'operations/:operationId/media-opt-outs', file: 'admin/media-opt-outs.get' },
       { method: 'post', path: 'operations/:operationId/invites', file: 'admin/invites.post' },
+      { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'forms', file: 'admin/forms.get' },
       { method: 'get', path: 'users', file: 'admin/users.get' },
       { method: 'patch', path: 'members/:id', file: 'admin/member.patch' },
@@ -239,6 +240,34 @@ export default defineNuxtModule<ModuleOptions>({
         icon: 'i-lucide-hand-heart',
         permission: crewAccess.permissions.manage,
       })
+    }
+
+    // "Needs attention" on the admin dashboard: applications to review and people on a waiting list, each linking to
+    // the operation's crew tab filtered to them (or the operations list when several operations have some).
+    if (hasNuxtModule('@frigear-nu/admin') && !isClientOnlyApp(nuxt)) {
+      const { extendAdminAttention } = await import('@frigear-nu/admin/utils')
+      extendAdminAttention(nuxt, [
+        {
+          id: 'crew.applications',
+          label: 'Crew applications to review',
+          labelKey: 'crew.admin.attention.applications',
+          icon: 'i-lucide-user-check',
+          severity: 'warning',
+          permission: crewAccess.permissions.manage,
+          handler: resolver.resolve('./runtime/server/attention/applications'),
+          order: 20,
+        },
+        {
+          id: 'crew.waitlist',
+          label: 'People on a crew waiting list',
+          labelKey: 'crew.admin.attention.waitlist',
+          icon: 'i-lucide-list-ordered',
+          severity: 'info',
+          permission: crewAccess.permissions.manage,
+          handler: resolver.resolve('./runtime/server/attention/waitlist'),
+          order: 60,
+        },
+      ])
     }
 
     // "Add to crew" on an inbox thread: the `inbox.thread.actions` slot of `@frigear-nu/inbox`, by name, so crew does not

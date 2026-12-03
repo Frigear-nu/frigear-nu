@@ -166,6 +166,10 @@
         "tagging": "Tagging online",
         "taggingOptOut": "Do not tag in posts or photos",
         "allowed": "No objection"
+      },
+      "attention": {
+        "applications": "Crew applications to review",
+        "waitlist": "People on a crew waiting list"
       }
     },
     "apply": {

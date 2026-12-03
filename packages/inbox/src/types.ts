@@ -346,6 +346,11 @@ export type InboxSummaryDto = {
   mine: number
   /** Mailboxes the caller reads. */
   mailboxes: number
+  /**
+   * Whether the caller can open the staff thread list: it is on, and they hold the permission of the admin area
+   * (`admin:access` by default) when one guards it. The hub's cards link there only then.
+   */
+  canOpenAdmin: boolean
 }
 
 export type InboxContactExportDto = {
@@ -525,8 +530,8 @@ export type ModuleOptions = {
       adminSettings?: string | boolean
     }
     /**
-     * Add the `inbox.unassigned` and `inbox.mine` items to this dashboard when `@frigear-nu/dashboard` is installed.
-     * Defaults to `crew.home` and the signed-in hub's dashboard; a name adds them there only; `false` adds none.
+     * Add the `inbox.summary` item ("Inbox") to this dashboard when `@frigear-nu/dashboard` is installed.
+     * Defaults to `crew.home` and the signed-in hub's dashboard; a name adds it there only; `false` adds none.
      */
     dashboard?: string | false
   }

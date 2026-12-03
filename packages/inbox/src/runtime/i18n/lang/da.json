@@ -93,9 +93,10 @@
       "unnamed": "denne kontakt"
     },
     "dashboard": {
-      "mine": "Tildelt mig",
+      "mine": "Tildelt dig",
       "mineHint": "Åbne tråde, der venter på dit svar",
-      "unassigned": "Ikke-tildelte beskeder",
+      "title": "Indbakke",
+      "unassigned": "Ikke tildelt",
       "unassignedHint": "Åbne tråde, ingen har taget"
     },
     "hide": {
@@ -257,7 +258,11 @@
       "unassigned": "Fjernede tildelingen af {subject}",
       "visibleTo": "Ses af"
     },
-    "tryAgain": "Prøv igen"
+    "tryAgain": "Prøv igen",
+    "attention": {
+      "unassigned": "Ikke-tildelte beskeder i indbakken",
+      "mine": "Beskeder i indbakken tildelt dig"
+    }
   },
   "audit": {
     "actions": {

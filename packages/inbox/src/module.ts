@@ -501,6 +501,17 @@ declare module '#inbox/blob' {
       if (settings.dashboard === undefined) extendHubDashboard(nuxt, dashboardItems, { except: INBOX_DASHBOARD })
     }
 
+    // "Needs attention" on the admin dashboard: threads nobody has picked up, and those assigned to the admin, linking
+    // to the thread list filtered to them. For staff with `inbox:manage` (who read every mailbox).
+    if (adminPath) {
+      const { extendAdminAttention } = await import('@frigear-nu/admin/utils')
+      const permission = inboxAccess.permissions.manage
+      extendAdminAttention(nuxt, [
+        { id: 'inbox.unassigned', label: 'Unassigned inbox messages', labelKey: 'inbox.attention.unassigned', icon: 'i-lucide-inbox', severity: 'warning', permission, handler: resolver.resolve('./runtime/server/attention/unassigned'), order: 10 },
+        { id: 'inbox.mine', label: 'Inbox messages assigned to you', labelKey: 'inbox.attention.mine', icon: 'i-lucide-mail', severity: 'info', permission, handler: resolver.resolve('./runtime/server/attention/mine'), order: 50 },
+      ])
+    }
+
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'admin.nav' })
   },
 })

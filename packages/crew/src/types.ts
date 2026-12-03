@@ -80,6 +80,16 @@ export type CrewRuntimeConfig = {
   phoneField: string
 }
 
+/**
+ * What waits for staff across every operation (`GET /api/admin/crew/summary`): applications to decide on and people on
+ * a waiting list, in total and per operation (operations with neither are left out, the busiest first).
+ */
+export type CrewAdminSummaryDto = {
+  applied: number
+  waitlisted: number
+  operations: Array<{ id: string, applied: number, waitlisted: number }>
+}
+
 /** One person in an operation's crew, as staff see them (`/api/admin/crew/operations/:id/members`). */
 export type CrewMemberDto = {
   /** The membership row's id (`tmm_...`, teams' `team_members`). */

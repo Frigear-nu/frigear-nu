@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useLocaleLink, useMenu, useModuleT } from '#imports'
+import { computed, ref, useFormat, useLocaleLink, useMenu, useModuleT, useState } from '#imports'
 
 // The admin dashboard with `@frigear-nu/dashboard` installed: the dashboard `admin`, which modules fill through
 // `extendAdminDashboard`, packed to the widgets' sizes and laid out per user.
@@ -9,6 +9,9 @@ const t = useModuleT('admin')
 // The edit button's label is Dashboard's own.
 const td = useModuleT('dashboard')
 const { localize } = useLocaleLink()
+// Today's date above the title, in the app's time zone (`useFormat`); the server's text is kept, so hydration matches.
+const format = useFormat()
+const today = useState('admin-dashboard-today', () => format.date(new Date(), { dateStyle: 'full' }))
 // Shortcuts to the Manage and Settings pages when no module adds a widget; the Overview group only holds this dashboard.
 const { data: menu } = await useMenu('admin.nav.*')
 const items = computed(() => (menu.value ?? []).filter(item => item.group !== 'nav.overview' && item.id !== 'admin-dashboard'))
@@ -21,18 +24,20 @@ const dashboard = ref<{ canEdit: boolean } | null>(null)
 <template>
   <div class="flex flex-col gap-4">
     <PageHeading
+      :breadcrumb="today"
       :title="t('dashboard.title', 'Dashboard')"
-      :description="t('dashboard.description', 'Overview and shortcuts for administrators.')"
+      :description="t('dashboard.description', 'What needs you, the numbers that matter and the latest activity.')"
     >
       <template
-        v-if="dashboard?.canEdit && !editing"
+        v-if="(dashboard?.canEdit ?? true) && !editing"
         #actions
       >
         <TooltipButton
           color="neutral"
-          variant="ghost"
+          variant="outline"
           icon="i-lucide-settings-2"
-          :tooltip="td('edit.start', 'Customise dashboard')"
+          :label="td('edit.start', 'Customise dashboard')"
+          :tooltip="td('edit.startHint', 'Move, resize and hide the items below')"
           data-dashboard-edit
           @click="editing = true"
         />

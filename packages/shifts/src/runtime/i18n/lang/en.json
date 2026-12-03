@@ -205,7 +205,12 @@
       "viewSwaps": "Swaps to approve ({count})",
       "viewSwapsTitle": "Swaps to approve",
       "when": "When",
-      "who": "Who"
+      "who": "Who",
+      "attention": {
+        "approvals": "Shift swaps waiting for approval",
+        "unfilled": "Unfilled shifts in the next 7 days",
+        "swaps": "Open shift swap requests"
+      }
     },
     "broadcast": {
       "anyRole": "Everyone on the team",

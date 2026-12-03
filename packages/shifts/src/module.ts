@@ -261,6 +261,7 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'patch', path: 'roles/:roleId', file: 'admin/role.patch' },
       { method: 'delete', path: 'roles/:roleId', file: 'admin/role.delete' },
       { method: 'delete', path: 'assignments/:assignmentId', file: 'admin/assignment.delete' },
+      { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'swaps', file: 'admin/swaps.get' },
       { method: 'post', path: 'swaps/:swapId/cancel', file: 'admin/swap-cancel.post' },
       { method: 'get', path: 'operations/:operationId/teams', file: 'admin/operation-teams.get' },
@@ -371,6 +372,18 @@ export default defineNuxtModule<ModuleOptions>({
         refreshInterval: 120,
       })],
     })
+
+    // "Needs attention" on the admin dashboard: swaps to approve, unfilled shifts of the next 7 days and open swap
+    // requests, each linking to the operation's Shifts tab (or the operations list when several operations have some).
+    if (hasNuxtModule('@frigear-nu/admin') && !isClientOnlyApp(nuxt)) {
+      const { extendAdminAttention } = await import('@frigear-nu/admin/utils')
+      const permission = shiftsAccess.permissions.manage
+      extendAdminAttention(nuxt, [
+        { id: 'shifts.approvals', label: 'Shift swaps waiting for approval', labelKey: 'shifts.admin.attention.approvals', icon: 'i-lucide-arrow-left-right', severity: 'warning', permission, handler: resolver.resolve('./runtime/server/attention/approvals'), order: 30 },
+        { id: 'shifts.unfilled', label: 'Unfilled shifts in the next 7 days', labelKey: 'shifts.admin.attention.unfilled', icon: 'i-lucide-calendar-x', severity: 'warning', permission, handler: resolver.resolve('./runtime/server/attention/unfilled'), order: 35 },
+        { id: 'shifts.swaps', label: 'Open shift swap requests', labelKey: 'shifts.admin.attention.swaps', icon: 'i-lucide-repeat', severity: 'info', permission, handler: resolver.resolve('./runtime/server/attention/swaps'), order: 70 },
+      ])
+    }
 
     // A "Shifts" tab on the staff operation page (`admin.operations`, owned by `@frigear-nu/operations`), after crew (10)
     // and teams (20).

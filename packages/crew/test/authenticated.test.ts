@@ -1334,4 +1334,36 @@ describe('crew (authenticated, database-backed)', async () => {
       }
     })
   })
+
+  describe('admin dashboard', () => {
+    it('counts the applications and waiting lists of every operation for staff only', async () => {
+      const before = await ok(await json(staff.cookie, 'GET', crewApi.admin.summary))
+      const crew = await newCrew()
+      const vera = await user('Vera')
+      await applied(vera, crew)
+      const after = await ok(await json(staff.cookie, 'GET', crewApi.admin.summary))
+      expect(after.applied).toBe(before.applied + 1)
+      expect(after.operations).toContainEqual({ id: crew.op.id, applied: 1, waitlisted: 0 })
+
+      await expectApiError(json(undefined, 'GET', crewApi.admin.summary), 401)
+      await expectApiError(json(vera.cookie, 'GET', crewApi.admin.summary), 403, 'forbidden')
+      const manager = await user('Mona', 'mgr.test')
+      expect((await ok(await json(manager.cookie, 'GET', crewApi.admin.summary))).applied).toBe(after.applied)
+    })
+
+    it('adds its checks to the admin "Needs attention" card, for crew:manage holders', async () => {
+      const ids = (body: Json) => (body.items as Json[]).map(item => item.id)
+      const forStaff = await ok(await json(staff.cookie, 'GET', '/api/admin/attention'))
+      expect(ids(forStaff)).toEqual(expect.arrayContaining(['crew.applications', 'crew.waitlist']))
+      const applications = (forStaff.items as Json[]).find(item => item.id === 'crew.applications')!
+      expect(applications).toMatchObject({ severity: 'warning', labelKey: 'crew.admin.attention.applications' })
+      expect(applications.count).toBeGreaterThan(0)
+      // One operation with applications: its crew tab, filtered; several: the operations list.
+      expect(applications.to).toMatch(/^\/admin\/operations(?:\/opr_\w+\?tab=crew&status=applied)?$/)
+
+      const volunteer = await user('Walt', 'member.test')
+      expect(ids(await ok(await json(volunteer.cookie, 'GET', '/api/admin/attention')))).not.toContain('crew.applications')
+      await expectApiError(json(undefined, 'GET', '/api/admin/attention'), 401)
+    })
+  })
 })

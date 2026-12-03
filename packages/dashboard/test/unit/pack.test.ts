@@ -98,9 +98,9 @@ describe('resolveItemSize', () => {
 })
 
 describe('packRowTemplate', () => {
-  const tall = 'minmax(10rem,auto)'
+  const tall = 'minmax(7rem,auto)'
 
-  it('gives a row with an expanded item a 10rem minimum, and a row of collapsed items its content height', () => {
+  it('gives a row with an expanded item a 7rem minimum, and a row of collapsed items its content height', () => {
     const packed = packDashboard([item('a', 2), item('b', 2), item('c', 2), item('d', 2), item('e', 4)], 4)
     const collapsed = new Set(['c', 'd', 'b'])
     expect(packRowTemplate(packed, id => collapsed.has(id))).toEqual(`${tall} auto ${tall}`)
