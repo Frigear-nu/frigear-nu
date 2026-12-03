@@ -1,3 +1,4 @@
+import type { AdminDashboardWidget } from '@frigear-nu/admin/utils'
 import type { DashboardItem } from '@frigear-nu/dashboard/types'
 import { activityAccess } from './access'
 
@@ -22,7 +23,7 @@ export function activityHubItems(resolve: (path: string) => string): DashboardIt
 }
 
 /** "Recent activity" on the admin dashboard (`extendAdminDashboard`): every feed entry, for `activity:admin`. */
-export function activityAdminWidget(resolve: (path: string) => string) {
+export function activityAdminWidget(resolve: (path: string) => string): AdminDashboardWidget {
   return {
     id: 'activity-recent',
     component: resolve('./runtime/app/widgets/RecentActivity.vue'),

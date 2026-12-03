@@ -10,7 +10,7 @@ defineProps<{ items: ActivityItemDto[] }>()
 
 const format = useFormat()
 const { label, details } = useActivityItem()
-const when = (value: string) => format.dateTime(value, { dateStyle: 'short', timeStyle: 'short' })
+const when = (value: string) => format.shortDateTime(value)
 </script>
 
 <template>

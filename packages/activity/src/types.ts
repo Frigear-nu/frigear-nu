@@ -37,11 +37,15 @@ export interface ActivityItemDto {
   /** The i18n key of the action's label (`audit.actions.<action>` unless the catalogue says otherwise). */
   labelKey: string
   /**
-   * For a line about the viewer (in "My activity" and the hub, never staff views): the i18n key of the label worded for
+   * For a line about the viewer (their hub's "About you", never staff views): the i18n key of the label worded for
    * them, `audit.about.<action>` ("Approved your crew application"). Falls back to `labelKey` without a translation.
    */
   aboutLabelKey: string | null
-  actor: ActivityActorDto | null
+  /**
+   * Who did it; `null` for the system or a former user. Left out of a member's own feed (`/api/activity/me`): members
+   * never see which staff member acted on them.
+   */
+  actor?: ActivityActorDto | null
   /**
    * The record, for one action; `null` for a group of several. `label` is one text or one per locale; `path` is where
    * staff open it (without the locale prefix), when it has a page.

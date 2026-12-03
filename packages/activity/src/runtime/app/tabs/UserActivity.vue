@@ -45,7 +45,7 @@ const columns = computed<TableColumn<ActivityItemDto>[]>(() => [
     header: t('table.actor', 'Who'),
     cell: ({ row }) => String(row.original.actor?.id) === String(props.user.id)
       ? t('table.thisUser', '{name} (this user)', { name: item.actorName(row.original) })
-      : item.actorName(row.original),
+      : item.actorName(row.original) ?? '',
   },
   {
     id: 'target',

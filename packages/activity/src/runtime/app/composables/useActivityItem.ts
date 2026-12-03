@@ -11,9 +11,9 @@ function words(action: string): string {
 
 /**
  * How a line of the feed reads: `label` (the action, from the recording module's locale files, worded for the viewer
- * when it was about them), `actorName` (who did
- * it, or "System"), `targetLabel` (what it was done to, in the viewer's language) and `details` (both, and how many
- * times, joined for a second line).
+ * when it was about them), `actorName` (who did it, or "System"; nothing in a member's own feed, which leaves the
+ * actor out), `targetLabel` (what it was done to, in the viewer's language) and `details` (both, and how many times,
+ * joined for a second line).
  */
 export function useActivityItem() {
   const t = useModuleT('activity')
@@ -31,7 +31,9 @@ export function useActivityItem() {
     const plain = translateKey(item.labelKey, words(item.action))
     return item.aboutLabelKey ? translateKey(item.aboutLabelKey, plain) : plain
   }
-  const actorName = (item: ActivityItemDto) => item.actor?.name ?? (item.actor ? t('deletedUser', 'A former user') : t('system', 'System'))
+  const actorName = (item: ActivityItemDto) => item.actor === undefined
+    ? undefined
+    : item.actor?.name ?? (item.actor ? t('deletedUser', 'A former user') : t('system', 'System'))
   const targetLabel = (item: ActivityItemDto) => item.target?.label ? translate(item.target.label, locale.value, fallbackLocale.value) : undefined
   const details = (item: ActivityItemDto) => [
     actorName(item),

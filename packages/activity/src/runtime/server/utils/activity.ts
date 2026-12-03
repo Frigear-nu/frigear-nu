@@ -170,7 +170,7 @@ export async function activityAboutIds(ids: string[], viewerId: string): Promise
  * One line of the feed: a group of entries (newest first) with the catalogue's icon and label key, and the
  * viewer-worded label key (`audit.about.<action>`) when the newest entry was about the viewer (`about`).
  */
-export function toActivityItemDto(group: ActivityGroup<ActivityEntryRow>, actors: Map<string, ActivityActorDto>, about: Set<string> = new Set()): ActivityItemDto {
+export function toActivityItemDto(group: ActivityGroup<ActivityEntryRow>, actors: Map<string, ActivityActorDto> | null, about: Set<string> = new Set()): ActivityItemDto {
   const newest = group.entries[0]!
   const oldest = group.entries[group.entries.length - 1]!
   const entry = catalogue[newest.action]
@@ -182,7 +182,7 @@ export function toActivityItemDto(group: ActivityGroup<ActivityEntryRow>, actors
     icon: entry?.icon ?? ACTIVITY_KIND_ICONS[entry?.kind ?? 'other'] ?? ACTIVITY_KIND_ICONS.other!,
     labelKey: entry?.labelKey ?? `audit.actions.${newest.action}`,
     aboutLabelKey: about.has(newest.id) ? `audit.about.${newest.action}` : null,
-    actor: newest.actorId ? actors.get(newest.actorId) ?? null : null,
+    ...(actors ? { actor: newest.actorId ? actors.get(newest.actorId) ?? null : null } : {}),
     target: single && newest.targetType && newest.targetId
       ? { type: newest.targetType, id: newest.targetId, label: newest.targetLabel ?? null, path: newest.targetPath ?? null }
       : null,
@@ -202,10 +202,11 @@ export async function activityDelete(id: string): Promise<boolean> {
 }
 
 /**
- * One page of the feed: `limit` lines, repeats grouped. With `viewerId`, lines about that user carry their own wording. Reads a few more rows than lines, and stops before a group the
+ * One page of the feed: `limit` lines, repeats grouped. With `viewerId`, lines about that user carry their own wording;
+ * `actors: false` leaves out who did each one (a member's own feed). Reads a few more rows than lines, and stops before a group the
  * rows may have cut off, so a group is never split across pages unless it is longer than a whole read.
  */
-export async function activityPage(filter: ActivityFilter, options: { limit: number, before?: ActivityCursor | null, viewerId?: string }): Promise<ActivityPageDto> {
+export async function activityPage(filter: ActivityFilter, options: { limit: number, before?: ActivityCursor | null, viewerId?: string, actors?: boolean }): Promise<ActivityPageDto> {
   const read = options.limit * 4
   const rows = await activityRows(filter, { limit: read, before: options.before })
   let groups = groupActivity(rows, { limit: options.limit })
@@ -216,7 +217,7 @@ export async function activityPage(filter: ActivityFilter, options: { limit: num
   const consumed = groups.flatMap(group => group.entries)
   const last = consumed[consumed.length - 1]
   const more = rows.length > consumed.length || rows.length === read
-  const actors = await activityActorRefs(consumed.map(row => row.actorId))
+  const actors = options.actors === false ? null : await activityActorRefs(consumed.map(row => row.actorId))
   // Which lines were about the viewer, worded for them ("Approved your crew application").
   const newest = groups.map(group => group.entries[0]!.id)
   const about = !options.viewerId

@@ -120,6 +120,8 @@ describe('the feed DTO and cursor', () => {
       labelKey: 'audit.actions.crew.member.approved',
       aboutLabelKey: 'audit.about.crew.member.approved',
     })
+    // A member's own feed leaves the actor out altogether.
+    expect(toActivityItemDto({ entries: [row('b', 2)] }, null, new Set(['b']))).not.toHaveProperty('actor')
     expect(toActivityItemDto({ entries: [row('b', 2), row('a', 1)] }, actors)).toMatchObject({
       target: null,
       count: 2,
