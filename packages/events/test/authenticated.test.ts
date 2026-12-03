@@ -447,13 +447,14 @@ describe('events (authenticated, database-backed)', async () => {
 
   describe('membership requirements', () => {
     it('gates on an active subscription at event and ticket level, and unlocks after the Stripe event', async () => {
-      const gated = await createEvent({ requiresMembership: 'any' }, [{ key: 'default', name: 'Members', price: 0 }])
+      const gated = await createEvent({ requiresMembership: 'any' }, [{ key: 'default', name: 'Members', price: 0, capacity: 1, addonGroups: [food] }])
       const planGated = await createEvent({}, [{ key: 'patrons', name: 'Patrons', price: 0, requiresMembership: ['patron'] }])
       const buyer = await user('Member')
 
       const type = (await detail(gated.slug, buyer.cookie)).ticketTypes[0]
+      const noMeal = type.addonGroups[0].addons[2].id
       expect(type.blocked).toBe('membership_required')
-      expect((await buy(buyer.cookie, gated.slug, type.id)).status).toBe(403)
+      expect((await buy(buyer.cookie, gated.slug, type.id, [noMeal])).status).toBe(403)
 
       const subscription = (priceId: string, id: string) => ({
         object: 'subscription', id, customer: buyer.customerId, status: 'active', cancel_at_period_end: false, ended_at: null, canceled_at: null,
@@ -463,7 +464,21 @@ describe('events (authenticated, database-backed)', async () => {
       expect(response.status).toBe(200)
 
       expect((await detail(gated.slug, buyer.cookie)).ticketTypes[0].blocked).toBeNull()
-      await ok(await buy(buyer.cookie, gated.slug, type.id))
+      expect((await buy(buyer.cookie, gated.slug, type.id)).status).toBe(400)
+      const { ticket } = await ok(await buy(buyer.cookie, gated.slug, type.id, [noMeal]))
+      expect(ticket).toMatchObject({ status: 'paid', amount: 0, code: expect.any(String) })
+      expect((await detail(gated.slug, buyer.cookie)).ticketTypes[0]).toMatchObject({ remaining: 0, saleState: 'sold_out' })
+
+      const attendees = (checkedIn: boolean) => json(staff.cookie, 'GET', `${eventsApi.admin.attendees(gated.id)}?checkedIn=${checkedIn}`)
+      expect(await ok(await attendees(true))).toMatchObject({ total: 0, items: [] })
+      expect(await ok(await attendees(false))).toMatchObject({ total: 1, items: [{ id: ticket.id }] })
+      expect((await json(buyer.cookie, 'GET', `${eventsApi.admin.attendees(gated.id)}?checkedIn=true`)).status).toBe(403)
+
+      const firstScan = await ok(await json(staff.cookie, 'POST', eventsApi.admin.checkIn, { code: ticket.code }))
+      const repeatScan = await ok(await json(staff.cookie, 'POST', eventsApi.admin.checkIn, { code: ticket.code }))
+      expect(repeatScan).toMatchObject({ alreadyCheckedIn: true, checkedInAt: firstScan.checkedInAt })
+      expect(await ok(await attendees(true))).toMatchObject({ total: 1, items: [{ id: ticket.id, checkedInAt: firstScan.checkedInAt }] })
+      expect(await ok(await attendees(false))).toMatchObject({ total: 0, items: [] })
 
       // A "member" plan does not satisfy a ticket that needs "patron".
       const patrons = (await detail(planGated.slug, buyer.cookie)).ticketTypes[0]

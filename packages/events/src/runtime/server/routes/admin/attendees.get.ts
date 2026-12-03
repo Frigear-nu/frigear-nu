@@ -1,5 +1,5 @@
 import { db, schema } from '@nuxthub/db'
-import { and, count, eq, or } from 'drizzle-orm'
+import { and, count, eq, isNotNull, isNull, or } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { idParams, likeContains, notFound, orderByQuery, pageQuery, pageRange, paginate } from '@frigear-nu/module-kit/server'
@@ -13,6 +13,7 @@ const querySchema = pageQuery({
   defaultPageSize: 50,
   filters: {
     status: z.enum(['pending', 'paid', 'cancelled', 'refunded', 'expired']).optional(),
+    checkedIn: z.enum(['true', 'false']).optional(),
   },
 })
 
@@ -30,6 +31,8 @@ export default defineEventHandler(async (event): Promise<Page<AttendeeDto>> => {
   const conditions: (SQL | undefined)[] = [eq(schema.eventTickets.eventId, id)]
   if (query.q) conditions.push(or(likeContains(schema.users.name, query.q), likeContains(schema.users.email, query.q)))
   if (query.status) conditions.push(eq(schema.eventTickets.status, query.status))
+  if (query.checkedIn === 'true') conditions.push(isNotNull(schema.eventTickets.checkedInAt))
+  if (query.checkedIn === 'false') conditions.push(isNull(schema.eventTickets.checkedInAt))
   const where = and(...conditions)
 
   const orderBy = orderByQuery({
