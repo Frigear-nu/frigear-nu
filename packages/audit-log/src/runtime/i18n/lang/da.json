@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "actions": {
+      "audit": {
+        "exported": "Eksporterede revisionsloggen",
+        "pruned": "Slettede gamle poster i revisionsloggen"
+      }
+    },
+    "admin": {
+      "actor": "Hvem",
+      "action": "Handling",
+      "allKinds": "Alle typer",
+      "allModules": "Alle moduler",
+      "anyTime": "Når som helst",
+      "clearFilters": "Ryd filtre",
+      "close": "Luk",
+      "credential": "Logget ind med",
+      "data": "Detaljer",
+      "description": "Hvem der downloadede, ændrede og tilgik hvad, og hvornår. Poster bliver aldrig redigeret.",
+      "empty": "Intet registreret endnu",
+      "emptyDescription": "Downloads og andre handlinger, som modulerne registrerer, vises her.",
+      "entry": "Post i revisionsloggen",
+      "export": "Eksportér revisionslog",
+      "exportHint": "Download alle poster, som filtrene matcher, som en CSV-fil; downloadet bliver også registreret",
+      "forbidden": "Du har ikke adgang til revisionsloggen",
+      "kind": "Type",
+      "loadFailed": "Revisionsloggen kunne ikke hentes",
+      "module": "Modul",
+      "noMatches": "Ingen poster matcher",
+      "noTarget": "Ingen",
+      "range": "Hvornår",
+      "search": "Søg i handlinger og id'er",
+      "target": "Mål",
+      "time": "Tidspunkt",
+      "title": "Revisionslog",
+      "tryAgain": "Prøv igen",
+      "unknownUser": "Slettet bruger {id}"
+    },
+    "credentials": {
+      "anonymous": "Ikke logget ind",
+      "oauth": "OAuth-app",
+      "session": "Session",
+      "system": "System",
+      "token": "API-token"
+    },
+    "kinds": {
+      "access": "Adgang",
+      "change": "Ændring",
+      "download": "Downloads",
+      "other": "Andet",
+      "security": "Sikkerhed"
+    },
+    "menu": {
+      "admin": {
+        "description": "Hvem der downloadede, ændrede og tilgik hvad, og hvornår.",
+        "label": "Revisionslog"
+      }
+    },
+    "permissions": {
+      "auditExportPii": "Eksportér revisionsloggen",
+      "auditExportPiiDescription": "Download revisionsloggen som en CSV-fil.",
+      "pii": "Læs revisionsloggen",
+      "piiDescription": "Se hvem der downloadede, ændrede og tilgik hvad, og hvornår."
+    },
+    "ranges": {
+      "day": "Seneste døgn",
+      "month": "Seneste 30 dage",
+      "week": "Seneste 7 dage",
+      "year": "Seneste år"
+    },
+    "system": "System"
+  }
+}

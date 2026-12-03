@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "actions": {
+      "audit": {
+        "exported": "Exported the audit log",
+        "pruned": "Removed old audit entries"
+      }
+    },
+    "admin": {
+      "actor": "Who",
+      "action": "Action",
+      "allKinds": "All kinds",
+      "allModules": "All modules",
+      "anyTime": "Any time",
+      "clearFilters": "Clear filters",
+      "close": "Close",
+      "credential": "Signed in with",
+      "data": "Details",
+      "description": "Who downloaded, changed and reached what, and when. Entries are never edited.",
+      "empty": "Nothing recorded yet",
+      "emptyDescription": "Downloads and other actions the modules record show up here.",
+      "entry": "Audit entry",
+      "export": "Export audit log",
+      "exportHint": "Download every entry the filters match as a CSV file; the download is recorded too",
+      "forbidden": "You are not allowed to see the audit log",
+      "kind": "Kind",
+      "loadFailed": "The audit log could not be loaded",
+      "module": "Module",
+      "noMatches": "No entries match",
+      "noTarget": "None",
+      "range": "When",
+      "search": "Search actions and ids",
+      "target": "Target",
+      "time": "Time",
+      "title": "Audit log",
+      "tryAgain": "Try again",
+      "unknownUser": "Deleted user {id}"
+    },
+    "credentials": {
+      "anonymous": "Not signed in",
+      "oauth": "OAuth app",
+      "session": "Session",
+      "system": "System",
+      "token": "API token"
+    },
+    "kinds": {
+      "access": "Access",
+      "change": "Change",
+      "download": "Downloads",
+      "other": "Other",
+      "security": "Security"
+    },
+    "menu": {
+      "admin": {
+        "description": "Who downloaded, changed and reached what, and when.",
+        "label": "Audit log"
+      }
+    },
+    "permissions": {
+      "auditExportPii": "Export the audit log",
+      "auditExportPiiDescription": "Download the audit log as a CSV file.",
+      "pii": "Read the audit log",
+      "piiDescription": "See who downloaded, changed and reached what, and when."
+    },
+    "ranges": {
+      "day": "Last 24 hours",
+      "month": "Last 30 days",
+      "week": "Last 7 days",
+      "year": "Last year"
+    },
+    "system": "System"
+  }
+}
