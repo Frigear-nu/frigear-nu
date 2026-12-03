@@ -24,6 +24,7 @@ export default defineEventHandler(async (event): Promise<FormsPage<FormSummaryDt
   // A list checks without a record, so no record policy runs: the host narrows it through `forms:list:filter`.
   const principal = await authorize(event, 'forms:manage')
   const query = await getValidatedQuery(event, querySchema.parse)
+  await ensureFormsManaged()
 
   const conditions: (SQL | undefined)[] = [await formsListFilter(event, principal)]
   if (query.q) conditions.push(or(likeContains(schema.forms.name, query.q), likeContains(schema.forms.slug, query.q)))

@@ -7,6 +7,7 @@ import { conflict, isoDate, notFound } from '@frigear-nu/module-kit/server'
 import type { FormsListFilterContext, FormAccessTokenDto, FormAdminDto, FormSummaryDto, PublicFormDto, SubmissionDto, SubmissionFileDto, SubmissionSummaryDto } from '../../../types'
 import { newId } from '../../utils'
 import { renderAnswers } from './render'
+import { ensureFormsManaged, formsManagedByConfig, isFormManaged } from './managed'
 import type { z } from 'zod'
 import type { formInput, formPatch } from './admin-schemas'
 
@@ -33,6 +34,7 @@ export const toAdminForm = (row: FormRow): FormAdminDto => ({
   status: row.status,
   version: row.version,
   definition: row.definition,
+  managed: isFormManaged(row),
   createdAt: isoDate(row.createdAt),
   updatedAt: isoDate(row.updatedAt),
 })
@@ -47,6 +49,7 @@ export const toFormSummaryDto = (row: FormRow, submissionCount: number): FormSum
   storage: row.definition.storage,
   mode: row.definition.mode,
   submissionCount,
+  managed: isFormManaged(row),
   updatedAt: isoDate(row.updatedAt),
 })
 
@@ -97,6 +100,7 @@ export async function findSubmissionById(id: string): Promise<SubmissionRow> {
 }
 
 export async function findFormById(id: string): Promise<FormRow> {
+  await ensureFormsManaged()
   const [row] = await db.select().from(schema.forms).where(eq(schema.forms.id, id)).limit(1)
   if (!row) throw notFound('Form not found.')
   return row
@@ -136,6 +140,7 @@ export async function formsListFilter(event: H3Event, principal: AuthPrincipal):
 }
 
 export async function findFormBySlug(slug: string): Promise<FormRow | undefined> {
+  await ensureFormsManaged()
   const [row] = await db.select().from(schema.forms).where(eq(schema.forms.slug, slug)).limit(1)
   return row
 }
@@ -147,6 +152,7 @@ export async function findPublishedForm(slug: string): Promise<FormRow> {
 }
 
 export async function createForm(input: z.output<typeof formInput>): Promise<FormRow> {
+  if (isFormManaged(input.slug)) throw formsManagedByConfig()
   if (await findFormBySlug(input.slug)) {
     throw conflict('A form with this slug already exists.', { field: 'slug' })
   }
@@ -156,6 +162,8 @@ export async function createForm(input: z.output<typeof formInput>): Promise<For
 
 export async function patchForm(id: string, input: z.output<typeof formPatch>): Promise<FormRow> {
   const current = await findFormById(id)
+  // Slug, name, status and definition of a managed form come from nuxt.config; other slugs may not take its slug.
+  if (isFormManaged(current) || (input.slug && isFormManaged(input.slug))) throw formsManagedByConfig()
   if (input.slug && input.slug !== current.slug && await findFormBySlug(input.slug)) {
     throw conflict('A form with this slug already exists.', { field: 'slug' })
   }

@@ -6,6 +6,7 @@ export default defineScopedMcpTool({
   permission: 'forms:submit',
   annotations: { readOnlyHint: true },
   handler: async () => {
+    await ensureFormsManaged()
     const rows = await db.select().from(schema.forms).where(eq(schema.forms.status, 'published')).orderBy(desc(schema.forms.updatedAt))
     return rows.map(row => ({ slug: row.slug, name: row.name, mode: row.definition.mode }))
   },

@@ -2,7 +2,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { LazyFormCreateSlideover, LazyFormImportSlideover } from '#components'
 import type { FormAdminDto, FormImportResultDto, FormStatus, FormStorage, SubmissionDeliveryDto } from '../../../types'
 import { formsApi } from '../../utils'
-import { $fetch, navigateTo, refreshNuxtData, useAction, useConfirmDialog, useErrorToast, useFormLink, useFormsPaths, useModuleT, useOverlay, useToast } from '#imports'
+import { $fetch, navigateTo, refreshNuxtData, useAction, useConfirmDialog, useErrorToast, useFormLink, useFormsPaths, useLocaleLink, useModuleT, useOverlay, useToast } from '#imports'
 
 /** What the actions need to know about a form: a list row or the loaded form fits. */
 export interface FormActionTarget {
@@ -12,6 +12,8 @@ export interface FormActionTarget {
   status: FormStatus
   storage?: FormStorage
   submissionCount?: number
+  /** Managed in nuxt.config: never archived here, duplicate it to edit. */
+  managed?: boolean
 }
 
 /** What the submission actions need: the id and the form it belongs to (a list row has no `formId`, so pages add it). */
@@ -30,6 +32,7 @@ export const FORMS_LIST_KEY = 'forms:admin:forms'
 export function useFormActions() {
   const t = useModuleT('forms')
   const paths = useFormsPaths()
+  const { localize } = useLocaleLink()
   const link = useFormLink()
   const overlay = useOverlay()
   const confirm = useConfirmDialog()
@@ -43,7 +46,7 @@ export function useFormActions() {
   /** Opens the create form, then the new form's editor. Resolves with the created form, or `false` when cancelled. */
   async function create(): Promise<FormAdminDto | false> {
     const created = await creator.open().result
-    if (created) await navigateTo(paths('adminForm', { id: created.id }))
+    if (created) await navigateTo(localize(paths('adminForm', { id: created.id })))
     return created
   }
 
@@ -54,7 +57,7 @@ export function useFormActions() {
       { success: t('admin.cloned', 'Form duplicated') },
     )
     if (!copy) return false
-    await navigateTo(paths('adminForm', { id: copy.id }))
+    await navigateTo(localize(paths('adminForm', { id: copy.id })))
     return true
   }
 
@@ -103,7 +106,7 @@ export function useFormActions() {
 
   /**
    * The row menu: Open (unless `open` is false, as on the detail page), then `extra`, Submissions, Copy link and
-   * Duplicate, then Archive in its own group. `onRemoved` runs after the form was archived.
+   * Duplicate, then Archive in its own group (not for a form managed in nuxt.config). `onRemoved` runs after the form was archived.
    */
   function menu(form: FormActionTarget, options: { open?: boolean, extra?: DropdownMenuItem[], onRemoved?: () => void | Promise<void> } = {}): DropdownMenuItem[][] {
     const items: DropdownMenuItem[] = []
@@ -124,7 +127,7 @@ export function useFormActions() {
     items.push({ label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy', onSelect: () => clone(form) })
 
     const groups: DropdownMenuItem[][] = [items]
-    if (form.status !== 'archived') {
+    if (form.status !== 'archived' && !form.managed) {
       groups.push([{
         label: t('admin.archive', 'Archive form'),
         icon: 'i-lucide-archive',

@@ -4,7 +4,8 @@ import { formsApi, resolveAccess, setAccess } from '../../utils'
 import { $fetch, computed, ref, useCopyToClipboard, useErrorToast, useFetch, useFormat, useModuleT, useRequestURL, useToast } from '#imports'
 
 const definition = defineModel<FormDefinition>({ required: true })
-const props = defineProps<{ formId: string, slug: string }>()
+// `readOnly`: the access rules are part of the definition (a form managed in nuxt.config); tokens and password stay editable.
+const props = defineProps<{ formId: string, slug: string, readOnly?: boolean }>()
 
 const t = useModuleT('forms')
 const toast = useToast()
@@ -144,114 +145,119 @@ const snippet = computed(() => {
 
 <template>
   <div class="flex flex-col gap-4">
-    <SectionCard :title="t('access.title', 'Who can use this form')">
-      <div class="flex flex-col divide-y divide-default">
-        <FormRow
-          :label="t('access.availability', 'Availability')"
-          :description="access.availability === 'api'
-            ? t('access.availabilityApiHint', 'No public page: the form can only be read and submitted through the API.')
-            : t('access.availabilityWebHint', 'The public page and the API are both available.')"
-        >
-          <USelect
-            :model-value="access.availability"
-            :items="availabilities"
-            :disabled="access.auth === 'token'"
-            class="w-full sm:max-w-sm"
-            @update:model-value="definition = setAccess(definition, { availability: $event as FormAvailability })"
-          />
-        </FormRow>
-
-        <FormRow
-          :label="t('access.auth', 'Authentication')"
-          :description="access.auth === 'token' ? t('access.authTokenHint', 'Token forms are API only: a token cannot be typed into a page.') : undefined"
-        >
-          <USelect
-            :model-value="access.auth"
-            :items="authModes"
-            class="w-full sm:max-w-sm"
-            @update:model-value="definition = setAccess(definition, { auth: $event as FormAuthMode })"
-          />
-        </FormRow>
-        <FormRow
-          :label="t('schedule.title', 'Open period')"
-          :description="t('schedule.hint', 'Outside the period the form shows a closed notice and rejects submissions. A season whose end is before its start wraps over new year.')"
-        >
-          <USelect
-            :model-value="schedule.type"
-            :items="scheduleTypes"
-            class="w-full sm:max-w-sm"
-            @update:model-value="changeScheduleType($event as FormSchedule['type'])"
-          />
-        </FormRow>
-
-        <template v-if="schedule.type === 'range'">
-          <FormRow :label="t('schedule.opens', 'Opens')">
-            <UInput
-              type="datetime-local"
-              class="w-full sm:max-w-sm"
-              :model-value="toLocalInput(schedule.from)"
-              @update:model-value="setSchedule({ ...schedule, from: fromLocalInput($event as string) })"
-            />
-          </FormRow>
-          <FormRow :label="t('schedule.closes', 'Closes')">
-            <UInput
-              type="datetime-local"
-              class="w-full sm:max-w-sm"
-              :model-value="toLocalInput(schedule.to)"
-              @update:model-value="setSchedule({ ...schedule, to: fromLocalInput($event as string) })"
-            />
-          </FormRow>
-        </template>
-
-        <template v-else-if="schedule.type === 'yearly'">
+    <fieldset
+      :disabled="props.readOnly"
+      class="contents"
+    >
+      <SectionCard :title="t('access.title', 'Who can use this form')">
+        <div class="flex flex-col divide-y divide-default">
           <FormRow
-            v-for="side in (['from', 'to'] as const)"
-            :key="side"
-            :label="side === 'from' ? t('schedule.opens', 'Opens') : t('schedule.closes', 'Closes')"
+            :label="t('access.availability', 'Availability')"
+            :description="access.availability === 'api'
+              ? t('access.availabilityApiHint', 'No public page: the form can only be read and submitted through the API.')
+              : t('access.availabilityWebHint', 'The public page and the API are both available.')"
           >
-            <div class="grid grid-cols-3 gap-2 sm:max-w-sm">
-              <UFormField :label="t('schedule.month', 'Month')">
-                <USelect
-                  :model-value="schedule[side].month"
-                  :items="months"
-                  class="w-full"
-                  @update:model-value="patchMoment(side, { month: Number($event) })"
-                />
-              </UFormField>
-              <UFormField :label="t('schedule.day', 'Day')">
-                <UInput
-                  type="number"
-                  min="1"
-                  max="31"
-                  class="w-full"
-                  :model-value="schedule[side].day"
-                  @update:model-value="patchMoment(side, { day: Number($event) })"
-                />
-              </UFormField>
-              <UFormField :label="t('schedule.time', 'Time')">
-                <UInput
-                  type="time"
-                  class="w-full"
-                  :model-value="schedule[side].time"
-                  @update:model-value="patchMoment(side, { time: String($event) })"
-                />
-              </UFormField>
-            </div>
-          </FormRow>
-          <FormRow :label="t('schedule.timezone', 'Timezone')">
-            <UInput
+            <USelect
+              :model-value="access.availability"
+              :items="availabilities"
+              :disabled="access.auth === 'token'"
               class="w-full sm:max-w-sm"
-              :model-value="schedule.timezone"
-              @update:model-value="setSchedule({ ...schedule, timezone: String($event) })"
+              @update:model-value="definition = setAccess(definition, { availability: $event as FormAvailability })"
             />
           </FormRow>
-        </template>
 
-        <p class="pt-4 text-sm text-muted">
-          {{ t('access.saveHint', 'Availability and authentication are saved with the form. Tokens and the password take effect immediately.') }}
-        </p>
-      </div>
-    </SectionCard>
+          <FormRow
+            :label="t('access.auth', 'Authentication')"
+            :description="access.auth === 'token' ? t('access.authTokenHint', 'Token forms are API only: a token cannot be typed into a page.') : undefined"
+          >
+            <USelect
+              :model-value="access.auth"
+              :items="authModes"
+              class="w-full sm:max-w-sm"
+              @update:model-value="definition = setAccess(definition, { auth: $event as FormAuthMode })"
+            />
+          </FormRow>
+          <FormRow
+            :label="t('schedule.title', 'Open period')"
+            :description="t('schedule.hint', 'Outside the period the form shows a closed notice and rejects submissions. A season whose end is before its start wraps over new year.')"
+          >
+            <USelect
+              :model-value="schedule.type"
+              :items="scheduleTypes"
+              class="w-full sm:max-w-sm"
+              @update:model-value="changeScheduleType($event as FormSchedule['type'])"
+            />
+          </FormRow>
+
+          <template v-if="schedule.type === 'range'">
+            <FormRow :label="t('schedule.opens', 'Opens')">
+              <UInput
+                type="datetime-local"
+                class="w-full sm:max-w-sm"
+                :model-value="toLocalInput(schedule.from)"
+                @update:model-value="setSchedule({ ...schedule, from: fromLocalInput($event as string) })"
+              />
+            </FormRow>
+            <FormRow :label="t('schedule.closes', 'Closes')">
+              <UInput
+                type="datetime-local"
+                class="w-full sm:max-w-sm"
+                :model-value="toLocalInput(schedule.to)"
+                @update:model-value="setSchedule({ ...schedule, to: fromLocalInput($event as string) })"
+              />
+            </FormRow>
+          </template>
+
+          <template v-else-if="schedule.type === 'yearly'">
+            <FormRow
+              v-for="side in (['from', 'to'] as const)"
+              :key="side"
+              :label="side === 'from' ? t('schedule.opens', 'Opens') : t('schedule.closes', 'Closes')"
+            >
+              <div class="grid grid-cols-3 gap-2 sm:max-w-sm">
+                <UFormField :label="t('schedule.month', 'Month')">
+                  <USelect
+                    :model-value="schedule[side].month"
+                    :items="months"
+                    class="w-full"
+                    @update:model-value="patchMoment(side, { month: Number($event) })"
+                  />
+                </UFormField>
+                <UFormField :label="t('schedule.day', 'Day')">
+                  <UInput
+                    type="number"
+                    min="1"
+                    max="31"
+                    class="w-full"
+                    :model-value="schedule[side].day"
+                    @update:model-value="patchMoment(side, { day: Number($event) })"
+                  />
+                </UFormField>
+                <UFormField :label="t('schedule.time', 'Time')">
+                  <UInput
+                    type="time"
+                    class="w-full"
+                    :model-value="schedule[side].time"
+                    @update:model-value="patchMoment(side, { time: String($event) })"
+                  />
+                </UFormField>
+              </div>
+            </FormRow>
+            <FormRow :label="t('schedule.timezone', 'Timezone')">
+              <UInput
+                class="w-full sm:max-w-sm"
+                :model-value="schedule.timezone"
+                @update:model-value="setSchedule({ ...schedule, timezone: String($event) })"
+              />
+            </FormRow>
+          </template>
+
+          <p class="pt-4 text-sm text-muted">
+            {{ t('access.saveHint', 'Availability and authentication are saved with the form. Tokens and the password take effect immediately.') }}
+          </p>
+        </div>
+      </SectionCard>
+    </fieldset>
 
     <SectionCard :title="t('access.tokensTitle', 'API tokens')">
       <div class="flex flex-col gap-4">

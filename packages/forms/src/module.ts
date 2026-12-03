@@ -26,6 +26,7 @@ import {
 import { adminRoute } from '@frigear-nu/admin/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { formsAccess } from './runtime/access'
+import { parseFormDefinition } from './runtime/utils/definition'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import type {
   CaptchaVerifyContext,
@@ -129,6 +130,20 @@ export default defineNuxtModule<ModuleOptions>({
     const adminSubmissionsPath = adminPage(settings.pages?.adminSubmissions, ':id', 'submissions')
     const adminSubmissionPath = adminPage(settings.pages?.adminSubmission, ':id', 'submissions', ':submissionId')
 
+    // Forms managed in nuxt.config: a duplicate slug or an invalid definition fails the build, not the first request.
+    const managed = (options.managed ?? []).map(form => ({ ...form, status: form.status ?? 'published' as const }))
+    const managedSlugs = new Set<string>()
+    for (const form of managed) {
+      if (managedSlugs.has(form.slug)) throw new Error(`[forms] forms.managed: the slug "${form.slug}" is used twice.`)
+      managedSlugs.add(form.slug)
+      try {
+        form.definition = parseFormDefinition(form.definition)
+      }
+      catch (error) {
+        throw new Error(`[forms] forms.managed: the definition of "${form.slug}" is invalid: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+      }
+    }
+
     // Only countries with a driver; `false` or a missing entry leaves the country without lookups.
     const companyLookupDrivers = Object.fromEntries(Object.entries(options.companyLookup?.drivers ?? {})
       .filter(([, driver]) => !!driver)) as Partial<Record<CompanyLookupCountry, string>>
@@ -137,6 +152,7 @@ export default defineNuxtModule<ModuleOptions>({
       rateLimit: settings.rateLimit ?? 10,
       rateLimitWindowSeconds: settings.rateLimitWindowSeconds ?? 600,
       seed: { enabled: options.seed?.enabled ?? false, forms: options.seed?.forms ?? [] },
+      managed,
       captcha: {
         turnstile: { secretKey: options.captcha?.turnstile?.secretKey ?? '' },
         recaptcha: { secretKey: options.captcha?.recaptcha?.secretKey ?? '' },
@@ -241,6 +257,7 @@ export default defineNuxtModule<ModuleOptions>({
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/encryption'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/email-delivery'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
+      addNitroPlugin(resolver.resolve('./runtime/server/plugins/managed'))
     }
 
     // --- App runtime ----------------------------------------------------------------------

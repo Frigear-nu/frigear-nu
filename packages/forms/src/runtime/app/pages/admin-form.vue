@@ -12,6 +12,8 @@ const id = computed(() => String(route.params.id))
 const { data: form, error, refresh } = await useFetch<FormAdminDto>(() => formsApi.admin.form(id.value), {
   key: `forms:admin:form:${id.value}`,
 })
+// Managed in nuxt.config: slug, name, status and definition are read-only (the server answers 409); duplicate to edit.
+const managed = computed(() => !!form.value?.managed)
 const notFound = computed(() => error.value?.statusCode === 404)
 const forbidden = computed(() => [401, 403].includes(error.value?.statusCode ?? 0))
 
@@ -97,6 +99,7 @@ const menu = computed(() => form.value
         </template>
         <template #actions>
           <UButton
+            v-if="!managed"
             :loading="saving"
             :disabled="!checked.definition"
             :label="t('admin.save', 'Save form')"
@@ -110,8 +113,21 @@ const menu = computed(() => form.value
         </template>
       </PageHeading>
 
+      <UAlert
+        v-if="managed"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-file-cog"
+        :title="t('admin.managedTitle', 'Managed in nuxt.config')"
+        :description="t('admin.managedDescription', 'Its name, slug, status and definition come from the app configuration and cannot be changed here. Duplicate it to get a copy you can edit; access tokens and the password can still be managed below.')"
+        :actions="[{ label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy', color: 'neutral', variant: 'outline', onClick: () => actions.clone(form!) }]"
+      />
+
       <SectionCard :title="t('admin.details', 'Details')">
-        <div class="grid gap-4 sm:grid-cols-3">
+        <fieldset
+          :disabled="managed"
+          class="grid gap-4 sm:grid-cols-3"
+        >
           <UFormField :label="t('admin.name', 'Name')">
             <UInput
               v-model="draft.name"
@@ -131,7 +147,7 @@ const menu = computed(() => form.value
               class="w-full"
             />
           </UFormField>
-        </div>
+        </fieldset>
       </SectionCard>
 
       <PageTabs
@@ -141,31 +157,41 @@ const menu = computed(() => form.value
 
       <!-- The builder has its own chrome (canvas and settings panel), so it is not framed again; settings and
            access render their own `SectionCard`s, one per topic. -->
-      <FormBuilder
+      <!-- A managed form shows its definition read-only: a disabled fieldset disables every control inside. -->
+      <fieldset
         v-if="tab === 'builder'"
-        v-model="definition"
-        :form-id="form.id"
+        :disabled="managed"
+        class="contents"
       >
-        <template #preview>
-          <FormPreview
-            :slug="draft.slug"
-            :name="draft.name"
-            :definition="checked.definition"
-            :content-key="previewKey"
-          />
-        </template>
-      </FormBuilder>
+        <FormBuilder
+          v-model="definition"
+          :form-id="form.id"
+        >
+          <template #preview>
+            <FormPreview
+              :slug="draft.slug"
+              :name="draft.name"
+              :definition="checked.definition"
+              :content-key="previewKey"
+            />
+          </template>
+        </FormBuilder>
+      </fieldset>
 
-      <FormBuilderSettings
+      <fieldset
         v-else-if="tab === 'settings'"
-        v-model="definition"
-      />
+        :disabled="managed"
+        class="contents"
+      >
+        <FormBuilderSettings v-model="definition" />
+      </fieldset>
 
       <FormBuilderAccess
         v-else-if="tab === 'access'"
         v-model="definition"
         :form-id="form.id"
         :slug="form.slug"
+        :read-only="managed"
       />
 
       <SectionCard
@@ -175,6 +201,7 @@ const menu = computed(() => form.value
         <UTextarea
           :model-value="json"
           :rows="30"
+          :readonly="managed"
           class="w-full font-mono text-xs"
           @update:model-value="onJson(String($event))"
         />

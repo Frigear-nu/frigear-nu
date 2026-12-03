@@ -213,6 +213,13 @@ export type ModuleOptions = {
     forms?: SeedForm[]
   }
   /**
+   * Forms managed in nuxt.config. Each gets a database row (so submissions, tokens and secrets work as usual) that is
+   * brought in line with this list on startup: slug, name, status (default `published`) and definition come from
+   * here and cannot be changed or archived in the admin (`409 managed_by_config`). Staff duplicate one to get an
+   * editable copy. A form taken out of the list stays as an ordinary, editable form.
+   */
+  managed?: SeedForm[]
+  /**
    * Keys for `captcha` fields. Site keys are public, secret keys stay on the server. Both can be set per
    * provider here or through `NUXT_PUBLIC_FORMS_CAPTCHA_<PROVIDER>_SITE_KEY` / `NUXT_FORMS_CAPTCHA_<PROVIDER>_SECRET_KEY`.
    */
@@ -274,6 +281,7 @@ export type FormsRuntimeConfig = {
   rateLimit: number
   rateLimitWindowSeconds: number
   seed: { enabled: boolean, forms: SeedForm[] }
+  managed: SeedForm[]
   captcha: Record<CaptchaProvider, { secretKey: string }>
   encryptionKey: string
   /** Driver name or path by country; only countries with lookups. */
@@ -444,6 +452,8 @@ export type FormSummaryDto = {
   storage: FormStorage
   mode: FormMode
   submissionCount: number
+  /** Defined in nuxt.config (`forms.managed`): read-only in the admin, duplicate it to edit. */
+  managed: boolean
   updatedAt: string
 }
 
@@ -465,6 +475,8 @@ export type FormAdminDto = {
   definition: FormDefinition
   /** Stored submissions; only set when the form is fetched on its own. Can be above 0 even when storage is now `none`. */
   submissionCount?: number
+  /** Defined in nuxt.config (`forms.managed`): read-only in the admin, duplicate it to edit. */
+  managed: boolean
   createdAt: string
   updatedAt: string
 }

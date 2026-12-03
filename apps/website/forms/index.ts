@@ -6,6 +6,14 @@ import type { SeedForm } from '@frigear-nu/forms/utils'
 const recipients = (process.env.NUXT_FORMS_APPLICATIONS_TO ?? '').split(',').map(email => email.trim()).filter(Boolean)
 const delivery = recipients.length ? { email: { to: recipients } } : undefined
 
+/**
+ * A form as a template managed in nuxt.config (`forms.managed`): `<slug>-template`, "<name> template", never published.
+ * Staff duplicate it in the admin to get an editable form under the plain slug and name.
+ */
+export function asTemplate(form: SeedForm): SeedForm {
+  return { ...form, slug: `${form.slug}-template`, name: `${form.name} template`, status: 'draft' }
+}
+
 export const projectApplicationForm: SeedForm = {
   slug: 'project-application',
   name: 'Project funding application',

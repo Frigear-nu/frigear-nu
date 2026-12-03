@@ -108,11 +108,21 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
             />
           </template>
           <template #status-cell="{ row }">
-            <StatusBadge
-              :status="row.original.status"
-              :label="t(`status.${row.original.status}`, row.original.status)"
-              :colors="{ archived: 'warning' }"
-            />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <StatusBadge
+                :status="row.original.status"
+                :label="t(`status.${row.original.status}`, row.original.status)"
+                :colors="{ archived: 'warning' }"
+              />
+              <UBadge
+                v-if="row.original.managed"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-lucide-file-cog"
+                :label="t('admin.managed', 'nuxt.config')"
+              />
+            </div>
           </template>
           <template #updatedAt-cell="{ row }">
             <span class="tabular-nums">{{ format.date(row.original.updatedAt) }}</span>
