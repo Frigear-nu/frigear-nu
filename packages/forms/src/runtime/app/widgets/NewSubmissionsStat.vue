@@ -26,9 +26,8 @@ const trend = computed(() => {
 })
 const hint = computed(() => {
   if (!data.value) return undefined
-  const before = t('admin.summary.trend', '{previous} in the {days} days before', { previous: data.value.previous, days: data.value.days })
-  const busiest = data.value.forms[0]
-  return busiest ? `${before} · ${t('admin.summary.busiest', 'Most on {name}', { name: busiest.name })}` : before
+  const before = t('admin.summary.versus', 'vs. {previous} the week before', { previous: data.value.previous })
+  return data.value.submissions ? before : t('admin.summary.none', 'No new submissions')
 })
 </script>
 

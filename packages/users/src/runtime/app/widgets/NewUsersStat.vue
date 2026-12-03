@@ -26,9 +26,9 @@ const trend = computed(() => {
 })
 const hint = computed(() => {
   if (!stats.value) return undefined
-  const total = t('admin.stats.ofTotal', '{total} users in total', { total: stats.value.total })
+  const total = t('admin.stats.inTotal', '{total} in total', { total: stats.value.total })
   if (stats.value.previous === undefined) return total
-  return `${t('admin.stats.trend', '{previous} in the {days} days before', { previous: stats.value.previous, days: stats.value.days })} · ${total}`
+  return `${t('admin.stats.versus', 'vs. {previous} before', { previous: stats.value.previous })} · ${total}`
 })
 </script>
 

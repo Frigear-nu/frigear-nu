@@ -15,7 +15,7 @@ const { data, status } = useLazyFetch<RecentPaymentsDto>(paymentsApi.admin.recen
 const main = computed(() => data.value?.revenue[0])
 const hint = computed(() => {
   if (!main.value || !data.value) return undefined
-  const count = t('transactions', '{count} transactions', { count: main.value.count })
+  const count = t('payments', '{count} payments', { count: main.value.count })
   const others = data.value.revenue.length - 1
   return others > 0 ? `${count} · ${t('otherCurrencies', '+{count} other currencies', { count: others })}` : count
 })

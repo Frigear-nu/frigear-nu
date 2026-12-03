@@ -174,10 +174,9 @@
       },
       "summary": {
         "title": "Submissions, 7 days",
-        "trend": "{previous} in the {days} days before",
-        "busiest": "Most on {name}",
         "none": "No new submissions",
-        "error": "Could not load the submissions."
+        "error": "Could not load the submissions.",
+        "versus": "vs. {previous} the week before"
       },
       "attention": {
         "failed": "Form submissions that failed delivery"

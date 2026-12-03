@@ -64,8 +64,8 @@
       },
       "stats": {
         "newUsers": "New users",
-        "ofTotal": "{total} users in total",
-        "trend": "{previous} in the {days} days before"
+        "inTotal": "{total} in total",
+        "versus": "vs. {previous} before"
       },
       "createHint": "They can sign in with the link we email them.",
       "createSubmit": "Add user",

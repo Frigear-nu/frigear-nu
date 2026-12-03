@@ -24,14 +24,13 @@
       "defaultDescription": "Payment",
       "revenue": "Revenue, 30 days",
       "noRevenue": "No payments yet",
-      "transactions": "{count} transactions",
       "recent": "Recent transactions",
-      "viewUsers": "View users",
       "dashboard": {
         "revenueStat": "Revenue, 30 days",
         "recent": "Recent transactions"
       },
-      "otherCurrencies": "+{count} other currencies"
+      "otherCurrencies": "+{count} other currencies",
+      "payments": "{count} payments"
     },
     "permissions": {
       "read": "Read your payments",

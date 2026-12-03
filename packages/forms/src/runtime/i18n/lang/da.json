@@ -174,10 +174,9 @@
       },
       "summary": {
         "title": "Besvarelser, 7 dage",
-        "trend": "{previous} i de {days} dage før",
-        "busiest": "Flest på {name}",
         "none": "Ingen nye besvarelser",
-        "error": "Kunne ikke hente besvarelserne."
+        "error": "Kunne ikke hente besvarelserne.",
+        "versus": "mod {previous} ugen før"
       },
       "attention": {
         "failed": "Besvarelser, der ikke kunne leveres"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usersApi } from '../../utils/api'
 import type { UserRow } from '../utils/admin-user'
-import { statusColor, useFormat, useLazyFetch, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
+import { computed, statusColor, useFormat, useLazyFetch, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
 
 defineOptions({ name: 'UsersNewUsersWidget' })
 // `framed`: on the admin dashboard of `@frigear-nu/dashboard`, whose frame shows the title, so the card shows none.
@@ -12,7 +12,11 @@ const format = useFormat()
 const { localize } = useLocaleLink()
 const adminPage = useRuntimeConfig().public.users?.pages?.admin
 const listPath = adminPage ? localize(adminPage.replace(/\/+$/, '')) : undefined
-const { data: users, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { key: 'admin-users-new', default: () => [] })
+const { data, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { key: 'admin-users-new', default: () => [] })
+// The six newest: a glance, the full list is one click away.
+const users = computed(() => data.value?.slice(0, 6) ?? [])
+// A date this year without the year ("Dec 3"); older ones in full.
+const shortDate = (value: string | Date) => format.date(value, new Date(value).getFullYear() === new Date().getFullYear() ? { dateStyle: undefined, month: 'short', day: 'numeric' } : {})
 </script>
 
 <template>
@@ -61,7 +65,7 @@ const { data: users, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { ke
       <time
         class="text-muted shrink-0 text-xs tabular-nums"
         :datetime="user.createdAt"
-      >{{ format.date(user.createdAt) }}</time>
+      >{{ shortDate(user.createdAt) }}</time>
     </li>
   </ListCard>
 </template>
