@@ -168,7 +168,20 @@
       "tryAgain": "Prøv igen",
       "formLoadFailed": "Formularen kunne ikke indlæses",
       "submissionsLoadFailed": "Besvarelserne kunne ikke indlæses",
-      "submissionLoadFailed": "Besvarelsen kunne ikke indlæses"
+      "submissionLoadFailed": "Besvarelsen kunne ikke indlæses",
+      "dashboard": {
+        "submissionsStat": "Besvarelser, 7 dage"
+      },
+      "summary": {
+        "title": "Besvarelser, 7 dage",
+        "trend": "{previous} i de {days} dage før",
+        "busiest": "Flest på {name}",
+        "none": "Ingen nye besvarelser",
+        "error": "Kunne ikke hente besvarelserne."
+      },
+      "attention": {
+        "failed": "Besvarelser, der ikke kunne leveres"
+      }
     },
     "schedule": {
       "closed": "Formularen er lukket.",
