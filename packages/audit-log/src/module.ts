@@ -142,7 +142,7 @@ export default defineNuxtModule<ModuleOptions>({
     if (adminPath) addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus/admin'), menu: 'admin.nav.settings' })
 
     // "Recent activity" on the admin dashboard: the latest entries, for staff who may read the log (the route checks it
-    // too). An item of the `admin` dashboard with @frigear-nu/dashboard, else a widget of the `admin.dashboard.main` area.
+    // too). An item of the `admin` dashboard with @frigear-nu/dashboard, else a widget of the `admin.dashboard` area.
     if (adminPath && hasNuxtModule('@frigear-nu/widget')) {
       const { extendAdminDashboard } = await import('@frigear-nu/admin/utils')
       extendAdminDashboard(nuxt, {
