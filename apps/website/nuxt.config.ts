@@ -67,6 +67,8 @@ export default defineNuxtConfig({
     '@frigear-nu/documents',
     // Audit log: who downloaded, changed and reached what, recorded by the modules; reviewed at /admin/audit-log.
     '@frigear-nu/audit-log',
+    // Activity feed: the actions modules record for it, on the admin dashboard and the hub ("What's happening").
+    '@frigear-nu/activity',
   ],
 
   $development: {

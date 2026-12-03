@@ -1,0 +1,20 @@
+{
+  "activity": {
+    "admin": {
+      "title": "Recent activity",
+      "description": "What happened across operations and teams.",
+      "error": "Could not load the activity.",
+      "empty": "Nothing has happened yet."
+    },
+    "hub": {
+      "title": "What's happening"
+    },
+    "times": "{count} times",
+    "system": "System",
+    "deletedUser": "A former user",
+    "permissions": {
+      "read": "Read all activity",
+      "readDescription": "See the whole activity feed on the admin dashboard, across every operation and team."
+    }
+  }
+}

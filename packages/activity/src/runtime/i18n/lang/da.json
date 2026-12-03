@@ -1,0 +1,20 @@
+{
+  "activity": {
+    "admin": {
+      "title": "Seneste aktivitet",
+      "description": "Det, der er sket på tværs af operationer og teams.",
+      "error": "Aktiviteten kunne ikke hentes.",
+      "empty": "Der er ikke sket noget endnu."
+    },
+    "hub": {
+      "title": "Det sker nu"
+    },
+    "times": "{count} gange",
+    "system": "Systemet",
+    "deletedUser": "En tidligere bruger",
+    "permissions": {
+      "read": "Se al aktivitet",
+      "readDescription": "Se hele aktivitetsstrømmen på admin-dashboardet, på tværs af alle operationer og teams."
+    }
+  }
+}
