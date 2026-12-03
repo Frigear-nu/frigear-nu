@@ -39,7 +39,8 @@ async function inboxCanOpenAdmin(event: H3Event): Promise<boolean> {
   const pub = useRuntimeConfig().public as { inbox?: { pages?: { admin?: string } }, admin?: { permission?: string } }
   if (!pub.inbox?.pages?.admin) return false
   const guard = pub.admin?.permission
-  return guard ? allows(event, guard) : true
+  // A host's own permission name, so not one of the typed keys.
+  return guard ? allows(event, guard as Parameters<typeof allows>[1]) : true
 }
 
 /** The staff thread list filtered by `assignee` (`none` or `me`), for the admin dashboard's links. */
