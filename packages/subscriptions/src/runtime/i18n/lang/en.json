@@ -155,5 +155,14 @@
       "scope": "Membership",
       "choosePlans": "Choose plans"
     }
+  },
+  "audit": {
+    "actions": {
+      "subscriptions": {
+        "members": {
+          "exported": "Exported members"
+        }
+      }
+    }
   }
 }

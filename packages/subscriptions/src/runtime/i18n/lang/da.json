@@ -155,5 +155,14 @@
       "scope": "Medlemskab",
       "choosePlans": "Vælg planer"
     }
+  },
+  "audit": {
+    "actions": {
+      "subscriptions": {
+        "members": {
+          "exported": "Eksporterede medlemmer"
+        }
+      }
+    }
   }
 }
