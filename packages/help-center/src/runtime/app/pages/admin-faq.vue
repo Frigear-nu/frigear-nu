@@ -44,6 +44,8 @@ async function createCategory() {
         />
         <TooltipButton
           v-if="!forbidden"
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.faq.createCategory', 'Add FAQ category')"
           :tooltip="t('admin.faq.createCategoryHint', 'Start a new group of questions')"

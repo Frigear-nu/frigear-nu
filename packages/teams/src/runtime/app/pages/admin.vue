@@ -95,6 +95,8 @@ const create = () => actions.create(ownerFixed.value ? { owner: { ownerType: fil
     >
       <template #actions>
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.create', 'Add team')"
           :tooltip="t('admin.createHint', 'Set up a new team, then add its members')"

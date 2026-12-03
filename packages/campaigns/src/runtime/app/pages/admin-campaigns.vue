@@ -162,6 +162,8 @@ function open(campaign: CampaignDto) {
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('campaign.create', 'Create campaign')"
           :tooltip="t('campaign.createHint', 'Start a draft; nothing goes out until you send or schedule it')"

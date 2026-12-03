@@ -168,6 +168,8 @@ const addUser = () => actions.create()
     <PageHeading :title="t('admin.title', 'Users')">
       <template #actions>
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.create', 'Add user')"
           :tooltip="t('admin.createButtonHint', 'Create an account, with a welcome email if you choose')"

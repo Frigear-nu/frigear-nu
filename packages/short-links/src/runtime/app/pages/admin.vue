@@ -158,6 +158,8 @@ const columns = computed<TableColumn<ShortLinkDto>[]>(() => [
     >
       <template #actions>
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.create', 'Create short link')"
           :tooltip="t('admin.createHint', 'Make a short address that sends people on to a longer link')"

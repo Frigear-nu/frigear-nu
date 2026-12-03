@@ -207,10 +207,12 @@ async function send() {
     </form>
     <template
       v-if="result"
-      #footer
+      #footer="{ open }"
     >
-      <UButton
+      <TooltipButton
         :label="t('admin.resultDone', 'Done')"
+        :kbds="open ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         @click="emit('close', result)"
       />
     </template>
