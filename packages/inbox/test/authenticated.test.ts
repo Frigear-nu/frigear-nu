@@ -645,6 +645,13 @@ describe('inbox (authenticated, database-backed)', async () => {
       expect(summary.mine).toBeGreaterThanOrEqual(1)
       expect(summary.mailboxes).toBe(1)
 
+      // The admin dashboard's "Needs attention" checks: for `inbox:manage` holders only, linking to the filtered list.
+      const attention = (session: Session) => as(session).json<Json>('GET', '/api/admin/attention').then(body => body.items as Json[])
+      const forAdmin = await attention(admin)
+      expect(forAdmin.find(item => item.id === 'inbox.unassigned')).toMatchObject({ severity: 'warning', to: '/admin/inbox?assignee=none', labelKey: 'inbox.attention.unassigned' })
+      expect(forAdmin.find(item => item.id === 'inbox.mine')).toMatchObject({ severity: 'info', to: '/admin/inbox?assignee=me' })
+      expect((await attention(coord)).map(item => item.id)).not.toContain('inbox.unassigned')
+
       const closed = await as(coord).json<Json>('PATCH', inboxApi.admin.thread(threadId), { status: 'closed' })
       expect(closed.status).toBe('closed')
       expect((await getHooks()).filter(hook => hook.threadId === threadId && hook.name === 'thread:status-changed').map(hook => hook.data)).toEqual([{ from: 'open', to: 'closed' }])

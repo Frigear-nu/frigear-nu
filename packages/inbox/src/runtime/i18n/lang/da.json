@@ -258,6 +258,10 @@
       "unassigned": "Fjernede tildelingen af {subject}",
       "visibleTo": "Ses af"
     },
-    "tryAgain": "Prøv igen"
+    "tryAgain": "Prøv igen",
+    "attention": {
+      "unassigned": "Ikke-tildelte beskeder i indbakken",
+      "mine": "Beskeder i indbakken tildelt dig"
+    }
   }
 }
