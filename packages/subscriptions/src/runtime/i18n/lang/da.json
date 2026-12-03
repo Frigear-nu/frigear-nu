@@ -1,5 +1,14 @@
 {
   "subscriptions": {
+    "emails": {
+      "greeting": "Hej,",
+      "namedGreeting": "Hej {name},",
+      "cardExpiry": {
+        "subject": "Dit betalingskort udløber snart",
+        "message": "Kortet til dit medlemskab udløber ved udgangen af denne måned. Opdater kortet for at fortsætte dit medlemskab.",
+        "actionLabel": "Opdater betalingskort"
+      }
+    },
     "plans": {
       "loading": "Henter planer…",
       "empty": "Der er ingen planer tilgængelige lige nu.",

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { kv } from '@nuxthub/kv'
 import type Stripe from 'stripe'
 import { resolvePlanKey } from '../../utils/plans'
-import { dispatchMembershipEmail, membershipEmailLinks, membershipEmailRecipient } from '../utils/subscription-email'
+import { dispatchMembershipEmail, membershipEmailLinks, membershipEmailRecipient, subscriptionEmailMessages } from '../utils/subscription-email'
 
 type BillingMethod = Stripe.PaymentMethod | Stripe.CustomerSource | string | null
 
@@ -31,7 +31,6 @@ export default defineTask({
     const now = new Date(Number.isFinite(timestamp) ? timestamp : Date.now())
     const year = now.getUTCFullYear()
     const month = now.getUTCMonth() + 1
-    const ttl = Math.ceil((Date.UTC(year, month + 1, 1) - now.getTime()) / 1000)
     const stripe = useStripe()
 
     for (const status of ['active', 'trialing'] as const) {
@@ -65,15 +64,13 @@ export default defineTask({
           const user = await getStripeCustomerUser(customer.id)
           const recipient = user && await membershipEmailRecipient(user.id)
           if (!recipient) continue
-          const da = recipient.locale === 'da'
+          const { subject, message, actionLabel } = subscriptionEmailMessages[recipient.locale].cardExpiry
           await dispatchMembershipEmail(recipient, 'subscriptions-card-expiry', {
-            subject: da ? 'Dit betalingskort udløber snart' : 'Your payment card expires soon',
-            message: da
-              ? 'Kortet til dit medlemskab udløber ved udgangen af denne måned. Opdater kortet for at fortsætte dit medlemskab.'
-              : 'The card used for your membership expires at the end of this month. Update your card to keep your membership active.',
-            action: { url: link.href, label: da ? 'Opdater betalingskort' : 'Update payment card' },
+            subject,
+            message,
+            action: { url: link.href, label: actionLabel },
           })
-          await kv.set(key, true, { ttl })
+          await kv.set(key, true)
           result.sent++
         }
         catch {

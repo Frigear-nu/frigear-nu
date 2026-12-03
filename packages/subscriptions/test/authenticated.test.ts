@@ -586,18 +586,30 @@ describe('subscriptions (authenticated, database-backed)', async () => {
         { ...member('sub_other_price', optedOut.customerId), items: { data: [{ price: { id: 'price_other' } }] } },
         member('sub_unlinked', 'cus_missing'),
       ]
-      const run = (now: string) => $fetch<{
+      const run = (now: string, cards = subscriptions) => $fetch<{
         result: { sent: number, failed: number }
         emails: Array<{ to: string, subject: string, text: string, locale: string }>
-      }>('/api/test/card-expiry', { method: 'POST', body: { now, subscriptions } })
+      }>('/api/test/card-expiry', { method: 'POST', body: { now, subscriptions: cards } })
       expect((await run('2042-11-30T08:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
       const first = await run('2042-12-01T08:00:00Z')
       expect(first.result).toEqual({ sent: 1, failed: 0 })
       expect(first.emails).toEqual([
-        { to: email, locale: 'da', subject: 'Dit betalingskort udløber snart', text: expect.stringContaining('https://billing.stripe.com/p/login/test_link') },
+        { to: email, locale: 'da', subject: 'Dit betalingskort udløber snart', text: expect.stringContaining('Opdater betalingskort: https://billing.stripe.com/p/login/test_link') },
       ])
       expect((await run('2042-12-02T08:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
       expect((await run('2043-01-01T08:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
+      const yearLater = await run('2043-12-01T08:00:00Z')
+      expect(yearLater.result).toEqual({ sent: 0, failed: 0 })
+      expect(yearLater.emails).toEqual(first.emails)
+
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'en' }, headers: { cookie: user.cookie } })
+      const newExpiry = await run('2044-12-01T08:00:00Z', [
+        { ...member('sub_default_card', user.customerId), default_payment_method: replacement },
+      ])
+      expect(newExpiry.result).toEqual({ sent: 1, failed: 0 })
+      expect(newExpiry.emails.slice(1)).toEqual([
+        { to: email, locale: 'en', subject: 'Your payment card expires soon', text: expect.stringContaining('Update payment card: https://billing.stripe.com/p/login/test_link') },
+      ])
     })
 
     it('sends one end notice for an expired free membership', async () => {
