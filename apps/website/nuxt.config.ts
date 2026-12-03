@@ -200,7 +200,8 @@ export default defineNuxtConfig({
         // bindings, and the block is required for `wrangler preview` to work. A PR build sets
         // NUXT_HUB_CLOUDFLARE_DATABASE_ID to the per-PR D1 database, so Previews are isolated from production.
         // KV/R2 point at the configured resources; use dedicated preview ones via the same env vars if needed.
-        // Secrets: `wrangler preview base-config secret put <NAME>` (set once, inherited by each Preview).
+        // Secrets: `wrangler preview base-config secret put <NAME>` (set once, inherited by each Preview), e.g.
+        // FRIGEAR_SEED_PASSWORD, the password of the demo data's personas (server/seed.config.ts).
         // Plain vars: only `previews.vars` below. `wrangler preview` sends this block as the Preview's whole env, so
         // vars set in the dashboard or the base config are dropped on every deploy (secrets are inherited).
         previews: {

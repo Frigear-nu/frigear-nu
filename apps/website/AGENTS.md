@@ -37,13 +37,19 @@ pnpm lint:fix        # run ESLint with auto-fix
 pnpm db:migrate      # run Drizzle database migrations
 pnpm db:generate     # generate Drizzle migration files from schema changes
 pnpm db:clear        # clear the database (requires migrations to be re-applied)
-pnpm db:seed         # seed the database with test data (dev server must be running)
-pnpm db:seed:users   # seed the database with user data (dev server must be running)
+pnpm db:seed         # write the demo data of server/seed.config.ts (dev server must be running)
+pnpm db:seed:reset   # remove the demo data again (dev server must be running)
 pnpm prepare:env     # prepare environment variables for the dev server
 pnpm prepare:certs   # prepare the public/private key pair used for encryption in the dev server
 ```
 
 For other commands, see [`./package.json`](./package.json)
+
+`db:seed` runs the `db:seed` Nitro task of the running dev server (local sqlite only; it refuses any other database).
+Options go in the payload: `pnpm --filter @frigear-nu/website db:seed --payload.size=small --payload.seed=2
+--payload.now=2027-01-01 --payload.reset=true`. The content is fictional and lives in `server/seed.config.ts` and
+`server/seed/*`; the personas sign in as `<key>@example.test` with `FRIGEAR_SEED_PASSWORD` (else a password derived
+from `NUXT_APP_SECRET`). PR previews seed from Admin > Settings > Demo data instead.
 
 ## Conventions
 

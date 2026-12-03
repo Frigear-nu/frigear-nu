@@ -42,6 +42,10 @@ on:
         required: true
       CLOUDFLARE_ACCOUNT_ID:
         required: true
+      # The production D1 database id. Seeding (NUXT_SEED_ENABLED, preview builds only) fails the build when the build's
+      # database is this one. Optional, so a fork or a fresh repo still deploys; set it in the repository's secrets.
+      CLOUDFLARE_PRODUCTION_DATABASE_ID:
+        required: false
 
 permissions:
   contents: read
@@ -97,8 +101,18 @@ jobs:
           PR_NUMBER: ${{ inputs.pr-number }}
         run: pnpm cloudflare:d1:preview:create
 
+      # Demo data (Admin > Settings > Demo data, `@frigear-nu/module-kit` seeding) is built into PR previews only:
+      # NUXT_SEED_ENABLED=1 needs PR_NUMBER and the per-PR database id, and fails the build when that id is in
+      # NUXT_SEED_FORBIDDEN_DATABASE_IDS. The forbidden list goes to every build, production included, so a flag set by
+      # mistake fails instead of seeding. The personas' password is the Worker Preview secret FRIGEAR_SEED_PASSWORD
+      # (`wrangler preview base-config secret put FRIGEAR_SEED_PASSWORD`, like the other preview secrets); without it
+      # the admin card derives one from NUXT_APP_SECRET and shows it once.
       - name: Build
-        run: pnpm ${{ inputs.environment == 'preview' && 'cloudflare:build:preview' || 'cloudflare:build' }}
+        run: |
+          if [ "$NUXT_SEED_ENABLED" = "1" ] && [ -z "$NUXT_SEED_FORBIDDEN_DATABASE_IDS" ]; then
+            echo "::warning::CLOUDFLARE_PRODUCTION_DATABASE_ID is not set: the seed cannot refuse the production database by id."
+          fi
+          pnpm ${{ inputs.environment == 'preview' && 'cloudflare:build:preview' || 'cloudflare:build' }}
         env:
           TURBO_TELEMETRY_DISABLED: 1
           TURBO_CACHE_DIR: .turbo
@@ -107,6 +121,8 @@ jobs:
           NUXT_HUB_CLOUDFLARE_BUCKET_NAME: ${{ vars.CLOUDFLARE_BUCKET_NAME }}
           NITRO_PRESET: cloudflare_module
           PR_NUMBER: ${{ inputs.pr-number }}
+          NUXT_SEED_ENABLED: ${{ inputs.environment == 'preview' && inputs.pr-number != '' && '1' || '' }}
+          NUXT_SEED_FORBIDDEN_DATABASE_IDS: ${{ secrets.CLOUDFLARE_PRODUCTION_DATABASE_ID }}
 
       - name: Deploy
         run: pnpm ${{ inputs.environment == 'preview' && 'cloudflare:web:deploy-preview' || 'cloudflare:web:deploy' }}

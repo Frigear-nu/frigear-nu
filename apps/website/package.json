@@ -14,7 +14,9 @@
     "test": "vitest run",
     "dev:prepare": "nuxt prepare",
     "db:generate": "nuxt db generate",
-    "db:migrate": "NODE_ENV=development nuxt db migrate"
+    "db:migrate": "NODE_ENV=development nuxt db migrate",
+    "db:seed": "nuxt task run db:seed",
+    "db:seed:reset": "nuxt task run db:seed:reset"
   },
   "dependencies": {
     "@frigear-nu/account": "workspace:*",
