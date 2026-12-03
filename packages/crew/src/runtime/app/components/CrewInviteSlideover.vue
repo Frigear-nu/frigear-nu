@@ -150,10 +150,12 @@ async function save(event: FormSubmitEvent<State>) {
 
     <template
       v-if="created"
-      #footer="{ cancel }"
+      #footer="{ cancel, open }"
     >
-      <UButton
+      <TooltipButton
         :label="t('admin.done', 'Done')"
+        :kbds="open ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         @click="cancel()"
       />
     </template>

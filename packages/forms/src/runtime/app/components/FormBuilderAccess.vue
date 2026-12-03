@@ -8,6 +8,9 @@ const definition = defineModel<FormDefinition>({ required: true })
 const props = defineProps<{ formId: string, slug: string, readOnly?: boolean }>()
 
 const t = useModuleT('forms')
+// ⌘↵ submits the token or password field the cursor is in; elsewhere it saves the whole form.
+const tokenFocused = ref(false)
+const passwordFocused = ref(false)
 const toast = useToast()
 const showError = useErrorToast()
 const { copy: copyText } = useCopyToClipboard()
@@ -274,6 +277,8 @@ const snippet = computed(() => {
         <form
           class="flex gap-2"
           @submit.prevent="createToken"
+          @focusin="tokenFocused = true"
+          @focusout="tokenFocused = false"
         >
           <UInput
             v-model="tokenName"
@@ -282,6 +287,7 @@ const snippet = computed(() => {
           />
           <TooltipButton
             type="submit"
+            :kbds="tokenFocused ? ['meta', 'enter'] : undefined"
             :loading="creating"
             :disabled="!tokenName.trim()"
             :label="t('access.createToken', 'Create token')"
@@ -378,6 +384,8 @@ const snippet = computed(() => {
           <form
             class="flex flex-wrap gap-2"
             @submit.prevent="savePassword"
+            @focusin="passwordFocused = true"
+            @focusout="passwordFocused = false"
           >
             <UInput
               v-model="password"
@@ -386,8 +394,9 @@ const snippet = computed(() => {
               :placeholder="passwordStatus?.set ? t('access.newPassword', 'New password') : t('access.setPassword', 'Password (min. 6 characters)')"
               class="min-w-0 flex-1 sm:max-w-sm"
             />
-            <UButton
+            <TooltipButton
               type="submit"
+              :kbds="passwordFocused ? ['meta', 'enter'] : undefined"
               :loading="savingPassword"
               :disabled="password.length < 6"
               :label="passwordStatus?.set ? t('access.changePassword', 'Change') : t('access.savePassword', 'Set password')"

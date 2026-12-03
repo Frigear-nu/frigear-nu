@@ -112,7 +112,7 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
     :loading="busy || publisher.busy.value"
     @close="emit('close', false)"
   >
-    <template #footer="{ cancel }">
+    <template #footer="{ cancel, open }">
       <UButton
         :label="actions('cancel', 'Cancel')"
         color="neutral"
@@ -133,9 +133,11 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
         :loading="publisher.busy.value"
         @click="publishAfterSave = true"
       />
-      <UButton
+      <TooltipButton
         type="submit"
         form="help-article-form"
+        :kbds="open ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         :label="article ? t('admin.saveArticle', 'Save article') : t('admin.createArticleAction', 'Add article')"
         :loading="busy"
         :disabled="publisher.busy.value"
@@ -148,6 +150,7 @@ async function save(event: FormSubmitEvent<HelpArticleFormState>) {
       :state="state"
       class="flex flex-col gap-4"
       @submit="save"
+      @error="publishAfterSave = false"
     >
       <UFormField
         name="categoryId"

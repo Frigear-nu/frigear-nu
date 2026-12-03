@@ -141,6 +141,8 @@ async function requestClose() {
       />
       <TooltipButton
         icon="i-lucide-save"
+        :kbds="$attrs.open !== false ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         :loading="busy"
         :disabled="!dirty || uploading"
         :label="t('projects.admin.contentSave', 'Save page')"

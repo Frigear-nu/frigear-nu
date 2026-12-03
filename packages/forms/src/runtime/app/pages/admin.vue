@@ -56,6 +56,8 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
           @click="actions.importJson()"
         />
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.new', 'New form')"
           :tooltip="t('admin.newHint', 'Name a new form, then build its fields in the editor')"

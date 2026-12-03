@@ -195,9 +195,10 @@ async function save(event: FormSubmitEvent<Schema>) {
         </UForm>
         <template #footer>
           <div class="flex justify-end">
-            <UButton
+            <TooltipButton
               type="submit"
               form="user-profile-form"
+              :kbds="['meta', 'enter']"
               :loading="saving"
               :disabled="!dirty || !user.can.update"
               :label="t('admin.detail.saveProfile', 'Save profile')"

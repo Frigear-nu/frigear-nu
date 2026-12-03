@@ -87,7 +87,9 @@ async function move() {
         :disabled="busy"
         @click="emit('close', false)"
       />
-      <UButton
+      <TooltipButton
+        :kbds="$attrs.open !== false ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         :label="toFaq ? t('admin.moveToFaq', 'Move to FAQ') : t('admin.moveToHelp', 'Move to help center')"
         :icon="toFaq ? 'i-lucide-message-circle-question-mark' : 'i-lucide-life-buoy'"
         :loading="busy"

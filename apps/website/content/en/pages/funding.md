@@ -27,6 +27,15 @@ seo:
   ---
   :::
 
+  :::u-button
+  ---
+  color: neutral
+  size: lg
+  to: /en/general-assembly
+  variant: outline
+  label: About the general assembly
+  ---
+  :::
 
 ::
 

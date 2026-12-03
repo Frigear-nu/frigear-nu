@@ -70,8 +70,10 @@ async function save() {
         :disabled="busy"
         @click="emit('close', false)"
       />
-      <UButton
+      <TooltipButton
         :label="t('move.action', 'Move to folder')"
+        :kbds="$attrs.open !== false ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         icon="i-lucide-folder-input"
         :loading="busy"
         @click="save"

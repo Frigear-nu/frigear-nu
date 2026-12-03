@@ -30,7 +30,9 @@
     "addLanguage": "Add language, e.g. de",
     "addLanguageHint": "Add a row for the language code you typed",
     "singleLanguage": "Same text in every language",
-    "singleLanguageHint": "Keep the {locale} text and drop the other languages"
+    "singleLanguageHint": "Keep the {locale} text and drop the other languages",
+    "removeLanguage": "Remove {locale}",
+    "removeLanguageHint": "Remove this language and its text"
   },
   "markdown": {
     "write": "Write",

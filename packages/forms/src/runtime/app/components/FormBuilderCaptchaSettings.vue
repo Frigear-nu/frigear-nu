@@ -3,7 +3,7 @@ import type { FormField } from '../../../types'
 import type { CaptchaSecrets } from '../composables/useCaptchaSecrets'
 import { captchaProviders } from '../../utils'
 import { captchaSiteKey } from '../composables/useCaptcha'
-import { computed, useModuleT } from '#imports'
+import { computed, ref, useModuleT } from '#imports'
 
 // Settings of a selected captcha field: provider, site key, the write-only secret key, theme and size.
 const props = defineProps<{
@@ -15,6 +15,8 @@ const props = defineProps<{
 const emit = defineEmits<{ patch: [patch: Partial<NonNullable<FormField['captcha']>>] }>()
 
 const t = useModuleT('forms')
+// ⌘↵ saves the secret only while the cursor is in its field; elsewhere it saves the whole form.
+const secretFocused = ref(false)
 
 const providerItems = computed(() => captchaProviders.map(value => ({ value, label: t(`captcha.providers.${value}`, value) })))
 const themeItems = computed(() => [
@@ -88,6 +90,8 @@ const keyMissing = computed(() => !captchaSiteKey(props.field))
       <form
         class="flex gap-2"
         @submit.prevent="secrets.save()"
+        @focusin="secretFocused = true"
+        @focusout="secretFocused = false"
       >
         <UInput
           :model-value="secrets.value"
@@ -97,8 +101,9 @@ const keyMissing = computed(() => !captchaSiteKey(props.field))
           :placeholder="secrets.source === 'form' ? t('captcha.secretPlaceholderSet', 'Enter a new secret key to replace it') : t('captcha.secretPlaceholder', 'Paste the secret key')"
           @update:model-value="secrets.setValue(String($event ?? ''))"
         />
-        <UButton
+        <TooltipButton
           type="submit"
+          :kbds="secretFocused ? ['meta', 'enter'] : undefined"
           :loading="secrets.saving"
           :disabled="!secrets.value.trim()"
           :label="t('captcha.secretSave', 'Save secret')"

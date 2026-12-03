@@ -14,6 +14,8 @@ const props = withDefaults(defineProps<{
 const model = defineModel<Translated | undefined>()
 
 const t = useModuleT('forms')
+// ⌘↵ adds the language only while the cursor is in its field; elsewhere it saves the whole form.
+const localeFocused = ref(false)
 const current = useFormsLocale()
 const available = useFormsLocales()
 
@@ -28,6 +30,12 @@ function addLocale() {
   const code = newLocale.value.trim()
   if (/^[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*$/i.test(code) && !locales.value.includes(code)) added.value.push(code)
   newLocale.value = ''
+}
+
+/** Drops a language that is not one of the configured ones, with its text. */
+function removeLocale(locale: string) {
+  added.value = added.value.filter(code => code !== locale)
+  setLocale(locale, '')
 }
 
 function toggle() {
@@ -109,10 +117,21 @@ function setLocale(locale: string, text: string) {
           class="min-w-0 flex-1"
           @update:model-value="setLocale(locale, String($event))"
         />
+        <TooltipButton
+          v-if="!available.includes(locale)"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-x"
+          :aria-label="t('builder.removeLanguage', 'Remove {locale}', { locale: locale.toUpperCase() })"
+          :tooltip="t('builder.removeLanguageHint', 'Remove this language and its text')"
+          @click="removeLocale(locale)"
+        />
       </div>
       <form
         class="flex gap-1"
         @submit.prevent="addLocale"
+        @focusin="localeFocused = true"
+        @focusout="localeFocused = false"
       >
         <UInput
           v-model="newLocale"
@@ -122,6 +141,7 @@ function setLocale(locale: string, text: string) {
         />
         <TooltipButton
           type="submit"
+          :kbds="localeFocused ? ['meta', 'enter'] : undefined"
           color="neutral"
           variant="outline"
           size="xs"
