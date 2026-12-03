@@ -21,6 +21,7 @@ import {
   inlineModuleRuntime,
   addModuleRoutes,
   isClientOnlyApp,
+  registerSeed,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { adminRoute } from '@frigear-nu/admin/utils'
@@ -241,6 +242,8 @@ export default defineNuxtModule<ModuleOptions>({
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/encryption'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/email-delivery'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
+      // Generated demo data (`ctx.services.forms` for other seeds); does nothing outside a seed-enabled build.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
     }
 
     // --- App runtime ----------------------------------------------------------------------
