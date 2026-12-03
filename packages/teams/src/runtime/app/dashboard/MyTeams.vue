@@ -46,10 +46,18 @@ const roleName = (team: MyTeamDto) => {
 <template>
   <div
     v-if="loading"
-    :class="[surfaceClass, 'h-full space-y-3 p-4']"
+    :class="[surfaceClass, 'flex h-full flex-col gap-4 p-4']"
+    aria-busy="true"
   >
-    <USkeleton class="h-4 w-2/3" />
-    <USkeleton class="h-4 w-1/2" />
+    <div
+      v-for="index in 2"
+      :key="index"
+      class="flex items-center gap-3"
+    >
+      <USkeleton class="size-9 shrink-0 rounded-lg" />
+      <USkeleton class="h-4 flex-1" />
+      <USkeleton class="h-5 w-16" />
+    </div>
   </div>
   <div
     v-else-if="error && !data?.length"
@@ -73,17 +81,23 @@ const roleName = (team: MyTeamDto) => {
         :key="team.teamId"
         class="flex flex-col gap-1.5"
       >
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <UAvatar
+            :alt="tr(team.name)"
+            size="md"
+            class="bg-primary/10 text-primary shrink-0 rounded-lg"
+            :ui="{ fallback: 'text-primary font-semibold' }"
+          />
           <ULink
             v-if="team.public && team.slug && links.publicTeam(team.section, team.slug)"
             :to="links.publicTeam(team.section, team.slug)"
-            class="text-highlighted truncate font-medium hover:underline"
+            class="text-highlighted min-w-0 flex-1 truncate font-medium hover:underline"
           >
             {{ tr(team.name) }}
           </ULink>
           <span
             v-else
-            class="text-highlighted truncate font-medium"
+            class="text-highlighted min-w-0 flex-1 truncate font-medium"
           >{{ tr(team.name) }}</span>
           <span class="flex shrink-0 items-center gap-2">
             <UBadge
@@ -105,6 +119,7 @@ const roleName = (team: MyTeamDto) => {
           :loading="saving === team.teamId"
           :disabled="saving === team.teamId"
           size="sm"
+          class="ps-11"
           :label="t('dashboard.showMe', 'Show me on the public page')"
           @update:model-value="(value: boolean) => setShown(team, value)"
         />

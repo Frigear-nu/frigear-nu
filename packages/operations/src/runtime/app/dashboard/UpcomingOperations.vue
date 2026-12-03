@@ -36,10 +36,20 @@ const when = (operation: OperationDto) => operation.endsAt
 <template>
   <div
     v-if="loading"
-    :class="[surfaceClass, 'h-full space-y-3 p-4']"
+    :class="[surfaceClass, 'flex h-full flex-col gap-4 p-4']"
+    aria-busy="true"
   >
-    <USkeleton class="h-4 w-2/3" />
-    <USkeleton class="h-4 w-1/2" />
+    <div
+      v-for="index in 2"
+      :key="index"
+      class="flex items-center gap-3"
+    >
+      <USkeleton class="h-11 w-10 shrink-0 rounded-md" />
+      <div class="flex flex-1 flex-col gap-2">
+        <USkeleton class="h-4 w-2/3" />
+        <USkeleton class="h-3 w-1/2" />
+      </div>
+    </div>
   </div>
   <div
     v-else-if="error && !data?.length"
@@ -60,20 +70,30 @@ const when = (operation: OperationDto) => operation.endsAt
     <li
       v-for="operation in upcoming"
       :key="operation.id"
-      class="flex flex-col gap-0.5"
+      class="flex items-center gap-3"
     >
-      <NuxtLink
-        v-if="operation.public"
-        :to="links.operation(operation.slug)"
-        class="text-highlighted font-medium hover:underline"
+      <!-- A small calendar leaf with the first day. -->
+      <div
+        :class="[operation.status === 'active' ? 'bg-success/10 ring-success/25 text-success' : 'bg-primary/10 ring-primary/25 text-primary', 'flex w-10 shrink-0 flex-col items-center rounded-md py-1 ring ring-inset']"
+        aria-hidden="true"
       >
-        {{ tr(operation.name) }}
-      </NuxtLink>
-      <span
-        v-else
-        class="text-highlighted font-medium"
-      >{{ tr(operation.name) }}</span>
-      <span class="text-muted text-xs">{{ when(operation) }}</span>
+        <span class="text-[0.625rem] leading-none font-medium uppercase">{{ format.date(operation.startsAt, { month: 'short', dateStyle: undefined }) }}</span>
+        <span class="text-highlighted text-base leading-tight font-semibold tabular-nums">{{ format.date(operation.startsAt, { day: 'numeric', dateStyle: undefined }) }}</span>
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <NuxtLink
+          v-if="operation.public"
+          :to="links.operation(operation.slug)"
+          class="text-highlighted truncate font-medium hover:underline"
+        >
+          {{ tr(operation.name) }}
+        </NuxtLink>
+        <span
+          v-else
+          class="text-highlighted truncate font-medium"
+        >{{ tr(operation.name) }}</span>
+        <span class="text-muted truncate text-xs">{{ when(operation) }}</span>
+      </div>
     </li>
   </ul>
 </template>

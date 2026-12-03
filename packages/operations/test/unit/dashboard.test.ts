@@ -14,7 +14,7 @@ describe('operations dashboard items', () => {
     extendDashboard(nuxt, OPERATIONS_DASHBOARD, operationsDashboardItems(path => `/abs/${path}`))
     expect(OPERATIONS_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'operations.upcoming', title: 'Upcoming operations', titleKey: 'operations.dashboard.upcoming' },
+      { id: 'operations.upcoming', title: 'Upcoming operations', titleKey: 'operations.dashboard.upcoming', icon: 'i-lucide-tent' },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission])).toEqual([
@@ -30,7 +30,7 @@ describe('operations dashboard items', () => {
     const nuxt = createNuxt()
     extendDashboard(nuxt, OPERATIONS_DASHBOARD, operationsWristbandDashboardItems(path => `/abs/${path}`))
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'operations.wristband', title: 'My wristband', titleKey: 'operations.dashboard.wristband', optional: true },
+      { id: 'operations.wristband', title: 'My wristband', titleKey: 'operations.dashboard.wristband', icon: 'i-lucide-nfc', optional: true },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission, widget.size])).toEqual([['operations.wristband', 'operation-wristbands:me', { cols: 1, maxCols: 2 }]])

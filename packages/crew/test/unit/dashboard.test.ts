@@ -14,7 +14,7 @@ describe('crew dashboard items', () => {
     extendDashboard(nuxt, CREW_DASHBOARD, crewDashboardItems(path => `/abs/${path}`))
     expect(CREW_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'crew.status', title: 'My crew status', titleKey: 'crew.dashboard.status' },
+      { id: 'crew.status', title: 'My crew status', titleKey: 'crew.dashboard.status', icon: 'i-lucide-hand-heart' },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission])).toEqual([

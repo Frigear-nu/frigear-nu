@@ -15,6 +15,7 @@ export function shiftsDashboardItems(resolve: (path: string) => string): Dashboa
       component: resolve('./runtime/app/dashboard/NextShift.vue'),
       title: 'My next shift',
       titleKey: 'shifts.dashboard.next',
+      icon: 'i-lucide-calendar-clock',
       order: 20,
       // The shift's time, team and place, and a button to its pass.
       size: { cols: 2, minCols: 1 },
@@ -25,6 +26,7 @@ export function shiftsDashboardItems(resolve: (path: string) => string): Dashboa
       component: resolve('./runtime/app/dashboard/TeamOnNow.vue'),
       title: 'My team on shift now',
       titleKey: 'shifts.dashboard.onNow',
+      icon: 'i-lucide-users',
       order: 30,
       // A row per team with a lead badge and the names of who is on.
       size: { cols: 2, minCols: 1 },
@@ -35,6 +37,7 @@ export function shiftsDashboardItems(resolve: (path: string) => string): Dashboa
       component: resolve('./runtime/app/dashboard/OpenSwaps.vue'),
       title: 'Open swaps',
       titleKey: 'shifts.dashboard.swaps',
+      icon: 'i-lucide-repeat',
       order: 40,
       size: { cols: 1, maxCols: 2 },
       permission: shiftsAccess.permissions.read,

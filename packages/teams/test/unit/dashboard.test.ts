@@ -14,7 +14,7 @@ describe('teams dashboard items', () => {
     extendDashboard(nuxt, TEAMS_DASHBOARD, teamsDashboardItems(path => `/abs/${path}`))
     expect(TEAMS_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'teams.mine', title: 'My teams', titleKey: 'teams.dashboard.mine' },
+      { id: 'teams.mine', title: 'My teams', titleKey: 'teams.dashboard.mine', icon: 'i-lucide-users-round' },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission])).toEqual([

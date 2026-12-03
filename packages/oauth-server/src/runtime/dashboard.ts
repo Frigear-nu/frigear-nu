@@ -13,6 +13,7 @@ export function oauthDashboardItems(resolve: (path: string) => string): Dashboar
       component: resolve('./runtime/app/dashboard/OAuthAppsWidget.vue'),
       title: 'Your apps',
       titleKey: 'oauthServer.dashboard.apps',
+      icon: 'i-lucide-app-window',
       order: 5,
       // Across the grid; down to half of it when it has to share a row.
       size: { cols: 4, minCols: 2 },

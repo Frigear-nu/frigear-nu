@@ -14,9 +14,9 @@ describe('shifts dashboard items', () => {
     extendDashboard(nuxt, SHIFTS_DASHBOARD, shiftsDashboardItems(path => `/abs/${path}`))
     expect(SHIFTS_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'shifts.next', title: 'My next shift', titleKey: 'shifts.dashboard.next' },
-      { id: 'shifts.on-now', title: 'My team on shift now', titleKey: 'shifts.dashboard.onNow' },
-      { id: 'shifts.swaps', title: 'Open swaps', titleKey: 'shifts.dashboard.swaps' },
+      { id: 'shifts.next', title: 'My next shift', titleKey: 'shifts.dashboard.next', icon: 'i-lucide-calendar-clock' },
+      { id: 'shifts.on-now', title: 'My team on shift now', titleKey: 'shifts.dashboard.onNow', icon: 'i-lucide-users' },
+      { id: 'shifts.swaps', title: 'Open swaps', titleKey: 'shifts.dashboard.swaps', icon: 'i-lucide-repeat' },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission])).toEqual([

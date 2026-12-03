@@ -16,6 +16,8 @@ export function inboxDashboardItems(resolve: (path: string) => string): Dashboar
       component: resolve('./runtime/app/dashboard/InboxUnassigned.vue'),
       title: 'Unassigned messages',
       titleKey: 'inbox.dashboard.unassigned',
+      // Most people read no mailbox: the item only joins the grid once it has a count to show.
+      optional: true,
       order: 80,
       size: { cols: 2, minCols: 1 },
       platforms: ['web'],
@@ -26,6 +28,7 @@ export function inboxDashboardItems(resolve: (path: string) => string): Dashboar
       component: resolve('./runtime/app/dashboard/InboxMine.vue'),
       title: 'Assigned to me',
       titleKey: 'inbox.dashboard.mine',
+      optional: true,
       order: 81,
       size: { cols: 2, minCols: 1 },
       platforms: ['web'],

@@ -22,6 +22,7 @@ const visible = computed(() => status.value === 'success' && (data.value?.mailbo
   <StatCard
     v-if="visible"
     icon="i-lucide-inbox"
+    :icon-color="(data?.unassigned ?? 0) > 0 ? 'warning' : 'neutral'"
     :value="data?.unassigned ?? 0"
     :hint="t('unassignedHint', 'Open threads nobody has picked up')"
     :to="links.admin({ assignee: 'none' })"

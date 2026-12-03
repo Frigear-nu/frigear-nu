@@ -14,8 +14,8 @@ describe('inbox dashboard items', () => {
     extendDashboard(nuxt, INBOX_DASHBOARD, inboxDashboardItems(path => `/abs/${path}`))
     expect(INBOX_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'inbox.unassigned', title: 'Unassigned messages', titleKey: 'inbox.dashboard.unassigned', platforms: ['web'] },
-      { id: 'inbox.mine', title: 'Assigned to me', titleKey: 'inbox.dashboard.mine', platforms: ['web'] },
+      { id: 'inbox.unassigned', title: 'Unassigned messages', titleKey: 'inbox.dashboard.unassigned', platforms: ['web'], optional: true },
+      { id: 'inbox.mine', title: 'Assigned to me', titleKey: 'inbox.dashboard.mine', platforms: ['web'], optional: true },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     // Two stat cards side by side, after the other personal items.
