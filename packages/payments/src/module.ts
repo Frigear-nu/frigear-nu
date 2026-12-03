@@ -162,6 +162,8 @@ export default defineNuxtModule<ModuleOptions>({
         titleKey: 'payments.admin.dashboard.revenueStat',
         order: 12,
         size: { cols: 1, maxCols: 2 },
+        // Shown to staff who may see payments (the route checks it too).
+        permission: paymentsAccess.permissions.manage,
       }, 'top')
       extendAdminDashboard(nuxt, {
         id: 'payments-recent',
@@ -170,6 +172,7 @@ export default defineNuxtModule<ModuleOptions>({
         titleKey: 'payments.admin.dashboard.recent',
         order: 40,
         size: { cols: 2, minCols: 1 },
+        permission: paymentsAccess.permissions.manage,
         props: {
           tabId: 'payments',
         },

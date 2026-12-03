@@ -30,7 +30,8 @@
       "dashboard": {
         "revenueStat": "Revenue, 30 days",
         "recent": "Recent transactions"
-      }
+      },
+      "otherCurrencies": "+{count} other currencies"
     },
     "permissions": {
       "read": "Read your payments",

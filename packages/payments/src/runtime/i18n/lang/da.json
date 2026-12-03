@@ -30,7 +30,8 @@
       "dashboard": {
         "revenueStat": "Omsætning, 30 dage",
         "recent": "Seneste transaktioner"
-      }
+      },
+      "otherCurrencies": "+{count} andre valutaer"
     },
     "permissions": {
       "read": "Se dine betalinger",
