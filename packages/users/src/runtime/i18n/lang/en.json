@@ -38,7 +38,15 @@
         "unverified": "Unverified",
         "role": "Exact role",
         "clear": "Clear filters",
-        "allRoles": "All roles"
+        "allRoles": "All roles",
+        "members": "Members",
+        "membershipStatus": "Membership status",
+        "membershipPlan": "Membership plan",
+        "anyMembership": "Any membership status",
+        "activeMember": "Active membership",
+        "expiredMember": "Expired membership",
+        "noMembership": "No membership",
+        "allPlans": "All plans"
       },
       "subscription": "Membership",
       "detail": {

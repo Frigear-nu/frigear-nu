@@ -1,6 +1,7 @@
 import {
   addComponentsDir,
   addImports,
+  addNitroPlugin,
   addRouteMiddleware,
   addServerImportsDir,
   createResolver,
@@ -246,6 +247,7 @@ export default defineNuxtModule<ModuleOptions>({
         size: { cols: 2, minCols: 1 },
       },
     })
+    addNitroPlugin(resolver.resolve('./runtime/server/plugins/users-membership-filter'))
 
     // The emails this module sends, as templates @frigear-nu/email-templates renders when installed.
     nuxt.hook('notify:email:templates', sources => sources.push({ dir: resolver.resolve('./runtime/emails') }))

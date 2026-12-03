@@ -4,6 +4,7 @@ import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { likeContains, orderByQuery, pageQuery, pageRange, paginate, searchContains } from '@frigear-nu/module-kit/server'
 import { USER_MEDIA_OPT_OUTS, normalizeUserPeopleNumber } from '../../../utils/profile'
+import type { UsersMembershipFilterContext } from '../../../../types'
 
 const querySchema = pageQuery({
   sort: ['id', 'name', 'email', 'role', 'createdAt', 'lastLoginAt'],
@@ -11,6 +12,8 @@ const querySchema = pageQuery({
   filters: {
     role: z.string().trim().min(1).max(60).optional(),
     verified: z.enum(['true', 'false']).optional(),
+    membership: z.enum(['active', 'expired', 'none']).optional(),
+    membershipPlan: z.string().trim().min(1).max(200).optional(),
     // Users who opted out of photos (`photo`) or of tagging (`tag`).
     mediaOptOut: z.enum(USER_MEDIA_OPT_OUTS).optional(),
   },
@@ -40,6 +43,13 @@ export default defineEventHandler(async (event) => {
   if (query.verified) {
     conditions.push(query.verified === 'true' ? isNotNull(schema.users.emailVerifiedAt) : isNull(schema.users.emailVerifiedAt))
   }
+  const membership: UsersMembershipFilterContext = {
+    status: query.membership,
+    plan: query.membershipPlan,
+    plans: [],
+  }
+  await useNitroApp().hooks.callHook('users:admin:membership-filter', membership)
+  if (membership.status || membership.plan) conditions.push(membership.condition ?? sql`1 = 0`)
   const where = conditions.length ? and(...conditions) : undefined
 
   // A user may hold several roles: sorting by role sorts by the first of their stored roles (alphabetically).
@@ -85,6 +95,7 @@ export default defineEventHandler(async (event) => {
     }),
     hasRoles: !!userRoles,
     hasSubscriptions: !!(schema as unknown as Record<string, unknown>).subscriptions,
+    membershipPlans: membership.plans,
     roles: userRoles ? usersStoredRoleOptions() : [],
   }
 })
