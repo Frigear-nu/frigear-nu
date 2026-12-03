@@ -6,6 +6,8 @@ import { FORMS_SUMMARY_DAYS, formsFailedLink } from '../../utils/summary'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+type FormCount = { formId: string, name: string, value: number | string }
+
 /**
  * New and failed submissions over the forms the caller manages (`formsListFilter`), for the admin dashboard. For a
  * caller who passed `authorize(event, 'forms:manage')`; once per request.
@@ -36,7 +38,7 @@ async function countFormsSubmissions(event: H3Event): Promise<FormsAdminSummaryD
     joined().where(and(visible, eq(submissions.deliveryStatus, 'failed')))
       .groupBy(submissions.formId, schema.forms.name)
       .orderBy(desc(count())),
-  ])
+  ]) as [FormCount[], { value: number | string }[], FormCount[]]
   return {
     days: FORMS_SUMMARY_DAYS,
     submissions: recent.reduce((sum, row) => sum + Number(row.value), 0),
