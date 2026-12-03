@@ -22,7 +22,7 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
 </script>
 
 <template>
-  <section :class="[surfaceClass, 'flex h-full flex-col gap-4 p-4']">
+  <section :class="[surfaceClass, '@container flex h-full flex-col gap-4 p-4']">
     <h2
       v-if="!framed"
       class="text-highlighted text-sm font-semibold"
@@ -31,7 +31,7 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
     </h2>
     <div
       v-if="status === 'pending' && !menu"
-      class="grid gap-2 sm:grid-cols-2"
+      class="grid gap-2 @xl:grid-cols-2"
     >
       <USkeleton
         v-for="index in 4"
@@ -45,20 +45,28 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
     >
       {{ t('dashboard.empty', 'Nothing here yet. Modules add their admin pages and widgets automatically.') }}
     </p>
-    <template v-else>
+    <!-- One flow of links in as many columns as the card's width allows (a container query: the card, not the screen),
+         so a long group and a short one still fill the columns evenly. -->
+    <div
+      v-else
+      class="columns-1 gap-x-6 @xl:columns-2 @4xl:columns-3"
+    >
       <nav
         v-for="group in groups"
         :key="group.id"
         :aria-label="group.label"
-        class="flex flex-col gap-1.5"
+        class="min-w-0"
       >
-        <h3 class="text-muted text-xs font-normal uppercase">
+        <!-- The heading is exactly one link row high (h-10.5 = a row's 40px plus its 2px gap), so the rows of every
+             column sit on one grid wherever the columns break. -->
+        <h3 class="text-muted flex h-10.5 break-after-avoid items-end px-2 pb-2 text-xs font-normal uppercase">
           {{ group.label }}
         </h3>
-        <ul class="grid gap-1 sm:grid-cols-2">
+        <ul>
           <li
             v-for="item in group.items"
             :key="item.id ?? item.to"
+            class="break-inside-avoid pb-0.5"
           >
             <ULink
               :to="linkOf(item)"
@@ -80,6 +88,6 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
           </li>
         </ul>
       </nav>
-    </template>
+    </div>
   </section>
 </template>

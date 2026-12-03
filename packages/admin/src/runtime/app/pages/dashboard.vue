@@ -34,9 +34,10 @@ const dashboard = ref<{ canEdit: boolean } | null>(null)
       >
         <TooltipButton
           color="neutral"
-          variant="ghost"
+          variant="outline"
           icon="i-lucide-settings-2"
-          :tooltip="td('edit.start', 'Customise dashboard')"
+          :label="td('edit.start', 'Customise dashboard')"
+          :tooltip="td('edit.startHint', 'Move, resize and hide the items below')"
           data-dashboard-edit
           @click="editing = true"
         />

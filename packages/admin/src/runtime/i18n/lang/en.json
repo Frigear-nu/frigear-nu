@@ -51,7 +51,9 @@
       "clearDescription": "Nothing is waiting for an administrator right now.",
       "nothingToWatch": "None of the checks here apply to you.",
       "checkFailed": "Could not check this right now.",
-      "alsoClear": "All clear: {items}"
+      "clearList": "Checks that are clear",
+      "clearItem": "Clear",
+      "moreClear": "{count} more checks are clear"
     },
     "quickLinks": {
       "title": "Quick links"

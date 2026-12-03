@@ -8,8 +8,8 @@ defineOptions({ name: 'AdminAttention' })
 defineProps<{ framed?: boolean }>()
 
 // "Needs attention": every module's checks (`extendAdminAttention`) in one card. What waits comes first, most urgent
-// first, each row a link to where it is dealt with; the checks at zero fold into one "all clear" line, and when every
-// check is at zero the card says so instead of listing zeros.
+// first, each row a link to where it is dealt with; the checks at zero follow as quiet rows, and when every check is at
+// zero the card says "All clear" above them.
 const t = useModuleT('admin')
 const { localize } = useLocaleLink()
 const { data, status, refresh } = useLazyFetch<AdminAttentionDto>(adminApi.attention, { key: 'admin-attention' })
@@ -27,6 +27,11 @@ const waiting = computed(() => items.value
   .filter(item => item.count > 0 || item.error)
   .sort((a, b) => Number(!!a.error) - Number(!!b.error) || RANK[a.severity] - RANK[b.severity] || b.count - a.count))
 const clear = computed(() => items.value.filter(item => item.count === 0 && !item.error))
+// The clear checks as quiet rows below what waits; past three, the rest fold into one line with a tooltip. When nothing
+// waits, every check shows: the card then lists what was checked under its "All clear" line.
+const CLEAR_ROWS = 3
+const clearShown = computed(() => waiting.value.length && clear.value.length > CLEAR_ROWS + 1 ? clear.value.slice(0, CLEAR_ROWS) : clear.value)
+const clearHidden = computed(() => clear.value.slice(clearShown.value.length))
 const loading = computed(() => (status.value === 'pending' || status.value === 'idle') && !data.value)
 
 // The label keys are the contributing modules' own (`crew.admin.attention.applications`): their first segment is the
@@ -81,7 +86,7 @@ const linkOf = (item: AdminAttentionItemDto) => item.to && !/^https?:\/\//.test(
     </div>
 
     <div
-      v-else-if="!waiting.length"
+      v-else-if="!waiting.length && !clear.length"
       class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
       data-admin-attention-clear
     >
@@ -96,13 +101,36 @@ const linkOf = (item: AdminAttentionItemDto) => item.to && !/^https?:\/\//.test(
           {{ t('attention.clearTitle', 'All clear') }}
         </p>
         <p class="text-muted text-sm">
-          {{ clear.length ? t('attention.clearDescription', 'Nothing is waiting for an administrator right now.') : t('attention.nothingToWatch', 'None of the checks here apply to you.') }}
+          {{ t('attention.nothingToWatch', 'None of the checks here apply to you.') }}
         </p>
       </div>
     </div>
 
     <template v-else>
-      <ul class="divide-default flex-1 divide-y px-2 py-1">
+      <div
+        v-if="!waiting.length"
+        class="flex items-center gap-3 px-4 py-3"
+        data-admin-attention-clear
+      >
+        <span class="bg-success/10 text-success flex size-8 shrink-0 items-center justify-center rounded-full">
+          <UIcon
+            name="i-lucide-check-check"
+            class="size-4"
+          />
+        </span>
+        <div class="min-w-0">
+          <p class="text-highlighted text-sm font-semibold">
+            {{ t('attention.clearTitle', 'All clear') }}
+          </p>
+          <p class="text-muted text-sm text-pretty">
+            {{ t('attention.clearDescription', 'Nothing is waiting for an administrator right now.') }}
+          </p>
+        </div>
+      </div>
+      <ul
+        v-else
+        class="divide-default divide-y px-2 py-1"
+      >
         <li
           v-for="item in waiting"
           :key="item.id"
@@ -119,7 +147,7 @@ const linkOf = (item: AdminAttentionItemDto) => item.to && !/^https?:\/\//.test(
               />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="text-highlighted block truncate text-sm font-medium">{{ labelOf(item) }}</span>
+              <span class="text-highlighted block text-sm font-medium text-pretty">{{ labelOf(item) }}</span>
               <span
                 v-if="item.error"
                 class="text-muted block text-xs"
@@ -140,16 +168,43 @@ const linkOf = (item: AdminAttentionItemDto) => item.to && !/^https?:\/\//.test(
           </ULink>
         </li>
       </ul>
-      <p
+      <ul
         v-if="clear.length"
-        class="border-default text-muted flex items-start gap-2 border-t px-4 py-2.5 text-xs"
+        class="border-default flex flex-col gap-0.5 border-t px-2 py-2"
+        :aria-label="t('attention.clearList', 'Checks that are clear')"
       >
-        <UIcon
-          name="i-lucide-circle-check"
-          class="text-success mt-px size-4 shrink-0"
-        />
-        <span>{{ t('attention.alsoClear', 'All clear: {items}', { items: clear.map(labelOf).join(', ') }) }}</span>
-      </p>
+        <li
+          v-for="item in clearShown"
+          :key="item.id"
+          class="text-muted flex items-center gap-3 px-2 py-1 text-sm"
+          :data-admin-attention-clear-item="item.id"
+        >
+          <span class="flex size-8 shrink-0 items-center justify-center">
+            <UIcon
+              name="i-lucide-circle-check"
+              class="text-success size-4"
+            />
+          </span>
+          <span class="min-w-0 flex-1 text-pretty">{{ labelOf(item) }}</span>
+          <span class="text-dimmed shrink-0 text-xs">{{ t('attention.clearItem', 'Clear') }}</span>
+        </li>
+        <li
+          v-if="clearHidden.length"
+          class="px-2 py-1"
+        >
+          <UTooltip :text="clearHidden.map(labelOf).join(', ')">
+            <span class="text-muted inline-flex items-center gap-3 text-sm">
+              <span class="flex size-8 shrink-0 items-center justify-center">
+                <UIcon
+                  name="i-lucide-circle-check"
+                  class="text-success size-4"
+                />
+              </span>
+              {{ t('attention.moreClear', '{count} more checks are clear', { count: clearHidden.length }) }}
+            </span>
+          </UTooltip>
+        </li>
+      </ul>
     </template>
   </section>
 </template>

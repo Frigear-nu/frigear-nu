@@ -51,7 +51,9 @@
       "clearDescription": "Intet venter på en administrator lige nu.",
       "nothingToWatch": "Ingen af tjekkene her gælder for dig.",
       "checkFailed": "Kunne ikke tjekke det lige nu.",
-      "alsoClear": "Alt er klaret: {items}"
+      "clearList": "Tjek, der er klaret",
+      "clearItem": "Klaret",
+      "moreClear": "{count} tjek mere er klaret"
     },
     "quickLinks": {
       "title": "Genveje"
