@@ -140,7 +140,8 @@
     },
     "permissions": {
       "read": "Read your membership",
-      "manage": "Manage memberships"
+      "manage": "Manage memberships",
+      "export": "Export memberships"
     },
     "planSelect": {
       "placeholder": "Choose a plan",
@@ -153,6 +154,15 @@
       "somePlans": "Specific plans",
       "scope": "Membership",
       "choosePlans": "Choose plans"
+    }
+  },
+  "audit": {
+    "actions": {
+      "subscriptions": {
+        "members": {
+          "exported": "Exported members"
+        }
+      }
     }
   }
 }

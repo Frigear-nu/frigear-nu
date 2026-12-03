@@ -49,6 +49,8 @@
         "allPlans": "Alle planer"
       },
       "subscription": "Medlemskab",
+      "exportMembers": "Eksportér medlemmer",
+      "exportMembersHint": "Download alle medlemskaber, der passer til filtrene, som CSV",
       "detail": {
         "profile": "Profil",
         "account": "Konto",

@@ -3,6 +3,7 @@ import {
   addImports,
   addNitroPlugin,
   addRouteMiddleware,
+  addServerImports,
   addServerImportsDir,
   createResolver,
   defineNuxtModule,
@@ -119,6 +120,8 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/widget': { version: '>=0.0.0', optional: true },
     // The admin user tab and card live on its admin user page, so they are only added with it.
     '@frigear-nu/admin': { version: '>=0.0.0', optional: true },
+    // The members export is recorded in its log when it is installed.
+    '@frigear-nu/audit-log': { version: '>=0.0.0', optional: true },
   },
   async setup(options, nuxt) {
     registerModule(MODULE_NAME, nuxt)
@@ -215,6 +218,9 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'me/checkout', file: 'me/checkout.post' },
       { method: 'post', path: 'me/portal', file: 'me/portal.post' },
     ], { base: '/api/subscriptions' })
+    addModuleRoutes(resolver, [
+      { method: 'get', path: 'members/export', file: 'admin/members-export.get' },
+    ], { base: '/api/admin/subscriptions' })
     // The account area loads it together with the other modules' data (`useSubscription()` reads the same key).
     registerPreloadProvider(nuxt, {
       area: 'account',
@@ -252,6 +258,11 @@ export default defineNuxtModule<ModuleOptions>({
     // The emails this module sends, as templates @frigear-nu/email-templates renders when installed.
     nuxt.hook('notify:email:templates', sources => sources.push({ dir: resolver.resolve('./runtime/emails') }))
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    // The members export records itself in `@frigear-nu/audit-log` when it is installed, and nowhere otherwise.
+    addServerImports([{
+      name: 'subscriptionsRecordExport',
+      from: resolver.resolve(hasNuxtModule('@frigear-nu/audit-log', nuxt) ? './runtime/server/audit/record' : './runtime/server/audit/none'),
+    }])
     inlineModuleRuntime(nuxt, resolver)
     if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
 

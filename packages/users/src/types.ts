@@ -2,10 +2,13 @@ import type { H3Event } from 'h3'
 import type { SQL } from 'drizzle-orm'
 
 export type UsersMembershipFilterContext = {
+  event: H3Event
+  now: Date
   status?: 'active' | 'expired' | 'none'
   plan?: string
   condition?: SQL
   plans: { value: string, label: string }[]
+  exportUrl?: string
 }
 
 /**

@@ -26,6 +26,19 @@ const { data, status, error, refresh } = await useFetch<UsersPage>(usersApi.admi
   query,
 })
 const rows = computed(() => data.value?.items ?? [])
+// The export takes the list's filters and sort but no page. An `external` link renders its `to` as a string, so build
+// the whole URL here: an object `to` would become `[object Object]`.
+const membershipExportHref = computed(() => {
+  const url = data.value?.membershipExportUrl
+  if (!url) return undefined
+  const { page: _page, pageSize: _pageSize, ...filterQuery } = query.value
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filterQuery)) {
+    if (value !== undefined && value !== '') params.set(key, String(value))
+  }
+  const search = params.toString()
+  return search ? `${url}?${search}` : url
+})
 const hasRoles = computed(() => data.value?.hasRoles ?? false)
 const hasSubscriptions = computed(() => data.value?.hasSubscriptions ?? false)
 const roles = computed(() => data.value?.roles ?? [])
@@ -221,6 +234,17 @@ const addUser = () => actions.create()
           :items="membershipPlanOptions"
           :aria-label="t('admin.filters.membershipPlan', 'Membership plan')"
           class="w-40"
+        />
+        <TooltipButton
+          v-if="membershipExportHref && filters.membership !== 'none'"
+          :to="membershipExportHref"
+          external
+          download
+          variant="outline"
+          color="neutral"
+          icon="i-lucide-download"
+          :label="t('admin.exportMembers', 'Export members')"
+          :tooltip="t('admin.exportMembersHint', 'Download all memberships matching the filters as CSV')"
         />
         <UButton
           v-if="filtered"
