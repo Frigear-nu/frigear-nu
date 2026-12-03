@@ -131,7 +131,11 @@ export default defineNuxtModule<ModuleOptions>({
     const adminSubmissionPath = adminPage(settings.pages?.adminSubmission, ':id', 'submissions', ':submissionId')
 
     // Forms managed in nuxt.config: a duplicate slug or an invalid definition fails the build, not the first request.
-    const managed = (options.managed ?? []).map(form => ({ ...form, status: form.status ?? 'published' as const }))
+    const managed = (options.managed ?? []).map(form => ({
+      ...form,
+      type: form.type ?? 'form' as const,
+      status: form.status ?? (form.type === 'template' ? 'draft' as const : 'published' as const),
+    }))
     const managedSlugs = new Set<string>()
     for (const form of managed) {
       if (managedSlugs.has(form.slug)) throw new Error(`[forms] forms.managed: the slug "${form.slug}" is used twice.`)
@@ -257,7 +261,6 @@ export default defineNuxtModule<ModuleOptions>({
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/encryption'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/email-delivery'))
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
-      addNitroPlugin(resolver.resolve('./runtime/server/plugins/managed'))
     }
 
     // --- App runtime ----------------------------------------------------------------------

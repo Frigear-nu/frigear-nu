@@ -115,8 +115,8 @@ Options go under the `forms` key.
 | `settings.rateLimitWindowSeconds` | `number` | `600` | The length of the window. |
 | `settings.mcp` | `boolean` | `false` | Adds the module's [MCP tools](/modules/features/forms/server#mcp-tools). |
 | `seed.enabled` | `boolean` | `false` | Inserts `seed.forms` at startup. |
-| `seed.forms` | `SeedForm[]` | `[]` | `{ slug, name, status?, definition }`. `status` defaults to `draft`. |
-| `managed` | `SeedForm[]` | `[]` | Forms managed in nuxt.config: read-only in the admin, kept in line with this list. `status` defaults to `published`. See [Managed forms](/modules/features/forms/server#managed-forms). |
+| `seed.forms` | `SeedForm[]` | `[]` | `{ slug, name, type?, status?, definition }`. `type` is `form` (default) or [`template`](/modules/features/forms/server#templates); `status` defaults to `draft`. |
+| `managed` | `SeedForm[]` | `[]` | Forms managed in nuxt.config: read-only in the admin, kept in line with this list. `status` defaults to `published` (`draft` for a template). See [Managed forms](/modules/features/forms/server#managed-forms). |
 | `captcha.<provider>.siteKey` | `string` | `''` | The public site key. |
 | `captcha.<provider>.secretKey` | `string` | `''` | The secret key, used only on the server. |
 | `captcha.defaultProvider` | `CaptchaProvider` | `'turnstile'` | The provider of a captcha field that names none. |

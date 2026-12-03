@@ -126,8 +126,8 @@ describe('forms (authenticated, database-backed)', async () => {
 
     it('syncs them into the database, published unless the config says otherwise', async () => {
       const managed = await find('managed-contact')
-      expect(managed).toMatchObject({ name: 'Managed contact', status: 'published', managed: true })
-      expect(await find('greeting-template')).toMatchObject({ status: 'draft', managed: true })
+      expect(managed).toMatchObject({ name: 'Managed contact', type: 'form', status: 'published', managed: true })
+      expect(await find('greeting-template')).toMatchObject({ type: 'template', status: 'published', managed: true })
       expect((await ok(await json(staff.cookie, 'GET', formsApi.admin.form(managed.id)))).managed).toBe(true)
       expect((await ok(await json(undefined, 'GET', formsApi.form('managed-contact')))).name).toBe('Managed contact')
       expect((await json(undefined, 'GET', formsApi.form('greeting-template'))).status).toBe(404)
@@ -152,15 +152,38 @@ describe('forms (authenticated, database-backed)', async () => {
       expect((await json(staff.cookie, 'DELETE', formsApi.admin.password(managed.id))).status).toBeLessThan(300)
     })
 
+    it('never serves or accepts a template, even a published one, and leaves it out of the form lists', async () => {
+      expect((await json(undefined, 'GET', formsApi.form('greeting-template'))).status).toBe(404)
+      expect((await submit('greeting-template', { hello: 'hi' })).status).toBe(404)
+      const templates = await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?type=template`))
+      expect(templates.items.map((form: Json) => form.slug)).toContain('greeting-template')
+      expect(templates.items.every((form: Json) => form.type === 'template')).toBe(true)
+      const forms = await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?type=form&slug=greeting-template`))
+      expect(forms.items).toEqual([])
+    })
+
+    it('lets staff create, edit and save templates of their own', async () => {
+      const client = apiClient({ cookie: staff.cookie })
+      const own = await client.json<Json>('POST', formsApi.admin.forms, { slug: 'own-template', name: 'Own template', type: 'template', status: 'published', definition })
+      expect(own).toMatchObject({ type: 'template', managed: false })
+      expect((await json(undefined, 'GET', formsApi.form('own-template'))).status).toBe(404)
+      // Turned into a form it is public; saving a form as a template adds the suffixes.
+      expect((await json(staff.cookie, 'PATCH', formsApi.admin.form(own.id), { type: 'form' })).status).toBe(200)
+      expect((await json(undefined, 'GET', formsApi.form('own-template'))).status).toBe(200)
+      const form = await create('Saved', stepped, 'draft')
+      const saved = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(form.id), { type: 'template' }))
+      expect(saved).toMatchObject({ slug: `${form.slug}-template`, name: 'Saved template', type: 'template' })
+    })
+
     it('duplicates into an editable form; a template drops its suffix', async () => {
       const managed = await find('managed-contact')
       const copy = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(managed.id)))
-      expect(copy).toMatchObject({ slug: 'managed-contact-copy', status: 'draft', managed: false })
+      expect(copy).toMatchObject({ slug: 'managed-contact-copy', type: 'form', status: 'draft', managed: false })
       expect((await json(staff.cookie, 'PATCH', formsApi.admin.form(copy.id), { name: 'Edited' })).status).toBe(200)
 
       const template = await find('greeting-template')
       const greeting = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(template.id)))
-      expect(greeting).toMatchObject({ slug: 'greeting', name: 'Greeting', status: 'draft', managed: false })
+      expect(greeting).toMatchObject({ slug: 'greeting', name: 'Greeting', type: 'form', status: 'draft', managed: false })
       const second = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(template.id)))
       expect(second.slug).toBe('greeting-copy')
     })
@@ -934,7 +957,7 @@ describe('forms (authenticated, database-backed)', async () => {
       const all = await list('sort=name&order=asc')
       expect(all).toMatchObject({ total: 3, page: 1, pageSize: 20 })
       expect(all.items.map(form => form.name)).toEqual([`${tag} Alpha`, `${tag} Beta`, `${tag} Gamma`])
-      expect(Object.keys(all.items[0]!).sort()).toEqual(['id', 'managed', 'mode', 'name', 'slug', 'status', 'storage', 'submissionCount', 'updatedAt', 'version'])
+      expect(Object.keys(all.items[0]!).sort()).toEqual(['id', 'managed', 'mode', 'name', 'slug', 'status', 'storage', 'submissionCount', 'type', 'updatedAt', 'version'])
 
       const paged = await list('sort=name&order=asc&pageSize=2&page=2')
       expect(paged).toMatchObject({ total: 3, page: 2, pageSize: 2 })

@@ -405,7 +405,7 @@ export default defineNuxtConfig({
       mcp: true,
       pages: { form: true, admin: true, adminForm: true, adminSubmissions: true, adminSubmission: true },
     },
-    // Templates managed here (read-only in the admin, unpublished): `contact-template`, ... Staff duplicate one to get
+    // Templates managed here (read-only in the admin, never public): `contact-template`, ... Staff "Use template" to get
     // an editable form under the plain slug (`contact`). Definitions can also be imported from the admin page.
     managed: [projectApplicationForm, boardMemberApplicationForm, contactForm].map(asTemplate),
     // Danish CVR lookups (fields with `lookup: { type: 'company', country: 'DK' }`) through the free apicvr.dk API.

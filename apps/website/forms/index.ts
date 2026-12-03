@@ -7,11 +7,12 @@ const recipients = (process.env.NUXT_FORMS_APPLICATIONS_TO ?? '').split(',').map
 const delivery = recipients.length ? { email: { to: recipients } } : undefined
 
 /**
- * A form as a template managed in nuxt.config (`forms.managed`): `<slug>-template`, "<name> template", never published.
- * Staff duplicate it in the admin to get an editable form under the plain slug and name.
+ * A form as a template managed in nuxt.config (`forms.managed`): type `template` (never public, whatever its status),
+ * `<slug>-template`, "<name> template". Staff "Use template" in the admin to get an editable form under the plain slug
+ * and name.
  */
-export function asTemplate(form: SeedForm): SeedForm {
-  return { ...form, slug: `${form.slug}-template`, name: `${form.name} template`, status: 'draft' }
+export function asTemplate({ status: _status, ...form }: SeedForm): SeedForm {
+  return { ...form, type: 'template', slug: `${form.slug}-template`, name: `${form.name} template` }
 }
 
 export const projectApplicationForm: SeedForm = {

@@ -15,6 +15,7 @@ export default defineScopedMcpTool({
       id: row.id,
       slug: row.slug,
       name: row.name,
+      type: row.type,
       status: row.status,
       version: row.version,
       submissionCount: totals.get(row.id) ?? 0,

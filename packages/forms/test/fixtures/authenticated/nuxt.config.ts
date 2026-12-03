@@ -39,10 +39,10 @@ export default defineNuxtConfig({
       pages: { form: true, admin: true, adminForm: true, adminSubmissions: true, adminSubmission: true },
       rateLimit: 0,
     },
-    // Forms managed here (`managed.*` tests): a published one and an unpublished template.
+    // Forms managed here (`managed.*` tests): a published form and a template (published, yet never public).
     managed: [
       { slug: 'managed-contact', name: 'Managed contact', definition: { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{ key: 'message', type: 'text', required: true }] }] } },
-      { slug: 'greeting-template', name: 'Greeting template', status: 'draft', definition: { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{ key: 'hello', type: 'text' }] }] } },
+      { slug: 'greeting-template', name: 'Greeting template', type: 'template', status: 'published', definition: { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{ key: 'hello', type: 'text' }] }] } },
     ],
     // Only recaptcha has an environment secret, so tests can tell it apart from a per-form one.
     captcha: { recaptcha: { secretKey: 'env-recaptcha-secret' } },

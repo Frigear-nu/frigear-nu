@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormAdminDto, FormDefinition, FormStatus } from '../../../types'
+import type { FormAdminDto, FormDefinition, FormStatus, FormType } from '../../../types'
 import { formDefinitionSchema, formsApi } from '../../utils'
 import { $fetch, computed, errorMessage, navigateTo, reactive, ref, toRaw, useAction, useFetch, useFormActions, useFormsPaths, useModuleT, useQueryTab, useRoute, watch } from '#imports'
 
@@ -12,12 +12,18 @@ const id = computed(() => String(route.params.id))
 const { data: form, error, refresh } = await useFetch<FormAdminDto>(() => formsApi.admin.form(id.value), {
   key: `forms:admin:form:${id.value}`,
 })
-// Managed in nuxt.config: slug, name, status and definition are read-only (the server answers 409); duplicate to edit.
+// Managed in nuxt.config: slug, name, type, status and definition are read-only (the server answers 409); duplicate to edit.
 const managed = computed(() => !!form.value?.managed)
+const template = computed(() => form.value?.type === 'template')
 const notFound = computed(() => error.value?.statusCode === 404)
 const forbidden = computed(() => [401, 403].includes(error.value?.statusCode ?? 0))
 
-const draft = reactive({ name: form.value?.name ?? '', slug: form.value?.slug ?? '', status: (form.value?.status ?? 'draft') as FormStatus })
+const draft = reactive({
+  name: form.value?.name ?? '',
+  slug: form.value?.slug ?? '',
+  type: (form.value?.type ?? 'form') as FormType,
+  status: (form.value?.status ?? 'draft') as FormStatus,
+})
 // The builder and the JSON editor both work on `definition`; the JSON text is only (re)generated when
 // its tab opens, so typing is never reformatted underneath the cursor.
 const definition = ref<FormDefinition>(structuredClone(toRaw(form.value?.definition ?? { mode: 'single', storage: 'db', steps: [] })))
@@ -64,6 +70,14 @@ const tabs = computed(() => [
 
 const previewKey = ref(0)
 const statuses: FormStatus[] = ['draft', 'published', 'archived']
+const types = computed(() => [
+  { value: 'form', label: t('admin.typeForm', 'Form') },
+  { value: 'template', label: t('admin.template', 'Template') },
+])
+// "Use template" on a template, "Duplicate form" on a form: both make an editable form.
+const cloneAction = computed(() => template.value
+  ? { label: t('admin.useTemplate', 'Use template'), icon: 'i-lucide-file-plus' }
+  : { label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy' })
 
 async function save() {
   if (!checked.value.definition) return
@@ -96,6 +110,13 @@ const menu = computed(() => form.value
             :label="t(`status.${form.status}`, form.status)"
             :colors="{ archived: 'warning' }"
           />
+          <UBadge
+            v-if="template"
+            color="info"
+            variant="subtle"
+            icon="i-lucide-layout-template"
+            :label="t('admin.template', 'Template')"
+          />
         </template>
         <template #actions>
           <TooltipButton
@@ -120,14 +141,23 @@ const menu = computed(() => form.value
         variant="subtle"
         icon="i-lucide-file-cog"
         :title="t('admin.managedTitle', 'Managed in nuxt.config')"
-        :description="t('admin.managedDescription', 'Its name, slug, status and definition come from the app configuration and cannot be changed here. Duplicate it to get a copy you can edit; access tokens and the password can still be managed below.')"
-        :actions="[{ label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy', color: 'neutral', variant: 'outline', onClick: () => actions.clone(form!) }]"
+        :description="t('admin.managedDescription', 'Its name, slug, type, status and definition come from the app configuration and cannot be changed here. Duplicate it to get a copy you can edit; access tokens and the password can still be managed below.')"
+        :actions="[{ ...cloneAction, color: 'neutral', variant: 'outline', onClick: () => actions.clone(form!) }]"
+      />
+      <UAlert
+        v-else-if="template"
+        color="info"
+        variant="subtle"
+        icon="i-lucide-layout-template"
+        :title="t('admin.templateTitle', 'This is a template')"
+        :description="t('admin.templateDescription', 'It has no public page and cannot be submitted; try it in the preview. Use it to create a form with this definition.')"
+        :actions="[{ ...cloneAction, color: 'neutral', variant: 'outline', onClick: () => actions.clone(form!) }]"
       />
 
       <SectionCard :title="t('admin.details', 'Details')">
         <fieldset
           :disabled="managed"
-          class="grid gap-4 sm:grid-cols-3"
+          class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <UFormField :label="t('admin.name', 'Name')">
             <UInput
@@ -138,6 +168,13 @@ const menu = computed(() => form.value
           <UFormField :label="t('admin.slug', 'Slug')">
             <UInput
               v-model="draft.slug"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField :label="t('admin.type', 'Type')">
+            <USelect
+              v-model="draft.type"
+              :items="types"
               class="w-full"
             />
           </UFormField>

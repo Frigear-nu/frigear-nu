@@ -9,6 +9,12 @@ import type { Translated } from '@frigear-nu/ui/translated'
 export type { Translated }
 
 export type FormStatus = 'draft' | 'published' | 'archived'
+
+/**
+ * `form` is an ordinary form. A `template` is a starting point for new forms: never public (no page, no submit, not
+ * offered in pickers), only previewed and duplicated into a form in the admin.
+ */
+export type FormType = 'form' | 'template'
 export type FormMode = 'single' | 'stepped'
 export type FormStorage = 'db' | 'none'
 export type DeliveryStatus = 'none' | 'pending' | 'delivered' | 'failed'
@@ -214,9 +220,10 @@ export type ModuleOptions = {
   }
   /**
    * Forms managed in nuxt.config. Each gets a database row (so submissions, tokens and secrets work as usual) that is
-   * brought in line with this list on startup: slug, name, status (default `published`) and definition come from
-   * here and cannot be changed or archived in the admin (`409 managed_by_config`). Staff duplicate one to get an
-   * editable copy. A form taken out of the list stays as an ordinary, editable form.
+   * brought in line with this list before forms are first looked up: slug, name, type, status (default `published`,
+   * `draft` for a template) and definition come from here and cannot be changed or archived in the admin
+   * (`409 managed_by_config`). Staff duplicate one to get an editable copy. A form taken out of the list stays as an
+   * ordinary, editable form.
    */
   managed?: SeedForm[]
   /**
@@ -273,6 +280,8 @@ export type CompanyLookupDriver = {
 export type SeedForm = {
   slug: string
   name: string
+  /** `form` (default) or `template`. */
+  type?: FormType
   status?: FormStatus
   definition: FormDefinition
 }
@@ -447,6 +456,7 @@ export type FormSummaryDto = {
   id: string
   slug: string
   name: string
+  type: FormType
   status: FormStatus
   version: number
   storage: FormStorage
@@ -470,6 +480,7 @@ export type FormAdminDto = {
   id: string
   slug: string
   name: string
+  type: FormType
   status: FormStatus
   version: number
   definition: FormDefinition

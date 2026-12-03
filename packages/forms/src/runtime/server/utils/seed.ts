@@ -24,6 +24,7 @@ export async function seedForms(forms: SeedForm[]): Promise<{ inserted: string[]
       id: newId('frm'),
       slug: form.slug,
       name: form.name,
+      type: form.type ?? 'form',
       status: form.status ?? 'draft',
       definition: parseFormDefinition(form.definition),
     })

@@ -9,7 +9,7 @@ type FormRow = typeof schema.forms.$inferSelect
 let managedSlugs: Set<string> | undefined
 let syncing: Promise<void> | undefined
 
-/** The forms of `forms.managed` in nuxt.config (status already defaulted to `published` at build time). */
+/** The forms of `forms.managed` in nuxt.config (type and status already defaulted at build time). */
 export function formsManagedConfig(): SeedForm[] {
   return useRuntimeConfig().forms.managed ?? []
 }
@@ -20,15 +20,15 @@ export function isFormManaged(form: Pick<FormRow, 'slug'> | string): boolean {
   return managedSlugs.has(typeof form === 'string' ? form : form.slug)
 }
 
-/** `409 managed_by_config`: the answer to every change of a managed form's slug, name, status or definition. */
+/** `409 managed_by_config`: the answer to every change of a managed form's slug, name, type, status or definition. */
 export const formsManagedByConfig = () =>
   apiError(409, 'managed_by_config', 'This form is managed in nuxt.config (forms.managed). Duplicate it to make an editable copy.')
 
 /**
  * Brings the database rows of the managed forms in line with nuxt.config, once per server instance: inserts the
- * missing ones and updates name, status and definition where they differ (a changed definition is a new version, as
- * in the admin). Every lookup of forms awaits it, so a cold instance never serves a stale row. A failure is retried
- * on the next call.
+ * missing ones and updates name, type, status and definition where they differ (a changed definition is a new version, as
+ * in the admin). Every lookup of forms awaits it (there is no startup sync: in dev it would race the migrations), so a
+ * cold instance never serves a stale row. A failure is retried on the next call.
  */
 export function ensureFormsManaged(): Promise<void> {
   syncing ??= syncManagedForms().catch((error) => {
@@ -44,18 +44,20 @@ async function syncManagedForms(): Promise<void> {
   const existing = await db.select().from(schema.forms).where(inArray(schema.forms.slug, forms.map(form => form.slug)))
   const bySlug = new Map(existing.map(row => [row.slug, row]))
   for (const form of forms) {
-    const status = form.status ?? 'published'
+    const type = form.type ?? 'form'
+    const status = form.status ?? (type === 'template' ? 'draft' : 'published')
     const current = bySlug.get(form.slug)
     if (!current) {
       // Another instance may insert the same slug at the same time; the unique slug keeps one row.
-      await db.insert(schema.forms).values({ id: newId('frm'), slug: form.slug, name: form.name, status, definition: form.definition })
+      await db.insert(schema.forms).values({ id: newId('frm'), slug: form.slug, name: form.name, type, status, definition: form.definition })
         .onConflictDoNothing()
       continue
     }
     const definitionChanged = JSON.stringify(form.definition) !== JSON.stringify(current.definition)
-    if (!definitionChanged && current.name === form.name && current.status === status) continue
+    if (!definitionChanged && current.name === form.name && current.type === type && current.status === status) continue
     await db.update(schema.forms).set({
       name: form.name,
+      type,
       status,
       definition: form.definition,
       version: definitionChanged ? current.version + 1 : current.version,

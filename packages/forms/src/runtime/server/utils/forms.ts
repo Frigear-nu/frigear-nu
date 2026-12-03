@@ -34,6 +34,7 @@ export const toAdminForm = (row: FormRow): FormAdminDto => ({
   status: row.status,
   version: row.version,
   definition: row.definition,
+  type: row.type,
   managed: isFormManaged(row),
   createdAt: isoDate(row.createdAt),
   updatedAt: isoDate(row.updatedAt),
@@ -49,6 +50,7 @@ export const toFormSummaryDto = (row: FormRow, submissionCount: number): FormSum
   storage: row.definition.storage,
   mode: row.definition.mode,
   submissionCount,
+  type: row.type,
   managed: isFormManaged(row),
   updatedAt: isoDate(row.updatedAt),
 })
@@ -147,7 +149,8 @@ export async function findFormBySlug(slug: string): Promise<FormRow | undefined>
 
 export async function findPublishedForm(slug: string): Promise<FormRow> {
   const row = await findFormBySlug(slug)
-  if (!row || row.status !== 'published') throw notFound('Form not found.')
+  // A template is never public, whatever its status: it is only previewed and duplicated in the admin.
+  if (!row || row.status !== 'published' || row.type !== 'form') throw notFound('Form not found.')
   return row
 }
 
