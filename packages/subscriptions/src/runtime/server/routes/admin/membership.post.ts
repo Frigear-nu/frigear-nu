@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { badRequest, conflict, created } from '@frigear-nu/module-kit/server'
 import type { SubscriptionDto } from '../../../../types'
+import { sendMembershipWelcome } from '../../utils/membership-welcome'
 
 const bodySchema = z.object({
   planKey: z.string().min(1),
@@ -52,5 +53,14 @@ export default defineEventHandler(async (event): Promise<SubscriptionDto> => {
     endedAt: null,
     source: 'manual',
   }).returning()
+  if (!current && useRuntimeConfig(event).subscriptions.welcomeEmail) {
+    try {
+      await sendMembershipWelcome(target.id)
+    }
+    catch {
+      // The grant is already saved. An email failure must not make staff repeat the grant.
+      console.error(`[@frigear-nu/subscriptions] Could not send the welcome email for ${id}.`)
+    }
+  }
   return created(event, toSubscriptionDto(row!))
 })
