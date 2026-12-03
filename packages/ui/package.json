@@ -80,9 +80,9 @@
   "dependencies": {
     "@frigear-nu/module-kit": "workspace:^",
     "@nuxt/kit": "catalog:",
-    "@tiptap/core": "^3.31.3",
-    "@tiptap/vue-3": "^3.31.3",
-    "@vueuse/core": "^15.0.0",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/vue-3": "^3.35.1",
+    "@vueuse/core": "^15.1.0",
     "defu": "^6.1.4"
   },
   "devDependencies": {
@@ -91,10 +91,10 @@
     "@nuxt/schema": "catalog:",
     "@nuxt/test-utils": "catalog:",
     "@nuxt/ui": "catalog:",
-    "@tiptap/markdown": "^3.31.3",
-    "@tiptap/starter-kit": "^3.31.3",
+    "@tiptap/markdown": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "eslint": "catalog:",
-    "monaco-editor": "^0.57.0",
+    "monaco-editor": "^0.58.0",
     "nuxt": "catalog:",
     "nuxt-monaco-editor": "^1.4.1",
     "tailwindcss": "^4.3.5",
@@ -105,7 +105,7 @@
   },
   "peerDependencies": {
     "@nuxt/ui": "catalog:",
-    "monaco-editor": "^0.57.0",
+    "monaco-editor": "^0.58.0",
     "nuxt": "catalog:",
     "nuxt-monaco-editor": "^1.4.1",
     "vue": "3.x"

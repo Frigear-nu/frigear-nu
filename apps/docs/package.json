@@ -7,10 +7,10 @@
     "lint": "node ../../scripts/docs-check-links.mjs"
   },
   "dependencies": {
-    "docus": "5.15.0",
+    "docus": "5.15.1",
     "nuxt": "catalog:"
   },
   "devDependencies": {
-    "wrangler": "^4.162.0"
+    "wrangler": "^4.169.1"
   }
 }
