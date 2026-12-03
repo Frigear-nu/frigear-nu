@@ -85,6 +85,7 @@
   "peerDependencies": {
     "@frigear-nu/admin": "workspace:^",
     "@frigear-nu/dashboard": "workspace:^",
+    "@frigear-nu/widget": "workspace:^",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:"
   },
