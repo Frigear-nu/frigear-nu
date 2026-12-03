@@ -187,7 +187,10 @@
       "cloneTemplate": "Duplikér skabelon",
       "saveAsTemplate": "Gem som skabelon",
       "templateTitle": "Dette er en skabelon",
-      "templateDescription": "Den har ingen offentlig side og kan ikke indsendes; prøv den i forhåndsvisningen. Brug den til at oprette en formular med denne definition."
+      "templateDescription": "Den har ingen offentlig side og kan ikke indsendes; prøv den i forhåndsvisningen. Brug den til at oprette en formular med denne definition.",
+      "toTemplateTitle": "Gør {name} til en skabelon?",
+      "toTemplateBody": "Dens offentlige side, indlejringer og indsendelse holder op med at virke med det samme, og andre moduler kan ikke længere vælge den. Gem som skabelon laver i stedet en kopi og holder formularen live.",
+      "toTemplate": "Gør til skabelon"
     },
     "schedule": {
       "closed": "Formularen er lukket.",

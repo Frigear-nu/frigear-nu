@@ -187,7 +187,10 @@
       "cloneTemplate": "Duplicate template",
       "saveAsTemplate": "Save as template",
       "templateTitle": "This is a template",
-      "templateDescription": "It has no public page and cannot be submitted; try it in the preview. Use it to create a form with this definition."
+      "templateDescription": "It has no public page and cannot be submitted; try it in the preview. Use it to create a form with this definition.",
+      "toTemplateTitle": "Make {name} a template?",
+      "toTemplateBody": "Its public page, embeds and submit stop working right away, and other modules can no longer pick it. Save as template makes a copy instead and keeps this form live.",
+      "toTemplate": "Make template"
     },
     "schedule": {
       "closed": "This form is closed.",

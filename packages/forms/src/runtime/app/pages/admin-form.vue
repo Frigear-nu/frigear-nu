@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FormAdminDto, FormDefinition, FormStatus, FormType } from '../../../types'
 import { formDefinitionSchema, formsApi } from '../../utils'
-import { $fetch, computed, errorMessage, navigateTo, reactive, ref, toRaw, useAction, useFetch, useFormActions, useFormsPaths, useModuleT, useQueryTab, useRoute, watch } from '#imports'
+import { $fetch, computed, errorMessage, navigateTo, reactive, ref, toRaw, useAction, useFetch, useFormActions, useFormsPaths, useModuleT, useConfirmDialog, useQueryTab, useRoute, watch } from '#imports'
 
 const t = useModuleT('forms')
 const route = useRoute()
@@ -79,8 +79,20 @@ const cloneAction = computed(() => template.value
   ? { label: t('admin.useTemplate', 'Use template'), icon: 'i-lucide-file-plus' }
   : { label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy' })
 
+const confirm = useConfirmDialog()
+
 async function save() {
   if (!checked.value.definition) return
+  // A template is never public: turning a live form into one takes its page, embeds and submit offline at once.
+  if (form.value?.type === 'form' && draft.type === 'template' && form.value.status === 'published') {
+    const confirmed = await confirm({
+      title: t('admin.toTemplateTitle', 'Make {name} a template?', { name: form.value.name }),
+      description: t('admin.toTemplateBody', 'Its public page, embeds and submit stop working right away, and other modules can no longer pick it. Save as template makes a copy instead and keeps this form live.'),
+      confirmText: t('admin.toTemplate', 'Make template'),
+      destructive: true,
+    })
+    if (!confirmed) return
+  }
   await run(async () => {
     await $fetch(formsApi.admin.form(id.value), { method: 'PATCH', body: { ...draft, definition: checked.value.definition } })
     await refresh()
