@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
 import { and, count, eq, inArray } from 'drizzle-orm'
 import type { CrewAdminSummaryDto } from '../../../types'
@@ -14,6 +15,12 @@ export async function crewAdminSummary(): Promise<CrewAdminSummaryDto> {
     .where(and(eq(schema.teams.ownerType, 'operation'), inArray(schema.teamMembers.crewStatus, ['applied', 'waitlisted'])))
     .groupBy(schema.teams.ownerId, schema.teamMembers.crewStatus)
   return crewAdminSummaryOf(rows)
+}
+
+/** `crewAdminSummary` once per request: the dashboard's two crew checks share it. */
+export function crewAdminSummaryOnce(event: H3Event): Promise<CrewAdminSummaryDto> {
+  const context = event.context as { crewAdminSummary?: Promise<CrewAdminSummaryDto> }
+  return context.crewAdminSummary ??= crewAdminSummary()
 }
 
 /** The link of a summary count: the operation's crew tab filtered to `status`, or the operations list. */
