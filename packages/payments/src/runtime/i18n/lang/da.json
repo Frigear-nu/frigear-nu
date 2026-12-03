@@ -29,7 +29,7 @@
         "revenueStat": "Omsætning, 30 dage",
         "recent": "Seneste transaktioner"
       },
-      "otherCurrencies": "+{count} andre valutaer",
+      "otherCurrencies": "+{count} anden valuta | +{count} andre valutaer",
       "payments": "{count} betalinger"
     },
     "permissions": {

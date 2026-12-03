@@ -17,7 +17,7 @@ const hint = computed(() => {
   if (!main.value || !data.value) return undefined
   const count = t('payments', '{count} payments', { count: main.value.count })
   const others = data.value.revenue.length - 1
-  return others > 0 ? `${count} · ${t('otherCurrencies', '+{count} other currencies', { count: others })}` : count
+  return others > 0 ? `${count} · ${t('otherCurrencies', others === 1 ? '+{count} other currency' : '+{count} other currencies', { count: others })}` : count
 })
 </script>
 

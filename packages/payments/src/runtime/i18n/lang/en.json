@@ -29,7 +29,7 @@
         "revenueStat": "Revenue, 30 days",
         "recent": "Recent transactions"
       },
-      "otherCurrencies": "+{count} other currencies",
+      "otherCurrencies": "+{count} other currency | +{count} other currencies",
       "payments": "{count} payments"
     },
     "permissions": {

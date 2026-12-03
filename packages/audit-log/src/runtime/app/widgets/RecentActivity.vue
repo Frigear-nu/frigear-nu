@@ -11,7 +11,7 @@ defineProps<{ framed?: boolean }>()
 
 // "Recent activity" on the admin dashboard: the latest entries of the audit log, each opening in the viewer
 // (`?entry=<id>`), for staff who may read the log (`audit:pii`, the route checks it too).
-const RECENT = 10
+const RECENT = 11
 const t = useModuleT('audit')
 const format = useFormat()
 const { localize } = useLocaleLink()

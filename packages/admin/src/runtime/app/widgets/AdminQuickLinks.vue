@@ -45,11 +45,11 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
     >
       {{ t('dashboard.empty', 'Nothing here yet. Modules add their admin pages and widgets automatically.') }}
     </p>
-    <!-- One flow of links in as many columns as the card's width allows (a container query: the card, not the screen),
-         so a long group and a short one still fill the columns evenly. -->
+    <!-- Each group starts on a row of its own: a full-width heading, then its links in as many columns as the card's
+         width allows (a container query: the card, not the screen), so the rows of every group line up. -->
     <div
       v-else
-      class="columns-1 gap-x-6 @xl:columns-2 @4xl:columns-3"
+      class="flex flex-col gap-4"
     >
       <nav
         v-for="group in groups"
@@ -57,16 +57,14 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
         :aria-label="group.label"
         class="min-w-0"
       >
-        <!-- The heading is exactly one link row high (h-10.5 = a row's 40px plus its 2px gap), so the rows of every
-             column sit on one grid wherever the columns break. -->
-        <h3 class="text-muted flex h-10.5 break-after-avoid items-end px-2 pb-2 text-xs font-normal uppercase">
+        <h3 class="text-muted px-2 pb-2 text-xs font-normal uppercase">
           {{ group.label }}
         </h3>
-        <ul>
+        <ul class="grid grid-cols-1 gap-x-6 gap-y-0.5 @xl:grid-cols-2 @4xl:grid-cols-3">
           <li
             v-for="item in group.items"
             :key="item.id ?? item.to"
-            class="break-inside-avoid pb-0.5"
+            class="min-w-0"
           >
             <ULink
               :to="linkOf(item)"
