@@ -153,8 +153,8 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
   >
     <!-- The header, inside the card's top edge: icon, title (the collapse toggle), the item's link, the edit toolbar. -->
     <div
-      v-if="item.title || editing"
-      :class="['flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-4 py-2', !collapsed && 'border-default border-b']"
+      v-if="item.title"
+      :class="['flex min-h-11 items-center justify-between gap-2 px-4 py-2', (!collapsed || editing) && 'border-default border-b']"
       data-dashboard-item-header
     >
       <button
@@ -182,7 +182,6 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           :class="['text-dimmed group-hover:text-muted size-4 shrink-0 transition-transform', collapsed && '-rotate-90']"
         />
       </button>
-      <span v-else />
       <ULink
         v-if="link && !editing && !collapsed"
         :to="link.to"
@@ -195,104 +194,105 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           class="size-3.5"
         />
       </ULink>
-      <div
-        v-if="editing"
-        class="bg-default ring-default ms-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5 rounded-md p-0.5 ring"
-        data-dashboard-item-toolbar
-      >
-        <template v-if="resizableWidth">
-          <TooltipButton
-            icon="i-lucide-fold-horizontal"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            :disabled="shownCols <= size.minCols || disabled"
-            :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
-            :tooltip="t('item.narrowerHint', 'Take up one column less')"
-            data-dashboard-narrower
-            @click="resize({ cols: shownCols - 1 })"
-          />
-          <TooltipButton
-            icon="i-lucide-unfold-horizontal"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            :disabled="shownCols >= size.maxCols || disabled"
-            :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
-            :tooltip="t('item.widerHint', 'Take up one column more')"
-            data-dashboard-wider
-            @click="resize({ cols: shownCols + 1 })"
-          />
-        </template>
+    </div>
+    <!-- The edit toolbar: a strip of its own under the header, the same on every item whatever its width or title. -->
+    <div
+      v-if="editing"
+      :class="['bg-elevated/60 flex flex-wrap items-center justify-end gap-0.5 px-2 py-1', !collapsed && 'border-default border-b']"
+      data-dashboard-item-toolbar
+    >
+      <template v-if="resizableWidth">
         <TooltipButton
-          icon="i-lucide-fold-vertical"
+          icon="i-lucide-fold-horizontal"
           size="xs"
           color="neutral"
           variant="ghost"
-          :disabled="size.rows <= 1 || disabled"
-          :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
-          :tooltip="t('item.shorterHint', 'Take up one row less')"
-          data-dashboard-shorter
-          @click="resize({ rows: size.rows - 1 })"
+          :disabled="shownCols <= size.minCols || disabled"
+          :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
+          :tooltip="t('item.narrowerHint', 'Take up one column less')"
+          data-dashboard-narrower
+          @click="resize({ cols: shownCols - 1 })"
         />
         <TooltipButton
-          icon="i-lucide-unfold-vertical"
+          icon="i-lucide-unfold-horizontal"
           size="xs"
           color="neutral"
           variant="ghost"
-          :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
-          :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
-          :tooltip="t('item.tallerHint', 'Take up one row more')"
-          data-dashboard-taller
-          @click="resize({ rows: size.rows + 1 })"
+          :disabled="shownCols >= size.maxCols || disabled"
+          :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
+          :tooltip="t('item.widerHint', 'Take up one column more')"
+          data-dashboard-wider
+          @click="resize({ cols: shownCols + 1 })"
         />
-        <TooltipButton
-          v-if="item.customSize"
-          icon="i-lucide-undo-2"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="disabled"
-          :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
-          :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
-          data-dashboard-reset-size
-          @click="emit('resize', null)"
-        />
-        <USeparator
-          orientation="vertical"
-          class="h-4"
-        />
-        <TooltipButton
-          icon="i-lucide-arrow-up"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="first || disabled"
-          :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
-          :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
-          @click="emit('moveUp')"
-        />
-        <TooltipButton
-          icon="i-lucide-arrow-down"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="last || disabled"
-          :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
-          :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
-          @click="emit('moveDown')"
-        />
-        <TooltipButton
-          icon="i-lucide-eye-off"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :disabled="disabled"
-          :aria-label="t('item.hide', 'Hide {title}', { title: label })"
-          :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
-          @click="emit('hide')"
-        />
-      </div>
+      </template>
+      <TooltipButton
+        icon="i-lucide-fold-vertical"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="size.rows <= 1 || disabled"
+        :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
+        :tooltip="t('item.shorterHint', 'Take up one row less')"
+        data-dashboard-shorter
+        @click="resize({ rows: size.rows - 1 })"
+      />
+      <TooltipButton
+        icon="i-lucide-unfold-vertical"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
+        :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
+        :tooltip="t('item.tallerHint', 'Take up one row more')"
+        data-dashboard-taller
+        @click="resize({ rows: size.rows + 1 })"
+      />
+      <TooltipButton
+        v-if="item.customSize"
+        icon="i-lucide-undo-2"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="disabled"
+        :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
+        :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
+        data-dashboard-reset-size
+        @click="emit('resize', null)"
+      />
+      <USeparator
+        orientation="vertical"
+        class="h-4"
+      />
+      <TooltipButton
+        icon="i-lucide-arrow-up"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="first || disabled"
+        :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
+        :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
+        @click="emit('moveUp')"
+      />
+      <TooltipButton
+        icon="i-lucide-arrow-down"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="last || disabled"
+        :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
+        :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
+        @click="emit('moveDown')"
+      />
+      <TooltipButton
+        icon="i-lucide-eye-off"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :disabled="disabled"
+        :aria-label="t('item.hide', 'Hide {title}', { title: label })"
+        :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
+        @click="emit('hide')"
+      />
     </div>
 
     <!-- The body fills the rest of the card, and so does the item's component. A card the component draws itself
