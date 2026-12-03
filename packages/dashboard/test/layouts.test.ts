@@ -152,7 +152,8 @@ describe('dashboard layouts API', async () => {
       const response = await fetch('/dashboard', { headers: { cookie } })
       expect(response.status).toBe(200)
       const html = await response.text()
-      expect(html).toContain('Hi Ada')
+      // Greeted by the part of the day, under today's date.
+      expect(html).toMatch(/Good (morning|afternoon|evening), Ada/)
       expect(html).toContain('aria-label="Dashboard navigation"')
       // The stand-in area is a shortcut (not the Overview, which is the page itself) and a navigation entry. Shortcuts are
       // compact: the label without the description.

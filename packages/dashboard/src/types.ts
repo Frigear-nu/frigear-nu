@@ -20,6 +20,8 @@ export type DashboardItem = WidgetDefinition & {
   title?: string
   /** i18n key of the title, translated at render time when `@nuxtjs/i18n` has it. */
   titleKey?: string
+  /** A Nuxt UI icon shown before the title in the item's frame (`i-lucide-ticket`). */
+  icon?: string
   /** The platforms the item shows on. Default: both. */
   platforms?: DashboardPlatform[]
   /**
@@ -35,9 +37,20 @@ export interface DashboardRegistryEntry {
   id: string
   title?: string
   titleKey?: string
+  icon?: string
   platforms?: DashboardPlatform[]
   optional?: boolean
   when?: DashboardItemCondition
+}
+
+/**
+ * The link an item puts in its frame's header, next to the title (`useDashboardItem().link`): where the whole list
+ * behind the item lives. `to` is a path the item has already localised (its module's links helper does).
+ */
+export interface DashboardItemLink {
+  to: string
+  /** The link's text, naming what it opens ("All tickets"). Default "View all". */
+  label?: string
 }
 
 /**

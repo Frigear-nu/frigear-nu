@@ -1,4 +1,5 @@
 import { computed, inject, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import type { DashboardItemLink } from '../../../types'
 
 export interface DashboardItemContext {
   /** The dashboard's name. */
@@ -14,6 +15,12 @@ export interface DashboardItemContext {
    * out of the grid until it has something, except while the user edits the layout.
    */
   empty: Ref<boolean>
+  /**
+   * Set by the item to put a link in its frame's header, next to the title ("All tickets"), to the page with the whole
+   * list. `null` (the default) shows none. Newer than the rest: check it exists (`item.link?.value`) in an item that
+   * may run on an older `@frigear-nu/dashboard`.
+   */
+  link: Ref<DashboardItemLink | null>
   /** Whether the user collapsed the item. A collapsed item is not rendered. */
   collapsed: ComputedRef<boolean>
   /** The user's settings of this item (stored in their layout). */
@@ -39,6 +46,7 @@ function standalone(): DashboardItemContext {
     loading: ref(false),
     error,
     empty: ref(false),
+    link: ref(null),
     collapsed: computed(() => false),
     settings: computed(() => settings.value),
     setSettings: async (value) => {

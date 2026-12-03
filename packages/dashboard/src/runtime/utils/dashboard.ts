@@ -36,13 +36,14 @@ export function extendDashboard(nuxt: Nuxt, name: string, items: DashboardItem |
   const widgets: WidgetDefinition[] = []
   const entries: DashboardRegistryEntry[] = []
   for (const item of list) {
-    const { title, titleKey, platforms, optional, when, ...widget } = item
+    const { title, titleKey, icon, platforms, optional, when, ...widget } = item
     const id = deriveWidgetId(widget)
     widgets.push({ ...widget, id })
     entries.push({
       id,
       ...(title !== undefined ? { title } : {}),
       ...(titleKey !== undefined ? { titleKey } : {}),
+      ...(icon !== undefined ? { icon } : {}),
       ...(platforms !== undefined ? { platforms: [...platforms] } : {}),
       ...(optional ? { optional: true } : {}),
       ...(when !== undefined ? { when: { ...when } } : {}),
