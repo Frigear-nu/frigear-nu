@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { readFile, rm } from 'node:fs/promises'
 import { afterAll, describe, it, expect } from 'vitest'
@@ -6,7 +6,7 @@ import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { apiClient, expectApiError, fixtureSqlite, reindexOf, runSearchReindex } from '@frigear-nu/module-kit/testing'
 import { authApi } from '@frigear-nu/auth/api'
 import { adminApi } from '@frigear-nu/admin/api'
-import type { AdminSearchReindexDto } from '@frigear-nu/admin/api'
+import type { AdminSearchReindexDto, AdminSeedStatusDto, AdminSeedStepResultDto } from '@frigear-nu/admin/api'
 import { usersApi } from '../src/runtime/utils/api'
 import type { AdminUserDto, UserTermsAcceptanceDto, UserTermsStatusDto } from '../src/types'
 
@@ -538,6 +538,75 @@ describe('users admin', () => {
       const other = await staff.fetch('POST', authApi.me.tokens, { name: 'read', scopes: ['users:read'] })
       const reader = apiClient({ bearer: (await other.json() as { token: string }).token })
       await expectApiError(reader.json('POST', adminApi.search.reindex), 403)
+    })
+  })
+
+  // `@frigear-nu/admin`'s Settings > Demo data: a development fixture, so the seed is registered (the users and auth
+  // seeds, and auth's `seed:run`). The steps run one request each, as the page runs them.
+  describe('seed', () => {
+    const run = { seed: 1, size: 'small', now: '2027-01-01' } as const
+    const statusPath = `${adminApi.seed.status}?seed=1&size=small&now=2027-01-01`
+    // No FRIGEAR_SEED_PASSWORD: the password derived from the fixture's app secret.
+    const password = createHmac('sha256', 'a-test-only-app-secret-at-least-32-characters').update('frigear-seed-password').digest('base64url').slice(0, 20)
+
+    it('is for admin sessions only: guests 401, members 403, any token 403 session_required', async () => {
+      await expectApiError(anonymous.json('GET', adminApi.seed.status), 401)
+      await expectApiError(member.json('GET', adminApi.seed.status), 403, 'forbidden')
+      await expectApiError(member.json('POST', adminApi.seed.step('users'), run), 403, 'forbidden')
+      // Authorized before the step is looked up.
+      await expectApiError(member.json('POST', adminApi.seed.step('nope'), run), 403, 'forbidden')
+      await expectApiError(member.json('DELETE', adminApi.seed.remove), 403, 'forbidden')
+      const minted = await staff.fetch('POST', authApi.me.tokens, { name: 'everything', scopes: ['*'] })
+      expect(minted.status, await minted.clone().text()).toBe(201)
+      const holder = apiClient({ bearer: (await minted.json() as { token: string }).token })
+      await expectApiError(holder.json('GET', adminApi.seed.status), 403, 'session_required')
+      await expectApiError(holder.json('POST', adminApi.seed.step('users'), run), 403, 'session_required')
+      await expectApiError(holder.json('DELETE', adminApi.seed.remove), 403, 'session_required')
+    })
+
+    it('runs the steps one at a time, answers the derived password once, resumes and removes the demo data', async () => {
+      const before = await staff.json<AdminSeedStatusDto>('GET', statusPath)
+      expect(before).toMatchObject({ allowed: true, reason: null, seed: 1, size: 'small', now: '2027-01-01T00:00:00.000Z', rows: 0, password: { configured: true, derived: true } })
+      expect(before.steps.map(step => step.name)).toEqual(['users', 'auth', 'reindex'])
+      expect(before.steps[0]).toMatchObject({ kind: 'module', tables: ['users'], state: 'pending', planned: 14, present: 0 })
+      expect(before.logins).toEqual([{ key: 'admin', email: 'admin@example.test' }, { key: 'member', email: 'member@example.test' }])
+      expect(JSON.stringify(before)).not.toContain(password)
+      await expectApiError(staff.json('POST', adminApi.seed.step('nope'), run), 404, 'seed_step_not_found')
+      await expectApiError(staff.json('POST', adminApi.seed.step('users'), { ...run, size: 'huge' }), 400)
+
+      const users = await staff.json<AdminSeedStepResultDto>('POST', adminApi.seed.step('users'), run)
+      expect(users).toMatchObject({ step: 'users', now: '2027-01-01T00:00:00.000Z', tables: [{ table: 'users', planned: 14, inserted: 14, existing: 0 }], reindex: null, password })
+      const auth = await staff.json<AdminSeedStepResultDto>('POST', adminApi.seed.step('auth'), run)
+      expect(auth).toMatchObject({ tables: [], password: null })
+      const reindex = await staff.json<AdminSeedStepResultDto>('POST', adminApi.seed.step('reindex'), run)
+      // The users seed fills the search column itself, so the reindex reads the rows and has nothing to rewrite.
+      expect(reindex.reindex?.find(table => table.table === 'users')).toMatchObject({ scanned: expect.any(Number), updated: 0 })
+      expect(reindex.tables).toEqual([])
+
+      // A step run again writes nothing (resume). (The 409 refusals are unit tested in `@frigear-nu/admin`.)
+      expect((await staff.json<AdminSeedStepResultDto>('POST', adminApi.seed.step('users'), run)).tables).toEqual([{ table: 'users', planned: 14, inserted: 0, existing: 14 }])
+
+      const login = await apiClient().fetch('POST', authApi.login, { email: 'admin@example.test', password })
+      expect(login.status, await login.clone().text()).toBe(200)
+      const after = await staff.json<AdminSeedStatusDto>('GET', statusPath)
+      expect(after).toMatchObject({ rows: 14 })
+      expect(after.steps[0]).toMatchObject({ state: 'done', present: 14 })
+
+      // One step per request, last first, as the page removes it.
+      expect(await staff.json('DELETE', `${adminApi.seed.remove}?step=auth`)).toEqual({ tables: [], deleted: 0 })
+      expect(await staff.json('DELETE', `${adminApi.seed.remove}?step=users`)).toEqual({ tables: [{ table: 'users', deleted: 14 }], deleted: 14 })
+      await expectApiError(staff.json('DELETE', `${adminApi.seed.remove}?step=nope`), 404, 'seed_step_not_found')
+      expect(await staff.json<AdminSeedStatusDto>('GET', statusPath)).toMatchObject({ rows: 0 })
+      expect((await apiClient().fetch('POST', authApi.login, { email: 'admin@example.test', password })).status).toBe(401)
+    })
+
+    it('shows the Demo data page, with its entry in the Settings group of the sidebar', async () => {
+      const response = await staff.fetch('GET', '/admin/demo-data')
+      expect(response.status).toBe(200)
+      const html = await response.text()
+      expect(html).toContain('href="/admin/demo-data"')
+      expect(html).toContain('Seed demo data')
+      expect(html).toContain('admin@example.test')
     })
   })
 

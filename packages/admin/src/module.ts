@@ -4,8 +4,9 @@ import {
   extendPages,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, getSearchIndexes, inlineModuleRuntime, registerLocales, registerModule, registerTailwindSource } from '@frigear-nu/module-kit/utils'
+import { addModuleRoutes, getSearchIndexes, getSeeds, inlineModuleRuntime, isSeedEnabled, registerLocales, registerModule, registerTailwindSource } from '@frigear-nu/module-kit/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
+import { seedAccess } from '@frigear-nu/auth/access'
 import type { PermissionDefinition } from '@frigear-nu/auth/utils'
 import { adminAccess, searchAccess } from './runtime/access'
 import { extendMenu } from '@frigear-nu/menu/utils'
@@ -170,7 +171,37 @@ export default defineNuxtModule<ModuleOptions>({
       })
     })
 
+    // Settings > Demo data: seeds the generated demo data one step per request and removes it again
+    // (`/api/admin/seed`). Only in builds that get the seed (`isSeedEnabled`: development, and previews built with
+    // `NUXT_SEED_ENABLED=1`) where a module registered a seed, and with `@frigear-nu/auth`, which registers the
+    // `seed:run` permission (session only, admin) in those builds alone. Decided once every module is set up, as above.
+    const seedPath = `${base}/demo-data`
+    let withSeed = false
+    nuxt.hook('modules:done', () => {
+      if (!hasNuxtModule('@frigear-nu/auth') || !isSeedEnabled(nuxt) || !getSeeds(nuxt).length) return
+      withSeed = true
+      addModuleRoutes(resolver, [
+        { method: 'get', path: '', file: 'seed/status.get' },
+        { method: 'post', path: ':step', file: 'seed/step.post' },
+        { method: 'delete', path: '', file: 'seed/remove.delete' },
+      ], { base: '/api/admin/seed' })
+      extendMenu(nuxt, ADMIN_NAV_GROUPS.settings, {
+        id: 'admin-seed',
+        label: 'Demo data',
+        labelKey: 'admin.seed.title',
+        description: 'Generated example people and records, for development and previews.',
+        descriptionKey: 'admin.seed.description',
+        icon: 'i-lucide-database-zap',
+        to: seedPath,
+        order: 95,
+        permission: seedAccess.permissions.run,
+      })
+    })
+
     extendPages((pages) => {
+      if (withSeed && !pages.some(page => page.path === seedPath)) {
+        pages.push({ name: 'admin-demo-data', path: seedPath, file: resolver.resolve('./runtime/app/pages/demo-data.vue'), meta: { moduleName: '@frigear-nu/admin' } })
+      }
       if (withSearch && !pages.some(page => page.path === searchPath)) {
         pages.push({ name: 'admin-search', path: searchPath, file: resolver.resolve('./runtime/app/pages/search.vue'), meta: { moduleName: '@frigear-nu/admin' } })
       }

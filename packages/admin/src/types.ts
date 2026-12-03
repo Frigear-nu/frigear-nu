@@ -51,3 +51,89 @@ export type AdminSearchReindexDto = {
     updated: number
   }>
 }
+
+/** A seed size: `small` (about 15 people, for CI) or `demo` (about 60). */
+export type AdminSeedSize = 'small' | 'demo'
+
+/** The options every step of one demo data run shares (the status query, the body of a step). */
+export type AdminSeedRunInput = {
+  /** The seed number: the same number, size and day give the same rows. Default 1. */
+  seed?: number
+  /** Default: the app's seed config, else `small`. */
+  size?: AdminSeedSize
+  /** The day the rows are relative to, as an ISO date (`2027-01-01`). Default: today. Pass the same day to every step. */
+  now?: string
+}
+
+/** One step of a demo data run, in run order (`adminApi.seed.status`). */
+export type AdminSeedStepDto = {
+  /** A seed name (`users`, `teams`, ...) or `reindex`, the last step. */
+  name: string
+  kind: 'module' | 'reindex'
+  dependsOn: string[]
+  /** The tables the step writes (SQL names). */
+  tables: string[]
+  /** From the marked rows: all there, some there, none there; `unknown` for `reindex` and where seeding is refused. */
+  state: 'done' | 'partial' | 'pending' | 'unknown'
+  /** Rows the step writes with these options. */
+  planned: number
+  /** The step's demo rows in the database now. */
+  present: number
+}
+
+/** The answer of `GET /api/admin/seed` (`adminApi.seed.status`). */
+export type AdminSeedStatusDto = {
+  /** Whether seeding may run here (a local development database, or a preview that is not indexable). */
+  allowed: boolean
+  /** Why not, when not allowed. */
+  reason: string | null
+  seed: number
+  size: AdminSeedSize
+  /** ISO date-time the rows are relative to. */
+  now: string
+  steps: AdminSeedStepDto[]
+  /** Installed seeds left out of the run, and why (a missing dependency). */
+  skipped: Array<{ name: string, reason: string }>
+  /** Demo rows in the database now, over every step. */
+  rows: number
+  /** The persona logins (emails only). */
+  logins: Array<{ key: string, email: string }>
+  password: {
+    /** `FRIGEAR_SEED_PASSWORD` or `NUXT_APP_SECRET` is set; without either the users step fails. */
+    configured: boolean
+    /** Derived from `NUXT_APP_SECRET`: shown once, in the answer of the step that writes the users. */
+    derived: boolean
+  }
+}
+
+/** The answer of `POST /api/admin/seed/:step` (`adminApi.seed.step(name)`). */
+export type AdminSeedStepResultDto = {
+  step: string
+  seed: number
+  size: AdminSeedSize
+  now: string
+  tables: Array<{
+    table: string
+    planned: number
+    /** Rows inserted now. */
+    inserted: number
+    /** Rows that were there already (a resumed run). */
+    existing: number
+  }>
+  /** The `reindex` step: rows read and rewritten per search index. `null` for the other steps. */
+  reindex: AdminSearchReindexDto['tables'] | null
+  logins: Array<{ key: string, email: string }>
+  /**
+   * The shared password of the demo logins: only in the answer of the step that writes the users, and only when it was
+   * derived from `NUXT_APP_SECRET` (nobody knows it otherwise). Never stored or logged: show it once.
+   */
+  password: string | null
+}
+
+/** The answer of `DELETE /api/admin/seed` (`adminApi.seed.remove`). */
+export type AdminSeedRemoveDto = {
+  /** Rows deleted per table, last step first. */
+  tables: Array<{ table: string, deleted: number }>
+  /** Rows deleted in all. */
+  deleted: number
+}

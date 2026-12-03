@@ -9,6 +9,17 @@ const PREFIX = '[@frigear-nu/module-kit] seed:'
 
 type Rows = Array<Record<string, unknown>>
 
+/** Why a write was refused: seed rows of another run are there, or the app's own ids come close to the reserved range. */
+export type SeedRefusalCode = 'seed_foreign_rows' | 'seed_id_range'
+
+/** A write the database's current content refuses (nothing of the table was written). `code` names the reason. */
+export class SeedRefusedError extends Error {
+  constructor(public readonly code: SeedRefusalCode, message: string) {
+    super(message)
+    this.name = 'SeedRefusedError'
+  }
+}
+
 /**
  * The part of a drizzle database the seed uses: `db` of `@nuxthub/db` on either dialect. Plain inserts, selects and
  * deletes only (no transactions, `batch`, `run` or `PRAGMA`), each binding at most 100 parameters, so it runs on D1.
@@ -91,14 +102,14 @@ export async function writeSeedStep(db: SeedDatabase, plan: SeedPlan, step: stri
       const plannedKeys = new Set(plan.tables.get(name)!.rows.map(row => row[key]))
       const foreign = [...existing].filter(id => !plannedKeys.has(id))
       if (foreign.length) {
-        throw new Error(`${PREFIX} ${name} holds ${foreign.length} seed row(s) this plan does not have (demo data from another seed number); remove it first.`)
+        throw new SeedRefusedError('seed_foreign_rows', `${PREFIX} ${name} holds ${foreign.length} seed row(s) this plan does not have (demo data from another seed number); remove it first.`)
       }
       if (shape.primaryKind === 'integer') {
         const column = shape.columns[key] as Column
         const [top] = await db.select({ max: sql<number | null>`max(${column})` }).from(table).where(lt(column, SEED_ID_BASE))
         const max = top?.max === null || top?.max === undefined ? undefined : Number(top.max)
         if (max !== undefined && max >= SEED_ID_BASE - SEED_ID_MARGIN) {
-          throw new Error(`${PREFIX} ${name}.${key} is already at ${max}, within ${SEED_ID_MARGIN} of the reserved seed range (${SEED_ID_BASE}); refusing to write.`)
+          throw new SeedRefusedError('seed_id_range', `${PREFIX} ${name}.${key} is already at ${max}, within ${SEED_ID_MARGIN} of the reserved seed range (${SEED_ID_BASE}); refusing to write.`)
         }
       }
       const missing = rows.filter(row => !existing.has(row[key]))

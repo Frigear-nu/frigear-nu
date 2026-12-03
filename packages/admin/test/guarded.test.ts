@@ -29,6 +29,12 @@ describe('admin area wiring with @frigear-nu/authorization', () => {
     expect(entry?.meta).toBeUndefined()
     const settingsEntries = Object.values(extensions?.['admin.nav.settings'] ?? {}).flat()
     expect(settingsEntries.some(item => item.id === 'admin-search')).toBe(false)
+    // Settings > Demo data exists only in builds that get the seed (development, or NUXT_SEED_ENABLED=1 on a preview):
+    // in this production build no route, page or menu entry (`@frigear-nu/users`' admin-db fixture covers a dev app).
+    expect(nuxt.options.serverHandlers.some(handler => handler.route?.startsWith('/api/admin/seed'))).toBe(false)
+    expect(nuxt.apps.default?.pages?.some(page => page.path === '/admin/demo-data') ?? false).toBe(false)
+    expect(settingsEntries.some(item => item.id === 'admin-seed')).toBe(false)
+    expect(permissions.find(permission => permission.name === 'seed:run')).toBeUndefined()
 
     // The permission is decided when auth collects permissions (its `modules:done`), so an index any module registered
     // during setup counts: with one, `search:reindex` is there (session only, for admins).

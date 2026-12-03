@@ -42,6 +42,75 @@
       "done": "Search rebuilt: {updated} rows updated",
       "table": "{table}: {scanned} read, {updated} updated",
       "error": "Could not rebuild search."
+    },
+    "seed": {
+      "title": "Demo data",
+      "description": "Generated example people and records, for development and previews.",
+      "loadError": "Could not read the demo data status.",
+      "refused": "Seeding is not allowed here",
+      "run": {
+        "title": "Generate",
+        "description": "Fictional people and records on reserved emails and undialable numbers, so nobody can be messaged."
+      },
+      "seed": {
+        "label": "Seed number",
+        "hint": "The same number, size and day give the same data. For another number, remove the current demo data first."
+      },
+      "size": {
+        "label": "Size",
+        "hint": "Small is enough for a quick look; demo fills the lists.",
+        "demo": "Demo (about 60 people)",
+        "small": "Small (about 15 people)"
+      },
+      "rows": {
+        "label": "Demo data now",
+        "hint": "Rows marked as demo data, over every step.",
+        "count": "{count} rows"
+      },
+      "action": "Seed demo data",
+      "resume": "Resume from {step}",
+      "seeded": "Demo data seeded: {count} rows added",
+      "failed": "The step failed.",
+      "failedTitle": "Could not seed {step}",
+      "state": {
+        "done": "Done",
+        "partial": "Partial",
+        "pending": "Not seeded"
+      },
+      "steps": {
+        "title": "Steps",
+        "description": "One request per step, in this order. A failed step can be resumed: rows already there are skipped.",
+        "reindex": "Search columns"
+      },
+      "detail": {
+        "deleted": "{count} rows removed",
+        "reindexed": "{count} rows updated",
+        "inserted": "{inserted} rows added, {existing} already there",
+        "reindex": "Fills the search columns the seed left empty",
+        "rows": "{present} of {planned} rows",
+        "none": "No rows of its own: it fills in the rows of the steps before it"
+      },
+      "remove": {
+        "title": "Remove demo data?",
+        "description": "{count} rows of demo data are deleted, last step first, with the demo logins. Records people made on demo records (replies, reminders) go too; everything else stays. It cannot be undone, but you can seed again.",
+        "action": "Remove demo data",
+        "failed": "Could not remove the demo data of {step}",
+        "done": "Demo data removed: {count} rows"
+      },
+      "logins": {
+        "title": "Demo logins",
+        "description": "Every demo person signs in with the same password."
+      },
+      "copyEmail": "Copy {email}",
+      "password": {
+        "label": "Password",
+        "copy": "Copy password",
+        "none": "Not set",
+        "missing": "Set FRIGEAR_SEED_PASSWORD, or NUXT_APP_SECRET to derive one. Without either the demo logins cannot be seeded.",
+        "own": "The password in FRIGEAR_SEED_PASSWORD. Ask whoever set up this deployment.",
+        "once": "Derived from this deployment's app secret. It is shown once: copy it now.",
+        "derived": "Derived from this deployment's app secret. It is shown once, after the step that seeds the people; run \"Seed demo data\" again to see it."
+      }
     }
   }
 }

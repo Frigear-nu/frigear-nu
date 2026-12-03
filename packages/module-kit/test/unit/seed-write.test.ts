@@ -74,10 +74,12 @@ describe('seed write (sqlite)', () => {
     const near = openSqlite()
     near.sqlite.exec(`insert into users (id, email, name, created_at) values (899500000, 'real@example.test', 'Real', 0)`)
     await expect(writeSeedStep(near.db, await planSeed({ seeds, config, now }), 'users')).rejects.toThrow('within 1000000 of the reserved seed range')
+    await expect(writeSeedStep(near.db, await planSeed({ seeds, config, now }), 'users')).rejects.toMatchObject({ name: 'SeedRefusedError', code: 'seed_id_range' })
 
     const other = openSqlite()
     await writeSeed(other.db, await planSeed({ seeds, config, now, seed: 1 }))
     await expect(writeSeedStep(other.db, await planSeed({ seeds, config, now, seed: 2 }), 'teams')).rejects.toThrow('seed row(s) this plan does not have')
+    await expect(writeSeedStep(other.db, await planSeed({ seeds, config, now, seed: 2 }), 'teams')).rejects.toMatchObject({ name: 'SeedRefusedError', code: 'seed_foreign_rows' })
   })
 
   it('removes only seed rows, last seed first, with cleanup.also', async () => {

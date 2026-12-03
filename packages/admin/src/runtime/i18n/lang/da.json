@@ -42,6 +42,75 @@
       "done": "Søgning genopbygget: {updated} rækker opdateret",
       "table": "{table}: {scanned} læst, {updated} opdateret",
       "error": "Kunne ikke genopbygge søgningen."
+    },
+    "seed": {
+      "title": "Demodata",
+      "description": "Genererede eksempler på personer og data til udvikling og forhåndsvisninger.",
+      "loadError": "Kunne ikke hente status for demodata.",
+      "refused": "Demodata kan ikke oprettes her",
+      "run": {
+        "title": "Opret",
+        "description": "Opdigtede personer og data med reserverede e-mails og numre, der ikke kan ringes op, så ingen kan få beskeder."
+      },
+      "seed": {
+        "label": "Seed-nummer",
+        "hint": "Samme nummer, størrelse og dag giver de samme data. Fjern de nuværende demodata, før du bruger et andet nummer."
+      },
+      "size": {
+        "label": "Størrelse",
+        "hint": "Lille er nok til et hurtigt kig; demo fylder listerne.",
+        "demo": "Demo (ca. 60 personer)",
+        "small": "Lille (ca. 15 personer)"
+      },
+      "rows": {
+        "label": "Demodata nu",
+        "hint": "Rækker markeret som demodata, på tværs af alle trin.",
+        "count": "{count} rækker"
+      },
+      "action": "Opret demodata",
+      "resume": "Fortsæt fra {step}",
+      "seeded": "Demodata oprettet: {count} rækker tilføjet",
+      "failed": "Trinnet mislykkedes.",
+      "failedTitle": "Kunne ikke oprette {step}",
+      "state": {
+        "done": "Færdig",
+        "partial": "Delvis",
+        "pending": "Ikke oprettet"
+      },
+      "steps": {
+        "title": "Trin",
+        "description": "Én forespørgsel pr. trin, i denne rækkefølge. Et mislykket trin kan genoptages: rækker, der allerede findes, springes over.",
+        "reindex": "Søgekolonner"
+      },
+      "detail": {
+        "deleted": "{count} rækker fjernet",
+        "reindexed": "{count} rækker opdateret",
+        "inserted": "{inserted} rækker tilføjet, {existing} fandtes allerede",
+        "reindex": "Udfylder de søgekolonner, som demodata lod stå tomme",
+        "rows": "{present} af {planned} rækker",
+        "none": "Ingen egne rækker: det udfylder rækkerne fra trinnene før"
+      },
+      "remove": {
+        "title": "Fjern demodata?",
+        "description": "{count} rækker demodata slettes, sidste trin først, sammen med demo-logins. Data, som folk har lavet på demodata (svar, påmindelser), slettes også; alt andet bliver. Det kan ikke fortrydes, men du kan oprette demodata igen.",
+        "action": "Fjern demodata",
+        "failed": "Kunne ikke fjerne demodata for {step}",
+        "done": "Demodata fjernet: {count} rækker"
+      },
+      "logins": {
+        "title": "Demo-logins",
+        "description": "Alle demopersoner logger ind med den samme adgangskode."
+      },
+      "copyEmail": "Kopiér {email}",
+      "password": {
+        "label": "Adgangskode",
+        "copy": "Kopiér adgangskode",
+        "none": "Ikke sat",
+        "missing": "Sæt FRIGEAR_SEED_PASSWORD, eller NUXT_APP_SECRET for at aflede en. Uden en af dem kan demo-logins ikke oprettes.",
+        "own": "Adgangskoden i FRIGEAR_SEED_PASSWORD. Spørg den, der har sat dette miljø op.",
+        "once": "Afledt af dette miljøs app-hemmelighed. Den vises kun én gang: kopiér den nu.",
+        "derived": "Afledt af dette miljøs app-hemmelighed. Den vises én gang, efter trinnet der opretter personerne; kør \"Opret demodata\" igen for at se den."
+      }
     }
   }
 }
