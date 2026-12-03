@@ -210,8 +210,8 @@ export default defineNuxtModule<ModuleOptions>({
     registerActions(nuxt, {
       module: 'events',
       actions: {
-        'events.ticket.cancelled': { kind: 'change' },
-        'events.ticket.refunded': { kind: 'change' },
+        'events.ticket.cancelled': { kind: 'change', feed: true, icon: 'i-lucide-ticket-x' },
+        'events.ticket.refunded': { kind: 'change', feed: true, icon: 'i-lucide-undo-2' },
       },
     })
     if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))

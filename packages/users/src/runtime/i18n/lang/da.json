@@ -248,6 +248,13 @@
           "deleted": "Slettede en bruger"
         }
       }
+    },
+    "about": {
+      "users": {
+        "user": {
+          "created": "Oprettede din konto"
+        }
+      }
     }
   }
 }

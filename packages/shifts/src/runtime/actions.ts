@@ -7,6 +7,6 @@ import type { RecordedActionDefinition } from '@frigear-nu/module-kit/server'
  */
 export const shiftsActions = {
   'shifts.schedule.published': { kind: 'change', feed: true, icon: 'i-lucide-calendar-check' },
-  'shifts.swap.approved': { kind: 'change' },
-  'shifts.swap.rejected': { kind: 'change' },
+  'shifts.swap.approved': { kind: 'change', feed: true, icon: 'i-lucide-repeat' },
+  'shifts.swap.rejected': { kind: 'change', feed: true, icon: 'i-lucide-repeat' },
 } satisfies Record<string, RecordedActionDefinition>

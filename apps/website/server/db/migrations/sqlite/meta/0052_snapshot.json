@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "56360217-cd3b-4639-8588-9b74aceae77f",
+  "id": "5c2026e0-a533-456f-85be-b01ca3883af1",
   "prevId": "23560711-f058-4371-b82d-3998da9dd535",
   "tables": {
     "account_email_changes": {
@@ -171,14 +171,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "feed": {
-          "name": "feed",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
         },
         "created_at": {
           "name": "created_at",

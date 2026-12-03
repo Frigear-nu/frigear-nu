@@ -300,6 +300,14 @@
           "refunded": "Refunded a ticket"
         }
       }
+    },
+    "about": {
+      "events": {
+        "ticket": {
+          "cancelled": "Cancelled your ticket",
+          "refunded": "Refunded your ticket"
+        }
+      }
     }
   }
 }

@@ -418,6 +418,15 @@
           "removed": "Fjernede et teammedlem"
         }
       }
+    },
+    "about": {
+      "teams": {
+        "member": {
+          "added": "Tilføjede dig til holdet",
+          "changed": "Ændrede din rolle på holdet",
+          "removed": "Fjernede dig fra holdet"
+        }
+      }
     }
   }
 }

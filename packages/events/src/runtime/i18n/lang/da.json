@@ -300,6 +300,14 @@
           "refunded": "Refunderede en billet"
         }
       }
+    },
+    "about": {
+      "events": {
+        "ticket": {
+          "cancelled": "Annullerede din billet",
+          "refunded": "Refunderede din billet"
+        }
+      }
     }
   }
 }

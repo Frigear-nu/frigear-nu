@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   const member = await teamMemberDtoOf(existing, true)
   await db.delete(schema.teamMembers).where(eq(schema.teamMembers.id, existing.id))
   forgetTeamRoles(event)
-  await recordAction(event, 'teams.member.removed', teamsActionInput(team, existing.userId, { role: existing.role, status: existing.status ?? null }))
+  await recordAction(event, 'teams.member.removed', teamsActionInput(team, existing.userId, { role: existing.role, status: existing.status ?? null }, { shared: false }))
   if (teamMemberStatusGrants(existing.status)) {
     await useNitroApp().hooks.callHook('teams:member:removed', { event, team: await toAdminTeamDtoOf(event, team), member })
   }

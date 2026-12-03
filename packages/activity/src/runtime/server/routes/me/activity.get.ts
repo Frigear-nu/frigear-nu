@@ -14,5 +14,5 @@ export default defineEventHandler(async (event): Promise<ActivityPageDto> => {
     : query.view === 'about'
       ? { kind: 'about', userId }
       : { kind: 'scopes', scopes: [...await activityScopesOf(event, user)] }
-  return activityPage(filter, { limit: query.limit, before: parseActivityCursor(query.before) })
+  return activityPage(filter, { limit: query.limit, before: parseActivityCursor(query.before), viewerId: userId })
 })

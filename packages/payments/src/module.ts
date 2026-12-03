@@ -180,7 +180,7 @@ export default defineNuxtModule<ModuleOptions>({
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
     // Refunds Stripe confirmed, recorded with `recordSystemAction` for the audit log (money: never in the activity feed).
-    registerActions(nuxt, { module: 'payments', actions: { 'payments.payment.refunded': { kind: 'change' } } })
+    registerActions(nuxt, { module: 'payments', actions: { 'payments.payment.refunded': { kind: 'change', feed: true, icon: 'i-lucide-undo-2' } } })
     // Stores membership (invoice) payments announced by `@frigear-nu/subscriptions` when that module is installed.
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/invoice-payments'))
     if (options.settings?.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))

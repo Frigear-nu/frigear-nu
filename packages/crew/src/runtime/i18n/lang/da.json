@@ -268,6 +268,17 @@
           "withdrawn": "Markerede et crewmedlem som trukket tilbage"
         }
       }
+    },
+    "about": {
+      "crew": {
+        "member": {
+          "approved": "Godkendte din crewansøgning",
+          "added": "Tilføjede dig til crewet",
+          "rejected": "Afviste din crewansøgning",
+          "waitlisted": "Satte dig på ventelisten",
+          "withdrawn": "Markerede din crewansøgning som trukket tilbage"
+        }
+      }
     }
   }
 }

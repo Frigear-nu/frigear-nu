@@ -248,6 +248,13 @@
           "deleted": "Deleted a user"
         }
       }
+    },
+    "about": {
+      "users": {
+        "user": {
+          "created": "Created your account"
+        }
+      }
     }
   }
 }

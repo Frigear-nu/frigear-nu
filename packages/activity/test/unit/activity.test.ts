@@ -58,7 +58,6 @@ describe('activityStore', () => {
       targetId: 'tmm_1',
       targetLabel: 'Bar',
       targetPath: '/admin/operations/op_1?tab=crew',
-      feed: true,
       createdAt: new Date('2026-12-03T12:00:00.000Z'),
     })
     expect(scopes!.values).toEqual([
@@ -69,15 +68,8 @@ describe('activityStore', () => {
     expect(JSON.stringify(state.inserted)).not.toContain('never@stored.test')
   })
 
-  it('keeps an action outside the shared feed for its actor and the users it was about only', async () => {
-    const id = await activityStore(action({ action: 'crew.member.rejected', feed: false }))
-    const [entry, scopes] = state.inserted
-    expect(entry!.values).toMatchObject({ id, action: 'crew.member.rejected', feed: false, actorId: '7' })
-    expect(scopes!.values).toEqual([{ entryId: id, scopeType: 'user', scopeId: '9' }])
-  })
-
-  it('leaves out an action outside the shared feed that has neither an actor nor a user', async () => {
-    expect(await activityStore(action({ feed: false, actorId: null, scopes: [{ type: 'operation', id: 'op_1' }] }))).toBeNull()
+  it('leaves out actions not catalogued for the feed', async () => {
+    expect(await activityStore(action({ feed: false }))).toBeNull()
     expect(state.inserted).toEqual([])
   })
 })
@@ -105,7 +97,7 @@ describe('activityScopesOf', () => {
 })
 
 describe('the feed DTO and cursor', () => {
-  const row = (id: string, minute: number) => ({ id, action: 'crew.member.approved', module: 'crew', actorId: '7', targetType: 'crew-member', targetId: id, targetLabel: 'Bar', targetPath: null, feed: true, createdAt: new Date(Date.UTC(2026, 11, 3, 12, minute)) })
+  const row = (id: string, minute: number) => ({ id, action: 'crew.member.approved', module: 'crew', actorId: '7', targetType: 'crew-member', targetId: id, targetLabel: 'Bar', targetPath: null, createdAt: new Date(Date.UTC(2026, 11, 3, 12, minute)) })
 
   it('takes the icon and label from the catalogue, and drops the target of a group', () => {
     const actors = new Map([['7', { id: 7, name: 'Kari' }]])
@@ -115,7 +107,12 @@ describe('the feed DTO and cursor', () => {
       labelKey: 'audit.actions.crew.member.approved',
       actor: { id: 7, name: 'Kari' },
       target: { type: 'crew-member', id: 'b', label: 'Bar', path: null },
+      aboutLabelKey: null,
       count: 1,
+    })
+    expect(toActivityItemDto({ entries: [row('b', 2)] }, actors, new Set(['b']))).toMatchObject({
+      labelKey: 'audit.actions.crew.member.approved',
+      aboutLabelKey: 'audit.about.crew.member.approved',
     })
     expect(toActivityItemDto({ entries: [row('b', 2), row('a', 1)] }, actors)).toMatchObject({
       target: null,

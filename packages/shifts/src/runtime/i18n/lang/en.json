@@ -666,6 +666,14 @@
           "rejected": "Rejected a shift swap"
         }
       }
+    },
+    "about": {
+      "shifts": {
+        "swap": {
+          "approved": "Approved your shift swap",
+          "rejected": "Turned down your shift swap"
+        }
+      }
     }
   }
 }

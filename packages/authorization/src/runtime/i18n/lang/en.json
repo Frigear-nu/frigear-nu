@@ -138,6 +138,13 @@
           "changed": "Changed a user's roles"
         }
       }
+    },
+    "about": {
+      "authorization": {
+        "roles": {
+          "changed": "Changed your roles"
+        }
+      }
     }
   }
 }

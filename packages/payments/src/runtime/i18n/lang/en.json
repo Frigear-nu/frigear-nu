@@ -51,6 +51,13 @@
           "refunded": "Payment refunded"
         }
       }
+    },
+    "about": {
+      "payments": {
+        "payment": {
+          "refunded": "Refunded your payment"
+        }
+      }
     }
   }
 }

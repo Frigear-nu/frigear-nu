@@ -7,6 +7,6 @@ import type { RecordedActionDefinition } from '@frigear-nu/module-kit/server'
  */
 export const teamsActions = {
   'teams.member.added': { kind: 'change', feed: true, icon: 'i-lucide-user-plus' },
-  'teams.member.changed': { kind: 'change' },
-  'teams.member.removed': { kind: 'change' },
+  'teams.member.changed': { kind: 'change', feed: true, icon: 'i-lucide-user-cog' },
+  'teams.member.removed': { kind: 'change', feed: true, icon: 'i-lucide-user-minus' },
 } satisfies Record<string, RecordedActionDefinition>

@@ -35,7 +35,7 @@ export default defineEventHandler(async (event): Promise<TeamMemberDto> => {
     await recordAction(event, 'teams.member.changed', teamsActionInput(team, row.userId, {
       from: { role: existing.role, status: existing.status ?? null },
       to: { role: row.role, status: row.status ?? null },
-    }))
+    }, { shared: false }))
   }
 
   const member = await teamMemberDtoOf(row, true)

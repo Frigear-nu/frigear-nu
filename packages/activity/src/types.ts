@@ -36,6 +36,11 @@ export interface ActivityItemDto {
   icon: string
   /** The i18n key of the action's label (`audit.actions.<action>` unless the catalogue says otherwise). */
   labelKey: string
+  /**
+   * For a line about the viewer (in "My activity" and the hub, never staff views): the i18n key of the label worded for
+   * them, `audit.about.<action>` ("Approved your crew application"). Falls back to `labelKey` without a translation.
+   */
+  aboutLabelKey: string | null
   actor: ActivityActorDto | null
   /**
    * The record, for one action; `null` for a group of several. `label` is one text or one per locale; `path` is where

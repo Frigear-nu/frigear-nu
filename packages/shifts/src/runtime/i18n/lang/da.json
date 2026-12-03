@@ -666,6 +666,14 @@
           "rejected": "Afviste et vagtbytte"
         }
       }
+    },
+    "about": {
+      "shifts": {
+        "swap": {
+          "approved": "Godkendte dit vagtbytte",
+          "rejected": "Afviste dit vagtbytte"
+        }
+      }
     }
   }
 }

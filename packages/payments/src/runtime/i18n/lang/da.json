@@ -51,6 +51,13 @@
           "refunded": "Betaling refunderet"
         }
       }
+    },
+    "about": {
+      "payments": {
+        "payment": {
+          "refunded": "Refunderede din betaling"
+        }
+      }
     }
   }
 }

@@ -7,7 +7,6 @@ CREATE TABLE `activity_entries` (
 	`target_id` text,
 	`target_label` text,
 	`target_path` text,
-	`feed` integer DEFAULT true NOT NULL,
 	`created_at` integer NOT NULL
 );
 --> statement-breakpoint

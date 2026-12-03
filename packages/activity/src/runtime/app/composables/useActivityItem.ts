@@ -10,7 +10,8 @@ function words(action: string): string {
 }
 
 /**
- * How a line of the feed reads: `label` (the action, from the recording module's locale files), `actorName` (who did
+ * How a line of the feed reads: `label` (the action, from the recording module's locale files, worded for the viewer
+ * when it was about them), `actorName` (who did
  * it, or "System"), `targetLabel` (what it was done to, in the viewer's language) and `details` (both, and how many
  * times, joined for a second line).
  */
@@ -20,10 +21,15 @@ export function useActivityItem() {
   const fallbackLocale = useTranslatedFallbackLocale()
   const namespaces = new Map<string, ReturnType<typeof useModuleT>>()
 
-  const label = (item: ActivityItemDto) => {
-    const [namespace, ...rest] = item.labelKey.split('.')
+  const translateKey = (key: string, fallback: string) => {
+    const [namespace, ...rest] = key.split('.')
     if (!namespaces.has(namespace!)) namespaces.set(namespace!, useModuleT(namespace!))
-    return namespaces.get(namespace!)!(rest.join('.'), words(item.action))
+    return namespaces.get(namespace!)!(rest.join('.'), fallback)
+  }
+  // A line about the viewer reads for them ("Approved your crew application"), else as the action.
+  const label = (item: ActivityItemDto) => {
+    const plain = translateKey(item.labelKey, words(item.action))
+    return item.aboutLabelKey ? translateKey(item.aboutLabelKey, plain) : plain
   }
   const actorName = (item: ActivityItemDto) => item.actor?.name ?? (item.actor ? t('deletedUser', 'A former user') : t('system', 'System'))
   const targetLabel = (item: ActivityItemDto) => item.target?.label ? translate(item.target.label, locale.value, fallbackLocale.value) : undefined

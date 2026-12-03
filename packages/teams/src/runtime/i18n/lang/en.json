@@ -418,6 +418,15 @@
           "removed": "Removed a team member"
         }
       }
+    },
+    "about": {
+      "teams": {
+        "member": {
+          "added": "Added you to the team",
+          "changed": "Changed your role on the team",
+          "removed": "Removed you from the team"
+        }
+      }
     }
   }
 }

@@ -138,6 +138,13 @@
           "changed": "Ændrede en brugers roller"
         }
       }
+    },
+    "about": {
+      "authorization": {
+        "roles": {
+          "changed": "Ændrede dine roller"
+        }
+      }
     }
   }
 }
