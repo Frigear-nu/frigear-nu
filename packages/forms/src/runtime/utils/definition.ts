@@ -24,7 +24,7 @@ const condition = z.object({
 
 const fieldBase = z.object({
   key: z.string().regex(KEY, 'Field keys must start with a letter and contain only letters, digits and underscores.'),
-  type: z.enum([...repeatFieldTypes, 'file', 'markdown', 'captcha', 'repeat']),
+  type: z.enum([...repeatFieldTypes, 'repeat', 'captcha']),
   content: translated.optional(),
   label: translated.optional(),
   description: translated.optional(),
@@ -72,7 +72,7 @@ const fieldBase = z.object({
   showIf: condition.optional(),
 })
 
-const repeatField = fieldBase.omit({ content: true, multiple: true, captcha: true, lookup: true, showIf: true }).extend({
+const repeatField = fieldBase.omit({ captcha: true, lookup: true, showIf: true }).extend({
   type: z.enum(repeatFieldTypes),
 })
 
@@ -137,6 +137,10 @@ export const formDefinitionSchema = z.object({
   }
 
   const checkInput = (input: z.infer<typeof repeatField> | z.infer<typeof field>, path: (string | number)[]) => {
+    if (input.type === 'markdown' && !input.content) fail('Markdown fields need content.', [...path, 'content'])
+    if (input.type === 'file' && definition.storage === 'none') {
+      fail('File fields need a form that stores submissions (storage "db").', [...path, 'type'])
+    }
     if (input.type !== 'text') {
       if (input.icon !== undefined) fail('Icons are supported on short text fields.', [...path, 'icon'])
       if (input.suggestedValue !== undefined) fail('Suggested input is supported on short text fields.', [...path, 'suggestedValue'])
@@ -179,10 +183,6 @@ export const formDefinitionSchema = z.object({
             checkInput(child, childPath)
           })
         }
-      }
-      if (f.type === 'markdown' && !f.content) fail('Markdown fields need content.', [...path, 'content'])
-      if (f.type === 'file' && definition.storage === 'none') {
-        fail('File fields need a form that stores submissions (storage "db").', [...path, 'type'])
       }
     })
   })

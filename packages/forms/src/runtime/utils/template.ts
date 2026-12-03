@@ -15,7 +15,8 @@ const optionLabel = (field: FormField, value: string, locale: string) =>
 export function formatValue(field: FormField, value: unknown, locale: string): string {
   if (value === undefined || value === null || value === '') return ''
   if (field.type === 'repeat') {
-    return repeatRows(value).map(row => (field.repeat?.fields ?? []).map((child) => {
+    const children = field.repeat?.fields.filter(isAnswerField) ?? []
+    return repeatRows(value).map(row => children.map((child) => {
       const label = translate(child.label, locale) || child.key
       return `${label}: ${formatValue(child, row[child.key], locale) || '-'}`
     }).join('\n')).join('\n\n')

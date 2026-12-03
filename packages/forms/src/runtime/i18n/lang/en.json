@@ -424,7 +424,7 @@
       "removeRepeatField": "Remove child field",
       "removeRepeatFieldHint": "Remove this field from every row",
       "addRepeatField": "Add child field",
-      "addRepeatFieldHint": "Choose an input to show in every row"
+      "addRepeatFieldHint": "Choose a field to show in every row"
     },
     "permissions": {
       "manage": "Manage forms",

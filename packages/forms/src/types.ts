@@ -122,8 +122,8 @@ export type FormField = {
   showIf?: Condition
 }
 
-export type RepeatField = Omit<FormField, 'type' | 'content' | 'multiple' | 'captcha' | 'lookup' | 'repeat' | 'showIf'> & {
-  type: Exclude<FieldType, 'file' | 'markdown' | 'captcha' | 'repeat'>
+export type RepeatField = Omit<FormField, 'type' | 'captcha' | 'lookup' | 'repeat' | 'showIf'> & {
+  type: Exclude<FieldType, 'captcha' | 'repeat'>
 }
 
 export type RepeatConfig = {

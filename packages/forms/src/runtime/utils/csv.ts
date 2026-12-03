@@ -16,7 +16,7 @@ export function submissionCsv(definition: FormDefinition, answers: Record<string
     const value = answers[field.key]
     const label = translate(field.label, locale) || field.key
     if (field.type !== 'repeat') return [[field.key, label, formatValue(field, value, locale)]]
-    const children = field.repeat?.fields ?? []
+    const children = field.repeat?.fields.filter(isAnswerField) ?? []
     return repeatRows(value).flatMap((row, index) => children.map(child => [
       `${field.key}.${index + 1}.${child.key}`,
       `${label} (${index + 1}) · ${translate(child.label, locale) || child.key}`,

@@ -52,7 +52,8 @@ export function buildFieldSchema(field: FormField, options: SchemaOptions = {}):
 
   if (field.type === 'repeat') {
     const { min, max } = repeatLimits(field)
-    const row = z.object(Object.fromEntries((field.repeat?.fields ?? []).map(child => [child.key, buildFieldSchema(child, options)])))
+    const children = field.repeat?.fields.filter(isInputField) ?? []
+    const row = z.object(Object.fromEntries(children.map(child => [child.key, buildFieldSchema(child, options)])))
     const rows = z.array(row, { error: requiredMessage })
       .min(min, { error: () => message('minRows', 'Add at least {min} row(s).', { min }) })
       .max(max, { error: () => message('maxRows', 'Add at most {max} row(s).', { max }) })

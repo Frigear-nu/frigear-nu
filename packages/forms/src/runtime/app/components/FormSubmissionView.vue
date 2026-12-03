@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SubmissionDto } from '../../../types'
 import { formatValue, formsApi, isAnswerField, resolveVisibility, translate } from '../../utils'
+import { repeatFieldPath, repeatRows } from '../../utils/repeat'
 import { computed, useFormsLocale, useModuleT } from '#imports'
 
 const props = defineProps<{ submission: SubmissionDto }>()
@@ -14,6 +15,14 @@ const sections = computed(() => resolveVisibility(props.submission.definition, p
   title: translate(step.title, locale.value),
   rows: fields.filter(isAnswerField).map((field) => {
     const value = props.submission.answers[field.key]
+    const fileLabels = new Map<string, string>()
+    const children = field.type === 'repeat' ? field.repeat?.fields.filter(child => child.type === 'file') ?? [] : []
+    repeatRows(value).forEach((_, index) => {
+      for (const child of children) {
+        const row = t('field.repeatRow', 'Row {number}', { number: index + 1 })
+        fileLabels.set(repeatFieldPath(field.key, index, child.key), `${row} · ${translate(child.label, locale.value) || child.key}`)
+      }
+    })
     return {
       key: field.key,
       label: translate(field.label, locale.value) || field.key,
@@ -21,7 +30,9 @@ const sections = computed(() => resolveVisibility(props.submission.definition, p
       value: field.type === 'checkbox'
         ? (value ? t('value.yes', 'Yes') : t('value.no', 'No'))
         : formatValue(field, value, locale.value),
-      files: props.submission.files.filter(file => file.fieldKey === field.key),
+      files: props.submission.files
+        .filter(file => file.fieldKey === field.key || fileLabels.has(file.fieldKey))
+        .map(file => ({ ...file, label: fileLabels.get(file.fieldKey) })),
     }
   }),
 })))
@@ -51,15 +62,19 @@ const fileUrl = (fileId: string) => formsApi.admin.submissionFile(props.submissi
             {{ row.label }}
           </dt>
           <dd class="whitespace-pre-wrap break-words">
-            <template v-if="row.type === 'file'">
+            <template v-if="row.type !== 'file'">
+              {{ row.value || '-' }}
+            </template>
+            <template v-if="row.type === 'file' || row.files.length">
               <ul
                 v-if="row.files.length"
-                class="space-y-1"
+                :class="['space-y-1', { 'mt-2': row.type === 'repeat' }]"
               >
                 <li
                   v-for="file in row.files"
                   :key="file.id"
                 >
+                  <span v-if="file.label">{{ file.label }} · </span>
                   <a
                     :href="fileUrl(file.id)"
                     class="underline"
@@ -71,9 +86,6 @@ const fileUrl = (fileId: string) => formsApi.admin.submissionFile(props.submissi
                 v-else
                 class="text-muted"
               >-</span>
-            </template>
-            <template v-else>
-              {{ row.value || '-' }}
             </template>
           </dd>
         </template>

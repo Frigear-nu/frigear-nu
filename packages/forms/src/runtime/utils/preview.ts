@@ -2,6 +2,7 @@ import type { FormDefinition } from '../../types'
 import { validatedFields } from './schema'
 import { isAnswerField } from './conditions'
 import type { Answers } from './conditions'
+import { mapFileAnswer } from './file-answers'
 
 export type PreviewDevice = 'mobile' | 'desktop'
 
@@ -25,9 +26,9 @@ export function previewPayload(definition: FormDefinition, answers: Answers): Re
   for (const field of validatedFields(definition, answers).filter(isAnswerField)) {
     const value = answers[field.key]
     if (value === undefined) continue
-    payload[field.key] = Array.isArray(value)
-      ? value.map(item => isFile(item) ? { name: item.name, size: item.size, type: item.type } : item)
-      : isFile(value) ? { name: value.name, size: value.size, type: value.type } : value
+    payload[field.key] = mapFileAnswer(field, value, (_key, files) => Array.isArray(files)
+      ? files.map(item => isFile(item) ? { name: item.name, size: item.size, type: item.type } : item)
+      : files)
   }
   return payload
 }

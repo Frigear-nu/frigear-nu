@@ -258,6 +258,46 @@ describe('forms (authenticated, database-backed)', async () => {
   })
 
   describe('submitting (storage: db)', () => {
+    it('renders row instructions and validates and stores attachments under their own row', async () => {
+      const form = await create('Repeated uploads', { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{
+        key: 'items',
+        type: 'repeat',
+        repeat: { minRows: 1, maxRows: 2, fields: [
+          { key: 'instructions', type: 'markdown', content: '**Attach the receipt**' },
+          { key: 'receipt', type: 'file', label: 'Receipt', required: true, validation: { accept: ['text/plain'] } },
+        ] },
+      }] }] })
+
+      expect(await $fetch<string>(`/forms/${form.slug}`)).toContain('<strong>Attach the receipt</strong>')
+      const answers = { items: [{ receipt: [{ name: 'fake.txt', size: 1, type: 'text/plain' }] }, {}] }
+      const invalid = await submit(form.slug, answers)
+      expect(invalid.status).toBe(400)
+      expect((await invalid.json() as Json).data.issues.map((issue: Json) => issue.path))
+        .toEqual([['items', 0, 'receipt'], ['items', 1, 'receipt']])
+
+      const body = new FormData()
+      body.append('answers', JSON.stringify(answers))
+      body.append('file:items.0.receipt', new File(['first'], 'first.txt', { type: 'text/plain' }))
+      body.append('file:items.1.receipt', new File(['second'], 'second.txt', { type: 'text/plain' }))
+      body.append('file:items.2.receipt', new File(['extra'], 'extra.txt', { type: 'text/plain' }))
+      const { id } = await ok(await fetch(formsApi.submit(form.slug), { method: 'POST', body }))
+      const detail = await ok(await json(staff.cookie, 'GET', formsApi.admin.submission(id)))
+      expect(detail.answers.items).toEqual([
+        { receipt: [{ name: 'first.txt', size: 5, type: 'text/plain' }] },
+        { receipt: [{ name: 'second.txt', size: 6, type: 'text/plain' }] },
+      ])
+      expect(detail.files.map((file: Json) => file.fieldKey).sort()).toEqual(['items.0.receipt', 'items.1.receipt'])
+      const second = detail.files.find((file: Json) => file.fieldKey === 'items.1.receipt')
+      const fileUrl = formsApi.admin.submissionFile(id, second.id)
+      expect(await (await json(staff.cookie, 'GET', fileUrl)).text()).toBe('second')
+      const admin = await $fetch<string>(`/admin/forms/${form.id}/submissions/${id}`, { headers: { cookie: staff.cookie } })
+      expect(admin).toContain('Row 2 · Receipt')
+      expect(admin).toContain(`href="${fileUrl}"`)
+      const csv = await (await json(staff.cookie, 'GET', formsApi.admin.submissionExport(id))).text()
+      expect(csv).toContain('"items.2.receipt","items (2) · Receipt","second.txt"')
+      expect(csv).not.toContain('instructions')
+    })
+
     it('validates, stores, renders and exports repeatable rows', { timeout: 30_000 }, async () => {
       const form = await create('Repeated', { mode: 'single', storage: 'db', steps: [{ id: 's', fields: [{
         key: 'contacts',

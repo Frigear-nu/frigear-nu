@@ -1,4 +1,5 @@
 import { emptyRepeatRow, repeatLimits } from '../../utils/repeat'
+import { mapFileAnswer } from '../../utils/file-answers'
 import type { FormAccessInfoDto, FormDefinition, FormField, PublicFormDto, SubmitResponse } from '../../../types'
 import { formsApi, resolveVisibility, translate } from '../../utils'
 import { $fetch, computed, toValue, useCopyToClipboard, useFetch, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig } from '#imports'
@@ -71,15 +72,16 @@ export async function submitAnswers(slug: string, definition: Pick<FormDefinitio
   const headers = password ? { [FORM_PASSWORD_HEADER]: password } : undefined
   const files: { key: string, file: File }[] = []
   const plain: Record<string, unknown> = {}
-  const visible = new Map(resolveVisibility(definition as FormDefinition, answers).flatMap(step => step.fields.map(field => [field.key, field.type] as const)))
-
-  for (const [key, value] of Object.entries(answers)) {
-    if (!visible.has(key)) continue
-    if (visible.get(key) === 'file' && Array.isArray(value) && value.every(item => item instanceof File)) {
-      files.push(...value.map(file => ({ key, file })))
-      continue
+  for (const { fields } of resolveVisibility(definition as FormDefinition, answers)) {
+    for (const field of fields) {
+      plain[field.key] = mapFileAnswer(field, answers[field.key], (key, value) => {
+        if (Array.isArray(value) && value.every(item => item instanceof File)) {
+          files.push(...value.map(file => ({ key, file })))
+          return undefined
+        }
+        return value
+      })
     }
-    plain[key] = value
   }
 
   if (!files.length) {

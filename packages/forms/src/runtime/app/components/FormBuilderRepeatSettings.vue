@@ -83,7 +83,7 @@ function addField(type: RepeatField['type']) {
         icon="i-lucide-plus"
         :disabled="config.fields.length >= MAX_REPEAT_FIELDS"
         :label="t('builder.addRepeatField', 'Add child field')"
-        :tooltip="t('builder.addRepeatFieldHint', 'Choose an input to show in every row')"
+        :tooltip="t('builder.addRepeatFieldHint', 'Choose a field to show in every row')"
       />
     </UDropdownMenu>
   </div>

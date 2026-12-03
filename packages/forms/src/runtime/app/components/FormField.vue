@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormField } from '../../../types'
-import { emptyRepeatRow, repeatLimits, repeatRows } from '../../utils/repeat'
+import { emptyRepeatRow, repeatFieldPath, repeatLimits, repeatRows } from '../../utils/repeat'
 import { isCountryPhone, renderMarkdown, translate } from '../../utils'
 import { computed, toRaw, useModuleT, useRuntimeConfig, useTemplateRef } from '#imports'
 
@@ -14,6 +14,12 @@ const props = defineProps<{
   captchaResetKey?: number
 }>()
 const model = defineModel<unknown>()
+// Nuxt UI models a single upload as a File and multiple uploads as an array.
+// Form answers always use an array, so both modes share validation and submission.
+const files = computed<File | File[] | undefined>({
+  get: () => Array.isArray(model.value) ? (props.field.multiple ? model.value : model.value[0]) : undefined,
+  set: (value) => { model.value = Array.isArray(value) ? value : value ? [value] : [] },
+})
 const emit = defineEmits<{
   /** A lookup found answers for other fields (see `FormCompanyLookup`). */
   fill: [values: Record<string, string>, overwrite: boolean]
@@ -171,7 +177,7 @@ function updateRow(index: number, key: string, value: unknown) {
           v-for="child in field.repeat.fields"
           :key="child.key"
           :model-value="row[child.key]"
-          :name="`${inputName}.${index}.${child.key}`"
+          :name="repeatFieldPath(inputName, index, child.key)"
           :field="child"
           :locale="locale"
           @update:model-value="updateRow(index, child.key, $event)"
@@ -248,7 +254,7 @@ function updateRow(index: number, key: string, value: unknown) {
     />
     <UFileUpload
       v-else-if="field.type === 'file'"
-      v-model="model as File[]"
+      v-model="files"
       :multiple="field.multiple"
       :accept="field.validation?.accept?.join(',')"
       class="w-full"
