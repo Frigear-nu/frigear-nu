@@ -21,14 +21,22 @@ vi.mock('@nuxthub/db', () => ({
 
 const { auditCallerOf, auditExportFilters, recordAudit, recordDownload, recordSystemAudit, toAuditEntryDto } = await import('../../src/runtime/server/utils/audit')
 const { auditDateRange } = await import('../../src/runtime/server/utils/audit-schemas')
+const { default: listener } = await import('../../src/runtime/server/listener')
+const { dispatchRecordedAction } = await import('@frigear-nu/module-kit/server')
 
-const event = {} as H3Event
+// `recordAction` / `recordSystemAction` are module-kit's auto-imports: the same dispatch, with the log as its only listener.
+const registry = { actions: {}, listeners: [{ name: 'audit-log', mode: 'await' as const, listener }] }
+
+let event = { context: {} } as H3Event
 const callHook = vi.fn()
 
 beforeEach(() => {
   state.fail = false
   state.inserted = []
+  event = { context: {} } as H3Event
   callHook.mockReset()
+  vi.stubGlobal('recordAction', (request: H3Event, action: string, input: object) => dispatchRecordedAction(registry, request, action, input))
+  vi.stubGlobal('recordSystemAction', (action: string, input: object) => dispatchRecordedAction(registry, undefined, action, input, { system: true }))
   vi.stubGlobal('useNitroApp', () => ({ hooks: { callHook } }))
   vi.stubGlobal('getAuth', async () => ({ kind: 'user-token', user: { id: '7' }, scopes: [] }))
 })
@@ -58,11 +66,12 @@ describe('recordAudit', () => {
     vi.stubGlobal('getAuth', async () => {
       throw new Error('no session store')
     })
-    await expect(recordAudit(event, { action: 'a.b.c', kind: 'other', module: 'x' })).resolves.toBeNull()
+    // The action happened: it is recorded without an actor.
+    await expect(recordAudit(event, { action: 'a.b.c', kind: 'other', module: 'x' })).resolves.toMatchObject({ actorId: null, credential: 'anonymous' })
 
     vi.stubGlobal('getAuth', async () => null)
     callHook.mockRejectedValueOnce(new Error('listener broke'))
-    const entry = await recordAudit(event, { action: 'a.b.c', kind: 'other', module: 'x' })
+    const entry = await recordAudit({ context: {} } as H3Event, { action: 'a.b.c', kind: 'other', module: 'x' })
     expect(entry).toMatchObject({ actorId: null, credential: 'anonymous' })
     expect(log).toHaveBeenCalledTimes(2)
   })
@@ -92,7 +101,7 @@ describe('auditCallerOf', () => {
   it('maps each principal kind to a credential', async () => {
     for (const [kind, credential] of [['session', 'session'], ['user-token', 'token'], ['oauth', 'oauth']] as const) {
       vi.stubGlobal('getAuth', async () => ({ kind, user: { id: 3 }, scopes: [] }))
-      expect(await auditCallerOf(event)).toEqual({ actorId: '3', credential })
+      expect(await auditCallerOf({ context: {} } as H3Event)).toEqual({ actorId: '3', credential })
     }
     expect(await auditCallerOf(undefined)).toEqual({ actorId: null, credential: 'system' })
   })

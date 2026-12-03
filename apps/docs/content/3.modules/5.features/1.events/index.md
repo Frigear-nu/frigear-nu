@@ -176,6 +176,15 @@ Events registers these permissions with [Authorization](/modules/identity/author
 
 See [roles and requirements](/modules/identity/authorization/roles-and-requirements) for how roles are built and merged.
 
+## Recorded actions
+
+Recorded with `recordAction` ([Recorded actions](/modules/platform/module-kit/registries-and-menus#recorded-actions)): the [Audit log](/modules/platform/audit-log) keeps each, and the [Activity](/modules/platform/activity) feed shows those marked feed to the people they were about (their `user` scope) and to staff. None is shared with a team or an operation (`share: 'group'`).
+
+| Action | Kind | Feed | Scopes |
+| --- | --- | :---: | --- |
+| `events.ticket.cancelled` | change | ✓ | the ticket holder |
+| `events.ticket.refunded` | change | ✓ | the ticket holder |
+
 ## Module pages
 
 | Page | What it covers | For |

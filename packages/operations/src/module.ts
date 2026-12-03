@@ -162,7 +162,14 @@ export default defineNuxtModule<ModuleOptions>({
 
     inlineModuleRuntime(nuxt, resolver)
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils.
-    if (!isClientOnlyApp(nuxt)) addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    if (!isClientOnlyApp(nuxt)) {
+      addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+      // The operations a user takes part in, as scopes of the activity feed (`activity:scopes:resolve`), once every
+      // module is set up (activity may come after this one).
+      nuxt.hook('modules:done', () => {
+        if (hasNuxtModule('@frigear-nu/activity', nuxt)) addNitroPlugin(resolver.resolve('./runtime/server/plugins/activity'))
+      })
+    }
     // The `operation` grant kind (`@frigear-nu/auth`): the users who take part in the operation, answered by the
     // `operations:participation:resolve` and `operations:participants:resolve` hooks.
     extendGrants(nuxt, {

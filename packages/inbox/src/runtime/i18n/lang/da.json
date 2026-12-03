@@ -263,5 +263,14 @@
       "unassigned": "Ikke-tildelte beskeder i indbakken",
       "mine": "Beskeder i indbakken tildelt dig"
     }
+  },
+  "audit": {
+    "actions": {
+      "inbox": {
+        "contact": {
+          "exported": "Eksporterede en kontakts data"
+        }
+      }
+    }
   }
 }

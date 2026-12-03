@@ -47,6 +47,10 @@ export default defineEventHandler(async (event) => {
 
   // `auth:user:created` (`source: 'admin'`): other modules set up what they keep for new accounts.
   await notifyAuthUserCreated({ event, user: user as AuthStoredUser, source: 'admin' })
+  await recordAction(event, 'users.user.created', {
+    target: { type: 'user', id: user.id, path: recordPath('users', 'adminUser', user.id) },
+    scopes: [{ type: 'user', id: user.id }],
+  })
 
   // The user has no password: the emailed single-use invite link (which also verifies the address) signs them in. In
   // Auth's resource mode people sign in at the issuer, which matches them to this user by their verified email, so no

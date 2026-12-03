@@ -21,6 +21,7 @@ import {
   inlineModuleRuntime,
   addModuleRoutes,
   isClientOnlyApp,
+  registerActions,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { adminRoute, extendAdminAttention, extendAdminDashboard } from '@frigear-nu/admin/utils'
@@ -282,6 +283,16 @@ export default defineNuxtModule<ModuleOptions>({
     }, { nitro: true, nuxt: true })
 
     inlineModuleRuntime(nuxt, resolver)
+    // Publishing and file downloads, recorded with `recordAction` for the audit log; a form going live or offline is in
+    // the staff's activity feed too (no scopes: forms belong to no operation or team).
+    registerActions(nuxt, {
+      module: 'forms',
+      actions: {
+        'forms.form.published': { kind: 'change', feed: true, icon: 'i-lucide-globe' },
+        'forms.form.unpublished': { kind: 'change', feed: true, icon: 'i-lucide-globe-lock' },
+        'forms.submissionFile.downloaded': { kind: 'download' },
+      },
+    })
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils, MCP or plugins.
     if (!isClientOnlyApp(nuxt)) {
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))

@@ -6,6 +6,8 @@ import {
   inlineModuleRuntime,
   isClientOnlyApp,
   registerDatabaseTable,
+  registerActionListener,
+  registerActions,
   registerLocales,
   registerModule,
   registerTailwindSource,
@@ -14,6 +16,7 @@ import {
 } from '@frigear-nu/module-kit/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { auditAccess } from './runtime/access'
+import { AUDIT_LISTENER, AUDIT_MODULE } from './runtime/utils/kinds'
 import type { AuditRecordedContext, AuditRuntimeConfig, ModuleOptions, PublicModuleOptions } from './types'
 
 export type * from './types'
@@ -103,6 +106,20 @@ export default defineNuxtModule<ModuleOptions>({
     if (!isClientOnlyApp(nuxt)) addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
 
+    // --- Recorded actions ---------------------------------------------------------------------
+    // Every action a module records (`recordAction` of `@frigear-nu/module-kit`), of every kind, is written to the log
+    // before the request answers. The log's own actions: its export and its prune.
+    registerActions(nuxt, {
+      module: AUDIT_MODULE,
+      actions: {
+        'audit.exported': { kind: 'download' },
+        'audit.pruned': { kind: 'change' },
+      },
+    })
+    if (!isClientOnlyApp(nuxt)) {
+      registerActionListener(nuxt, { name: AUDIT_LISTENER, handler: resolver.resolve('./runtime/server/listener'), mode: 'await' })
+    }
+
     // --- Retention --------------------------------------------------------------------------
     // Only with a retention period: the `audit:prune` Nitro task on `retentionCron` (nightly unless set; `false`
     // registers it without a schedule). Without one, every entry is kept.
@@ -140,21 +157,5 @@ export default defineNuxtModule<ModuleOptions>({
 
     // The staff page in the Settings group of the admin sidebar (`admin.nav.settings`).
     if (adminPath) addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus/admin'), menu: 'admin.nav.settings' })
-
-    // "Recent activity" on the admin dashboard: the latest entries, for staff who may read the log (the route checks it
-    // too). An item of the `admin` dashboard with @frigear-nu/dashboard, else a widget of the `admin.dashboard` area.
-    if (adminPath && hasNuxtModule('@frigear-nu/widget')) {
-      const { extendAdminDashboard } = await import('@frigear-nu/admin/utils')
-      extendAdminDashboard(nuxt, {
-        id: 'audit-log-recent',
-        component: resolver.resolve('./runtime/app/widgets/RecentActivity.vue'),
-        title: 'Recent activity',
-        icon: 'i-lucide-history',
-        titleKey: 'audit.admin.recent.title',
-        order: 25,
-        size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
-        permission: auditAccess.permissions.pii,
-      })
-    }
   },
 })

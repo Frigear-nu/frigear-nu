@@ -1,5 +1,6 @@
 import { defineNuxtModule, createResolver, addImports, addNitroPlugin, getNitroVersion } from '@nuxt/kit'
 import { inlineModuleRuntime } from './runtime/utils/server'
+import { ensureRecordedActionsRegistry } from './runtime/utils/actions'
 
 export * from './runtime/utils/index'
 
@@ -35,6 +36,9 @@ export default defineNuxtModule<ModuleOptions>({
     // Previews get the i18n base URL from the request origin; a no-op without `@nuxtjs/i18n` or with a base URL set.
     // Nitro v3's runtime config is one object for every request, so setting it per request would leak between them.
     if (getNitroVersion(_nuxt) !== 3) addNitroPlugin(_resolver.resolve('./runtime/server/plugins/i18n-base-url'))
+
+    // `recordAction` / `recordSystemAction` and the `#recorded-actions` registry, with or without registered actions.
+    ensureRecordedActionsRegistry(_nuxt)
 
     _nuxt.options.moduleKit ||= {}
     _nuxt.options.moduleKit._modules = [

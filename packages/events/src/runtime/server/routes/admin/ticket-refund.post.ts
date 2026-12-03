@@ -17,5 +17,6 @@ export default defineEventHandler(async (event): Promise<AttendeeDto> => {
   await authorizeEventsRecord(event, ticket.eventId, eventsAccess.permissions.refund)
   if (ticket.status !== 'paid' || !ticket.paymentId) throw conflict('Only paid tickets with a payment can be refunded.', { status: ticket.status })
   await refundPayment(ticket.paymentId)
+  await recordAction(event, 'events.ticket.refunded', { target: { type: 'event-ticket', id: ticket.id }, scopes: [{ type: 'user', id: ticket.userId }], data: { eventId: ticket.eventId, paymentId: ticket.paymentId, amount: ticket.amount, currency: ticket.currency } })
   return toAttendeeDto(ticket, await ticketHolder(ticket.userId))
 })

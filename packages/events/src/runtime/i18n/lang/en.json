@@ -306,5 +306,23 @@
       "showTicket": "Show my ticket",
       "moreTickets": "{count} more upcoming"
     }
+  },
+  "audit": {
+    "actions": {
+      "events": {
+        "ticket": {
+          "cancelled": "Cancelled a ticket",
+          "refunded": "Refunded a ticket"
+        }
+      }
+    },
+    "about": {
+      "events": {
+        "ticket": {
+          "cancelled": "Cancelled your ticket",
+          "refunded": "Refunded your ticket"
+        }
+      }
+    }
   }
 }

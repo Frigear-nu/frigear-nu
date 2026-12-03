@@ -452,5 +452,18 @@
     "scopes": {
       "forms": "Submit forms"
     }
+  },
+  "audit": {
+    "actions": {
+      "forms": {
+        "form": {
+          "published": "Published a form",
+          "unpublished": "Took a form offline"
+        },
+        "submissionFile": {
+          "downloaded": "Downloaded a submitted file"
+        }
+      }
+    }
   }
 }

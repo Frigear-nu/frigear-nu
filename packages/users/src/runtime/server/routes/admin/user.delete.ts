@@ -14,5 +14,6 @@ export default defineEventHandler(async (event) => {
   await deleteUserAvatarFiles(target.id)
   // Modules that keep rows about the user without a foreign key remove them (`users:deleted`).
   await useNitroApp().hooks.callHook('users:deleted', { event, userId: target.id })
+  await recordAction(event, 'users.user.deleted', { target: { type: 'user', id: target.id } })
   return noContent(event)
 })
