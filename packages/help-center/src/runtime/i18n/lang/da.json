@@ -330,7 +330,8 @@
       "done": "Alt læst",
       "hint": "Artikler at læse, før du starter",
       "label": "Din introduktion",
-      "progress": "{read} af {total} læst"
+      "progress": "{read} af {total} læst",
+      "progressLabel": "Fremskridt i onboarding"
     },
     "faq": {
       "contact": "Kontakt os"

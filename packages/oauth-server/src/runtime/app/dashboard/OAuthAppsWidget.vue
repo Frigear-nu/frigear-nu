@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, useDashboardItem, useModuleT, useMyApplications, watchEffect } from '#imports'
+import { computed, surfaceClass, useDashboardItem, useModuleT, useMyApplications, watchEffect } from '#imports'
 import type { UserApplicationDto } from '../../../types'
 
 defineOptions({ name: 'OAuthAppsWidget' })
 
-// "Your apps" (`oauth-server.apps`): the applications the user may sign in to, as cards opening each in a new tab. The
+// "Your apps" (`oauth-server.apps`): the applications the user may sign in to, as rows of a list opening each in a new
+// tab. Rows in two columns once the item is wide, so one app never leaves half the card empty. The
 // frame shows the skeleton and the error (with a retry); with no applications the item leaves the dashboard (`empty`).
 const t = useModuleT('oauthServer')
 const item = useDashboardItem()
@@ -38,38 +39,45 @@ const cards = computed(() => applications.value.map((application: UserApplicatio
 </script>
 
 <template>
-  <UPageGrid
+  <div
     v-if="cards.length"
-    class="lg:grid-cols-2"
+    :class="[surfaceClass, '@container h-full']"
     data-oauth-apps
   >
-    <UPageCard
-      v-for="card in cards"
-      :key="card.id"
-      :title="card.title"
-      :description="card.description"
-      :icon="card.icon"
-      :to="card.to"
-      target="_blank"
-      external
-      orientation="horizontal"
-      variant="subtle"
-      :aria-label="t('applications.openApplication', 'Open {name}', { name: card.title })"
-      :ui="{ container: 'lg:grid-cols-[1fr_auto]', wrapper: 'min-w-0' }"
-    >
-      <!-- Only a visual cue: the whole card is the link (a nested button link would not be valid HTML). -->
-      <div class="hidden justify-end lg:flex">
-        <UButton
-          as="span"
-          color="neutral"
-          variant="outline"
-          trailing-icon="i-lucide-arrow-up-right"
-          size="sm"
-          tabindex="-1"
-          aria-hidden="true"
-          :label="t('applications.open', 'Open')"
-        />
-      </div>
-    </UPageCard>
-  </UPageGrid>
+    <ul class="grid grid-cols-1 gap-x-6 px-4 text-sm @2xl:grid-cols-2 [&>li]:border-default [&>li]:border-b [&>li:last-child]:border-b-0 @2xl:[&>li:nth-last-child(2):nth-child(odd)]:border-b-0">
+      <li
+        v-for="card in cards"
+        :key="card.id"
+      >
+        <a
+          :href="card.to ?? undefined"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group focus-visible:outline-primary -mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 focus-visible:outline-2"
+          :aria-label="t('applications.openApplication', 'Open {name}', { name: card.title })"
+        >
+          <span
+            class="bg-primary/10 ring-primary/25 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg ring ring-inset"
+            aria-hidden="true"
+          >
+            <UIcon
+              :name="card.icon"
+              class="size-4"
+            />
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="text-highlighted group-hover:text-primary truncate font-medium transition-colors">{{ card.title }}</span>
+            <span
+              v-if="card.description"
+              class="text-muted truncate text-xs"
+            >{{ card.description }}</span>
+          </span>
+          <UIcon
+            name="i-lucide-arrow-up-right"
+            class="text-dimmed group-hover:text-default size-4 shrink-0 transition-colors"
+          />
+        </a>
+      </li>
+    </ul>
+  </div>
 </template>

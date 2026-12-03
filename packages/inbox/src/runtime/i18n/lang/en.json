@@ -93,9 +93,10 @@
       "unnamed": "this contact"
     },
     "dashboard": {
-      "mine": "Assigned to me",
+      "mine": "Assigned to you",
       "mineHint": "Open threads waiting for your answer",
-      "unassigned": "Unassigned messages",
+      "title": "Inbox",
+      "unassigned": "Unassigned",
       "unassignedHint": "Open threads nobody has picked up"
     },
     "hide": {

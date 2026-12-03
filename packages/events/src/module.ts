@@ -28,6 +28,7 @@ import { extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { eventsAccess } from './runtime/access'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import { eventsCampaignOwner } from './runtime/campaigns-owner'
+import { eventsHubDashboardItems } from './runtime/dashboard'
 import type {
   EventDeletedContext,
   EventStatusChangedContext,
@@ -115,6 +116,8 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/subscriptions': { version: '>=0.0.1', optional: true },
     '@frigear-nu/menu': { version: '>=0.0.1', optional: true },
     '@frigear-nu/widget': { version: '>=0.0.0', optional: true },
+    // "My next ticket" on the signed-in hub's dashboard (`runtime/dashboard.ts`).
+    '@frigear-nu/dashboard': { version: '>=0.0.0', optional: true },
     // Provides the admin route and shell the admin pages live in; the page components come from `@frigear-nu/ui`.
     '@frigear-nu/admin': { version: '>=0.0.0', optional: true },
   },
@@ -290,6 +293,12 @@ export default defineNuxtModule<ModuleOptions>({
         order: 30,
         size: { cols: 2, minCols: 1 },
       }, 'side')
+    }
+
+    // "My next ticket" on the signed-in hub's dashboard, when there is a hub (`extendHubDashboard`).
+    if (hasNuxtModule('@frigear-nu/dashboard')) {
+      const { extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
+      extendHubDashboard(nuxt, eventsHubDashboardItems(path => resolver.resolve(path)))
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })

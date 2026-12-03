@@ -6,7 +6,10 @@
     "edit": {
       "start": "Tilpas oversigt",
       "done": "Færdig",
-      "sessionOnly": "Ændringer gælder, indtil du genindlæser siden."
+      "sessionOnly": "Ændringer gælder, indtil du genindlæser siden.",
+      "title": "Tilpas dit dashboard",
+      "hint": "Flyt, tilpas størrelsen på og skjul elementer med knapperne på hvert element. Skjulte elementer venter nedenfor, klar til at komme tilbage.",
+      "startHint": "Flyt, tilpas størrelsen på og skjul elementerne nedenfor"
     },
     "reset": {
       "button": "Nulstil layout",
@@ -36,11 +39,15 @@
       "taller": "Gør {title} højere",
       "tallerHint": "Fylder én række mere",
       "resetSize": "Nulstil størrelsen på {title}",
-      "resetSizeHint": "Gå tilbage til elementets standardstørrelse"
+      "resetSizeHint": "Gå tilbage til elementets standardstørrelse",
+      "viewAll": "Se alle",
+      "nothingYet": "Intet at vise dig lige nu. Det dukker op her, når der er noget."
     },
     "hidden": {
       "title": "Skjulte elementer",
-      "show": "Vis {title}"
+      "show": "Vis {title}",
+      "hint": "Kun du ser denne bakke, og kun mens du tilpasser.",
+      "showHint": "Sæt det tilbage på dashboardet"
     },
     "allHidden": {
       "title": "Alle elementer er skjult",
@@ -66,7 +73,11 @@
       "empty": {
         "title": "Intet her endnu",
         "description": "Genveje og overblik dukker op her, efterhånden som jeres organisation slår flere funktioner til."
-      }
+      },
+      "greetingMorning": "Godmorgen, {name}",
+      "greetingAfternoon": "God eftermiddag, {name}",
+      "greetingEvening": "Godaften, {name}",
+      "shortcuts": "Genveje"
     },
     "nav": {
       "label": "Dashboardnavigation"

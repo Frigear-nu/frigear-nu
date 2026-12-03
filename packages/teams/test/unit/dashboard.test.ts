@@ -14,14 +14,14 @@ describe('teams dashboard items', () => {
     extendDashboard(nuxt, TEAMS_DASHBOARD, teamsDashboardItems(path => `/abs/${path}`))
     expect(TEAMS_DASHBOARD).toBe('crew.home')
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([
-      { id: 'teams.mine', title: 'My teams', titleKey: 'teams.dashboard.mine' },
+      { id: 'teams.mine', title: 'My teams', titleKey: 'teams.dashboard.mine', icon: 'i-lucide-users-round' },
     ])
     const widgets = nuxt.options.widgets?._extensions?.['dashboard.crew.home'] ?? []
     expect(widgets.map(widget => [widget.id, widget.permission])).toEqual([
       ['teams.mine', 'teams:read'],
     ])
     // Sized for the four-column grid of `crew.home` and the hub.
-    expect(widgets.map(widget => widget.size)).toEqual([{ cols: 2, minCols: 1 }])
+    expect(widgets.map(widget => widget.size)).toEqual([{ cols: 2, minCols: 1, maxCols: 4 }])
     // Every component is a file of this module, found through the resolver.
     expect(widgets.every(widget => widget.component.startsWith('/abs/./runtime/app/'))).toBe(true)
   })

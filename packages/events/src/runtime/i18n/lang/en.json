@@ -290,6 +290,18 @@
         "checkedIn": "Checked in",
         "notCheckedIn": "Not checked in"
       }
+    },
+    "dashboard": {
+      "nextTicket": "My next ticket",
+      "allTickets": "All tickets",
+      "ticketToday": "Today",
+      "ticketTomorrow": "Tomorrow",
+      "ticketInDays": "In {count} days",
+      "ticketUnpaid": "This ticket is not paid yet",
+      "ticketUnpaidHint": "Pay for it to keep your place.",
+      "payTicket": "Pay for the ticket",
+      "showTicket": "Show my ticket",
+      "moreTickets": "{count} more upcoming"
     }
   }
 }
