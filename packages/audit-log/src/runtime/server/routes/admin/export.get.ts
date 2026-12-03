@@ -3,7 +3,7 @@ import { desc } from 'drizzle-orm'
 import { setResponseHeaders } from 'h3'
 import { toCsv } from '@frigear-nu/module-kit/server'
 import { auditAccess } from '../../../access'
-import { AUDIT_EXPORT_MAX_ROWS, AUDIT_MODULE } from '../../../utils/kinds'
+import { AUDIT_EXPORT_MAX_ROWS } from '../../../utils/kinds'
 
 const BATCH = 1000
 
@@ -41,13 +41,7 @@ export default defineEventHandler(async (event) => {
     if (batch.length < BATCH) break
   }
 
-  await recordDownload(event, {
-    action: 'audit.exported',
-    module: AUDIT_MODULE,
-    format: 'csv',
-    rowCount: rows.length,
-    filters: auditExportFilters(query),
-  })
+  await recordAction(event, 'audit.exported', { data: { format: 'csv', rowCount: rows.length, filters: auditExportFilters(query) } })
 
   setResponseHeaders(event, {
     'content-type': 'text/csv; charset=utf-8',

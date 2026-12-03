@@ -17,5 +17,8 @@ export const AUDIT_KIND_COLORS = {
 /** The module name the audit log records its own entries under (`audit.exported`, `audit.pruned`). */
 export const AUDIT_MODULE = 'audit-log'
 
+/** The name of the audit log's action listener (`registerActionListener`), the key of its entry in `recordAction`'s results. */
+export const AUDIT_LISTENER = 'audit-log'
+
 /** The most rows one CSV export holds; the rest of a larger match is left out (narrow the filters). */
 export const AUDIT_EXPORT_MAX_ROWS = 50_000

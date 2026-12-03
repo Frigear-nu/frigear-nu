@@ -2,10 +2,11 @@ import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
 import { and, count, eq, gte, lt, or } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
-import { isoDate, likeContains } from '@frigear-nu/module-kit/server'
+import { isoDate, likeContains, recordedActionCallerOf } from '@frigear-nu/module-kit/server'
 import { newId } from '@frigear-nu/module-kit/id'
+import type { RecordActionInput, RecordedAction, RecordedActionId } from '@frigear-nu/module-kit/server'
 import type { AuditActorDto, AuditCredential, AuditDownloadInput, AuditEntryDto, AuditEntryInput, AuditKind, AuditRuntimeConfig } from '../../../types'
-import { AUDIT_MODULE } from '../../utils/kinds'
+import { AUDIT_LISTENER } from '../../utils/kinds'
 import type { AuditFilterQuery } from './audit-schemas'
 import { auditDateRange } from './audit-schemas'
 
@@ -38,71 +39,99 @@ export async function auditActorRefs(ids: Array<string | null | undefined>): Pro
   return refs
 }
 
-/** Who called and how, from the auth context of `event` (`getAuth`): the user's id and the credential kind. */
-export async function auditCallerOf(event: H3Event | undefined): Promise<{ actorId: string | null, credential: AuditCredential }> {
-  if (!event) return { actorId: null, credential: 'system' }
-  const principal = await getAuth(event)
-  if (!principal?.user) return { actorId: null, credential: 'anonymous' }
-  const credential: AuditCredential = principal.kind === 'user-token' ? 'token' : principal.kind === 'oauth' ? 'oauth' : 'session'
-  return { actorId: String(principal.user.id), credential }
+/**
+ * Makes sure the caller of `event` is on its auth context (`getAuth` resolves the cookie session lazily), so a recorded
+ * action names them even when the route has not authorized yet. A failing lookup is logged: the action is recorded
+ * without an actor.
+ */
+async function auditResolveCaller(event: H3Event | undefined): Promise<void> {
+  if (!event) return
+  try {
+    const principal = await getAuth(event)
+    const context = (event.context ||= {} as H3Event['context'])
+    if (principal && !context.auth) context.auth = principal
+  }
+  catch (error) {
+    console.error('[audit-log] the caller could not be read', error)
+  }
 }
 
-/** Writes one entry; `null` when it could not be written (logged, never thrown). */
-async function writeAudit(event: H3Event | undefined, input: AuditEntryInput): Promise<AuditEntryDto | null> {
+/** Who called and how, from the auth context of `event` (`getAuth`): the user's id and the credential kind. */
+export async function auditCallerOf(event: H3Event | undefined): Promise<{ actorId: string | null, credential: AuditCredential }> {
+  await auditResolveCaller(event)
+  return recordedActionCallerOf(event)
+}
+
+/**
+ * Writes a recorded action (`recordAction` of `@frigear-nu/module-kit`) as one entry, without its target's label (the
+ * log keeps it for good), and calls the `audit:recorded` Nitro hook. `null` when it could not be written (logged, never
+ * thrown). The audit log's action listener (`runtime/server/listener.ts`).
+ */
+export async function writeAuditAction(action: RecordedAction): Promise<AuditEntryDto | null> {
   let entry: AuditEntryDto
   try {
-    const caller = await auditCallerOf(event)
-    const actorId = input.actorId === undefined ? caller.actorId : input.actorId === null ? null : String(input.actorId)
     const [row] = await db.insert(schema.auditLog).values({
       id: newId('aud'),
-      action: input.action,
-      kind: input.kind,
-      module: input.module,
-      actorId,
-      credential: caller.credential,
-      targetType: input.target?.type ?? null,
-      targetId: input.target ? String(input.target.id) : null,
-      data: input.data ?? null,
+      action: action.action,
+      kind: action.kind,
+      module: action.module,
+      actorId: action.actorId,
+      credential: action.credential,
+      targetType: action.target?.type ?? null,
+      targetId: action.target?.id ?? null,
+      data: action.data ?? null,
     }).returning()
     entry = toAuditEntryDto(row!)
   }
   catch (error) {
-    console.error(`[audit-log] could not record "${input.action}"`, error)
+    console.error(`[audit-log] could not record "${action.action}"`, error)
     return null
   }
   try {
     await useNitroApp().hooks.callHook('audit:recorded', { entry })
   }
   catch (error) {
-    console.error(`[audit-log] an audit:recorded listener failed for "${input.action}"`, error)
+    console.error(`[audit-log] an audit:recorded listener failed for "${action.action}"`, error)
   }
   return entry
 }
 
+/** Records `input` through `recordAction`, so every listener gets it, and answers the audit log's own entry. */
+async function recordThroughActions(event: H3Event | undefined, input: AuditEntryInput): Promise<AuditEntryDto | null> {
+  const recorded: RecordActionInput = { kind: input.kind, module: input.module, target: input.target ?? null, data: input.data ?? null }
+  if (input.actorId !== undefined) recorded.actorId = input.actorId
+  const action = input.action as RecordedActionId
+  if (event) await auditResolveCaller(event)
+  const { results } = event ? await recordAction(event, action, recorded) : await recordSystemAction(action, recorded)
+  return (results[AUDIT_LISTENER] as AuditEntryDto | null | undefined) ?? null
+}
+
 /**
- * Records that the caller of `event` did something: the actor and how they called (session, token, OAuth) come from the
- * request's auth context. A failure is logged and never fails the request, since the action it records has happened.
- * Calls the `audit:recorded` Nitro hook with the stored entry. Answers the entry, or `null` when it was not written.
+ * Records that the caller of `event` did something, through `recordAction` of `@frigear-nu/module-kit` (so the activity
+ * feed and any other listener get it too). New code calls `recordAction` with a catalogued action (`registerActions`);
+ * this stays for code that names the kind and module itself. A failure is logged and never fails the request. Answers
+ * the stored entry, or `null` when it was not written.
  *
  *     await recordAudit(event, { action: 'teams.member.removed', kind: 'change', module: 'teams', target: { type: 'team', id: team.id } })
  */
 export function recordAudit(event: H3Event, input: AuditEntryInput): Promise<AuditEntryDto | null> {
-  return writeAudit(event, input)
+  return recordThroughActions(event, input)
 }
 
-/** Records something the system did, without a request: a task, a webhook. The actor is `null` unless given. */
+/** Records something the system did, without a request: a task, a webhook (`recordSystemAction`). The actor is `null` unless given. */
 export function recordSystemAudit(input: AuditEntryInput): Promise<AuditEntryDto | null> {
-  return writeAudit(undefined, input)
+  return recordThroughActions(undefined, input)
 }
 
 /**
  * Records a download (`kind: 'download'`) with the same `data` for every module: `{ format, rowCount, filters }`. Every
- * route that sends people's data as a file calls it. Keep free-text search terms out of `filters`.
+ * route that sends people's data as a file records one; new code calls `recordAction` with a catalogued `download`
+ * action and that `data`. Keep free-text search terms out of `filters`.
  *
  *     await recordDownload(event, { action: 'subscriptions.members.exported', module: 'subscriptions', format: 'csv', rowCount: rows.length, filters })
  */
 export function recordDownload(event: H3Event, input: AuditDownloadInput): Promise<AuditEntryDto | null> {
-  return writeAudit(event, {
+  return recordThroughActions(event, {
     action: input.action,
     kind: 'download',
     module: input.module,
@@ -148,7 +177,7 @@ export async function auditPrune(options: { now?: Date, days?: number } = {}): P
   const deleted = Number(totals?.total ?? 0)
   if (deleted) {
     await db.delete(schema.auditLog).where(where)
-    await recordSystemAudit({ action: 'audit.pruned', kind: 'change', module: AUDIT_MODULE, data: { count: deleted, days, before: before.toISOString() } })
+    await recordSystemAction('audit.pruned', { data: { count: deleted, days, before: before.toISOString() } })
   }
   return { deleted, before: before.toISOString() }
 }

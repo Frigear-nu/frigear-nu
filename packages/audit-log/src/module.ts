@@ -6,6 +6,8 @@ import {
   inlineModuleRuntime,
   isClientOnlyApp,
   registerDatabaseTable,
+  registerActionListener,
+  registerActions,
   registerLocales,
   registerModule,
   registerTailwindSource,
@@ -14,6 +16,7 @@ import {
 } from '@frigear-nu/module-kit/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { auditAccess } from './runtime/access'
+import { AUDIT_LISTENER, AUDIT_MODULE } from './runtime/utils/kinds'
 import type { AuditRecordedContext, AuditRuntimeConfig, ModuleOptions, PublicModuleOptions } from './types'
 
 export type * from './types'
@@ -102,6 +105,20 @@ export default defineNuxtModule<ModuleOptions>({
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils.
     if (!isClientOnlyApp(nuxt)) addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
+
+    // --- Recorded actions ---------------------------------------------------------------------
+    // Every action a module records (`recordAction` of `@frigear-nu/module-kit`), of every kind, is written to the log
+    // before the request answers. The log's own actions: its export and its prune.
+    registerActions(nuxt, {
+      module: AUDIT_MODULE,
+      actions: {
+        'audit.exported': { kind: 'download' },
+        'audit.pruned': { kind: 'change' },
+      },
+    })
+    if (!isClientOnlyApp(nuxt)) {
+      registerActionListener(nuxt, { name: AUDIT_LISTENER, handler: resolver.resolve('./runtime/server/listener'), mode: 'await' })
+    }
 
     // --- Retention --------------------------------------------------------------------------
     // Only with a retention period: the `audit:prune` Nitro task on `retentionCron` (nightly unless set; `false`
