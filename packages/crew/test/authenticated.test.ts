@@ -784,6 +784,15 @@ describe('crew (authenticated, database-backed)', async () => {
       const senior = await registerUser('Senior', `senior${++counter}@senior.test`)
       expect((await json(senior.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id))).status).toBe(200)
       await expectApiError(json(staff.cookie, 'GET', crewApi.admin.mediaOptOuts('opr_missing')), 404)
+
+      // Each download that went out is in the audit log: who, from which operation and how many people, no names.
+      type AuditRow = { action: string, kind: string, module: string, actorId: string | null, targetType: string | null, targetId: string | null, data: Record<string, unknown> }
+      const exported = (await $fetch<AuditRow[]>('/api/test/audit'))
+        .filter(entry => entry.action === 'crew.mediaOptOuts.exported' && entry.targetId === crew.op.id)
+      const entry = (who: Session) => ({ kind: 'download', module: 'crew', actorId: String(who.id), targetType: 'operation', data: { format: 'csv', rowCount: 2, filters: {} } })
+      expect(exported).toEqual(expect.arrayContaining([expect.objectContaining(entry(staff)), expect.objectContaining(entry(senior))]))
+      expect(exported).toHaveLength(2)
+      expect(JSON.stringify(exported)).not.toContain(ann!.email)
     })
   })
 

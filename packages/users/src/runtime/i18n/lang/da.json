@@ -38,9 +38,19 @@
         "unverified": "Ikke verificeret",
         "role": "Præcis rolle",
         "clear": "Ryd filtre",
-        "allRoles": "Alle roller"
+        "allRoles": "Alle roller",
+        "members": "Medlemmer",
+        "membershipStatus": "Medlemsstatus",
+        "membershipPlan": "Medlemsplan",
+        "anyMembership": "Alle medlemsstatusser",
+        "activeMember": "Aktivt medlemskab",
+        "expiredMember": "Udløbet medlemskab",
+        "noMembership": "Intet medlemskab",
+        "allPlans": "Alle planer"
       },
       "subscription": "Medlemskab",
+      "exportMembers": "Eksportér medlemmer",
+      "exportMembersHint": "Download alle medlemskaber, der passer til filtrene, som CSV",
       "detail": {
         "profile": "Profil",
         "account": "Konto",

@@ -1,7 +1,9 @@
 import {
   addComponentsDir,
   addImports,
+  addNitroPlugin,
   addRouteMiddleware,
+  addServerImports,
   addServerImportsDir,
   createResolver,
   defineNuxtModule,
@@ -42,6 +44,7 @@ export type {
   InvoicePaymentEvent,
   MeResponse,
   ModuleOptions,
+  PaymentFailureAlertsConfig,
   PlanAvailability,
   PlanConfig,
   PlanDisabledRange,
@@ -117,6 +120,8 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/widget': { version: '>=0.0.0', optional: true },
     // The admin user tab and card live on its admin user page, so they are only added with it.
     '@frigear-nu/admin': { version: '>=0.0.0', optional: true },
+    // The members export is recorded in its log when it is installed.
+    '@frigear-nu/audit-log': { version: '>=0.0.0', optional: true },
   },
   async setup(options, nuxt) {
     registerModule(MODULE_NAME, nuxt)
@@ -152,6 +157,11 @@ export default defineNuxtModule<ModuleOptions>({
 
     const planEntries = Object.entries(plans)
     nuxt.options.runtimeConfig.subscriptions = {
+      paymentFailureAlerts: {
+        email: options.paymentFailureAlerts?.email ?? '',
+        slackWebhookUrl: options.paymentFailureAlerts?.slackWebhookUrl ?? '',
+        adminOrigin: options.paymentFailureAlerts?.adminOrigin ?? '',
+      },
       plans: Object.fromEntries(planEntries.map(([key, plan]) => [key, {
         prices: plan.prices,
         label: plan.label,
@@ -187,6 +197,11 @@ export default defineNuxtModule<ModuleOptions>({
       handler: resolver.resolve('./runtime/server/stripe/subscription-events'),
     })
 
+    registerStripeEventHandler(nuxt, {
+      events: ['invoice.payment_failed'],
+      handler: resolver.resolve('./runtime/server/stripe/payment-failure-alert'),
+    })
+
     // Membership charges show up as payments only when `@frigear-nu/payments` is installed; otherwise nothing changes.
     if (hasNuxtModule('@frigear-nu/payments', nuxt)) {
       registerStripeEventHandler(nuxt, {
@@ -203,6 +218,9 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'me/checkout', file: 'me/checkout.post' },
       { method: 'post', path: 'me/portal', file: 'me/portal.post' },
     ], { base: '/api/subscriptions' })
+    addModuleRoutes(resolver, [
+      { method: 'get', path: 'members/export', file: 'admin/members-export.get' },
+    ], { base: '/api/admin/subscriptions' })
     // The account area loads it together with the other modules' data (`useSubscription()` reads the same key).
     registerPreloadProvider(nuxt, {
       area: 'account',
@@ -235,10 +253,16 @@ export default defineNuxtModule<ModuleOptions>({
         size: { cols: 2, minCols: 1 },
       },
     })
+    addNitroPlugin(resolver.resolve('./runtime/server/plugins/users-membership-filter'))
 
     // The emails this module sends, as templates @frigear-nu/email-templates renders when installed.
     nuxt.hook('notify:email:templates', sources => sources.push({ dir: resolver.resolve('./runtime/emails') }))
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    // The members export records itself in `@frigear-nu/audit-log` when it is installed, and nowhere otherwise.
+    addServerImports([{
+      name: 'subscriptionsRecordExport',
+      from: resolver.resolve(hasNuxtModule('@frigear-nu/audit-log', nuxt) ? './runtime/server/audit/record' : './runtime/server/audit/none'),
+    }])
     inlineModuleRuntime(nuxt, resolver)
     if (settings.mcp === true) addMcpDefinitions(nuxt, resolver.resolve('./runtime/server/mcp'))
 

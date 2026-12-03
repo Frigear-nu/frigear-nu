@@ -1,5 +1,6 @@
 import { defineStripeEventHandler } from '@frigear-nu/stripe/utils'
 import type Stripe from 'stripe'
+import { membershipInvoiceSubscriptionId } from '../utils/membership-invoice'
 import type { InvoicePaymentEvent } from '../../../types'
 
 type InvoiceEventType
@@ -23,7 +24,7 @@ export default defineStripeEventHandler<InvoiceEventType>(async (event, ctx) => 
   const invoice = event.data.object
   if (ctx.userId === null || !invoice.id) return
 
-  const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription)
+  const subscriptionId = membershipInvoiceSubscriptionId(invoice)
   if (!subscriptionId) return // Not a membership invoice.
   if (invoice.total === 0 && invoice.amount_paid === 0) return // Free trial / fully discounted: nothing was charged.
 

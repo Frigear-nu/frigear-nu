@@ -412,6 +412,8 @@
       "translateHint": "Skriv en separat tekst til hvert sprog",
       "singleLanguage": "Samme tekst på alle sprog",
       "singleLanguageHint": "Behold teksten på {locale} og fjern de andre sprog",
+      "removeLanguage": "Fjern {locale}",
+      "removeLanguageHint": "Fjern sproget og dets tekst",
       "addLanguage": "Tilføj sprog, f.eks. en",
       "addLanguageHint": "Tilføj en række til den sprogkode, du har skrevet"
     },

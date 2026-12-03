@@ -257,5 +257,14 @@
         "status": "My crew"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "crew": {
+        "mediaOptOuts": {
+          "exported": "Exported photo opt-outs"
+        }
+      }
+    }
   }
 }

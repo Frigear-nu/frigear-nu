@@ -1,5 +1,5 @@
 import { db, schema } from '@nuxthub/db'
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm'
 import { chunkGrantParams, GRANT_PARAM_CHUNK } from '@frigear-nu/auth/grants'
 import { isoDate } from '@frigear-nu/module-kit/server'
 import type { MeResponse, SubscriptionDto } from '../../../types'
@@ -13,6 +13,24 @@ export type HasActiveSubscriptionOptions = {
 }
 
 type SubscriptionRow = typeof schema.subscriptions.$inferSelect
+
+/** SQL equivalent of isEntitledRow for queries that filter before counting or paginating. */
+export function subscriptionsEntitledWhere(now: Date, statuses = DEFAULT_ENTITLED_STATUSES) {
+  const { status, endedAt, source, currentPeriodEnd } = schema.subscriptions
+  return and(
+    inArray(status, statuses),
+    isNull(endedAt),
+    or(ne(source, 'manual'), isNull(currentPeriodEnd), gt(currentPeriodEnd, now)),
+  )
+}
+
+export function subscriptionsMembershipRowWhere(status: 'active' | 'expired', plan: string | undefined, now: Date) {
+  const subscriptions = schema.subscriptions
+  const condition = status === 'expired'
+    ? or(isNotNull(subscriptions.endedAt), eq(subscriptions.status, 'canceled'), and(eq(subscriptions.source, 'manual'), lte(subscriptions.currentPeriodEnd, now)))
+    : subscriptionsEntitledWhere(now)
+  return and(condition, plan ? eq(subscriptions.planKey, plan) : undefined)
+}
 
 /** The allowlisted DTO of a subscription row: no customer ids, no internal columns. */
 export function toSubscriptionDto(row: SubscriptionRow): SubscriptionDto {
@@ -78,20 +96,14 @@ export async function hasActiveSubscription(userId: number, options: HasActiveSu
  */
 export async function listSubscribedUserIds(plans?: string[], options: Pick<HasActiveSubscriptionOptions, 'statuses'> = {}): Promise<number[]> {
   const statuses = options.statuses ?? DEFAULT_ENTITLED_STATUSES
-  const columns = {
-    userId: schema.subscriptions.userId,
-    status: schema.subscriptions.status,
-    endedAt: schema.subscriptions.endedAt,
-    source: schema.subscriptions.source,
-    currentPeriodEnd: schema.subscriptions.currentPeriodEnd,
-  }
-  const live = and(inArray(schema.subscriptions.status, statuses), isNull(schema.subscriptions.endedAt))
+  const columns = { userId: schema.subscriptions.userId }
+  const live = subscriptionsEntitledWhere(new Date(), statuses)
   const listAll = () => db.select(columns).from(schema.subscriptions).where(live)
   const rows: Array<Awaited<ReturnType<typeof listAll>>[number]> = []
   if (plans === undefined) rows.push(...await listAll())
-  // The statuses are bound parameters too, so the plan keys get what is left of the chunk.
-  else for (const chunk of chunkGrantParams([...new Set(plans)], Math.max(1, GRANT_PARAM_CHUNK - statuses.length))) {
+  // The entitlement condition binds the statuses, the source and the current time.
+  else for (const chunk of chunkGrantParams([...new Set(plans)], Math.max(1, GRANT_PARAM_CHUNK - statuses.length - 2))) {
     rows.push(...await db.select(columns).from(schema.subscriptions).where(and(live, inArray(schema.subscriptions.planKey, chunk))))
   }
-  return [...new Set(rows.filter(row => isEntitledRow(row, statuses)).map(row => row.userId))].sort((a, b) => a - b)
+  return [...new Set(rows.map(row => row.userId))].sort((a, b) => a - b)
 }

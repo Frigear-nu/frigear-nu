@@ -217,7 +217,8 @@ onMounted(() => void gateway.refreshStatus().catch(() => undefined))
         >
           {{ t('app.settings.channels.needsUnlock') }}
         </p>
-        <UButton
+        <TooltipButton
+          :kbds="['meta', 'enter']"
           :label="t('app.settings.channels.save')"
           icon="i-lucide-save"
           block

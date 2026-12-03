@@ -8,5 +8,6 @@ export const subscriptionsAccess = defineAccess('subscriptions', {
   permissions: {
     read: { label: 'Read your membership', description: 'Read your own subscriptions and the plans.', implicit: true },
     manage: { label: 'Manage memberships', description: 'Grant and revoke free memberships and send payment links to users.', sessionOnly: true },
+    export: { label: 'Export memberships', description: 'Download the filtered membership list as CSV.', grantTo: ['admin'] },
   },
 })

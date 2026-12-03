@@ -21,6 +21,8 @@ export type UsersPage = {
   pageSize: number
   hasRoles: boolean
   hasSubscriptions: boolean
+  membershipPlans?: { value: string, label: string }[]
+  membershipExportUrl?: string
   roles: UserRoleOption[]
 }
 

@@ -257,6 +257,17 @@ describe('users admin', () => {
     expect(list).toContain('aria-label="Actions for Staff"')
     expect(list).toContain('staff@example.com')
 
+    // The members export link (`server/plugins/membership-export.ts`) is a plain URL with the filters and sort, not
+    // the page: an object `to` on an external link renders as `[object Object]`.
+    const filtered = await page('/admin/users?membership=active&membershipPlan=member&q=staff&page=2')
+    expect(filtered).not.toContain('[object Object]')
+    const href = filtered.match(/href="(\/api\/test\/members-export[^"]*)"/)?.[1]?.replaceAll('&amp;', '&')
+    expect(href).toBeDefined()
+    const params = new URL(href!, 'http://localhost').searchParams
+    expect(Object.fromEntries(params)).toMatchObject({ membership: 'active', membershipPlan: 'member', q: 'staff' })
+    expect(params.has('page')).toBe(false)
+    expect(params.has('pageSize')).toBe(false)
+
     const { items } = await staff.json<Page>('GET', `${usersApi.admin.users}?q=staff`)
     const detail = await page(`/admin/users/${items[0]!.id}`)
     expect(detail).toMatch(/<nav[^>]*aria-label="breadcrumb"/i)

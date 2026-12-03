@@ -242,6 +242,7 @@
     "barmanager": "Bar manager",
     "crew": "Crew",
     "member": "Member",
+    "board": "Board",
     "supplier": "Supplier",
     "partner": "Partner",
     "user": "User"

@@ -168,6 +168,7 @@ async function save(event: FormSubmitEvent<OperationFormState>) {
         <TooltipButton
           type="submit"
           form="admin-operation-details"
+          :kbds="['meta', 'enter']"
           :loading="busy"
           :label="t('admin.saveOperation', 'Save operation')"
           :tooltip="t('admin.saveOperationHint', 'The changes show wherever the operation appears')"

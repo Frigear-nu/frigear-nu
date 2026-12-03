@@ -185,6 +185,8 @@ const columns = computed<TableColumn<AdminDocumentDto>[]>(() => [
           @click="create('folder')"
         />
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-upload"
           :label="t('admin.upload', 'Upload document')"
           :tooltip="t('admin.uploadHint', 'Add a file here and decide who can download it. You can also drop files on the list.')"

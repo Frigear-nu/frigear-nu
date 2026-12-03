@@ -77,3 +77,6 @@ export interface ContentEditorUploadResult {
   src: string
   alt?: string
 }
+
+/** How far up the screen a keyboard shortcut lives: an open overlay beats a form, a form beats the page. */
+export type ShortcutLevel = 'page' | 'form' | 'overlay'

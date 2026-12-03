@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AdminApplicationDto } from '../../../types'
-import { computed, useFormat, useModuleT } from '#imports'
+import { computed, useFormat, useModuleT, useShortcut } from '#imports'
 
 defineOptions({ name: 'OAuthDynamicClientSlideover' })
 
@@ -13,6 +13,9 @@ const emit = defineEmits<{ close: [value: false] }>()
 
 const t = useModuleT('oauthServer')
 const format = useFormat()
+
+// Read-only: ⌘↵ does nothing here, rather than reaching the page's "Add application" behind the slideover.
+useShortcut(['meta', 'enter'], () => {}, { level: 'overlay' })
 
 const sourceLabel = computed(() => props.application.source === 'cimd'
   ? t('admin.sources.cimd', 'Client metadata document')

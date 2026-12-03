@@ -1,6 +1,7 @@
 import {
   addComponentsDir,
   addImports,
+  addServerImports,
   addServerImportsDir,
   addNitroPlugin,
   createResolver,
@@ -89,6 +90,8 @@ export default defineNuxtModule<ModuleOptions>({
     '@frigear-nu/dashboard': { version: '>=0.0.0' },
     // Provides the admin route and shell the operation page lives in.
     '@frigear-nu/admin': { version: '>=0.0.0', optional: true },
+    // Downloads of people's details are recorded in its log when it is installed.
+    '@frigear-nu/audit-log': { version: '>=0.0.0', optional: true },
     '@frigear-nu/mobile': { version: '>=0.0.0', optional: true },
     // Renders the `crew-status-*` emails from the templates this module ships.
     '@frigear-nu/email-templates': { version: '>=0.0.1', optional: true },
@@ -176,6 +179,11 @@ export default defineNuxtModule<ModuleOptions>({
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils, plugins or emails.
     if (!isClientOnlyApp(nuxt)) {
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+      // Downloads record themselves in `@frigear-nu/audit-log` when it is installed, and nowhere otherwise.
+      addServerImports([{
+        name: 'crewRecordDownload',
+        from: resolver.resolve(hasNuxtModule('@frigear-nu/audit-log', nuxt) ? './runtime/server/audit/record' : './runtime/server/audit/none'),
+      }])
       // Answers `operations:participation:resolve` and `operations:participants:resolve`: who takes part in an operation.
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/participation'))
       // Registers an application when the operation's crew form is submitted (`forms:submitted`).

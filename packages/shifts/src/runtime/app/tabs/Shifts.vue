@@ -405,9 +405,10 @@ async function reject(swap: ShiftSwapDto) {
         </UForm>
         <template #footer>
           <div class="flex justify-end">
-            <UButton
+            <TooltipButton
               type="submit"
               form="shift-schedule-settings-form"
+              :kbds="['meta', 'enter']"
               :loading="savingSettings"
               :disabled="!settingsChanged"
               :label="t('admin.saveSettings', 'Save settings')"

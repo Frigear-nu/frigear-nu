@@ -351,9 +351,10 @@ const contentSnippet = computed(() => list.value ? `::list-signup{list="${list.v
         </UForm>
         <template #footer>
           <div class="flex justify-end gap-2">
-            <UButton
+            <TooltipButton
               type="submit"
               form="campaign-list-settings"
+              :kbds="['meta', 'enter']"
               :loading="busy"
               :label="t('admin.saveAction', 'Save list')"
             />

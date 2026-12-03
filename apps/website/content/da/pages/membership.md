@@ -21,7 +21,7 @@ links: []
 - First in line til info, medindflydelse og deltagelse i upcoming frivilligprojekter.
 - Mulighed for at foreslå og ansøge om midler eller frivillige til interne Frigear projekter.
 - Stille forslag til støtte af eksterne non-profit projekter og foreninger.
-- Stemmeret ved generalforsamling.
+- Stemmeret ved [generalforsamlingen](/general-assembly).
 - Rabatter på Frigear merch.
 - Og massere af andet spas . . .
 :::

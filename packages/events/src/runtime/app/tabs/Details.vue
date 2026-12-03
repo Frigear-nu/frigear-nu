@@ -152,9 +152,10 @@ async function save(event: FormSubmitEvent<EventFormState>) {
     </UForm>
     <template #footer>
       <div class="flex justify-end gap-2">
-        <UButton
+        <TooltipButton
           type="submit"
           form="admin-event-details"
+          :kbds="['meta', 'enter']"
           :loading="busy"
           :label="t('admin.saveEvent', 'Save event')"
         />

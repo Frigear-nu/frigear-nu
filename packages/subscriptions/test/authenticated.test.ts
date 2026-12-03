@@ -4,6 +4,7 @@ import { afterAll, describe, it, expect } from 'vitest'
 import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { eventId, getStripeCalls, iso, makeEvent, postWebhook, subscriptionObject } from './helpers'
 import { authApi } from '@frigear-nu/auth/api'
+import { usersApi } from '@frigear-nu/users/api'
 import { apiClient, expectApiError } from '@frigear-nu/module-kit/testing'
 import { subscriptionsApi } from '../src/runtime/utils/api'
 
@@ -49,6 +50,40 @@ describe('subscriptions (authenticated, database-backed)', async () => {
   await setup({ rootDir, dev: true, serverStartTimeout: 180_000, setupTimeout: 240_000 })
 
   describe('webhook handlers', () => {
+    it('alerts staff about a failed membership payment and retries only the channel that failed', async () => {
+      const user = await registerUser('Payment Alert', 'payment-alert@example.com')
+      await sendSubscription('customer.subscription.created', 'alert-subscription', {
+        id: 'sub_alert', customer: user.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly',
+      })
+      const invoice = { object: 'invoice', id: 'in_alert', customer: user.customerId, amount_due: 500, currency: 'usd' }
+      const getAlerts = () => $fetch<{ email: Array<{ to: string, text: string }>, slack: Array<{ text: string }>, slackAttempts: number }>('/api/test/payment-alerts')
+
+      expect((await postWebhook(makeEvent(eventId('one-off-alert'), 'invoice.payment_failed', invoice))).status).toBe(200)
+      expect(await getAlerts()).toEqual({ email: [], slack: [], slackAttempts: 0 })
+
+      const event = makeEvent(eventId('payment-alert'), 'invoice.payment_failed', {
+        ...invoice,
+        parent: { subscription_details: { subscription: 'sub_alert' } },
+      })
+      expect((await postWebhook(event)).status).toBe(500)
+      const retry = await postWebhook(event)
+      expect(retry.status, await retry.clone().text()).toBe(200)
+      expect(await (await postWebhook(event)).json()).toMatchObject({ duplicate: true })
+
+      const alerts = await getAlerts()
+      expect(alerts.slackAttempts).toBe(2)
+      expect(alerts.email).toHaveLength(1)
+      expect(alerts.slack).toHaveLength(1)
+      expect(alerts.email[0]?.to).toBe('economy@example.test')
+      const text = alerts.slack[0]?.text
+      expect(text).toContain('Member: Payment Alert')
+      expect(text).toContain('Plan: Member')
+      expect(text).toContain('Amount due: $5.00')
+      expect(text).toContain('Stripe reason: Your card was declined.')
+      expect(text).toContain(`https://example.test/admin/users/${user.id}`)
+      expect(alerts.email[0]?.text).toBe(text)
+    })
+
     it('inserts a subscription for a known user, resolving the plan by lookup key', async () => {
       const user = await registerUser('Ada', 'ada@example.com')
       await sendSubscription('customer.subscription.created', 'create', {
@@ -315,6 +350,50 @@ describe('subscriptions (authenticated, database-backed)', async () => {
     // The fixture's `member` role is `auto` with `requirements: { subscription: '*' }`.
     const roles = async (cookie: string) => (await $fetch<{ roles?: string[] }>(authApi.me.access, { headers: { cookie } })).roles
 
+    it('filters and counts users by membership before pagination', async () => {
+      const staff = await registerUser('Membership filter staff', 'filter-staff@example.com')
+      const active = await registerUser('Membership filter active', 'filter-active@example.com')
+      const trial = await registerUser('Membership filter trial', 'filter-trial@example.com')
+      const expired = await registerUser('Membership filter expired', 'filter-expired@example.com')
+      const history = await registerUser('Membership filter history', 'filter-history@example.com')
+      const paused = await registerUser('Membership filter paused', 'filter-paused@example.com')
+      await sendSubscription('customer.subscription.created', 'filter-active', {
+        id: 'sub_filter_active', customer: active.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly',
+      })
+      await sendSubscription('customer.subscription.created', 'filter-trial', {
+        id: 'sub_filter_trial', customer: trial.customerId, priceId: 'price_patron_y', status: 'trialing',
+      })
+      await sendSubscription('customer.subscription.deleted', 'filter-expired', {
+        id: 'sub_filter_expired', customer: expired.customerId, priceId: 'price_patron_y', status: 'canceled', endedAt: 1710000000,
+      })
+      await sendSubscription('customer.subscription.deleted', 'filter-past', {
+        id: 'sub_filter_past', customer: history.customerId, priceId: 'price_patron_y', status: 'canceled', endedAt: 1710000000,
+      })
+      await sendSubscription('customer.subscription.paused', 'filter-paused', {
+        id: 'sub_filter_paused', customer: paused.customerId, priceId: 'price_patron_y', status: 'paused',
+      })
+      const grant = await staffFetch(staff.cookie, 'POST', subscriptionsApi.admin.membership(history.id), { planKey: 'member' })
+      expect(grant.status, await grant.text()).toBe(201)
+
+      const path = `${usersApi.admin.users}?q=Membership+filter&sort=id&order=asc`
+      await expectApiError(fetch(`${path}&membership=active`), 401)
+      const list = async (filters: string) => {
+        const response = await staffFetch(staff.cookie, 'GET', `${path}&${filters}`)
+        expect(response.status, await response.clone().text()).toBe(200)
+        const result = await response.json() as { total: number, items: { id: number }[], membershipPlans: { value: string, label: string }[] }
+        return { total: result.total, ids: result.items.map(item => item.id), plans: result.membershipPlans }
+      }
+
+      expect(await list('membership=active&pageSize=1&page=2')).toMatchObject({
+        total: 3,
+        ids: [trial.id],
+        plans: expect.arrayContaining([{ value: 'member', label: 'Member' }, { value: 'patron', label: 'Patron' }]),
+      })
+      expect(await list('membershipPlan=member')).toMatchObject({ total: 2, ids: [active.id, history.id] })
+      expect(await list('membership=expired&membershipPlan=patron')).toMatchObject({ total: 1, ids: [expired.id] })
+      expect(await list('membership=none')).toMatchObject({ total: 1, ids: [staff.id] })
+    })
+
     it('requires a signed-in staff member', async () => {
       const target = await registerUser('Target Auth', 'target-auth@example.com')
       const member = await registerUser('Plain', 'plain@example.com')
@@ -324,6 +403,50 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       await expect($fetch(url, { method: 'POST', headers: { cookie: member.cookie }, body: { planKey: 'member' } })).rejects.toMatchObject({ statusCode: 403 })
       await expect($fetch(subscriptionsApi.admin.paymentLink(target.id), { method: 'POST', headers: { cookie: member.cookie }, body: { planKey: 'member' } })).rejects.toMatchObject({ statusCode: 403 })
       expect(await entitled(target.id)).toBe(false)
+    })
+
+    it('exports all matching members with contact columns only for staff with PII access', async () => {
+      const staff = await registerUser('Membership export staff', 'export-staff@example.com')
+      const member = await registerUser('Membership export active', 'export-active@example.com')
+      await registerUser('Membership export nonmember', 'export-nonmember@example.com')
+      const grant = await staffFetch(staff.cookie, 'POST', subscriptionsApi.admin.membership(member.id), { planKey: 'member' })
+      expect(grant.status, await grant.text()).toBe(201)
+
+      const url = `${subscriptionsApi.admin.export}?q=Membership+export&membershipPlan=member&page=2&pageSize=1`
+      await expectApiError(fetch(url), 401)
+      await expectApiError(fetch(url, { headers: { cookie: member.cookie } }), 403)
+
+      const withContact = await staffFetch(staff.cookie, 'GET', url)
+      expect(withContact.status, await withContact.clone().text()).toBe(200)
+      expect(withContact.headers.get('content-disposition')).toContain('members.csv')
+      expect(withContact.headers.get('cache-control')).toBe('no-store')
+      const fullCsv = await withContact.text()
+      expect(fullCsv.trim().split('\r\n')).toEqual([
+        'Name,Email,Phone,Plan,Member since,Renews or expires',
+        expect.stringMatching(/^Membership export active,export-active@example\.com,,member,/),
+      ])
+
+      const withoutContact = await fetch(url, { headers: { ...staffHeaders(staff.cookie), 'x-no-contact': '1' } })
+      expect(withoutContact.status).toBe(200)
+      expect((await withoutContact.text()).trim().split('\r\n')).toEqual([
+        'Name,Plan,Member since,Renews or expires',
+        expect.stringMatching(/^Membership export active,member,/),
+      ])
+
+      // Each download is in the audit log: who, how many rows and the filters, never the search text.
+      type AuditRow = { action: string, kind: string, module: string, actorId: string | null, credential: string, data: Record<string, unknown> }
+      const exported = (await $fetch<AuditRow[]>('/api/test/audit')).filter(entry => entry.action === 'subscriptions.members.exported')
+      // Both land in the same second, so match them by content rather than order.
+      const entry = (contactColumns: boolean) => ({
+        kind: 'download',
+        module: 'subscriptions',
+        actorId: String(staff.id),
+        credential: 'session',
+        data: { format: 'csv', rowCount: 1, contactColumns, filters: { membership: 'active', plan: 'member', searched: true } },
+      })
+      expect(exported).toEqual(expect.arrayContaining([expect.objectContaining(entry(true)), expect.objectContaining(entry(false))]))
+      expect(exported).toHaveLength(2)
+      expect(JSON.stringify(exported.map(row => row.data))).not.toContain('Membership export')
     })
 
     it('grants a free membership that counts as active, then revokes it', async () => {

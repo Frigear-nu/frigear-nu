@@ -64,8 +64,10 @@ function close() {
       />
     </template>
     <template #footer>
-      <UButton
+      <TooltipButton
         :label="t('admin.orderDone', 'Done')"
+        :kbds="$attrs.open !== false ? ['meta', 'enter'] : undefined"
+        shortcut-level="overlay"
         @click="close"
       />
     </template>

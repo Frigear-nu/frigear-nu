@@ -23,5 +23,7 @@ export default defineEventHandler(async (event) => {
     'content-disposition': `attachment; filename="photo-opt-outs-${operation.slug.replace(/[^\w-]/g, '_')}.csv"`,
     'cache-control': 'no-store',
   })
+  // Names, emails and photos of people go out: the download is in the audit log (without it, nowhere).
+  await crewRecordDownload(event, { action: 'crew.mediaOptOuts.exported', format: 'csv', rowCount: rows.length, target: { type: 'operation', id: operation.id } })
   return crewMediaOptOutsCsv(rows, { origin: getRequestURL(event).origin })
 })

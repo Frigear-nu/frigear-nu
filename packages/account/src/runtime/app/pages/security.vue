@@ -159,9 +159,10 @@ const passkeyMenu = (passkey: Passkey): DropdownMenuItem[][] => [[
       </UForm>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton
+          <TooltipButton
             type="submit"
             form="account-change-password"
+            :kbds="['meta', 'enter']"
             :loading="passwordAction.busy.value"
             :label="t('changePassword.submit', 'Change password')"
           />
