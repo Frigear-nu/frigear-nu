@@ -38,6 +38,18 @@ onMounted(() => {
   today.value = readNow()
 })
 const date = computed(() => format.date(today.value.now, { dateStyle: 'full' }))
+// Balanced shortcut rows: as few rows as the width allows (at most 3, 4 or 6 tiles to a row, from narrow to wide), with
+// the tiles spread evenly over them, so no row ends with a lone tile.
+const balanced = (max: number) => {
+  const count = shortcuts.value.length
+  return Math.max(1, Math.ceil(count / Math.ceil(count / max)))
+}
+const shortcutColumns = computed(() => ({
+  '--shortcuts-sm': balanced(3),
+  '--shortcuts-md': balanced(4),
+  '--shortcuts-lg': balanced(6),
+}))
+
 const greeting = computed(() => {
   if (!firstName.value) return t('hub.title', 'Your dashboard')
   const { hour } = today.value
@@ -55,7 +67,7 @@ const greeting = computed(() => {
       :description="t('hub.description', 'Your shortcuts and what is happening.')"
     >
       <template
-        v-if="dashboard?.canEdit && !editing"
+        v-if="(dashboard?.canEdit ?? true) && !editing"
         #actions
       >
         <TooltipButton
@@ -70,37 +82,42 @@ const greeting = computed(() => {
       </template>
     </PageHeading>
 
-    <!-- Shortcuts to the hub's areas (the same as its navigation): compact tiles, two to a row on phones, then as many of at
-         least 11rem as the column holds. Secondary to the dashboard below. -->
-    <nav
+    <!-- Shortcuts to the hub's areas (the same as its navigation): compact tiles, the icon over the label, in balanced rows
+         (`shortcutColumns`) of the width of the page's column. Secondary to the dashboard below. -->
+    <div
       v-if="shortcuts.length"
-      :aria-label="t('hub.shortcuts', 'Shortcuts')"
-      class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
-      data-dashboard-shortcuts
+      class="@container"
     >
-      <NuxtLink
-        v-for="item in shortcuts"
-        :key="item.id"
-        :to="item.external ? item.to : localize(item.to)"
-        :external="item.external"
-        :target="item.external ? '_blank' : undefined"
-        class="group bg-elevated/50 ring-default hover:bg-elevated hover:ring-accented focus-visible:outline-primary flex min-w-0 items-center gap-3 rounded-lg p-3 ring transition-colors focus-visible:outline-2"
-        data-dashboard-shortcut
+      <nav
+        :aria-label="t('hub.shortcuts', 'Shortcuts')"
+        class="grid grid-cols-[repeat(var(--shortcuts-sm),minmax(0,1fr))] gap-3 @md:grid-cols-[repeat(var(--shortcuts-md),minmax(0,1fr))] @xl:grid-cols-[repeat(var(--shortcuts-lg),minmax(0,1fr))]"
+        :style="shortcutColumns"
+        data-dashboard-shortcuts
       >
-        <span class="bg-primary/10 text-primary ring-primary/20 group-hover:bg-primary group-hover:text-inverted flex size-9 shrink-0 items-center justify-center rounded-lg ring ring-inset transition-colors">
+        <NuxtLink
+          v-for="item in shortcuts"
+          :key="item.id"
+          :to="item.external ? item.to : localize(item.to)"
+          :external="item.external"
+          :target="item.external ? '_blank' : undefined"
+          class="group bg-elevated/50 ring-default hover:bg-elevated hover:ring-accented focus-visible:outline-primary relative flex min-w-0 flex-col items-center gap-1.5 rounded-lg px-2 py-2.5 text-center ring transition-colors focus-visible:outline-2"
+          data-dashboard-shortcut
+        >
+          <span class="bg-primary/10 text-primary ring-primary/20 group-hover:bg-primary group-hover:text-inverted flex size-9 shrink-0 items-center justify-center rounded-lg ring ring-inset transition-colors">
+            <UIcon
+              :name="item.icon || 'i-lucide-circle-dot'"
+              class="size-[1.125rem]"
+            />
+          </span>
+          <span class="text-highlighted w-full truncate text-sm font-medium">{{ item.label }}</span>
           <UIcon
-            :name="item.icon || 'i-lucide-circle-dot'"
-            class="size-[1.125rem]"
+            v-if="item.external"
+            name="i-lucide-arrow-up-right"
+            class="text-dimmed group-hover:text-muted absolute end-2 top-2 size-3.5 transition-colors"
           />
-        </span>
-        <span class="text-highlighted min-w-0 flex-1 truncate text-sm font-medium">{{ item.label }}</span>
-        <UIcon
-          v-if="item.external"
-          name="i-lucide-arrow-up-right"
-          class="text-dimmed group-hover:text-muted size-4 shrink-0 transition-colors"
-        />
-      </NuxtLink>
-    </nav>
+        </NuxtLink>
+      </nav>
+    </div>
 
     <!-- An empty dashboard: the hub's own empty state when there are no shortcuts either, else nothing below them. -->
     <Dashboard
