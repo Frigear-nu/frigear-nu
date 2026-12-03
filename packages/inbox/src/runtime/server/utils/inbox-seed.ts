@@ -1,8 +1,9 @@
 import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
-import { PUBLIC_GRANT_KIND, SIGNED_IN_GRANT_KIND, checkGrantList, readGrants } from '@frigear-nu/auth/grants'
+import { readGrants } from '@frigear-nu/auth/grants'
 import { newId } from '@frigear-nu/module-kit/id'
 import type { InboxMailboxSeed } from '../../../types'
+import { inboxMailboxGrantIssues } from '../../utils/mailbox-grants'
 
 const RETRY_MS = 60_000
 let seeding: Promise<void> | undefined
@@ -11,7 +12,7 @@ let failedAt = 0
 /** Creates a mailbox of `inbox.mailboxes` unless one with its key exists; an existing one is never changed. */
 export async function inboxEnsureMailbox(seed: InboxMailboxSeed): Promise<void> {
   const grants = readGrants(seed.grants ?? [])
-  if (checkGrantList(grantsRegistry(), grants).length || grants.some(grant => grant.kind === PUBLIC_GRANT_KIND || grant.kind === SIGNED_IN_GRANT_KIND)) {
+  if (inboxMailboxGrantIssues(grantsRegistry(), seed.ownerType ?? 'platform', grants, { allowEmpty: true }).length) {
     throw new Error(`[inbox] the mailbox "${seed.key}" has invalid grants (an unknown kind, an invalid grant, or a public or signed-in one)`)
   }
   await db.insert(schema.inboxMailboxes).values({

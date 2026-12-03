@@ -1245,4 +1245,44 @@ describe('inbox (authenticated, database-backed)', async () => {
       }
     })
   })
+
+  // The generated demo data (`runtime/server/seed.ts`) through the dev task: users, then the neutral mailboxes and their
+  // threads (the fixture has no teams). Last in the file: seeded user ids sit in the reserved range, and users
+  // registered after them would too.
+  describe('seed', () => {
+    const task = (name: string, payload: Json = {}) => $fetch<{ result: Json[] }>(`/_nitro/tasks/${name}`, { method: 'POST', body: { payload } })
+
+    it('writes mailboxes and threads staff can read, and removes them with what staff added to them', async () => {
+      const today = new Date().toISOString().slice(0, 10)
+      const { result } = await task('db:seed', { now: today })
+      const step = result.find(entry => entry.step === 'inbox')!
+      expect(step.tables).toEqual(expect.arrayContaining([
+        expect.objectContaining({ table: 'inbox_mailboxes', inserted: 2 }),
+        expect.objectContaining({ table: 'inbox_channel_accounts', inserted: 3 }),
+        expect.objectContaining({ table: 'inbox_threads', inserted: 8 }),
+      ]))
+      expect(reindexOf(result.find(entry => entry.step === 'reindex')!.reindex, 'inbox_threads')!.updated).toBeGreaterThanOrEqual(8)
+
+      const demo = (await as(admin).json<Json[]>('GET', inboxApi.admin.mailboxes)).find(mailbox => mailbox.key === 'demo-support')!
+      expect(demo).toMatchObject({ ownerType: 'platform', grants: [{ kind: 'role', role: 'admin' }] })
+      const threads = await threadsOf(admin, `&status=all&mailbox=${demo.id}`)
+      expect(threads.length).toBeGreaterThan(0)
+      const thread = await detail(admin, threads[0]!.id)
+      expect(thread.messages.length).toBeGreaterThan(0)
+      // A note staff add to a demo thread goes with it.
+      await as(admin).json('POST', inboxApi.admin.notes(threads[0]!.id), { body: 'Added during the demo.' })
+
+      // A second run finds every row and writes nothing.
+      const again = (await task('db:seed', { now: today })).result.find(entry => entry.step === 'inbox')!
+      expect(again.tables.every((table: Json) => table.inserted === 0)).toBe(true)
+
+      const removed = await task('db:seed:reset')
+      expect(removed.result).toEqual(expect.arrayContaining([{ table: 'inbox_mailboxes', deleted: 2 }, { table: 'inbox_threads', deleted: 8 }]))
+      const seededMessages = step.tables.find((table: Json) => table.table === 'inbox_messages')!.inserted
+      const deletedMessages = removed.result.filter(entry => entry.table === 'inbox_messages').reduce((sum, entry) => sum + entry.deleted, 0)
+      expect(deletedMessages).toBe(seededMessages + 1)
+      expect((await as(admin).json<Json[]>('GET', inboxApi.admin.mailboxes)).map(mailbox => mailbox.key)).not.toContain('demo-support')
+      await expectApiError(detail(admin, threads[0]!.id), 404)
+    })
+  })
 })

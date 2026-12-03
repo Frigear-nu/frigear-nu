@@ -19,6 +19,7 @@ import {
   inlineModuleRuntime,
   registerDatabaseTable,
   registerSearchIndex,
+  registerSeed,
   registerLocales,
   registerModule,
   registerTailwindSource,
@@ -396,6 +397,8 @@ declare module '#inbox/blob' {
     ], { base: '/api/inbox/email' })
 
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    // Generated demo data (mailboxes, threads, messages); does nothing outside a seed-enabled build.
+    registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
     inlineModuleRuntime(nuxt, resolver)
     // Creates the mailboxes of `inbox.mailboxes` on the first request.
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))

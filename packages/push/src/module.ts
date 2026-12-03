@@ -18,6 +18,7 @@ import {
   registerDatabaseTable,
   registerLocales,
   registerModule,
+  registerSeed,
   registerTailwindSource,
   resolvePagePath,
 } from '@frigear-nu/module-kit/utils'
@@ -143,6 +144,8 @@ export default defineNuxtModule<ModuleOptions>({
       resolver,
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
+    // Generated demo data (fake devices of the seeded users); does nothing outside a seed-enabled build.
+    registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
 
     // --- API routes -----------------------------------------------------------------------------------------------
     // Notification topics, channel choices and their account page are notify's and preferences', not push's: push is
