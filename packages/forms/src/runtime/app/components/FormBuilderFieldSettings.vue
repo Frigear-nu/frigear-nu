@@ -108,6 +108,26 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
           @update:model-value="emit('patch', { placeholder: $event })"
         />
       </UFormField>
+      <template v-if="field.type === 'text'">
+        <UFormField :label="t('builder.inputIcon', 'Input icon')">
+          <UInput
+            :model-value="field.icon"
+            placeholder="i-lucide-link"
+            class="w-full"
+            @update:model-value="emit('patch', { icon: $event?.trim() || undefined })"
+          />
+        </UFormField>
+        <UFormField
+          :label="t('builder.inputSuggestion', 'Suggested input')"
+          :description="t('builder.inputSuggestionHint', 'Visitors can insert this text into the empty field.')"
+        >
+          <UInput
+            :model-value="field.suggestedValue"
+            class="w-full"
+            @update:model-value="emit('patch', { suggestedValue: $event || undefined })"
+          />
+        </UFormField>
+      </template>
       <USwitch
         :model-value="!!field.required"
         :label="t('builder.required', 'Required')"

@@ -98,6 +98,10 @@ export type FormField = {
   /** Longer guidance behind an info icon next to the label. Inline Markdown, like `description`. */
   help?: Translated
   placeholder?: Translated
+  /** `text` fields: an Iconify icon name, e.g. `i-lucide-link`. */
+  icon?: string
+  /** `text` fields: text the visitor can explicitly insert into an empty input. */
+  suggestedValue?: string
   required?: boolean
   options?: FieldOption[]
   /** `file` fields only: allow more than one file. */

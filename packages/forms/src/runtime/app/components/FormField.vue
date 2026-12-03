@@ -2,7 +2,7 @@
 import type { FormField } from '../../../types'
 import { emptyRepeatRow, repeatLimits, repeatRows } from '../../utils/repeat'
 import { isCountryPhone, renderMarkdown, translate } from '../../utils'
-import { computed, toRaw, useModuleT, useRuntimeConfig } from '#imports'
+import { computed, toRaw, useModuleT, useRuntimeConfig, useTemplateRef } from '#imports'
 
 const props = defineProps<{
   field: FormField
@@ -21,6 +21,13 @@ const emit = defineEmits<{
 }>()
 
 const t = useModuleT('forms')
+const textInput = useTemplateRef<{ inputRef?: HTMLInputElement }>('textInput')
+
+function insertSuggestion() {
+  if (!props.field.suggestedValue || model.value) return
+  model.value = props.field.suggestedValue
+  textInput.value?.inputRef?.focus()
+}
 
 /** Browser autofill hints for types that have an obvious one; an explicit `field.autocomplete` wins. */
 const defaultAutocomplete: Partial<Record<FormField['type'], string>> = { email: 'email', tel: 'tel' }
@@ -263,13 +270,31 @@ function updateRow(index: number, key: string, value: unknown) {
     />
     <UInput
       v-else
+      ref="textInput"
       v-model="model as string"
       :type="field.type === 'date' ? 'date' : field.type === 'tel' ? 'tel' : field.type === 'email' ? 'email' : 'text'"
       :inputmode="field.type === 'tel' ? 'tel' : undefined"
       :autocomplete="field.autocomplete ?? defaultAutocomplete[field.type]"
-      :placeholder="text(field.placeholder)"
+      :placeholder="text(field.placeholder) ?? field.suggestedValue"
+      :icon="field.icon"
       class="w-full"
-    />
+    >
+      <template
+        v-if="field.suggestedValue"
+        #trailing
+      >
+        <TooltipButton
+          type="button"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-text-cursor-input"
+          :disabled="!!model"
+          :tooltip="t('field.insertSuggestion', 'Insert {value} into the empty field', { value: field.suggestedValue })"
+          @click="insertSuggestion"
+        />
+      </template>
+    </UInput>
   </UFormField>
   <!-- eslint-enable vue/no-v-html -->
 </template>

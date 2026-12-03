@@ -39,6 +39,7 @@
       "device": "Device"
     },
     "field": {
+      "insertSuggestion": "Insert {value} into the empty field",
       "phoneCountry": "Country",
       "help": "More about this field",
       "helpFor": "More about {label}",
@@ -324,6 +325,9 @@
       "secretImmediate": "Saved immediately, independent of the form Save."
     },
     "builder": {
+      "inputIcon": "Input icon",
+      "inputSuggestion": "Suggested input",
+      "inputSuggestionHint": "Visitors can insert this text into the empty field.",
       "singleConfirmTitle": "Switch to a single page?",
       "singleConfirmDescription": "All steps are merged into one page. Step titles, descriptions and step conditions are lost, and switching back to steps will not restore them.",
       "singleConfirmButton": "Switch to single page",

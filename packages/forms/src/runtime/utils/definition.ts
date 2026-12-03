@@ -30,6 +30,8 @@ const fieldBase = z.object({
   description: translated.optional(),
   help: translated.optional(),
   placeholder: translated.optional(),
+  icon: z.string().max(100).regex(/^i-[a-z][a-z0-9-]*-[a-z0-9]+$/).optional(),
+  suggestedValue: z.string().min(1).max(2048).optional(),
   required: z.boolean().optional(),
   options: z.array(z.object({ value: z.string().min(1), label: translated })).optional(),
   multiple: z.boolean().optional(),
@@ -135,6 +137,10 @@ export const formDefinitionSchema = z.object({
   }
 
   const checkInput = (input: z.infer<typeof repeatField> | z.infer<typeof field>, path: (string | number)[]) => {
+    if (input.type !== 'text') {
+      if (input.icon !== undefined) fail('Icons are supported on short text fields.', [...path, 'icon'])
+      if (input.suggestedValue !== undefined) fail('Suggested input is supported on short text fields.', [...path, 'suggestedValue'])
+    }
     if ((input.type === 'select' || input.type === 'radio') && !input.options?.length) {
       fail('Select and radio fields need options.', [...path, 'options'])
     }

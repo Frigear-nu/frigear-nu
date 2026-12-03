@@ -138,6 +138,21 @@ describe('forms (authenticated, database-backed)', async () => {
   })
 
   describe('pages', () => {
+    it('renders the suggested text for an optional input without submitting the suggestion', { timeout: 30_000 }, async () => {
+      const form = await create('Suggested', {
+        mode: 'single',
+        storage: 'db',
+        steps: [{ id: 's', fields: [{ key: 'profile', type: 'text', label: 'Profile', icon: 'i-lucide-link', suggestedValue: 'https://example.test/' }] }],
+      })
+      const html = await $fetch<string>(`/forms/${form.slug}`)
+      expect(html).toContain('placeholder="https://example.test/"')
+      expect(html).toContain('i-lucide-link')
+      expect(html).toContain('aria-label="Insert https://example.test/ into the empty field"')
+      const { id } = await ok(await submit(form.slug, {}))
+      const detail = await ok(await json(staff.cookie, 'GET', formsApi.admin.submission(id)))
+      expect(detail.answers).toEqual({})
+    })
+
     // The first server render in dev mode compiles the page, which can exceed the 5s default on a busy CI runner.
     it('server-renders the public form and the admin shells', { timeout: 30_000 }, async () => {
       const form = await create('Rendered', {
