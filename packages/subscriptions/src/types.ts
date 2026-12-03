@@ -31,6 +31,8 @@ export type ModuleOptions = {
   plans?: Record<string, PlanConfig>
   /** Private destinations for the staff alerts sent when Stripe reports a failed membership payment. */
   paymentFailureAlerts?: Partial<PaymentFailureAlertsConfig>
+  /** Send a transactional welcome email when a membership starts. Defaults to true. */
+  welcomeEmail?: boolean
   settings?: {
     // Expose this module's MCP tools, resources and prompts on the MCP endpoint. Defaults to `false`.
     mcp?: boolean
@@ -87,6 +89,7 @@ export type PublicModuleOptions = {
 export type SubscriptionsRuntimeConfig = {
   plans: Record<string, { prices: PlanPriceRef[], label?: string, description?: string, rank: number, features?: string[], availability?: PlanAvailability }>
   paymentFailureAlerts: PaymentFailureAlertsConfig
+  welcomeEmail: boolean
 }
 
 export type PlanPrice = {

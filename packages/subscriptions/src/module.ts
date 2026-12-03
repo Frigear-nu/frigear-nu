@@ -157,6 +157,7 @@ export default defineNuxtModule<ModuleOptions>({
 
     const planEntries = Object.entries(plans)
     nuxt.options.runtimeConfig.subscriptions = {
+      welcomeEmail: options.welcomeEmail !== false,
       paymentFailureAlerts: {
         email: options.paymentFailureAlerts?.email ?? '',
         slackWebhookUrl: options.paymentFailureAlerts?.slackWebhookUrl ?? '',
@@ -200,6 +201,12 @@ export default defineNuxtModule<ModuleOptions>({
     registerStripeEventHandler(nuxt, {
       events: ['invoice.payment_failed'],
       handler: resolver.resolve('./runtime/server/stripe/payment-failure-alert'),
+    })
+
+    registerStripeEventHandler(nuxt, {
+      events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded'],
+      handler: resolver.resolve('./runtime/server/stripe/checkout-membership'),
+      order: 200,
     })
 
     // Membership charges show up as payments only when `@frigear-nu/payments` is installed; otherwise nothing changes.
