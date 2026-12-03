@@ -91,6 +91,11 @@ export interface RecordedActionTarget {
    * (`{ en, da }`). Never a person's name or contact details.
    */
   label?: RecordedActionLabel | null
+  /**
+   * Where staff open the record in the app, without the locale prefix (`/admin/forms/frm_1`), for a feed to link to.
+   * Leave it out when there is no page for it.
+   */
+  path?: string | null
 }
 
 /**
@@ -132,7 +137,7 @@ export interface RecordedAction {
   /** The user who did it, as text; `null` for the system or nobody signed in. */
   actorId: string | null
   credential: RecordedActionCredential
-  target: { type: string, id: string, label: RecordedActionLabel | null } | null
+  target: { type: string, id: string, label: RecordedActionLabel | null, path: string | null } | null
   scopes: Array<{ type: string, id: string }>
   data: Record<string, unknown> | null
   at: Date
@@ -195,7 +200,7 @@ export function buildRecordedAction(registry: Pick<RecordedActionsRegistry, 'act
     labelKey: entry?.labelKey ?? `audit.actions.${action}`,
     actorId,
     credential: caller.credential,
-    target: input.target ? { type: input.target.type, id: String(input.target.id), label: input.target.label ?? null } : null,
+    target: input.target ? { type: input.target.type, id: String(input.target.id), label: input.target.label ?? null, path: input.target.path ?? null } : null,
     scopes: (input.scopes ?? []).map(scope => ({ type: scope.type, id: String(scope.id) })),
     data: input.data ?? null,
     at: options.now ?? new Date(),
@@ -251,4 +256,15 @@ export async function dispatchRecordedAction(registry: RecordedActionsRegistry, 
   }
 
   return { action: recorded, results }
+}
+
+/**
+ * `pattern` (a page path such as `/admin/forms/:id`) with `:id` (and a `(\d+)` matcher after it) filled in, plus
+ * `query`; `null` when `pattern` is unset. `recordPath` reads the pattern from a module's runtime config.
+ */
+export function fillRecordPath(pattern: string | null | undefined, id: string | number, query?: Record<string, string>): string | null {
+  if (!pattern) return null
+  const path = pattern.replace(/:id(\([^)]*\))?/, encodeURIComponent(String(id)))
+  const search = query ? new URLSearchParams(query).toString() : ''
+  return search ? `${path}?${search}` : path
 }

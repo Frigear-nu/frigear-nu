@@ -172,5 +172,6 @@ export {}
   addServerImports([
     { name: 'recordAction', from: resolver.resolve('../server/record-action') },
     { name: 'recordSystemAction', from: resolver.resolve('../server/record-action') },
+    { name: 'recordPath', from: resolver.resolve('../server/record-action') },
   ])
 }

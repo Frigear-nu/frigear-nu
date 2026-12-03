@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { H3Event } from 'h3'
 import type { Nuxt } from '@nuxt/schema'
-import { buildRecordedAction, defineActionListener, dispatchRecordedAction } from '../../src/runtime/server/actions'
+import { buildRecordedAction, defineActionListener, dispatchRecordedAction, fillRecordPath } from '../../src/runtime/server/actions'
 import type { RecordedAction, RecordedActionsRegistry } from '../../src/runtime/server/actions'
 import { recordedActionsTemplate, recordedActionsTypes, registerActionListener, registerActions } from '../../src/runtime/utils/actions'
 
@@ -170,5 +170,13 @@ describe('dispatchRecordedAction', () => {
     await dispatchRecordedAction({ actions: catalogue, listeners: [] }, undefined, 'nowhere.thing.done', {}, { dev: true })
     await dispatchRecordedAction({ actions: catalogue, listeners: [] }, undefined, 'nowhere.thing.done', {}, { dev: true })
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('fillRecordPath', () => {
+  it('fills the id into a page pattern, with a matcher and a query, and answers null without a page', () => {
+    expect(fillRecordPath('/admin/forms/:id', 'frm_1')).toBe('/admin/forms/frm_1')
+    expect(fillRecordPath('/admin/users/:id(\\d+)', 4, { tab: 'roles' })).toBe('/admin/users/4?tab=roles')
+    expect(fillRecordPath(undefined, 4)).toBeNull()
   })
 })
