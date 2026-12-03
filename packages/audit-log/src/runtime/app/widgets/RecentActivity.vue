@@ -2,6 +2,7 @@
 import type { Page } from '@frigear-nu/module-kit/server'
 import type { AuditEntryDto } from '../../../types'
 import { auditApi } from '../../utils/api'
+import { auditActionWords } from '../../utils/kinds'
 import { useFormat, useLazyFetch, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
 
 defineOptions({ name: 'AuditLogRecentActivity' })
@@ -10,7 +11,7 @@ defineProps<{ framed?: boolean }>()
 
 // "Recent activity" on the admin dashboard: the latest entries of the audit log, each opening in the viewer
 // (`?entry=<id>`), for staff who may read the log (`audit:pii`, the route checks it too).
-const RECENT = 8
+const RECENT = 10
 const t = useModuleT('audit')
 const format = useFormat()
 const { localize } = useLocaleLink()
@@ -28,11 +29,16 @@ const kindIcons: Record<string, string> = {
   security: 'i-lucide-shield-alert',
   other: 'i-lucide-activity',
 }
-// Other modules name their actions in their own locale files (`audit.actions.<action>`); the raw action otherwise.
-const actionLabel = (action: string) => t(`actions.${action}`, action)
+// Other modules name their actions in their own locale files (`audit.actions.<action>`). Without one, the action reads
+// as words: `teams.member.removed` is "Member removed" (the module shows on the line below).
+const actionLabel = (action: string) => t(`actions.${action}`, auditActionWords(action))
 const actorName = (entry: AuditEntryDto) => entry.actor?.name
   ?? (entry.actorId ? t('admin.unknownUser', 'Deleted user {id}', { id: entry.actorId }) : t('system', 'System'))
 const entryLink = (entry: AuditEntryDto) => viewer ? `${viewer}?entry=${encodeURIComponent(entry.id)}` : undefined
+// "Dec 3, 2:02 PM" this year, the full date and time before.
+const shortDateTime = (value: string) => new Date(value).getFullYear() === new Date().getFullYear()
+  ? format.dateTime(value, { dateStyle: undefined, timeStyle: undefined, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  : format.dateTime(value)
 // Static classes, so Tailwind sees them; the tones follow the viewer's kind badges (`AUDIT_KIND_COLORS`).
 const kindTones: Record<string, string> = { download: 'text-info', security: 'text-warning' }
 const iconColor = (kind: string) => kindTones[kind] ?? 'text-muted'
@@ -75,7 +81,7 @@ const iconColor = (kind: string) => kindTones[kind] ?? 'text-muted'
       <time
         class="text-muted shrink-0 text-xs tabular-nums"
         :datetime="entry.createdAt"
-      >{{ format.dateTime(entry.createdAt) }}</time>
+      >{{ shortDateTime(entry.createdAt) }}</time>
     </li>
   </ListCard>
 </template>
