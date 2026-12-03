@@ -21,7 +21,7 @@ links: []
 - First in line for updates, influence, and participation in upcoming volunteer projects.
 - The opportunity to propose and apply for funding or volunteers for internal Frigear projects.
 - Suggest supporting external non-profit projects and organizations.
-- Voting rights at the general assembly.
+- Voting rights at the [general assembly](/en/general-assembly).
 - Discounts on Frigear merch.
 - And lots of other fun stuff…
 :::
