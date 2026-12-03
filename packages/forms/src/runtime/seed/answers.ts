@@ -11,7 +11,6 @@ export interface SeedAnswersFaker {
   person: { fullName: () => string, firstName: () => string, lastName: () => string }
   company: { name: () => string }
   lorem: { words: (count?: number) => string, sentences: (count?: number) => string }
-  [locale: string]: unknown
 }
 
 export interface SeedAnswersOptions {
@@ -63,7 +62,8 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10)
 
 /** `faker` for the locale (`faker.da`), else the instance itself. */
 function fakerFor(faker: SeedAnswersFaker | undefined, locale: string): SeedAnswersFaker | undefined {
-  const local = faker?.[locale]
+  // `ctx.faker` carries an instance per locale (`da`, `en`); no index signature, so a seed's faker type fits.
+  const local = (faker as unknown as Record<string, unknown> | undefined)?.[locale]
   return local && typeof local === 'object' && 'person' in local ? local as SeedAnswersFaker : faker
 }
 
