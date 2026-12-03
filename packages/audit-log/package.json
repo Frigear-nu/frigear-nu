@@ -1,0 +1,121 @@
+{
+  "name": "@frigear-nu/audit-log",
+  "version": "0.0.0",
+  "description": "An append-only audit log for the frigear ecosystem: modules record who downloaded, changed or reached what with one server call, and staff review and export the log at /admin/audit-log.",
+  "keywords": [
+    "frigear-module",
+    "nuxt-module"
+  ],
+  "homepage": "https://docs.frigear.dev/modules/platform/audit-log",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Frigear-nu/frigear-nu.git",
+    "directory": "packages/audit-log"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/module.ts",
+  "exports": {
+    ".": {
+      "types": "./src/module.ts",
+      "import": "./src/module.ts",
+      "default": "./src/module.ts"
+    },
+    "./utils": {
+      "types": "./src/runtime/utils/index.ts",
+      "import": "./src/runtime/utils/index.ts",
+      "default": "./src/runtime/utils/index.ts"
+    },
+    "./api": {
+      "types": "./src/runtime/utils/api.ts",
+      "import": "./src/runtime/utils/api.ts",
+      "default": "./src/runtime/utils/api.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/types.d.mts",
+        "import": "./dist/module.mjs",
+        "default": "./dist/module.mjs"
+      },
+      "./utils": {
+        "types": "./dist/runtime/utils/index.d.ts",
+        "import": "./dist/runtime/utils/index.js",
+        "default": "./dist/runtime/utils/index.js"
+      },
+      "./api": {
+        "types": "./dist/runtime/utils/api.d.ts",
+        "import": "./dist/runtime/utils/api.js",
+        "default": "./dist/runtime/utils/api.js"
+      }
+    },
+    "main": "./dist/module.mjs",
+    "typesVersions": {
+      "*": {
+        ".": [
+          "./dist/types.d.mts"
+        ]
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev:stub": "nuxt-module-build build --stub && nuxt prepare",
+    "build": "nuxt-module-build build",
+    "prepack": "nuxt-module-build build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:watch": "vitest watch"
+  },
+  "dependencies": {
+    "@frigear-nu/auth": "workspace:^",
+    "@frigear-nu/module-kit": "workspace:^",
+    "@frigear-nu/ui": "workspace:^",
+    "@frigear-nu/users": "workspace:^",
+    "@libsql/client": "^0.18.0",
+    "@nuxt/kit": "catalog:",
+    "drizzle-kit": "catalog:",
+    "drizzle-orm": "catalog:",
+    "h3": "catalog:",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@frigear-nu/admin": "workspace:^",
+    "@frigear-nu/menu": "workspace:^",
+    "@nuxt/ui": "catalog:",
+    "@nuxthub/core": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@frigear-nu/admin": {
+      "optional": true
+    },
+    "@frigear-nu/menu": {
+      "optional": true
+    },
+    "@nuxt/ui": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@frigear-nu/admin": "workspace:^",
+    "@frigear-nu/menu": "workspace:^",
+    "@frigear-nu/widget": "workspace:^",
+    "@nuxt/devtools": "catalog:",
+    "@nuxt/eslint-config": "catalog:",
+    "@nuxt/module-builder": "catalog:",
+    "@nuxt/schema": "catalog:",
+    "@nuxt/test-utils": "catalog:",
+    "@nuxt/ui": "catalog:",
+    "@nuxthub/core": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "nuxt": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

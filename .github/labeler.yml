@@ -5,6 +5,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - packages/module-kit/**
+          - packages/audit-log/**
           - packages/auth/**
           - packages/users/**
           - packages/authorization/**

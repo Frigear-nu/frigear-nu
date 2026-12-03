@@ -15,6 +15,11 @@
     "test/guarded.test.ts": 1,
     "test/host-layout.test.ts": 35
   },
+  "@frigear-nu/audit-log": {
+    "test/database.test.ts": 20,
+    "test/schema-parity.test.ts": 1,
+    "test/unit/audit.test.ts": 1
+  },
   "@frigear-nu/auth": {
     "test/api-tokens-custom.test.ts": 27,
     "test/api-tokens-disabled.test.ts": 30,
@@ -241,6 +246,7 @@
     "test/basic.test.ts": 15,
     "test/bootstrap.test.ts": 1,
     "test/chunks.test.ts": 1,
+    "test/csv.test.ts": 1,
     "test/cors.test.ts": 1,
     "test/crypto.test.ts": 1,
     "test/db-errors.test.ts": 1,
