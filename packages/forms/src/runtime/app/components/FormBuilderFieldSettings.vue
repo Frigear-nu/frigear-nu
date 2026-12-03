@@ -3,7 +3,6 @@ import type { FormField, FormStep } from '../../../types'
 import type { CaptchaSecrets } from '../composables/useCaptchaSecrets'
 import { draftableType, translate } from '../../utils'
 import type { FieldPosition } from '../../utils'
-import { useFormBuilderLabels } from '../composables/useFormBuilderLabels'
 import { useFormsLocale } from '../composables/useForms'
 import { computed, useModuleT } from '#imports'
 
@@ -31,7 +30,6 @@ const emit = defineEmits<{
 
 const t = useModuleT('forms')
 const locale = useFormsLocale()
-const { typeLabel } = useFormBuilderLabels()
 
 const hasOptions = computed(() => props.field.type === 'select' || props.field.type === 'radio')
 const hasPlaceholder = computed(() => ['text', 'email', 'tel', 'number', 'textarea', 'select'].includes(props.field.type))
@@ -50,10 +48,26 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
 </script>
 
 <template>
-  <aside class="my-1 space-y-4 rounded-md border border-primary/40 bg-elevated/40 p-3">
-    <h3 class="font-semibold">
-      {{ typeLabel(field.type) }}
-    </h3>
+  <div class="space-y-4 p-3">
+    <FormBuilderRepeatSettings
+      v-if="field.type === 'repeat' && field.repeat"
+      :config="field.repeat"
+      :required="field.required"
+      @update:config="emit('patch', { repeat: $event })"
+    >
+      <template #child="{ field: childField, patch }">
+        <FormBuilderFieldSettings
+          :field="childField"
+          :at="at"
+          :condition-fields="[]"
+          :secrets="secrets"
+          :drafts="drafts"
+          child
+          @patch="patch"
+          @rename="patch({ key: $event })"
+        />
+      </template>
+    </FormBuilderRepeatSettings>
 
     <UFormField
       v-if="field.type === 'markdown'"
@@ -170,26 +184,6 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
       @update:options="emit('patch', { options: $event })"
     />
 
-    <FormBuilderRepeatSettings
-      v-if="field.type === 'repeat' && field.repeat"
-      :config="field.repeat"
-      :required="field.required"
-      @update:config="emit('patch', { repeat: $event })"
-    >
-      <template #child="{ field: childField, patch }">
-        <FormBuilderFieldSettings
-          :field="childField"
-          :at="at"
-          :condition-fields="[]"
-          :secrets="secrets"
-          :drafts="drafts"
-          child
-          @patch="patch"
-          @rename="patch({ key: $event })"
-        />
-      </template>
-    </FormBuilderRepeatSettings>
-
     <div
       v-if="hasLength || field.type === 'number'"
       class="grid grid-cols-2 gap-2"
@@ -248,5 +242,5 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
       :fields="conditionFields"
       @update:model-value="emit('patch', { showIf: $event })"
     />
-  </aside>
+  </div>
 </template>

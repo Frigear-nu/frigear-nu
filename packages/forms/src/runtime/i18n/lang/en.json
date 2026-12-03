@@ -424,6 +424,7 @@
       "removeRepeatField": "Remove child field",
       "removeRepeatFieldHint": "Remove this field from every row",
       "addRepeatField": "Add child field",
+      "selectRepeatField": "Select field",
       "addRepeatFieldHint": "Choose a field to show in every row"
     },
     "permissions": {

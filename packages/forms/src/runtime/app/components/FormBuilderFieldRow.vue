@@ -28,9 +28,9 @@ const { typeLabel, summary } = useFormBuilderLabels()
   <div
     draggable="true"
     :aria-expanded="selected"
-    class="group flex cursor-pointer items-center gap-2 rounded-md border px-2 py-2 hover:bg-elevated"
+    class="group flex cursor-pointer items-center gap-2 px-2 py-2 hover:bg-elevated"
     :class="[
-      selected ? 'border-primary bg-elevated' : 'border-default',
+      selected ? 'rounded-t-md border-b border-default bg-elevated' : 'rounded-md',
       dragging ? 'opacity-40' : '',
     ]"
     @click="emit('select')"

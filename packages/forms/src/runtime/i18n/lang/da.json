@@ -424,6 +424,7 @@
       "removeRepeatField": "Fjern felt fra gruppe",
       "removeRepeatFieldHint": "Fjern dette felt fra alle rækker",
       "addRepeatField": "Tilføj felt til gruppe",
+      "selectRepeatField": "Vælg felt",
       "addRepeatFieldHint": "Vælg et felt, der vises i hver række"
     },
     "permissions": {

@@ -123,32 +123,37 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                     :aria-label="t('builder.insertField', 'Insert field here')"
                     :line="showLine(stepIndex, fieldIndex)"
                   />
-                  <FormBuilderFieldRow
-                    :field="field"
-                    :selected="isSelected(stepIndex, fieldIndex)"
-                    :dragging="isFieldDragged(stepIndex, fieldIndex)"
-                    @select="selectField({ step: stepIndex, index: fieldIndex })"
-                    @dragstart="startFieldDrag($event, { step: stepIndex, index: fieldIndex })"
-                    @dragend="endDrag"
-                    @dragover="overField($event, stepIndex, fieldIndex)"
-                    @up="nudge({ step: stepIndex, index: fieldIndex }, -1)"
-                    @down="nudge({ step: stepIndex, index: fieldIndex }, 1)"
-                    @duplicate="copyField({ step: stepIndex, index: fieldIndex })"
-                    @remove="removeAtField({ step: stepIndex, index: fieldIndex })"
-                  />
-                  <FormBuilderFieldSettings
-                    v-if="selectedField && isSelected(stepIndex, fieldIndex) && selection?.kind === 'field'"
-                    :field="selectedField"
-                    :at="selection.at"
-                    :steps="stepped ? definition.steps : undefined"
-                    :condition-fields="conditionFields(selection.at.step, selection.at.index)"
-                    :form-id="formId"
-                    :secrets="secrets"
-                    :drafts="definition.submit?.drafts !== false"
-                    @patch="patchField"
-                    @rename="renameKey"
-                    @move-to-step="moveToStep"
-                  />
+                  <div
+                    class="rounded-md border"
+                    :class="isSelected(stepIndex, fieldIndex) ? 'border-primary bg-elevated/40' : 'border-default'"
+                  >
+                    <FormBuilderFieldRow
+                      :field="field"
+                      :selected="isSelected(stepIndex, fieldIndex)"
+                      :dragging="isFieldDragged(stepIndex, fieldIndex)"
+                      @select="selectField({ step: stepIndex, index: fieldIndex })"
+                      @dragstart="startFieldDrag($event, { step: stepIndex, index: fieldIndex })"
+                      @dragend="endDrag"
+                      @dragover="overField($event, stepIndex, fieldIndex)"
+                      @up="nudge({ step: stepIndex, index: fieldIndex }, -1)"
+                      @down="nudge({ step: stepIndex, index: fieldIndex }, 1)"
+                      @duplicate="copyField({ step: stepIndex, index: fieldIndex })"
+                      @remove="removeAtField({ step: stepIndex, index: fieldIndex })"
+                    />
+                    <FormBuilderFieldSettings
+                      v-if="selectedField && isSelected(stepIndex, fieldIndex) && selection?.kind === 'field'"
+                      :field="selectedField"
+                      :at="selection.at"
+                      :steps="stepped ? definition.steps : undefined"
+                      :condition-fields="conditionFields(selection.at.step, selection.at.index)"
+                      :form-id="formId"
+                      :secrets="secrets"
+                      :drafts="definition.submit?.drafts !== false"
+                      @patch="patchField"
+                      @rename="renameKey"
+                      @move-to-step="moveToStep"
+                    />
+                  </div>
                 </template>
                 <FormBuilderInsertRow
                   :dot="step.fields.length > 0"
