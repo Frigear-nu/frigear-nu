@@ -1530,6 +1530,9 @@ importers:
       '@frigear-nu/admin':
         specifier: workspace:^
         version: link:../admin
+      '@frigear-nu/audit-log':
+        specifier: workspace:^
+        version: link:../audit-log
       '@frigear-nu/email-templates':
         specifier: workspace:^
         version: link:../email-templates

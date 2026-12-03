@@ -253,5 +253,14 @@
         "status": "Mit crew"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "crew": {
+        "mediaOptOuts": {
+          "exported": "Eksporterede fravalg af fotos"
+        }
+      }
+    }
   }
 }
