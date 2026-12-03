@@ -34,14 +34,7 @@
       "time": "Tidspunkt",
       "title": "Revisionslog",
       "tryAgain": "Prøv igen",
-      "unknownUser": "Slettet bruger {id}",
-      "recent": {
-        "title": "Seneste aktivitet",
-        "description": "De nyeste poster i revisionsloggen.",
-        "error": "Revisionsloggen kunne ikke indlæses.",
-        "empty": "Intet registreret endnu.",
-        "viewAll": "Åbn revisionsloggen"
-      }
+      "unknownUser": "Slettet bruger {id}"
     },
     "credentials": {
       "anonymous": "Ikke logget ind",
