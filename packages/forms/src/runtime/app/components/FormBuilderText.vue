@@ -14,6 +14,8 @@ const props = withDefaults(defineProps<{
 const model = defineModel<Translated | undefined>()
 
 const t = useModuleT('forms')
+// ⌘↵ adds the language only while the cursor is in its field; elsewhere it saves the whole form.
+const localeFocused = ref(false)
 const current = useFormsLocale()
 const available = useFormsLocales()
 
@@ -113,6 +115,8 @@ function setLocale(locale: string, text: string) {
       <form
         class="flex gap-1"
         @submit.prevent="addLocale"
+        @focusin="localeFocused = true"
+        @focusout="localeFocused = false"
       >
         <UInput
           v-model="newLocale"
@@ -122,6 +126,7 @@ function setLocale(locale: string, text: string) {
         />
         <TooltipButton
           type="submit"
+          :kbds="localeFocused ? ['meta', 'enter'] : undefined"
           color="neutral"
           variant="outline"
           size="xs"

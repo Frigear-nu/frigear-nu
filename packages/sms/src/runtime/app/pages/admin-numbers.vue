@@ -33,6 +33,8 @@ const columns = computed<TableColumn<SmsNumberDto>[]>(() => [
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('numbers.new', 'Add number')"
           :tooltip="t('numbers.newHint', 'Add a number of a provider to send from and receive on')"

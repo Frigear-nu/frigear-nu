@@ -28,6 +28,8 @@ const columns = computed<TableColumn<AdminOAuthScopeDto>[]>(() => [
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('scopes.new', 'Add scope')"
           :tooltip="t('scopes.newHint', 'Group permissions under one name that applications can ask for')"

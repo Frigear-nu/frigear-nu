@@ -44,6 +44,8 @@ const columns = computed<TableColumn<SmsProviderDto>[]>(() => [
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('providers.new', 'Add provider')"
           :tooltip="t('providers.newHint', 'Connect a service such as Twilio to send and receive texts')"
