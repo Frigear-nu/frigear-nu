@@ -482,8 +482,8 @@ function tryAgain() {
         </template>
       </template>
 
-      <!-- 2: read the band's chip -->
       <template v-else-if="step === 'chip'">
+        <!-- 2: read the band's chip -->
         <UAlert
           v-if="clash?.field === 'nfcUid'"
           color="error"
@@ -547,13 +547,13 @@ function tryAgain() {
         />
       </template>
 
-      <!-- 3: the number on the back, then pair -->
       <form
         v-else
         class="flex flex-col gap-4"
         data-wristband-pairing-form
         @submit.prevent="submit()"
       >
+        <!-- 3: the number on the back, then pair -->
         <p
           v-if="nfcSupported === false"
           class="text-lg font-semibold text-highlighted"

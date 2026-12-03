@@ -26,6 +26,9 @@ export const USERS_PERMISSIONS = {
 /** The permission to read one user (`GET /api/admin/users/:id` and the routes other modules add below it). */
 export const USERS_READ_PERMISSION = USERS_PERMISSIONS.view
 
+/** Reading contact details for an existing user requires this permission. */
+export const USERS_PII_PERMISSION = usersAccess.permissions.pii
+
 /** The permission for the actions that touch someone's sign-in (email, sign-in links). Sessions only. */
 export const USERS_MANAGE_PERMISSION = USERS_PERMISSIONS.manage
 

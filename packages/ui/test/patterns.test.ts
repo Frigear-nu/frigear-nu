@@ -49,6 +49,21 @@ describe('page patterns', async () => {
       expect(tag(html, 'plain')).toMatch(/^<button/)
       expect(html).toContain('No tooltip')
     })
+
+    // The server cannot know the platform, so a `meta` shortcut names both spellings until the page mounts.
+    it('announces its shortcut and shows the keys while it can fire', async () => {
+      const html = await $fetch<string>('/shortcut')
+      expect(tag(html, 'submit')).toContain('aria-keyshortcuts="Meta+Enter Control+Enter"')
+      // One hint, hidden from assistive tech (the button carries `aria-keyshortcuts`).
+      expect(html.match(/<span[^>]*aria-hidden="true"[^>]*data-slot="shortcut"/g)).toHaveLength(1)
+      expect(html).toMatch(/<kbd[^>]*>(?:<!--\[-->)*↵/)
+    })
+
+    it('drops the shortcut of a disabled button and of a button without keys', async () => {
+      const html = await $fetch<string>('/shortcut')
+      expect(tag(html, 'disabled')).not.toContain('aria-keyshortcuts')
+      expect(tag(html, 'unbound')).not.toContain('aria-keyshortcuts')
+    })
   })
 
   it('shows "Not set" for empty description values', async () => {

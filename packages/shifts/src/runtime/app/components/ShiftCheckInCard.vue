@@ -220,8 +220,9 @@ const columns = computed<TableColumn<ShiftStationDto>[]>(() => [
             :tooltip="t('checkIn.resetHint', 'Throw away your unsaved changes')"
             @click="reset"
           />
-          <UButton
+          <TooltipButton
             :loading="busy"
+            :kbds="['meta', 'enter']"
             :label="t('checkIn.save', 'Save check-in settings')"
             @click="save"
           />

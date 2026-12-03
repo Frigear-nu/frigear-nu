@@ -65,6 +65,8 @@ export default defineNuxtConfig({
     // Documents: files in folders in Blob, who sees each one by grant list; browsed at /dashboard/documents, managed at
     // /admin/documents.
     '@frigear-nu/documents',
+    // Audit log: who downloaded, changed and reached what, recorded by the modules; reviewed at /admin/audit-log.
+    '@frigear-nu/audit-log',
   ],
 
   $development: {
@@ -331,7 +333,7 @@ export default defineNuxtConfig({
     // against the registered permissions and roles (`.nuxt/types/auth-access.d.ts`). The `role` claim of single sign-on
     // (server/plugins/oauth-policy.ts) lists the roles in this order too.
     roles: defineRoles({
-      admin: { label: 'Administrator', labelKey: 'roles.admin', grant: ['*', 'events:pii', 'forms:pii'], inherit: ['coordinator'] },
+      admin: { label: 'Administrator', labelKey: 'roles.admin', grant: ['*', 'events:pii', 'forms:pii', 'audit:pii', 'audit-export:pii'], inherit: ['coordinator'] },
       coordinator: {
         label: 'Coordinator',
         labelKey: 'roles.coordinator',
@@ -357,6 +359,7 @@ export default defineNuxtConfig({
       barmanager: { label: 'Bar manager', labelKey: 'roles.barmanager', grant: ['shifts:checkin'], inherit: ['crew'] },
       crew: { label: 'Crew', labelKey: 'roles.crew', grant: ['frigear-id:verify'], inherit: ['member'] },
       member: { label: 'Member', labelKey: 'roles.member', inherit: ['user'] },
+      board: { label: 'Board', labelKey: 'roles.board', grant: ['admin:access', 'users:list', 'subscriptions:export'], inherit: ['user'] },
       supplier: { label: 'Supplier', labelKey: 'roles.supplier', inherit: ['user'] },
       partner: { label: 'Partner', labelKey: 'roles.partner', inherit: ['user'] },
       user: { label: 'User', labelKey: 'roles.user' },

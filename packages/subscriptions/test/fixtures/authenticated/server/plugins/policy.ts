@@ -4,6 +4,7 @@ export default defineNitroPlugin((nitro) => {
   // except `test:insider`, which needs the `x-insider` header too.
   nitro.hooks.hook('authorization:before', (ctx) => {
     if (!getHeader(ctx.event, 'x-staff')) return
+    if (ctx.permission === 'users:pii' && getHeader(ctx.event, 'x-no-contact')) return ctx.deny()
     if (ctx.permission !== 'test:insider' || getHeader(ctx.event, 'x-insider')) ctx.allow()
   })
 

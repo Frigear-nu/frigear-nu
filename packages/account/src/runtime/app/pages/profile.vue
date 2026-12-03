@@ -257,9 +257,10 @@ async function onChangeEmail() {
       </UForm>
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton
+          <TooltipButton
             type="submit"
             form="account-profile"
+            :kbds="['meta', 'enter']"
             :loading="profileAction.busy.value"
             :disabled="!dirty"
             :label="t('save', 'Save profile')"

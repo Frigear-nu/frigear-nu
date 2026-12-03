@@ -414,6 +414,8 @@
       "translateHint": "Write a separate text for each language",
       "singleLanguage": "Same text in every language",
       "singleLanguageHint": "Keep the {locale} text and drop the other languages",
+      "removeLanguage": "Remove {locale}",
+      "removeLanguageHint": "Remove this language and its text",
       "addLanguage": "Add language, e.g. da",
       "addLanguageHint": "Add a row for the language code you typed",
       "repeatMin": "Minimum rows",

@@ -39,6 +39,8 @@ const columns = computed<TableColumn<SmsDeviceDto>[]>(() => [
         #actions
       >
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('phones.new', 'Add phone')"
           :tooltip="t('phones.newHint', 'Add a shared phone and pair it with the Sysgear app')"

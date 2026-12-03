@@ -77,6 +77,8 @@ const columns = computed<TableColumn<CampaignListDto>[]>(() => [
     <CampaignsAdminHeading>
       <template #actions>
         <TooltipButton
+          :kbds="['meta', 'enter']"
+          shortcut-level="page"
           icon="i-lucide-plus"
           :label="t('admin.create', 'Create list')"
           :tooltip="t('admin.createHint', 'Add a list people can sign up to')"

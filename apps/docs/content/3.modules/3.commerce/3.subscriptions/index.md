@@ -17,7 +17,8 @@ to paying users only, put the `subscription` requirement on it (see [Permissions
 
 - **Pages** (opt-in): a membership page at `/account/membership`, and a success and a cancel page after checkout.
 - **Admin area** (with [Admin](/modules/interface/admin) and [Widget](/modules/interface/widget)): a Membership tab
-  where [staff](/guide/concepts/glossary) grant a free membership or send a payment link.
+  where [staff](/guide/concepts/glossary) grant a free membership or send a payment link, and membership filters plus
+  an Export members button (CSV) on the Users list.
 - **Server routes** (on by default): plans with live prices, the user's subscription, checkout and the billing portal.
   Staff routes need `users:read` from [Users](/modules/identity/users), and `subscriptions:manage` to change anything.
 - **Composables and helpers** (on by default): `useSubscription()`, `usePlans()` and a `subscription` route middleware
@@ -34,7 +35,8 @@ to paying users only, put the `subscription` requirement on it (see [Permissions
 **You add:** `@nuxthub/core` with key-value storage (KV) on, and `@nuxt/ui` for the pages and components.
 
 **Optional:** [Menu](/modules/interface/menu) for the account menu item, Admin and Widget for the admin tab and card,
-Payments to store invoices as payments, [Email Templates](/modules/communication/email-templates) for the payment link
+Payments to store invoices as payments, [Audit Log](/modules/platform/audit-log) to record every members export,
+[Email Templates](/modules/communication/email-templates) for the payment link
 email, and `@nuxtjs/i18n` for translated labels.
 ::
 
@@ -154,6 +156,7 @@ The module registers these permissions with [Authorization](/modules/identity/au
 | --- | --- | --- | --- |
 | `subscriptions:read` | implicit | every signed-in user | Read your own subscriptions and the plans. |
 | `subscriptions:manage` | sessionOnly | nobody | Grant and revoke free memberships, and send payment links. |
+| `subscriptions:export` | | `admin` | Download the filtered membership list as CSV (with `users:list`; emails and phones only with `users:pii`). |
 
 - **Nobody holds `subscriptions:manage` by default.** Granting a free membership gives away paid access, so you grant it
   by name to the roles that may. `*` does not cover it for a token, because it is session only.

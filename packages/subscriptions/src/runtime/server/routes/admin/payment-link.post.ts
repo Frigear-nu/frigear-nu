@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { apiError, conflict } from '@frigear-nu/module-kit/server'
 import type { AdminPaymentLinkResponse as PaymentLinkResponse } from '../../../../types'
+import { escapeSubscriptionEmailHtml } from '../../utils/subscription-email'
 
 const bodySchema = z.object({
   planKey: z.string().min(1).optional(),
@@ -8,9 +9,6 @@ const bodySchema = z.object({
   /** Also email the link to the user. */
   email: z.boolean().optional(),
 }).refine(body => body.planKey || body.priceId, { message: 'Provide `planKey` or `priceId`.' })
-
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // Staff creates a Stripe Checkout session for the user (same shape as the self-service checkout) and gets the
 // URL back, optionally emailed to the user through @frigear-nu/notify. Checkout sessions expire after 24 hours.
@@ -50,8 +48,8 @@ export default defineEventHandler(async (event): Promise<PaymentLinkResponse> =>
     await dispatchEmailNotification({
       to: target.email,
       subject: `Complete your ${label} membership`,
-      body: `<p>Hi ${escapeHtml(target.name)},</p><p>Use the link below to complete your ${escapeHtml(label)} membership. The link is valid for 24 hours.</p>`
-        + `<p><a href="${escapeHtml(session.url)}">${escapeHtml(session.url)}</a></p>`,
+      body: `<p>Hi ${escapeSubscriptionEmailHtml(target.name)},</p><p>Use the link below to complete your ${escapeSubscriptionEmailHtml(label)} membership. The link is valid for 24 hours.</p>`
+        + `<p><a href="${escapeSubscriptionEmailHtml(session.url)}">${escapeSubscriptionEmailHtml(session.url)}</a></p>`,
       text: `Hi ${target.name},\n\nComplete your ${label} membership (valid for 24 hours): ${session.url}`,
       template: { name: 'subscriptions-payment-link', props: { name: target.name, label, url: session.url } },
     })

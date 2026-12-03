@@ -17,7 +17,7 @@ import { USERS_MAX_AVATAR_BYTES } from './runtime/utils/avatar'
 import type { ModuleRoute } from '@frigear-nu/module-kit/utils'
 import { resolve as resolvePath } from 'node:path'
 import { readTermsFiles } from './terms'
-import type { ModuleOptions, PublicModuleOptions, UserDeletedContext, UsersTermsAcceptedContext, UsersTermsRuntimeConfig } from './types'
+import type { ModuleOptions, PublicModuleOptions, UserDeletedContext, UsersMembershipFilterContext, UsersTermsAcceptedContext, UsersTermsRuntimeConfig } from './types'
 
 export type {
   AdminUserDto,
@@ -25,6 +25,7 @@ export type {
   ProfileDto,
   PublicModuleOptions,
   UserDeletedContext,
+  UsersMembershipFilterContext,
   UserTermsAcceptanceDto,
   UserTermsStatusDto,
   UsersPublicTerms,
@@ -34,6 +35,8 @@ export type {
 
 declare module 'nitropack' {
   interface NitroRuntimeHooks {
+    /** Supplies the optional membership filters for the admin users list. */
+    'users:admin:membership-filter': (ctx: UsersMembershipFilterContext) => void | Promise<void>
     /** A user was deleted (after their row is gone): remove what you keep about them. */
     'users:deleted': (ctx: UserDeletedContext) => void | Promise<void>
     /** A user accepted the current terms (`users.terms`), on the registration form or at the prompt; the history row is written. */
