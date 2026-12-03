@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   await authorize(event, 'forms:manage')
   const { id } = await getValidatedRouterParams(event, idParams().parse)
   const current = await authorizeFormRecord(event, id)
+  if (isFormManaged(current)) throw formsManagedByConfig()
   await db.update(schema.forms).set({ status: 'archived' }).where(eq(schema.forms.id, current.id))
   return noContent(event)
 })

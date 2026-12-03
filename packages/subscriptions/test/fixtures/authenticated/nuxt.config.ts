@@ -41,6 +41,8 @@ export default defineNuxtConfig({
     kv: true,
   },
   subscriptions: {
+    membershipStatusEmails: true,
+    cardExpiryEmail: true,
     renewalReminder: { origin: 'https://example.test', portalLoginUrl: 'https://billing.stripe.com/p/login/test_link' },
     paymentFailureAlerts: {
       email: 'economy@example.test',

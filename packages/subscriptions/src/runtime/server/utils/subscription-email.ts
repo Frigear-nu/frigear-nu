@@ -1,5 +1,27 @@
+import da from '../../i18n/lang/da.json'
+import en from '../../i18n/lang/en.json'
+
+export const subscriptionEmailMessages = { da: da.subscriptions.emails, en: en.subscriptions.emails }
+
 export const escapeSubscriptionEmailHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+function webUrl(value: string) {
+  const url = URL.parse(value)
+  if (url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url
+}
+
+export function membershipEmailLinks(config: ReturnType<typeof useRuntimeConfig>) {
+  const { origin, portalLoginUrl } = config.subscriptions.renewalReminder
+  const serverConfig = config as typeof config & { emailTemplates?: { siteUrl?: string } }
+  const publicConfig = config.public as typeof config.public & { siteUrl?: string }
+  const site = webUrl(origin || serverConfig.emailTemplates?.siteUrl || publicConfig.siteUrl || '')
+  const path = publicConfig.subscriptions?.pages?.membership
+  const page = site && path ? URL.parse(path, site.origin) : undefined
+  const membership = page?.origin === site?.origin ? page : undefined
+  if (membership) membership.hash = 'membership-billing'
+  return { membership, portal: webUrl(portalLoginUrl) }
+}
 
 export async function membershipEmailRecipient(userId: number) {
   const member = (await loadUserRefs([userId])).get(userId)
@@ -8,9 +30,8 @@ export async function membershipEmailRecipient(userId: number) {
   const language = member.locale ?? config.i18n?.defaultLocale ?? 'en'
   const locale = language.toLowerCase().split(/[-_]/)[0] === 'da' ? 'da' : 'en'
   const name = member.name?.trim()
-  const greeting = locale === 'da'
-    ? (name ? `Hej ${name},` : 'Hej,')
-    : (name ? `Hi ${name},` : 'Hi,')
+  const messages = subscriptionEmailMessages[locale]
+  const greeting = name ? messages.namedGreeting.replace('{name}', () => name) : messages.greeting
   return { email: member.email, name, locale, greeting }
 }
 

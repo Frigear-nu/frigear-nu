@@ -2,15 +2,10 @@ import { and, asc, gt, inArray, isNull, lte } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 import { kv } from '@nuxthub/kv'
 import { DEFAULT_ENTITLED_STATUSES } from '../../utils/plans'
-import { dispatchMembershipEmail, membershipEmailRecipient } from '../utils/subscription-email'
+import { dispatchMembershipEmail, membershipEmailLinks, membershipEmailRecipient } from '../utils/subscription-email'
 
 const DAY_MS = 86_400_000
 const BATCH_SIZE = 100
-
-function webUrl(value: string) {
-  const url = URL.parse(value)
-  if (url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url
-}
 
 export default defineTask({
   meta: {
@@ -25,15 +20,8 @@ export default defineTask({
     const result = { sent: 0, failed: 0 }
     if (!Number.isSafeInteger(days) || days < 1) return { result }
 
-    const serverConfig = config as typeof config & { emailTemplates?: { siteUrl?: string } }
-    const publicConfig = config.public as typeof config.public & { siteUrl?: string }
-    const origin = webUrl(renewalReminder.origin || serverConfig.emailTemplates?.siteUrl || publicConfig.siteUrl || '')
-    const portal = webUrl(renewalReminder.portalLoginUrl)
-    const membershipPath = publicConfig.subscriptions?.pages?.membership
-    const pathUrl = origin && membershipPath ? URL.parse(membershipPath, origin.origin) : undefined
-    const membership = pathUrl?.origin === origin?.origin ? pathUrl : undefined
+    const { membership, portal } = membershipEmailLinks(config)
     if (!membership && !portal) return { result }
-    if (membership) membership.hash = 'membership-billing'
 
     const date = typeof payload?.now === 'string' ? Date.parse(payload.now) : NaN
     const now = new Date(Number.isFinite(date) ? date : Date.now())

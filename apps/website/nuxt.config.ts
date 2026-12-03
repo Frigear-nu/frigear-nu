@@ -1,6 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { defineRoles } from '@frigear-nu/auth/access'
-import { boardMemberApplicationForm, projectApplicationForm } from './forms'
+import { asTemplate, boardMemberApplicationForm, projectApplicationForm } from './forms'
 import { contactForm } from './forms/contact'
 
 // The public URL, when the build knows it: the deployment host or an explicit NUXT_SITE_URL. Otherwise (PR previews,
@@ -407,12 +407,9 @@ export default defineNuxtConfig({
       mcp: true,
       pages: { form: true, admin: true, adminForm: true, adminSubmissions: true, adminSubmission: true },
     },
-    // Opt-in: set `enabled` (NUXT_FORMS_SEED_ENABLED=true) to insert the definitions below as drafts.
-    // Existing slugs are never overwritten. Definitions can also be imported from the admin page.
-    seed: {
-      enabled: false,
-      forms: [projectApplicationForm, boardMemberApplicationForm, contactForm],
-    },
+    // Templates managed here (read-only in the admin, never public): `contact-template`, ... Staff "Use template" to get
+    // an editable form under the plain slug (`contact`). Definitions can also be imported from the admin page.
+    managed: [projectApplicationForm, boardMemberApplicationForm, contactForm].map(asTemplate),
     // Danish CVR lookups (fields with `lookup: { type: 'company', country: 'DK' }`) through the free apicvr.dk API.
     companyLookup: { drivers: { DK: 'apicvr' } },
   },
@@ -626,7 +623,7 @@ export default defineNuxtConfig({
             en: 'Frigear\'s board is elected at the general assembly, where every volunteer can come and vote. The board runs Frigear\'s year-round organisation and other core matters. Anyone can apply to join the board.',
             da: 'Frigears bestyrelse vælges på generalforsamlingen, hvor alle frivillige kan komme og stemme. Bestyrelsen driver Frigears organisation året rundt og tager sig af andre kerneopgaver. Alle kan søge om at komme i bestyrelsen.',
           },
-          // The board application form (forms seed, `boardMemberApplicationForm`); Apply shows once it is published.
+          // The board application form (duplicated from `board-member-application-template`); Apply shows once it is published.
           formRef: 'board-member-application',
         },
         {

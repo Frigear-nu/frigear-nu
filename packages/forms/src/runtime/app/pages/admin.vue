@@ -9,8 +9,8 @@ const paths = useFormsPaths()
 const format = useFormat()
 const actions = useFormActions()
 
-// Search, status filter, sort and page live in the URL and go to the API (`all`, the default, is left out).
-const list = useTableQuery({ sort: { id: 'updatedAt', desc: true }, filters: { status: 'all' } })
+// Search, status and type filters, sort and page live in the URL and go to the API (`all`, the default, is left out).
+const list = useTableQuery({ sort: { id: 'updatedAt', desc: true }, filters: { status: 'all', type: 'all' } })
 const { page, pageSize, search, filters, filtered } = list
 const { data, error, status, refresh } = await useFetch<FormsPage<FormSummaryDto>>(formsApi.admin.forms, { key: FORMS_LIST_KEY, query: list.query })
 const forms = computed(() => data.value?.items ?? [])
@@ -18,6 +18,11 @@ const forms = computed(() => data.value?.items ?? [])
 const statusItems = computed(() => [
   { value: 'all', label: t('admin.allStatuses', 'All statuses') },
   ...(['published', 'draft', 'archived'] as const).map(value => ({ value, label: t(`status.${value}`, value) })),
+])
+const typeItems = computed(() => [
+  { value: 'all', label: t('admin.allTypes', 'Forms and templates') },
+  { value: 'form', label: t('admin.typeForms', 'Forms') },
+  { value: 'template', label: t('admin.typeTemplates', 'Templates') },
 ])
 const clearFilters = () => list.reset()
 
@@ -89,6 +94,12 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
           :items="statusItems"
           :aria-label="t('admin.statusFilter', 'Filter by status')"
         />
+        <USelect
+          v-model="filters.type"
+          class="w-full sm:w-48"
+          :items="typeItems"
+          :aria-label="t('admin.typeFilter', 'Filter by type')"
+        />
       </PageToolbar>
 
       <TableCard
@@ -110,11 +121,30 @@ const menu = (form: FormSummaryDto) => actions.menu(form)
             />
           </template>
           <template #status-cell="{ row }">
-            <StatusBadge
-              :status="row.original.status"
-              :label="t(`status.${row.original.status}`, row.original.status)"
-              :colors="{ archived: 'warning' }"
-            />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <StatusBadge
+                v-if="row.original.type !== 'template' || row.original.status === 'archived'"
+                :status="row.original.status"
+                :label="t(`status.${row.original.status}`, row.original.status)"
+                :colors="{ archived: 'warning' }"
+              />
+              <UBadge
+                v-if="row.original.type === 'template'"
+                color="info"
+                variant="subtle"
+                size="sm"
+                icon="i-lucide-layout-template"
+                :label="t('admin.template', 'Template')"
+              />
+              <UBadge
+                v-if="row.original.managed"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-lucide-file-cog"
+                :label="t('admin.managed', 'nuxt.config')"
+              />
+            </div>
           </template>
           <template #updatedAt-cell="{ row }">
             <span class="tabular-nums">{{ format.date(row.original.updatedAt) }}</span>

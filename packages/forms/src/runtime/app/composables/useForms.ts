@@ -1,6 +1,6 @@
 import type { FormAccessInfoDto, FormDefinition, FormField, PublicFormDto, SubmitResponse } from '../../../types'
 import { formsApi, resolveVisibility, translate } from '../../utils'
-import { $fetch, computed, toValue, useCopyToClipboard, useFetch, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig } from '#imports'
+import { $fetch, computed, toValue, useCopyToClipboard, useFetch, useLocaleLink, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig } from '#imports'
 import type { MaybeRefOrGetter } from '#imports'
 
 /** Locale for translated form content: `@nuxtjs/i18n`'s when installed, otherwise `en`. */
@@ -95,22 +95,29 @@ const DEFAULT_PATHS = {
   adminSubmission: '/admin/forms/:id/submissions/:submissionId',
 } as const
 
-/** Resolves the (configurable) page paths, filling in params. */
+type FormsPageName = keyof typeof DEFAULT_PATHS
+
+/** The (configurable) page path, params filled in, without a locale prefix. */
+function formsPath(name: FormsPageName, params: Record<string, string> = {}): string {
+  const pages = (useRuntimeConfig().public.forms as { pages?: Partial<Record<FormsPageName, string>> } | undefined)?.pages ?? {}
+  return Object.entries(params).reduce((path, [key, value]) => path.replace(`:${key}`, encodeURIComponent(value)), pages[name] ?? DEFAULT_PATHS[name])
+}
+
+/** Resolves the (configurable) page paths, filling in params, with the current locale prefix so links keep the language. */
 export function useFormsPaths() {
-  const pages = (useRuntimeConfig().public.forms as { pages?: Partial<Record<keyof typeof DEFAULT_PATHS, string>> } | undefined)?.pages ?? {}
-  return (name: keyof typeof DEFAULT_PATHS, params: Record<string, string> = {}) =>
-    Object.entries(params).reduce((path, [key, value]) => path.replace(`:${key}`, encodeURIComponent(value)), pages[name] ?? DEFAULT_PATHS[name])
+  const { localize } = useLocaleLink()
+  return (name: FormsPageName, params: Record<string, string> = {}) => localize(formsPath(name, params))
 }
 
 /** Absolute public address of a form and a clipboard copier; `enabled` is false when the form page route is off. */
 export function useFormLink() {
-  const paths = useFormsPaths()
   const origin = useRequestURL().origin
   const { copy: copyText } = useCopyToClipboard()
   const t = useModuleT('forms')
   const pages = (useRuntimeConfig().public.forms as { pages?: { form?: string } } | undefined)?.pages
   const enabled = computed(() => !!pages?.form)
-  const url = (slug: string) => `${origin}${paths('form', { slug })}`
+  // The shared link has no locale prefix: the visitor's own language applies.
+  const url = (slug: string) => `${origin}${formsPath('form', { slug })}`
 
   const copy = (slug: string) => copyText(url(slug), t('admin.linkCopied', 'Link copied.'))
 
