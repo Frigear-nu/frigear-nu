@@ -15,18 +15,31 @@ export function inboxThreadSummary(event: H3Event, userId: number): Promise<Inbo
 
 async function countInboxThreads(event: H3Event, userId: number): Promise<InboxSummaryDto> {
   const mailboxes = await inboxReadableMailboxes(event)
-  if (!mailboxes.length) return { unassigned: 0, mine: 0, mailboxes: 0 }
+  if (!mailboxes.length) return { unassigned: 0, mine: 0, mailboxes: 0, canOpenAdmin: false }
   const roles = await inboxCallerRoles(event)
   const base = and(
     inArray(schema.inboxThreads.mailboxId, mailboxes.map(mailbox => mailbox.id)),
     inArray(schema.inboxThreads.status, ['open', 'pending']),
     roles.length ? or(isNull(schema.inboxThreads.hiddenBelow), inArray(schema.inboxThreads.hiddenBelow, roles)) : isNull(schema.inboxThreads.hiddenBelow),
   )
-  const [[unassigned], [mine]] = await Promise.all([
+  const [[unassigned], [mine], canOpenAdmin] = await Promise.all([
     db.select({ total: count() }).from(schema.inboxThreads).where(and(base, isNull(schema.inboxThreads.assigneeId))),
     db.select({ total: count() }).from(schema.inboxThreads).where(and(base, eq(schema.inboxThreads.assigneeId, userId))),
+    inboxCanOpenAdmin(event),
   ])
-  return { unassigned: Number(unassigned?.total ?? 0), mine: Number(mine?.total ?? 0), mailboxes: mailboxes.length }
+  return { unassigned: Number(unassigned?.total ?? 0), mine: Number(mine?.total ?? 0), mailboxes: mailboxes.length, canOpenAdmin }
+}
+
+/**
+ * Whether the caller can open the staff thread list: the page is on and, when the admin area is guarded
+ * (`public.admin.permission`, set by `@frigear-nu/admin` with authorization), they hold that permission. The list itself
+ * needs `inbox:read`, which every caller of the summary passed.
+ */
+async function inboxCanOpenAdmin(event: H3Event): Promise<boolean> {
+  const pub = useRuntimeConfig().public as { inbox?: { pages?: { admin?: string } }, admin?: { permission?: string } }
+  if (!pub.inbox?.pages?.admin) return false
+  const guard = pub.admin?.permission
+  return guard ? allows(event, guard) : true
 }
 
 /** The staff thread list filtered by `assignee` (`none` or `me`), for the admin dashboard's links. */

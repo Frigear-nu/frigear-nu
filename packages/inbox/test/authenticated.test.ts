@@ -644,6 +644,8 @@ describe('inbox (authenticated, database-backed)', async () => {
       const summary = await as(coord).json<Json>('GET', inboxApi.admin.summary)
       expect(summary.mine).toBeGreaterThanOrEqual(1)
       expect(summary.mailboxes).toBe(1)
+      // Without `@frigear-nu/authorization` nothing guards the admin area, so the staff list is open to a mailbox reader.
+      expect(summary.canOpenAdmin).toBe(true)
 
       // The admin dashboard's "Needs attention" checks: for `inbox:manage` holders only, linking to the filtered list.
       const attention = (session: Session) => as(session).json<Json>('GET', '/api/admin/attention').then(body => body.items as Json[])

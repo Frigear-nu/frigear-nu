@@ -38,6 +38,11 @@ export type PublicModuleOptions = {
   backTo?: string | false
   /** `backTo` was not set: the layout links to the dashboard hub when there is one. */
   backToDefault?: boolean
+  /**
+   * The permission that guards the admin area (`settings.permission`), set only when `@frigear-nu/authorization`
+   * enforces it. Unset, nothing guards the pages. Other modules check it before linking a user into the area.
+   */
+  permission?: string
 }
 
 /** How urgent an attention item is when its count is above zero: the colour of its row on the admin dashboard. */

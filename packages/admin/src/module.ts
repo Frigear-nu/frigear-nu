@@ -83,6 +83,7 @@ export default defineNuxtModule<ModuleOptions>({
       throw new Error('[@frigear-nu/admin] `admin.settings.roles` was removed: use `admin.settings.permission` (a `resource:action` string, default `admin:access`) and give it to roles in `authorization.roles`.')
     }
     const guarded = !!permission && hasNuxtModule('@frigear-nu/authorization')
+    if (guarded) nuxt.options.runtimeConfig.public.admin!.permission = permission
     if (permission) {
       if (guarded) {
         if (permission === ADMIN_ACCESS_PERMISSION) {

@@ -19,6 +19,9 @@ const { data, status } = useLazyFetch<InboxSummaryDto>(inboxApi.admin.summary, {
 })
 const visible = computed(() => status.value === 'success' && (data.value?.mailboxes ?? 0) > 0)
 
+// The counts link to the staff thread list only for those who can open it (`canOpenAdmin`); for the rest they are
+// plain figures.
+const canOpen = computed(() => data.value?.canOpenAdmin !== false)
 const counts = computed(() => [
   {
     key: 'unassigned',
@@ -27,7 +30,7 @@ const counts = computed(() => [
     value: data.value?.unassigned ?? 0,
     label: t('unassigned', 'Unassigned'),
     hint: t('unassignedHint', 'Open threads nobody has picked up'),
-    to: links.admin({ assignee: 'none' }),
+    to: canOpen.value ? links.admin({ assignee: 'none' }) : '',
   },
   {
     key: 'mine',
@@ -36,7 +39,7 @@ const counts = computed(() => [
     value: data.value?.mine ?? 0,
     label: t('mine', 'Assigned to you'),
     hint: t('mineHint', 'Open threads waiting for your answer'),
-    to: links.admin({ assignee: 'me' }),
+    to: canOpen.value ? links.admin({ assignee: 'me' }) : '',
   },
 ])
 </script>
