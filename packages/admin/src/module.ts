@@ -180,6 +180,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'admin-quick-links',
         component: resolver.resolve('./runtime/app/widgets/AdminQuickLinks.vue'),
         title: 'Quick links',
+        icon: 'i-lucide-compass',
         titleKey: 'admin.quickLinks.title',
         order: 90,
         size: { cols: 2, minCols: 1, maxCols: 4 },
@@ -194,6 +195,7 @@ export default defineNuxtModule<ModuleOptions>({
       id: 'admin-attention',
       component: resolver.resolve('./runtime/app/widgets/AdminAttention.vue'),
       title: 'Needs attention',
+      icon: 'i-lucide-bell-ring',
       titleKey: 'admin.attention.title',
       order: 15,
       size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
@@ -224,7 +226,7 @@ export {}
       addModuleRoutes(resolver, [{ method: 'get', path: 'attention', file: 'attention.get' }], { base: '/api/admin' })
       // Without Dashboard: the main widget area (a widget added in `modules:done` is still written).
       if (dashboardPath && !hasNuxtModule('@frigear-nu/dashboard', nuxt)) {
-        const { title: _title, titleKey: _titleKey, ...widget } = attentionWidget
+        const { title: _title, titleKey: _titleKey, icon: _icon, ...widget } = attentionWidget
         extendWidgets(nuxt, ADMIN_DASHBOARD_AREA, widget)
       }
     })

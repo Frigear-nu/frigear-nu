@@ -350,6 +350,7 @@ export default defineNuxtModule<ModuleOptions>({
           id: 'users-new-users',
           component: resolver.resolve('./runtime/app/widgets/NewUsers.vue'),
           title: 'Latest sign-ups',
+          icon: 'i-lucide-users',
           titleKey: 'users.admin.dashboard.newUsers',
           order: 20,
           size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },

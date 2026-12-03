@@ -169,6 +169,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'payments-recent',
         component: resolver.resolve('./runtime/app/widgets/RecentTransactions.vue'),
         title: 'Recent transactions',
+        icon: 'i-lucide-receipt',
         titleKey: 'payments.admin.dashboard.recent',
         order: 40,
         size: { cols: 2, minCols: 1 },

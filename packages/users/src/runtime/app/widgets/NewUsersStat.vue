@@ -15,15 +15,20 @@ const { localize } = useLocaleLink()
 const adminPage = useRuntimeConfig().public.users?.pages?.admin
 const { data: stats, status } = useLazyFetch<UsersAdminStatsDto>(usersApi.admin.stats, { key: 'admin-users-stats' })
 
+// The change against the 30 days before, as StatCard's `delta`: a percentage, or the plain difference without a base.
 const trend = computed(() => {
   if (!stats.value || stats.value.previous === undefined) return undefined
   const { direction, delta, percent } = usersTrend(stats.value.newUsers, stats.value.previous)
   return {
-    color: direction === 'up' ? 'success' as const : direction === 'down' ? 'warning' as const : 'neutral' as const,
-    icon: direction === 'up' ? 'i-lucide-trending-up' : direction === 'down' ? 'i-lucide-trending-down' : 'i-lucide-minus',
-    label: percent === null ? `${delta > 0 ? '+' : ''}${delta}` : `${percent > 0 ? '+' : ''}${percent}%`,
-    tooltip: t('admin.stats.trend', '{previous} in the {days} days before', { previous: stats.value.previous, days: stats.value.days }),
+    trend: direction === 'flat' ? 'neutral' as const : direction,
+    delta: percent === null ? `${delta > 0 ? '+' : ''}${delta}` : `${percent > 0 ? '+' : ''}${percent}%`,
   }
+})
+const hint = computed(() => {
+  if (!stats.value) return undefined
+  const total = t('admin.stats.ofTotal', '{total} users in total', { total: stats.value.total })
+  if (stats.value.previous === undefined) return total
+  return `${t('admin.stats.trend', '{previous} in the {days} days before', { previous: stats.value.previous, days: stats.value.days })} · ${total}`
 })
 </script>
 
@@ -32,30 +37,11 @@ const trend = computed(() => {
     :label="framed ? undefined : t('admin.stats.newUsers', 'New users')"
     icon="i-lucide-user-plus"
     :value="stats?.newUsers"
-    :hint="stats ? t('admin.stats.ofTotal', '{total} users in total', { total: stats.total }) : undefined"
+    :hint="hint"
+    :delta="trend?.delta"
+    :trend="trend?.trend"
     :to="adminPage ? localize(adminPage) : undefined"
     :loading="status === 'pending' && !stats"
     :empty="t('admin.newUsers.error', 'Could not load the new users.')"
-  >
-    <template
-      v-if="stats"
-      #default
-    >
-      <span>{{ stats.newUsers }}</span>
-      <UTooltip
-        v-if="trend"
-        :text="trend.tooltip"
-      >
-        <UBadge
-          :color="trend.color"
-          variant="subtle"
-          size="sm"
-          :icon="trend.icon"
-          :label="trend.label"
-          :aria-label="`${trend.label}, ${trend.tooltip}`"
-          data-users-trend
-        />
-      </UTooltip>
-    </template>
-  </StatCard>
+  />
 </template>

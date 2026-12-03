@@ -58,6 +58,11 @@ export type AdminDashboardWidget = WidgetDefinition & {
   title?: string
   /** i18n key of the title. */
   titleKey?: string
+  /**
+   * A Nuxt UI icon before the title in the dashboard's frame (`@frigear-nu/dashboard`). Give one to lists, not to stats:
+   * a `StatCard` shows its own icon.
+   */
+  icon?: string
 }
 
 const DASHBOARD_MODULE = '@frigear-nu/dashboard'
@@ -97,6 +102,6 @@ export function extendAdminDashboard(nuxt: Nuxt, widgets: AdminDashboardWidget |
   hooks.hook('dashboard:extend', extend => extend(ADMIN_DASHBOARD, list.map(widget => toAdminDashboardItem(widget, position))))
   // The areas, unless Dashboard is already known to be installed (it may still come later, as another module's dependency).
   if (!isDashboardInstalled(nuxt)) {
-    extendWidgets(nuxt, DASHBOARD_AREAS[position], list.map(({ title: _title, titleKey: _titleKey, ...widget }) => widget))
+    extendWidgets(nuxt, DASHBOARD_AREAS[position], list.map(({ title: _title, titleKey: _titleKey, icon: _icon, ...widget }) => widget))
   }
 }

@@ -291,6 +291,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'events-upcoming',
         component: resolver.resolve('./runtime/app/widgets/UpcomingEvents.vue'),
         title: 'Next events',
+        icon: 'i-lucide-calendar-days',
         titleKey: 'events.admin.dashboard.upcoming',
         order: 30,
         size: { cols: 2, minCols: 1 },

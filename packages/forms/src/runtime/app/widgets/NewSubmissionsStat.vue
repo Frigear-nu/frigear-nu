@@ -15,20 +15,20 @@ const { localize } = useLocaleLink()
 const adminPage = useRuntimeConfig().public.forms?.pages?.admin
 const { data, status } = useLazyFetch<FormsAdminSummaryDto>(formsApi.admin.summary, { key: 'admin-forms-summary' })
 
+// The change against the 7 days before, as StatCard's `delta`: a percentage, or the plain difference without a base.
 const trend = computed(() => {
   if (!data.value) return undefined
   const { direction, delta, percent } = formsTrend(data.value.submissions, data.value.previous)
   return {
-    color: direction === 'up' ? 'success' as const : direction === 'down' ? 'warning' as const : 'neutral' as const,
-    icon: direction === 'up' ? 'i-lucide-trending-up' : direction === 'down' ? 'i-lucide-trending-down' : 'i-lucide-minus',
-    label: percent === null ? `${delta > 0 ? '+' : ''}${delta}` : `${percent > 0 ? '+' : ''}${percent}%`,
-    tooltip: t('admin.summary.trend', '{previous} in the {days} days before', { previous: data.value.previous, days: data.value.days }),
+    trend: direction === 'flat' ? 'neutral' as const : direction,
+    delta: percent === null ? `${delta > 0 ? '+' : ''}${delta}` : `${percent > 0 ? '+' : ''}${percent}%`,
   }
 })
 const hint = computed(() => {
-  const busiest = data.value?.forms[0]
-  if (busiest) return t('admin.summary.busiest', 'Most on {name}', { name: busiest.name })
-  return data.value ? t('admin.summary.none', 'No new submissions') : undefined
+  if (!data.value) return undefined
+  const before = t('admin.summary.trend', '{previous} in the {days} days before', { previous: data.value.previous, days: data.value.days })
+  const busiest = data.value.forms[0]
+  return busiest ? `${before} · ${t('admin.summary.busiest', 'Most on {name}', { name: busiest.name })}` : before
 })
 </script>
 
@@ -38,28 +38,10 @@ const hint = computed(() => {
     icon="i-lucide-inbox"
     :value="data?.submissions"
     :hint="hint"
+    :delta="trend?.delta"
+    :trend="trend?.trend"
     :to="adminPage ? localize(adminPage) : undefined"
     :loading="(status === 'pending' || status === 'idle') && !data"
     :empty="t('admin.summary.error', 'Could not load the submissions.')"
-  >
-    <template
-      v-if="data"
-      #default
-    >
-      <span>{{ data.submissions }}</span>
-      <UTooltip
-        v-if="trend"
-        :text="trend.tooltip"
-      >
-        <UBadge
-          :color="trend.color"
-          variant="subtle"
-          size="sm"
-          :icon="trend.icon"
-          :label="trend.label"
-          :aria-label="`${trend.label}, ${trend.tooltip}`"
-        />
-      </UTooltip>
-    </template>
-  </StatCard>
+  />
 </template>

@@ -149,6 +149,7 @@ export default defineNuxtModule<ModuleOptions>({
         id: 'audit-log-recent',
         component: resolver.resolve('./runtime/app/widgets/RecentActivity.vue'),
         title: 'Recent activity',
+        icon: 'i-lucide-history',
         titleKey: 'audit.admin.recent.title',
         order: 25,
         size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
