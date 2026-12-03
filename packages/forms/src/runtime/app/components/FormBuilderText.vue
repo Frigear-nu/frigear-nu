@@ -30,6 +30,12 @@ function addLocale() {
   newLocale.value = ''
 }
 
+/** Drops a language that is not one of the configured ones, with its text. */
+function removeLocale(locale: string) {
+  added.value = added.value.filter(code => code !== locale)
+  setLocale(locale, '')
+}
+
 function toggle() {
   // An empty text has nothing to expand yet; an empty map still switches the editor to per-language rows.
   model.value = translated.value ? collapseTranslated(model.value, current.value) : expandTranslated(model.value, current.value) ?? {}
@@ -108,6 +114,15 @@ function setLocale(locale: string, text: string) {
           :placeholder="placeholder"
           class="min-w-0 flex-1"
           @update:model-value="setLocale(locale, String($event))"
+        />
+        <TooltipButton
+          v-if="!available.includes(locale)"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-x"
+          :aria-label="t('builder.removeLanguage', 'Remove {locale}', { locale: locale.toUpperCase() })"
+          :tooltip="t('builder.removeLanguageHint', 'Remove this language and its text')"
+          @click="removeLocale(locale)"
         />
       </div>
       <form
