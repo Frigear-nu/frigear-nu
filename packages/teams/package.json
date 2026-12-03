@@ -31,6 +31,11 @@
       "import": "./src/runtime/utils/api.ts",
       "default": "./src/runtime/utils/api.ts"
     },
+    "./seed": {
+      "types": "./src/runtime/seed/index.ts",
+      "import": "./src/runtime/seed/index.ts",
+      "default": "./src/runtime/seed/index.ts"
+    },
     "./composables": "./src/runtime/app/composables/index.ts",
     "./composables/*": "./src/runtime/app/composables/*.ts"
   },
@@ -50,6 +55,11 @@
         "types": "./dist/runtime/utils/api.d.ts",
         "import": "./dist/runtime/utils/api.js",
         "default": "./dist/runtime/utils/api.js"
+      },
+      "./seed": {
+        "types": "./dist/runtime/seed/index.d.ts",
+        "import": "./dist/runtime/seed/index.js",
+        "default": "./dist/runtime/seed/index.js"
       }
     },
     "main": "./dist/module.mjs",

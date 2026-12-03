@@ -24,6 +24,8 @@ export default defineNuxtConfig({
   ],
   pages: true,
   runtimeConfig: {
+    // The seed password of the `db:seed` test is derived from it (no FRIGEAR_SEED_PASSWORD).
+    appSecret: 'a-test-only-app-secret-at-least-32-characters',
     session: {
       password: 'a-test-only-session-password-at-least-32-chars',
     },

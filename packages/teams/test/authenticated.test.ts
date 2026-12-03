@@ -1123,4 +1123,41 @@ describe('teams (authenticated, database-backed)', async () => {
       expect(html).toContain('You do not have access to teams')
     }, 180_000)
   })
+
+  // The generated demo data (`runtime/server/seed.ts`) through the dev task: users, then teams on the platform (the
+  // fixture has no operations). Last in the file: seeded user ids sit in the reserved range, and users registered
+  // after them would too.
+  describe('seed', () => {
+    const task = (name: string, payload: Json = {}) => $fetch<{ result: Json[] }>(`/_nitro/tasks/${name}`, { method: 'POST', body: { payload } })
+
+    it('writes neutral teams with members and a project, and removes them again', async () => {
+      const today = new Date().toISOString().slice(0, 10)
+      const { result } = await task('db:seed', { now: today })
+      const step = result.find(entry => entry.step === 'teams')!
+      expect(step.tables).toEqual(expect.arrayContaining([
+        expect.objectContaining({ table: 'teams', inserted: 3 }),
+        expect.objectContaining({ table: 'team_members', inserted: 12 }),
+        expect.objectContaining({ table: 'projects', inserted: 1 }),
+        expect.objectContaining({ table: 'project_teams', inserted: 2 }),
+      ]))
+
+      const team = await ok(await json(undefined, 'GET', teamsApi.publicTeam('demo-team-1')))
+      expect(team).toMatchObject({ name: 'Team 1' })
+      const admin = await ok(await json(staff.cookie, 'GET', `${teamsApi.admin.teams}?q=${encodeURIComponent('Team 2')}`))
+      const seeded = admin.items.find((item: Json) => item.slug === 'demo-team-2')
+      expect(seeded).toMatchObject({ kind: 'default', ownerType: 'platform' })
+      const list = await ok(await json(staff.cookie, 'GET', teamsApi.members(seeded.id))) as unknown as Json[]
+      expect(list).toHaveLength(4)
+      expect(list.filter(member => member.role === 'lead')).toHaveLength(1)
+      expect(await ok(await json(undefined, 'GET', teamsApi.publicProject('demo-project-1')))).toMatchObject({ name: 'Project 1' })
+
+      // A second run finds every row and writes nothing.
+      const again = (await task('db:seed', { now: today })).result.find(entry => entry.step === 'teams')!
+      expect(again.tables.every((table: Json) => table.inserted === 0)).toBe(true)
+
+      const removed = await task('db:seed:reset')
+      expect(removed.result).toEqual(expect.arrayContaining([{ table: 'teams', deleted: 3 }, { table: 'team_members', deleted: 12 }]))
+      await expectApiError(json(undefined, 'GET', teamsApi.publicTeam('demo-team-1')), 404)
+    })
+  })
 })

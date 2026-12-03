@@ -21,6 +21,7 @@ import {
   addModuleRoutes,
   defineVirtualRegistry,
   isClientOnlyApp,
+  registerSeed,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
@@ -257,6 +258,8 @@ export default defineNuxtModule<ModuleOptions>({
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
       // Answers `teams:owner:resolve` and `teams:owner:search` for `team`, and for `operation` when the operations table is there.
       addNitroPlugin(resolver.resolve('./runtime/server/plugins/owners'))
+      // Generated demo data (teams, members, projects); does nothing outside a seed-enabled build.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
     }
     // The `team` grant kind (`@frigear-nu/auth`): the users holding a minimum role on one team.
     extendGrants(nuxt, {
