@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "name": "audit-log-database",
+  "type": "module"
+}
