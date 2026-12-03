@@ -204,9 +204,9 @@ describe('users admin', () => {
     await expectApiError(member.json('GET', usersApi.admin.stats), 403)
     const { items, total } = await staff.json<Page>('GET', `${usersApi.admin.users}?pageSize=1`)
     expect(items).toHaveLength(1)
-    const stats = await staff.json<{ total: number, newUsers: number, days: number }>('GET', usersApi.admin.stats)
+    const stats = await staff.json<{ total: number, newUsers: number, previous: number, days: number }>('GET', usersApi.admin.stats)
     // Everyone here signed up just now.
-    expect(stats).toEqual({ total, newUsers: total, days: 30 })
+    expect(stats).toEqual({ total, newUsers: total, previous: 0, days: 30 })
   })
 
   it('shows a user with passkeys count and permissions, and resends the sign-in link', async () => {

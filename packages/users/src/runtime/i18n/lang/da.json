@@ -64,7 +64,8 @@
       },
       "stats": {
         "newUsers": "Nye brugere",
-        "ofTotal": "{total} brugere i alt"
+        "ofTotal": "{total} brugere i alt",
+        "trend": "{previous} i de {days} dage før"
       },
       "createHint": "De kan logge ind med det link, vi sender dem på e-mail.",
       "createSubmit": "Tilføj bruger",

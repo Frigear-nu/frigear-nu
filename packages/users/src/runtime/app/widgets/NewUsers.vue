@@ -28,29 +28,40 @@ const { data: users, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { ke
     <li
       v-for="user in users"
       :key="user.id"
-      class="flex items-center justify-between gap-4"
+      class="flex items-center gap-3"
     >
-      <span class="min-w-0 truncate">
-        <NuxtLink
-          v-if="listPath"
-          :to="`${listPath}/${user.id}`"
-          class="text-highlighted font-medium hover:underline"
-        >{{ user.name }}</NuxtLink>
-        <span
-          v-else
-          class="text-highlighted font-medium"
-        >{{ user.name }}</span>
-        <span class="text-muted"> · {{ user.email }}</span>
-        <UBadge
-          v-if="user.subscription"
-          class="ml-2"
-          size="sm"
-          variant="subtle"
-          :color="statusColor(user.subscription.status)"
-          :label="user.subscription.planKey ?? user.subscription.status"
-        />
-      </span>
-      <time class="text-muted shrink-0">{{ format.date(user.createdAt) }}</time>
+      <UAvatar
+        :src="user.avatar ?? undefined"
+        :alt="user.name"
+        size="sm"
+      />
+      <div class="min-w-0 flex-1">
+        <div class="flex min-w-0 items-center gap-2">
+          <NuxtLink
+            v-if="listPath"
+            :to="`${listPath}/${user.id}`"
+            class="text-highlighted truncate font-medium hover:underline"
+          >{{ user.name }}</NuxtLink>
+          <span
+            v-else
+            class="text-highlighted truncate font-medium"
+          >{{ user.name }}</span>
+          <UBadge
+            v-if="user.subscription"
+            size="sm"
+            variant="subtle"
+            :color="statusColor(user.subscription.status)"
+            :label="user.subscription.planKey ?? user.subscription.status"
+          />
+        </div>
+        <p class="text-muted truncate text-xs">
+          {{ user.email }}
+        </p>
+      </div>
+      <time
+        class="text-muted shrink-0 text-xs tabular-nums"
+        :datetime="user.createdAt"
+      >{{ format.date(user.createdAt) }}</time>
     </li>
   </ListCard>
 </template>

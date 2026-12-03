@@ -64,7 +64,7 @@ export const usersApi = {
     avatar: (id: number | string) => `${adminBase}/${encodeURIComponent(String(id))}/avatar`,
     /** `GET`: the newest sign-ups of the last 30 days (dashboard). */
     new: `${adminBase}/new`,
-    /** `GET`: `{ total, newUsers, days }` (dashboard). */
+    /** `GET`: `UsersAdminStatsDto`, `{ total, newUsers, previous, days }` (dashboard; `previous` is the period before). */
     stats: `${adminBase}/stats`,
   },
 } as const
