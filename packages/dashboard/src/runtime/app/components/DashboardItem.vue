@@ -143,16 +143,19 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
   <div
     v-show="visible"
     :class="[
-      'flex min-w-0 flex-col gap-2 @2xl:[grid-column:var(--c2,auto)/span_var(--w2,1)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,1)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]',
-      editing && 'border-accented bg-elevated/25 rounded-xl border border-dashed p-2',
+      'flex min-w-0 flex-col @2xl:[grid-column:var(--c2,auto)/span_var(--w2,1)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,1)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]',
+      surfaceClass,
+      editing && 'outline-primary/40 outline-2 outline-offset-2 outline-dashed',
     ]"
     :style="style"
     :data-dashboard-item="item.id"
     :data-dashboard-item-editing="editing || undefined"
   >
+    <!-- The header, inside the card's top edge: icon, title (the collapse toggle), the item's link, the edit toolbar. -->
     <div
       v-if="item.title || editing"
-      class="flex min-h-7 flex-wrap items-center justify-between gap-x-2 gap-y-1.5"
+      :class="['flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-4 py-2', !collapsed && 'border-default border-b']"
+      data-dashboard-item-header
     >
       <button
         v-if="item.title"
@@ -292,10 +295,16 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
       </div>
     </div>
 
-    <template v-if="!collapsed">
+    <!-- The body fills the rest of the card, and so does the item's component. A card the component draws itself
+         (StatCard, ListCard, a surface of its own) loses its frame here: the item's card is the frame. -->
+    <div
+      v-if="!collapsed"
+      class="flex min-h-0 flex-1 flex-col *:flex-1 *:rounded-none! *:bg-transparent! *:shadow-none! *:ring-0!"
+      data-dashboard-item-body
+    >
       <div
         v-if="error"
-        :class="[surfaceClass, 'flex h-full flex-col items-start gap-2 p-4']"
+        class="flex flex-col items-start gap-2 p-4"
         role="alert"
       >
         <div class="flex items-center gap-2">
@@ -321,22 +330,20 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
       </div>
       <DashboardSkeleton
         v-if="!error && loading && (settled || editing)"
-        class="flex-1"
         data-dashboard-skeleton
       />
-      <!-- While editing, an item with nothing for this viewer says so instead of an empty box. -->
+      <!-- While editing, an item with nothing for this viewer says so instead of an empty card. -->
       <p
         v-if="editing && !error && !loading && (empty || blank)"
-        class="border-default text-muted flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed p-4 text-center text-xs"
+        class="text-muted flex items-center justify-center p-4 text-center text-xs"
         data-dashboard-item-placeholder
       >
         {{ t('item.nothingYet', 'Nothing to show you right now. It appears here when there is.') }}
       </p>
-      <!-- Grows to the row's height, and so does the component's root, so cards in a row line up. -->
       <div
         v-show="!error && !loading"
         ref="content"
-        class="flex min-h-0 flex-1 flex-col *:flex-1"
+        class="flex min-h-0 flex-col *:flex-1 *:rounded-none! *:bg-transparent! *:shadow-none! *:ring-0!"
       >
         <component
           :is="component"
@@ -344,6 +351,6 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           v-bind="{ ...item.props, ...context }"
         />
       </div>
-    </template>
+    </div>
   </div>
 </template>

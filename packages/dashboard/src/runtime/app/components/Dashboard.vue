@@ -50,13 +50,16 @@ function onVisible(id: string, shown: boolean) {
 const shownItems = computed(() => items.value.filter(item => reported.value[item.id] ?? (editing.value || !item.optional || item.collapsed)))
 
 // Where each shown item goes in the two- and four-column grid (one column is the plain flow). A collapsed item is one
-// row tall.
+// row tall. Sizes are in columns of the four-column grid, so the two-column grid halves them (rounding up): half a row
+// stays half a row, a stat takes one column, a full-width item both.
+const half = (cols: number) => Math.ceil(cols / 2)
 const placements = computed(() => {
   const list = shownItems.value.map(item => ({ id: item.id, ...item.effectiveSize, rows: item.collapsed ? 1 : item.effectiveSize.rows }))
-  return { 2: packDashboard(list, 2), 4: packDashboard(list, 4) }
+  const halved = list.map(item => ({ ...item, cols: half(item.cols), minCols: half(item.minCols), maxCols: half(item.maxCols) }))
+  return { 2: packDashboard(halved, 2), 4: packDashboard(list, 4) }
 })
 const placementsOf = (id: string) => ({ 2: placements.value[2][id], 4: placements.value[4][id] })
-// The row heights: at least 10rem for a row with an expanded item, as tall as the titles for a row of collapsed ones.
+// The row heights: at least 7rem for a row with an expanded item, as tall as the titles for a row of collapsed ones.
 const rowTemplates = computed(() => {
   const collapsed = new Set(shownItems.value.filter(item => item.collapsed).map(item => item.id))
   const isCollapsed = (id: string) => collapsed.has(id)

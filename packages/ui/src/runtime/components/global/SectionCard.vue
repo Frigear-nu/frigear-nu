@@ -16,7 +16,7 @@ defineProps<{
 </script>
 
 <template>
-  <section :class="surfaceClass">
+  <section :class="[surfaceClass, 'flex h-full flex-col']">
     <div
       v-if="title || description || $slots.header || $slots.actions"
       class="border-default flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5"
@@ -53,14 +53,14 @@ defineProps<{
     </div>
     <div
       v-if="loading"
-      class="space-y-2 p-4"
+      class="flex-1 space-y-2 p-4"
     >
       <USkeleton class="h-5 w-1/2" />
       <USkeleton class="h-5 w-1/3" />
     </div>
     <div
       v-else
-      :class="flush ? '' : 'p-4'"
+      :class="['flex-1', !flush && 'p-4']"
     >
       <slot />
     </div>

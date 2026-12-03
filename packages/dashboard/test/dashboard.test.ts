@@ -78,11 +78,11 @@ describe('dashboard (two modules, one dashboard)', async () => {
     // Four columns: Next shift | Latest answers (span 2) | Web only, then With shifts | Hours worked (2, up to 4) grown to 3.
     expect(placement(html, 'faq.latest')).toMatchObject({ c4: 2, r4: 1, w4: 2, h4: 1 })
     expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 2, r4: 2, w4: 3, h4: 1 })
-    // Two columns: Latest answers does not fit beside Next shift and, without `minCols`, does not shrink: next row.
-    expect(placement(html, 'faq.latest')).toMatchObject({ c2: 1, r2: 2, w2: 2 })
-    expect(placement(html, 'shifts.hours')).toMatchObject({ c2: 1, r2: 4, w2: 2 })
-    // Every row holds an expanded item: at least 10rem tall.
-    expect(html).toContain('--rows4:minmax(10rem,auto) minmax(10rem,auto)')
+    // Two columns halve every width: Latest answers (half a row) sits beside Next shift.
+    expect(placement(html, 'faq.latest')).toMatchObject({ c2: 2, r2: 1, w2: 1 })
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c2: 1, r2: 3, w2: 2 })
+    // Every row holds an expanded item: at least 7rem tall.
+    expect(html).toContain('--rows4:minmax(7rem,auto) minmax(7rem,auto)')
     // The optional item is not shown yet, so it takes no place.
     expect(placement(html, 'shifts.optional')).not.toHaveProperty('c4')
   })
