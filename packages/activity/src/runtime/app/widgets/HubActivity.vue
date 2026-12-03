@@ -6,8 +6,7 @@ import { computed, surfaceClass, useDashboardItem, useLazyFetch, watchEffect } f
 
 defineOptions({ name: 'ActivityHubActivity' })
 
-// "What's happening" (`activity.feed`) on the signed-in hub: the viewer's own feed, the actions in their operations,
-// teams and their own. The frame shows the skeleton and the error; with nothing to show the item leaves the dashboard
+// "About you" (`activity.feed`) on the signed-in hub: what was done to the viewer, worded for them. The frame shows the skeleton and the error; with nothing to show the item leaves the dashboard
 // (`empty`, the item is `optional`).
 const item = useDashboardItem()
 const { data, status, error, refresh } = useLazyFetch<ActivityPageDto>(activityApi.me, {
@@ -29,7 +28,7 @@ item.onRefresh(refresh)
 <template>
   <ul
     v-if="items.length"
-    :class="[surfaceClass, 'divide-default h-full divide-y px-4 text-sm [&>li]:py-2.5']"
+    :class="[surfaceClass, 'divide-default divide-y px-4 text-sm [&>li]:py-2.5']"
     data-activity-hub
   >
     <ActivityLines :items="items" />

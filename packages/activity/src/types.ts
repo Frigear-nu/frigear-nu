@@ -64,8 +64,8 @@ export interface ModuleOptions {
   /** When the prune runs, as a cron expression (nightly by default). `false` registers the task without a schedule. */
   retentionCron?: string | false
   /**
-   * Where the feed shows: the admin dashboard's "Recent activity" (`activity:admin`) and the hub's "What's happening"
-   * (each user's own scopes, hidden when there is nothing). All on by default.
+   * Where the feed shows: the admin dashboard's "Recent activity" (`activity:admin`) and the hub's "About you"
+   * (what was done to each user, hidden when there is nothing). All on by default.
    */
   widgets?: {
     admin?: boolean

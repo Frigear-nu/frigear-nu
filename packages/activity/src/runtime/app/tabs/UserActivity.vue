@@ -94,7 +94,7 @@ const columns = computed<TableColumn<ActivityItemDto>[]>(() => [
     <TableCard
       v-else
       :title="t('user.title', 'Activity')"
-      :description="t('user.description', 'What {name} did and what was done to them, newest first. Entries that were only for them are included.', { name: props.user.name })"
+      :description="t('user.description', 'What {name} did and what was done to them, newest first.', { name: props.user.name })"
     >
       <UTable
         :data="rows"

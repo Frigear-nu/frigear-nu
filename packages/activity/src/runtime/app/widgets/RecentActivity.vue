@@ -20,7 +20,7 @@ const { data, status } = useLazyFetch<ActivityPageDto>(activityApi.admin.list, {
 <template>
   <ListCard
     :title="framed ? undefined : t('admin.title', 'Recent activity')"
-    :description="t('admin.description', 'What happened across operations and teams.')"
+    :description="t('admin.description', 'The latest entries of the activity feed.')"
     :loading="(status === 'pending' || status === 'idle') && !data?.items.length"
     :is-empty="(status === 'success' || status === 'error') && !data?.items.length"
     :empty="status === 'error' ? t('admin.error', 'Could not load the activity.') : t('admin.empty', 'Nothing has happened yet.')"

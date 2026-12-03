@@ -16,6 +16,7 @@ export type {
   RecordedActionKind,
   RecordedActionListenerMode,
   RecordedActionListenerRegistration,
+  RecordedActionShare,
   RecordedActionsRegistration,
 } from '../server/actions'
 
@@ -72,6 +73,7 @@ export function registerActions(nuxt: Nuxt, registration: RecordedActionsRegistr
       module: registration.module,
       kind: definition.kind,
       feed: definition.feed === true,
+      share: definition.share === 'group' ? 'group' : 'subject',
       ...(definition.icon ? { icon: definition.icon } : {}),
       labelKey: definition.labelKey || `audit.actions.${id}`,
     }

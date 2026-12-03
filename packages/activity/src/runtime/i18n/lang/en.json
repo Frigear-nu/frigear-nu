@@ -2,19 +2,19 @@
   "activity": {
     "admin": {
       "title": "Recent activity",
-      "description": "What happened across operations and teams.",
+      "description": "The latest entries of the activity feed.",
       "error": "Could not load the activity.",
       "empty": "Nothing has happened yet."
     },
     "hub": {
-      "title": "What's happening"
+      "title": "About you"
     },
     "times": "{count} times",
     "system": "System",
     "deletedUser": "A former user",
     "permissions": {
       "read": "Read your activity",
-      "readDescription": "See what you did, what was done to you, and what happened in your teams and operations.",
+      "readDescription": "See what was done to you, such as a crew application approved.",
       "admin": "Manage all activity",
       "adminDescription": "See every activity entry, also per user, delete entries and prune old ones."
     },
@@ -37,7 +37,7 @@
     "user": {
       "tab": "Activity",
       "title": "Activity",
-      "description": "What {name} did and what was done to them, newest first. Entries that were only for them are included.",
+      "description": "What {name} did and what was done to them, newest first.",
       "empty": "No activity yet",
       "emptyDescription": "What {name} does, and what is done to them, shows here.",
       "auditLog": "Open the audit log",

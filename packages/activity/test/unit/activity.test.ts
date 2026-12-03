@@ -22,6 +22,7 @@ const action = (overrides: Partial<RecordedAction> = {}): RecordedAction => ({
   module: 'crew',
   kind: 'change',
   feed: true,
+  share: 'subject',
   icon: null,
   labelKey: 'audit.actions.crew.member.approved',
   actorId: '7',
@@ -45,7 +46,7 @@ afterEach(() => {
 })
 
 describe('activityStore', () => {
-  it('stores a feed action with its target label and each scope once, never its data', async () => {
+  it('stores a feed action with its target label and only the people it was about, never its data', async () => {
     const id = await activityStore(action())
     expect(id).toMatch(/^act_/)
     const [entry, scopes] = state.inserted
@@ -60,12 +61,17 @@ describe('activityStore', () => {
       targetPath: '/admin/operations/op_1?tab=crew',
       createdAt: new Date('2026-12-03T12:00:00.000Z'),
     })
-    expect(scopes!.values).toEqual([
+    expect(scopes!.values).toEqual([{ entryId: id, scopeType: 'user', scopeId: '9' }])
+    expect(JSON.stringify(state.inserted)).not.toContain('never@stored.test')
+  })
+
+  it('keeps every scope once of an action shared with the group', async () => {
+    const id = await activityStore(action({ share: 'group' }))
+    expect(state.inserted[1]!.values).toEqual([
       { entryId: id, scopeType: 'operation', scopeId: 'op_1' },
       { entryId: id, scopeType: 'team', scopeId: '3' },
       { entryId: id, scopeType: 'user', scopeId: '9' },
     ])
-    expect(JSON.stringify(state.inserted)).not.toContain('never@stored.test')
   })
 
   it('leaves out actions not catalogued for the feed', async () => {

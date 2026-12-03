@@ -2,19 +2,19 @@
   "activity": {
     "admin": {
       "title": "Seneste aktivitet",
-      "description": "Det, der er sket på tværs af operationer og teams.",
+      "description": "De seneste poster i aktivitetsfeedet.",
       "error": "Aktiviteten kunne ikke hentes.",
       "empty": "Der er ikke sket noget endnu."
     },
     "hub": {
-      "title": "Det sker nu"
+      "title": "Om dig"
     },
     "times": "{count} gange",
     "system": "Systemet",
     "deletedUser": "En tidligere bruger",
     "permissions": {
       "read": "Se din aktivitet",
-      "readDescription": "Se hvad du har gjort, hvad der er sket for dig, og hvad der sker på dine hold og operationer.",
+      "readDescription": "Se hvad der er gjort for dig, fx en godkendt crewansøgning.",
       "admin": "Administrér al aktivitet",
       "adminDescription": "Se alle aktivitetsposter, også for den enkelte bruger, slet poster og ryd gamle op."
     },
@@ -37,7 +37,7 @@
     "user": {
       "tab": "Aktivitet",
       "title": "Aktivitet",
-      "description": "Hvad {name} har gjort, og hvad der er sket for dem, nyeste først. Poster kun til dem er med.",
+      "description": "Hvad {name} har gjort, og hvad der er sket for dem, nyeste først.",
       "empty": "Ingen aktivitet endnu",
       "emptyDescription": "Hvad {name} gør, og hvad der sker for dem, vises her.",
       "auditLog": "Åbn revisionsloggen",

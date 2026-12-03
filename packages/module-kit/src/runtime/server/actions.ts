@@ -34,11 +34,21 @@ export interface RecordedActionDefinition {
    * staff reviewing the audit log should see. Off by default.
    */
   feed?: boolean
+  /**
+   * Who a feed shows it to, besides staff. `subject` (the default): only the users it was about (its `user` scopes),
+   * worded for them ("Approved your crew application"). `group`: also everyone in its other scopes, such as the crew of
+   * an operation. Only for something members do themselves or news for the whole group, never a decision about one
+   * person; its target label then names no one.
+   */
+  share?: RecordedActionShare
   /** An icon for the feed, such as `i-lucide-user-check`. Left out, the feed picks one by `kind`. */
   icon?: string
   /** The i18n key of its label. Left out, it is `audit.actions.<action>`, kept in the module's own locale files. */
   labelKey?: string
 }
+
+/** Who a feed shows an action to, besides staff: the users it was about (`subject`), or its whole group (`group`). */
+export type RecordedActionShare = 'subject' | 'group'
 
 /** What `registerActions` takes: the module and its actions, by id (`<module>.<thing>.<verb>`). */
 export interface RecordedActionsRegistration {
@@ -52,6 +62,7 @@ export interface RecordedActionCatalogueEntry {
   module: string
   kind: RecordedActionKind
   feed: boolean
+  share: RecordedActionShare
   icon?: string
   labelKey: string
 }
@@ -99,8 +110,10 @@ export interface RecordedActionTarget {
 }
 
 /**
- * Something an action happened in, that decides who sees it in a feed: an `operation`, a `team`. A feed shows an action
- * to the people whose own scopes (`activity:scopes:resolve`) include one of its scopes.
+ * Something an action happened in or someone it was about: an `operation`, a `team`, a `user`. A feed shows an action to
+ * the users of its `user` scopes, and, for a `group` action only (`RecordedActionDefinition.share`), to the people whose
+ * own scopes (`activity:scopes:resolve`) include one of its other scopes. Pass every scope that applies: the catalogue,
+ * not the call, decides how far it goes.
  */
 export interface RecordedActionScope {
   type: string
@@ -132,6 +145,8 @@ export interface RecordedAction {
   kind: RecordedActionKind
   /** Whether the catalogue marks it for an activity feed. */
   feed: boolean
+  /** Who a feed shows it to besides staff (`RecordedActionDefinition.share`). */
+  share: RecordedActionShare
   icon: string | null
   labelKey: string
   /** The user who did it, as text; `null` for the system or nobody signed in. */
@@ -196,6 +211,7 @@ export function buildRecordedAction(registry: Pick<RecordedActionsRegistry, 'act
     module: entry?.module ?? input.module ?? action.split('.')[0]!,
     kind: entry?.kind ?? input.kind ?? 'other',
     feed: entry?.feed ?? false,
+    share: entry?.share ?? 'subject',
     icon: entry?.icon ?? null,
     labelKey: entry?.labelKey ?? `audit.actions.${action}`,
     actorId,

@@ -14,7 +14,7 @@ const sessionEvent = (overrides: Record<string, unknown> = {}) => ({
 }) as unknown as H3Event
 
 const catalogue: RecordedActionsRegistry['actions'] = {
-  'crew.member.approved': { module: 'crew', kind: 'change', feed: true, icon: 'i-lucide-user-check', labelKey: 'audit.actions.crew.member.approved' },
+  'crew.member.approved': { module: 'crew', kind: 'change', feed: true, share: 'subject', icon: 'i-lucide-user-check', labelKey: 'audit.actions.crew.member.approved' },
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -22,10 +22,11 @@ afterEach(() => vi.restoreAllMocks())
 describe('registerActions', () => {
   it('catalogues actions with their module, feed flag and label key', () => {
     const nuxt = fakeNuxt()
-    registerActions(nuxt, { module: 'crew', actions: { 'crew.member.approved': { kind: 'change', feed: true }, 'crew.mediaOptOuts.exported': { kind: 'download', labelKey: 'crew.x' } } })
+    registerActions(nuxt, { module: 'crew', actions: { 'crew.member.approved': { kind: 'change', feed: true }, 'crew.mediaOptOuts.exported': { kind: 'download', labelKey: 'crew.x' }, 'crew.shift.taken': { kind: 'change', feed: true, share: 'group' } } })
     expect(nuxt.options._recordedActions).toEqual({
-      'crew.member.approved': { module: 'crew', kind: 'change', feed: true, labelKey: 'audit.actions.crew.member.approved' },
-      'crew.mediaOptOuts.exported': { module: 'crew', kind: 'download', feed: false, labelKey: 'crew.x' },
+      'crew.member.approved': { module: 'crew', kind: 'change', feed: true, share: 'subject', labelKey: 'audit.actions.crew.member.approved' },
+      'crew.mediaOptOuts.exported': { module: 'crew', kind: 'download', feed: false, share: 'subject', labelKey: 'crew.x' },
+      'crew.shift.taken': { module: 'crew', kind: 'change', feed: true, share: 'group', labelKey: 'audit.actions.crew.shift.taken' },
     })
   })
 
@@ -72,6 +73,7 @@ describe('buildRecordedAction', () => {
       module: 'crew',
       kind: 'change',
       feed: true,
+      share: 'subject',
       icon: 'i-lucide-user-check',
       actorId: '7',
       credential: 'session',
@@ -92,7 +94,7 @@ describe('buildRecordedAction', () => {
 
   it('takes kind and module from the input for an action outside the catalogue', () => {
     const action = buildRecordedAction({ actions: catalogue }, undefined, 'legacy.thing.done', { kind: 'download', module: 'legacy', actorId: 4 })
-    expect(action).toMatchObject({ module: 'legacy', kind: 'download', feed: false, labelKey: 'audit.actions.legacy.thing.done', actorId: '4' })
+    expect(action).toMatchObject({ module: 'legacy', kind: 'download', feed: false, share: 'subject', labelKey: 'audit.actions.legacy.thing.done', actorId: '4' })
   })
 })
 

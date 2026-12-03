@@ -1,4 +1,4 @@
-import { addImports, addServerImportsDir, createResolver, defineNuxtModule, hasNuxtModule } from '@nuxt/kit'
+import { addImports, addNitroPlugin, addServerImportsDir, createResolver, defineNuxtModule, hasNuxtModule } from '@nuxt/kit'
 import {
   addModuleRoutes,
   inlineModuleRuntime,
@@ -57,7 +57,7 @@ export default defineNuxtModule<ModuleOptions>({
     // Actors are users: their names come from the `users` table (`loadUserRefs`).
     '@frigear-nu/users': { version: '>=0.0.1' },
     '@frigear-nu/ui': { version: '>=0.0.1' },
-    // "Recent activity" on the admin dashboard, and "What's happening" on the hub's.
+    // "Recent activity" on the admin dashboard, and "About you" on the hub's.
     '@frigear-nu/admin': { version: '>=0.0.0', optional: true },
     '@frigear-nu/dashboard': { version: '>=0.0.0', optional: true },
   }),
@@ -96,8 +96,10 @@ export default defineNuxtModule<ModuleOptions>({
 
     if (!isClientOnlyApp(nuxt)) {
       addServerImportsDir(resolver.resolve('./runtime/server/utils'))
-      // Stores the recorded actions after the response: the shared ones in full, the others for their actor and subjects.
+      // Stores the feed's actions after the response: for the people they were about, or for their group when shared.
       registerActionListener(nuxt, { name: ACTIVITY_LISTENER, handler: resolver.resolve('./runtime/server/listener'), mode: 'background' })
+      // A deleted user's entries go with them (`users:deleted`).
+      addNitroPlugin(resolver.resolve('./runtime/server/plugins/users'))
     }
     inlineModuleRuntime(nuxt, resolver)
 
@@ -155,7 +157,7 @@ export default defineNuxtModule<ModuleOptions>({
         permission: activityAccess.permissions.admin,
       })
     }
-    // "What's happening" on the hub's dashboard, when there is a hub: each user's own feed, hidden while it is empty.
+    // "About you" on the hub's dashboard, when there is a hub: what was done to each user, hidden while it is empty.
     if (options.widgets?.hub !== false && hasNuxtModule('@frigear-nu/dashboard')) {
       const { extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
       extendHubDashboard(nuxt, activityHubItems(path => resolver.resolve(path)))

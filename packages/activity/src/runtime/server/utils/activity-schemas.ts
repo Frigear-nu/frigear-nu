@@ -7,15 +7,7 @@ export const activityFeedQuery = z.object({
   before: z.string().trim().max(80).optional(),
 })
 
-/**
- * `GET /api/activity/me`: `scopes` (the default) is what happened in the caller's teams and operations, `mine` what they
- * did, `about` what was done to them.
- */
-export const activityMeQuery = activityFeedQuery.extend({
-  view: z.enum(['scopes', 'mine', 'about']).default('scopes'),
-})
-
-/** `GET /api/admin/activity`: every shared entry, or with `user` everything that user did or that was about them. */
+/** `GET /api/admin/activity`: every entry, or with `user` everything that user did or that was about them. */
 export const activityAdminQuery = activityFeedQuery.extend({
   user: z.coerce.number().int().positive().optional(),
 })

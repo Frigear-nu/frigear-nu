@@ -18,8 +18,9 @@ const SCOPES_PER_QUERY = 40
 export type ActivityEntryRow = typeof schema.activityEntries.$inferSelect
 
 /**
- * Stores a recorded action whose catalogue entry has `feed: true`, with its scopes. Anything else is left out: the
- * feed is curated. Answers the entry's id, or `null` when it was not stored.
+ * Stores a recorded action whose catalogue entry has `feed: true`. Anything else is left out: the feed is curated.
+ * Only its `user` scopes are kept (the people it was about), unless the catalogue shares it with the group
+ * (`share: 'group'`): then its other scopes too. Answers the entry's id, or `null` when it was not stored.
  */
 export async function activityStore(action: RecordedAction): Promise<string | null> {
   if (!action.feed) return null
@@ -37,6 +38,7 @@ export async function activityStore(action: RecordedAction): Promise<string | nu
   })
   const seen = new Set<string>()
   const scopes = action.scopes.filter((scope) => {
+    if (action.share !== 'group' && scope.type !== 'user') return false
     const key = activityScopeKey(scope.type, scope.id)
     if (seen.has(key)) return false
     seen.add(key)
@@ -50,8 +52,8 @@ export async function activityStore(action: RecordedAction): Promise<string | nu
 
 /**
  * The scopes `user` belongs to, as `type:id` keys: their own (`user:<id>`) and whatever the `activity:scopes:resolve`
- * providers add (their teams, the operations they take part in). Fails closed: a hook that throws leaves only the
- * user's own scope.
+ * providers add (their teams, the operations they take part in). For a feed of `share: 'group'` actions; none is shared
+ * yet, so no route reads it today. Fails closed: a hook that throws leaves only the user's own scope.
  */
 export async function activityScopesOf(event: H3Event, user: { id: string | number }): Promise<Set<string>> {
   const scopes = new Set<string>()
@@ -97,15 +99,13 @@ export function parseActivityCursor(value: string | undefined): ActivityCursor |
 /**
  * Which entries a read covers:
  * - `all`: every entry (staff, "Recent activity").
- * - `scopes`: the entries in any of these `type:id` scopes ("What's happening").
- * - `actor`: what this user did ("Mine").
- * - `about`: the entries scoped to this user ("About me").
+ * - `scopes`: the entries in any of these `type:id` scopes (a group feed, for `share: 'group'` actions).
+ * - `about`: the entries about this user (their hub).
  * - `user`: what this user did or what was about them (staff, a user's Activity tab).
  */
 export type ActivityFilter
   = | { kind: 'all' }
     | { kind: 'scopes', scopes: string[] }
-    | { kind: 'actor', userId: string }
     | { kind: 'about', userId: string }
     | { kind: 'user', userId: string }
 
@@ -130,7 +130,6 @@ export async function activityRows(filter: ActivityFilter, options: { limit: num
   const read = (where: SQL | undefined) => db.select().from(entries).where(and(where, before)).orderBy(...order).limit(options.limit)
   switch (filter.kind) {
     case 'all': return read(undefined)
-    case 'actor': return read(eq(entries.actorId, filter.userId))
     case 'about': return read(inArray(entries.id, aboutUser(filter.userId)))
     case 'user': return read(or(eq(entries.actorId, filter.userId), inArray(entries.id, aboutUser(filter.userId))))
   }
@@ -227,6 +226,27 @@ export async function activityPage(filter: ActivityFilter, options: { limit: num
     items: groups.map(group => toActivityItemDto(group, actors, about)),
     next: more && last ? activityCursorOf(last) : null,
   }
+}
+
+/**
+ * Forgets a deleted user (`users:deleted`): the entries about them go, unless they were also about someone else (a
+ * shift swap), who keeps theirs without the deleted user's scope. The entries they did stay, with no actor.
+ */
+export async function activityForgetUser(userId: string | number): Promise<void> {
+  const id = String(userId)
+  const scope = schema.activityScopes
+  const theirs = and(eq(scope.scopeType, 'user'), eq(scope.scopeId, id))
+  const about = (await db.select({ id: scope.entryId }).from(scope).where(theirs)).map(row => row.id)
+  await db.delete(scope).where(theirs)
+  for (const chunk of chunkParams(about, 90)) {
+    const kept = new Set((await db.select({ id: scope.entryId }).from(scope)
+      .where(and(eq(scope.scopeType, 'user'), inArray(scope.entryId, chunk)))).map(row => row.id))
+    const gone = chunk.filter(entryId => !kept.has(entryId))
+    if (!gone.length) continue
+    await db.delete(scope).where(inArray(scope.entryId, gone))
+    await db.delete(schema.activityEntries).where(inArray(schema.activityEntries.id, gone))
+  }
+  await db.update(schema.activityEntries).set({ actorId: null }).where(eq(schema.activityEntries.actorId, id))
 }
 
 /**
