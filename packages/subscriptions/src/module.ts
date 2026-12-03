@@ -56,6 +56,7 @@ export type {
   PortalBody,
   PublicModuleOptions,
   PublicPlan,
+  RenewalReminderConfig,
   ResolvedPlan,
   SubscriptionDto,
   SubscriptionsRuntimeConfig,
@@ -158,6 +159,11 @@ export default defineNuxtModule<ModuleOptions>({
     const planEntries = Object.entries(plans)
     nuxt.options.runtimeConfig.subscriptions = {
       welcomeEmail: options.welcomeEmail !== false,
+      renewalReminder: {
+        days: options.renewalReminder?.days ?? 14,
+        origin: options.renewalReminder?.origin ?? '',
+        portalLoginUrl: options.renewalReminder?.portalLoginUrl ?? '',
+      },
       paymentFailureAlerts: {
         email: options.paymentFailureAlerts?.email ?? '',
         slackWebhookUrl: options.paymentFailureAlerts?.slackWebhookUrl ?? '',
@@ -216,6 +222,25 @@ export default defineNuxtModule<ModuleOptions>({
         handler: resolver.resolve('./runtime/server/stripe/invoice-events'),
       })
     }
+
+    const reminderCron = '0 8 * * *'
+    nuxt.hook('nitro:config', (nitro) => {
+      nitro.experimental ||= {}
+      nitro.experimental.tasks = true
+      nitro.tasks ||= {}
+      nitro.tasks['subscriptions:renewal-reminders'] = {
+        handler: resolver.resolve('./runtime/server/tasks/renewal-reminders'),
+        description: 'Remind members before their membership renews or expires.',
+      }
+      const schedules = (nitro.scheduledTasks ||= {})
+      const existing = schedules[reminderCron]
+      schedules[reminderCron] = [...(Array.isArray(existing) ? existing : existing ? [existing] : []), 'subscriptions:renewal-reminders']
+    })
+    nuxt.hook('nitro:init', (nitro) => {
+      if (!nitro.options.preset.startsWith('cloudflare')) return
+      const wrangler = ((nitro.options.cloudflare ||= {}).wrangler ||= {})
+      wrangler.triggers = { ...wrangler.triggers, crons: [...new Set([...(wrangler.triggers?.crons ?? []), reminderCron])] }
+    })
 
     // --- API routes -----------------------------------------------------------------------
     // `plans` and `me` are static segments next to the caller's own `me/...` actions.

@@ -70,8 +70,10 @@ const alerts = { email: [] as Array<{ to: unknown, text?: string, body: string }
 
 export const getPaymentAlerts = () => alerts
 const welcomes: Array<{ to: unknown, subject: string, text?: string, locale?: string }> = []
+const reminders: typeof welcomes = []
 let failWelcome = true
 export const getWelcomeEmails = () => welcomes
+export const getRenewalReminderEmails = () => reminders
 
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('notify:email', ({ notification }) => {
@@ -84,6 +86,9 @@ export default defineNitroPlugin((nitro) => {
         throw new Error('Temporary email failure')
       }
       welcomes.push({ to: notification.to, subject: notification.subject, text: notification.text, locale: notification.template.locale })
+    }
+    if (notification.template?.name === 'subscriptions-renewal-reminder') {
+      reminders.push({ to: notification.to, subject: notification.subject, text: notification.text, locale: notification.template.locale })
     }
   })
   const realFetch = globalThis.fetch
