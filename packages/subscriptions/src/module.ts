@@ -160,6 +160,7 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.runtimeConfig.subscriptions = {
       welcomeEmail: options.welcomeEmail !== false,
       membershipStatusEmails: options.membershipStatusEmails === true,
+      cardExpiryEmail: options.cardExpiryEmail === true,
       renewalReminder: {
         days: options.renewalReminder?.days ?? 14,
         origin: options.renewalReminder?.origin ?? '',
@@ -243,12 +244,17 @@ export default defineNuxtModule<ModuleOptions>({
         handler: resolver.resolve('./runtime/server/tasks/manual-membership-ended'),
         description: 'Notify members whose free membership expired or was revoked.',
       }
+      nitro.tasks['subscriptions:card-expiry'] = {
+        handler: resolver.resolve('./runtime/server/tasks/card-expiry'),
+        description: 'Remind members before the card used for renewal expires.',
+      }
       const schedules = (nitro.scheduledTasks ||= {})
       const existing = schedules[reminderCron]
       schedules[reminderCron] = [
         ...(Array.isArray(existing) ? existing : existing ? [existing] : []),
         'subscriptions:renewal-reminders',
         'subscriptions:manual-membership-ended',
+        'subscriptions:card-expiry',
       ]
     })
     nuxt.hook('nitro:init', (nitro) => {

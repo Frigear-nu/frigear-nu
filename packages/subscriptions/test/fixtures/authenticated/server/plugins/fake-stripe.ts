@@ -16,7 +16,12 @@ const subscriptionPrices: Record<string, string> = {
 }
 
 const calls: FakeStripeCall[] = []
+let listedSubscriptions: Array<{ status: string }> = []
 let customerCounter = 0
+
+export function setListedSubscriptions(subscriptions: typeof listedSubscriptions) {
+  listedSubscriptions = subscriptions
+}
 
 const json = (body: unknown) => new Response(JSON.stringify(body), {
   status: 200,
@@ -40,6 +45,14 @@ function respond(call: FakeStripeCall): Response {
   }
   if (path === '/v1/payment_intents/pi_failed') {
     return json({ id: 'pi_failed', object: 'payment_intent', last_payment_error: { message: 'Your card was declined.' } })
+  }
+  if (method === 'GET' && path === '/v1/subscriptions') {
+    return json({
+      object: 'list',
+      has_more: false,
+      url: '/v1/subscriptions',
+      data: listedSubscriptions.filter(subscription => subscription.status === params.status),
+    })
   }
   const subMatch = path.match(/^\/v1\/subscriptions\/(.+)$/)
   if (subMatch) {
@@ -72,10 +85,12 @@ export const getPaymentAlerts = () => alerts
 const welcomes: Array<{ to: unknown, subject: string, text?: string, locale?: string }> = []
 const reminders: typeof welcomes = []
 const membershipStatusEmails: typeof welcomes = []
+const cardExpiryEmails: typeof welcomes = []
 let failWelcome = true
 export const getWelcomeEmails = () => welcomes
 export const getRenewalReminderEmails = () => reminders
 export const getMembershipStatusEmails = () => membershipStatusEmails
+export const getCardExpiryEmails = () => cardExpiryEmails
 
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('notify:email', ({ notification }) => {
@@ -94,6 +109,9 @@ export default defineNitroPlugin((nitro) => {
     }
     if (notification.template?.name?.startsWith('subscriptions-membership-')) {
       membershipStatusEmails.push({ to: notification.to, subject: notification.subject, text: notification.text, locale: notification.template.locale })
+    }
+    if (notification.template?.name === 'subscriptions-card-expiry') {
+      cardExpiryEmails.push({ to: notification.to, subject: notification.subject, text: notification.text, locale: notification.template.locale })
     }
   })
   const realFetch = globalThis.fetch
