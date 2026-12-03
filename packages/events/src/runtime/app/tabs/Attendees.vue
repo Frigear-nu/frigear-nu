@@ -23,12 +23,18 @@ const { run } = useAction()
 const page = ref(1)
 const pageSize = ref(50)
 const search = ref('')
+const onlyCheckedIn = ref(false)
 const q = refDebounced(search, 300)
-// A new search or page size starts again at page 1.
-watch([q, pageSize], () => {
+// A new search, filter or page size starts again at page 1.
+watch([q, pageSize, onlyCheckedIn], () => {
   page.value = 1
 })
-const query = computed(() => ({ page: page.value, pageSize: pageSize.value, q: q.value.trim() || undefined }))
+const query = computed(() => ({
+  page: page.value,
+  pageSize: pageSize.value,
+  q: q.value.trim() || undefined,
+  checkedIn: onlyCheckedIn.value ? 'true' : undefined,
+}))
 
 const { data, status, error, refresh } = await useFetch<AttendeesPage>(() => eventsApi.admin.attendees(props.event.id), { query })
 const rows = computed(() => data.value?.items ?? [])
@@ -37,6 +43,11 @@ const refreshing = computed(() => status.value === 'pending' && !!data.value)
 
 const typeName = (ticketTypeId: string) => tr(props.event.ticketTypes.find(item => item.id === ticketTypeId)?.name)
 const who = (ticket: Attendee) => ticket.userName || ticket.userEmail || ''
+
+const checkIn = (ticket: Attendee, code: string) => run(async () => {
+  await $fetch(eventsApi.admin.checkIn, { method: 'POST', body: { code } })
+  await refresh()
+}, { success: t('admin.attendeeCheckedIn', '{name} checked in.', { name: who(ticket) }) })
 
 const ticketAction = async (ticket: Attendee, action: 'cancel' | 'refund') => {
   const confirmed = await confirmAction({
@@ -54,15 +65,19 @@ const ticketAction = async (ticket: Attendee, action: 'cancel' | 'refund') => {
   }, { success: action === 'refund' ? t('admin.refunded', 'Refunded.') : t('admin.cancelled', 'Cancelled.') })
 }
 
-// Refund first (it also cancels), then the destructive cancel in its own group.
+// Check-in comes first, followed by refund and the destructive cancellation group.
 const menu = (ticket: Attendee): DropdownMenuItem[][] => {
+  const code = ticket.code
+  const admission: DropdownMenuItem[] = ticket.status === 'paid' && !ticket.checkedInAt && code
+    ? [{ label: t('admin.checkInAttendee', 'Check in attendee'), icon: 'i-lucide-check', onSelect: () => { void checkIn(ticket, code) } }]
+    : []
   const refund: DropdownMenuItem[] = ticket.status === 'paid' && ticket.paymentId
     ? [{ label: t('admin.refund', 'Refund ticket'), icon: 'i-lucide-undo-2', onSelect: () => { void ticketAction(ticket, 'refund') } }]
     : []
   const cancel: DropdownMenuItem[] = ticket.status === 'paid' || ticket.status === 'pending'
     ? [{ label: t('admin.cancelTicket', 'Cancel ticket'), icon: 'i-lucide-ban', color: 'error', onSelect: () => { void ticketAction(ticket, 'cancel') } }]
     : []
-  return [refund, cancel].filter(group => group.length)
+  return [admission, refund, cancel].filter(group => group.length)
 }
 
 const TableIdentity = resolveComponent('TableIdentity')
@@ -108,14 +123,21 @@ const columns = computed<TableColumn<Attendee>[]>(() => [
     :refreshing="refreshing"
   >
     <template #actions>
-      <UInput
-        v-model="search"
-        icon="i-lucide-search"
-        size="sm"
-        :placeholder="t('admin.searchAttendees', 'Search name or email')"
-        :aria-label="t('admin.searchAttendees', 'Search name or email')"
-        class="w-full sm:max-w-xs"
-      />
+      <div class="flex flex-wrap items-center gap-3">
+        <USwitch
+          v-model="onlyCheckedIn"
+          size="sm"
+          :label="t('admin.onlyCheckedIn', 'Checked in only')"
+        />
+        <UInput
+          v-model="search"
+          icon="i-lucide-search"
+          size="sm"
+          :placeholder="t('admin.searchAttendees', 'Search name or email')"
+          :aria-label="t('admin.searchAttendees', 'Search name or email')"
+          class="w-full sm:max-w-xs"
+        />
+      </div>
     </template>
     <UEmpty
       v-if="error && !data"
@@ -135,7 +157,7 @@ const columns = computed<TableColumn<Attendee>[]>(() => [
         <UEmpty
           variant="naked"
           icon="i-lucide-users"
-          :title="t('admin.noAttendees', 'No tickets yet.')"
+          :title="onlyCheckedIn ? t('admin.noCheckedInAttendees', 'No checked-in attendees found.') : t('admin.noAttendees', 'No tickets yet.')"
         />
       </template>
     </UTable>
