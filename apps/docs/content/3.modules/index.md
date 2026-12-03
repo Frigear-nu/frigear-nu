@@ -41,6 +41,7 @@ rarely add more than one at a time. Module Kit is left out of the last column, s
 | Push to a phone | [Push](/modules/communication/push) | Auth, Users, Notify, UI |
 | Write a module of your own | [Module Kit](/modules/platform/module-kit) | Nothing else |
 | Record who downloaded, changed or reached what, and let staff review and export it | [Audit log](/modules/platform/audit-log) | Auth, Users, UI |
+| Show staff and members a feed of what happened in their teams and operations | [Activity](/modules/platform/activity) | Auth, Users, UI |
 | Give users a home screen of cards that modules fill and they can rearrange | [Dashboard](/modules/interface/dashboard) | Widget, UI |
 | Decide who may see a record by role, team role or operation | [Auth](/contribute/writing-a-module/access-control#record-audiences) | Notify (server mode); add [Authorization](/modules/identity/authorization) for `role` grants |
 | Track the occasions you work at, such as a festival bar, for crew and shifts to attach to | [Operations](/modules/volunteering/operations) | Auth, Maps, UI |
@@ -160,7 +161,8 @@ The foundations that other modules and apps stand on.
 | --- | --- | :---: | :---: | :---: |
 | [Module Kit](/modules/platform/module-kit) | Helpers for writing modules, the server toolkit and extendable database tables. | ✓ |  |  |
 | [Base Layer](/modules/platform/base-layer) | A Nuxt layer, not a module. Your app extends it to get the modules, styling and content conventions of Frigear websites. |  | ✓ |  |
-| [Audit log](/modules/platform/audit-log) | One append-only log every module records into (`recordAudit`, `recordDownload`), with a staff viewer, a CSV export and optional retention. | ✓ | ✓ |  |
+| [Audit log](/modules/platform/audit-log) | One append-only log of every recorded action (`recordAction`), with a staff viewer, a CSV export and optional retention. | ✓ | ✓ |  |
+| [Activity](/modules/platform/activity) | A feed of recorded actions, scoped to the teams and operations a person belongs to, on the admin and hub dashboards. | ✓ | ✓ |  |
 
 ### Volunteering
 
