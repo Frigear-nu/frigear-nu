@@ -36,6 +36,11 @@
       "import": "./src/runtime/utils/properties.ts",
       "default": "./src/runtime/utils/properties.ts"
     },
+    "./seed": {
+      "types": "./src/runtime/seed.ts",
+      "import": "./src/runtime/seed.ts",
+      "default": "./src/runtime/seed.ts"
+    },
     "./composables": "./src/runtime/app/composables/index.ts",
     "./composables/*": "./src/runtime/app/composables/*.ts"
   },
@@ -60,6 +65,11 @@
         "types": "./dist/runtime/utils/properties.d.ts",
         "import": "./dist/runtime/utils/properties.js",
         "default": "./dist/runtime/utils/properties.js"
+      },
+      "./seed": {
+        "types": "./dist/runtime/seed.d.ts",
+        "import": "./dist/runtime/seed.js",
+        "default": "./dist/runtime/seed.js"
       }
     },
     "main": "./dist/module.mjs",

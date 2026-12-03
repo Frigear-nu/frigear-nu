@@ -1226,4 +1226,34 @@ describe('operations (authenticated, database-backed)', async () => {
       expect((await listBands(second.id)).total).toBe(0)
     })
   })
+
+  // The generated demo data (`runtime/server/seed.ts`) through the dev task, without a users seed: operations only.
+  describe('seed', () => {
+    const task = (name: string, payload: Json = {}) => $fetch<{ result: Json[] }>(`/_nitro/tasks/${name}`, { method: 'POST', body: { payload } })
+
+    it('writes the neutral operations and removes them again', async () => {
+      const today = new Date().toISOString().slice(0, 10)
+      const { result } = await task('db:seed', { now: today })
+      expect(result.map(step => step.step)).toEqual(['operations', 'reindex'])
+      expect(result[0]!.tables).toEqual([expect.objectContaining({ table: 'operations', planned: 2, inserted: 2 })])
+
+      const running = await ok(await json(undefined, 'GET', operationsApi.operation('demo-operation-1')))
+      // The fixture has no seed config: one locale (`en`), so names are plain strings.
+      expect(running).toMatchObject({ status: 'active', location: null, name: 'Operation 1' })
+      const venue = await ok(await json(undefined, 'GET', operationsApi.venueLayout('demo-operation-1')))
+      expect(JSON.stringify(venue)).toContain('demo-station-1')
+      expect(await ok(await json(undefined, 'GET', operationsApi.operation('demo-operation-2')))).toMatchObject({ status: 'planning' })
+      // Searchable once the reindex step ran.
+      staff ??= await registerUser('Staff', 'staff@staff.test')
+      const search = await ok(await json(staff.cookie, 'GET', `${operationsApi.admin.operations}?q=${encodeURIComponent('Operation 1')}`))
+      expect(search.items.map((item: Json) => item.slug)).toContain('demo-operation-1')
+
+      // A second run finds every row and writes nothing.
+      expect((await task('db:seed', { now: today })).result[0]!.tables[0]).toMatchObject({ inserted: 0, existing: 2 })
+
+      const removed = await task('db:seed:reset')
+      expect(removed.result).toEqual(expect.arrayContaining([{ table: 'operations', deleted: 2 }]))
+      await expectApiError(json(undefined, 'GET', operationsApi.operation('demo-operation-1')), 404, 'not_found')
+    })
+  })
 })

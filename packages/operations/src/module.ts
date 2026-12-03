@@ -21,6 +21,7 @@ import {
   inlineModuleRuntime,
   addModuleRoutes,
   isClientOnlyApp,
+  registerSeed,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
@@ -162,7 +163,11 @@ export default defineNuxtModule<ModuleOptions>({
 
     inlineModuleRuntime(nuxt, resolver)
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils.
-    if (!isClientOnlyApp(nuxt)) addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+    if (!isClientOnlyApp(nuxt)) {
+      addServerImportsDir(resolver.resolve('./runtime/server/utils'))
+      // Generated demo data (operations, and wristbands with users); does nothing outside a seed-enabled build.
+      registerSeed(nuxt, resolver.resolve('./runtime/server/seed'))
+    }
     // The `operation` grant kind (`@frigear-nu/auth`): the users who take part in the operation, answered by the
     // `operations:participation:resolve` and `operations:participants:resolve` hooks.
     extendGrants(nuxt, {
