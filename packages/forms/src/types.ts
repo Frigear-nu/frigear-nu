@@ -9,6 +9,12 @@ import type { Translated } from '@frigear-nu/ui/translated'
 export type { Translated }
 
 export type FormStatus = 'draft' | 'published' | 'archived'
+
+/**
+ * `form` is an ordinary form. A `template` is a starting point for new forms: never public (no page, no submit, not
+ * offered in pickers), only previewed and duplicated into a form in the admin.
+ */
+export type FormType = 'form' | 'template'
 export type FormMode = 'single' | 'stepped'
 export type FormStorage = 'db' | 'none'
 export type DeliveryStatus = 'none' | 'pending' | 'delivered' | 'failed'
@@ -213,6 +219,14 @@ export type ModuleOptions = {
     forms?: SeedForm[]
   }
   /**
+   * Forms managed in nuxt.config. Each gets a database row (so submissions, tokens and secrets work as usual) that is
+   * brought in line with this list before forms are first looked up: slug, name, type, status (default `published`,
+   * `draft` for a template) and definition come from here and cannot be changed or archived in the admin
+   * (`409 managed_by_config`). Staff duplicate one to get an editable copy. A form taken out of the list stays as an
+   * ordinary, editable form.
+   */
+  managed?: SeedForm[]
+  /**
    * Keys for `captcha` fields. Site keys are public, secret keys stay on the server. Both can be set per
    * provider here or through `NUXT_PUBLIC_FORMS_CAPTCHA_<PROVIDER>_SITE_KEY` / `NUXT_FORMS_CAPTCHA_<PROVIDER>_SECRET_KEY`.
    */
@@ -266,6 +280,8 @@ export type CompanyLookupDriver = {
 export type SeedForm = {
   slug: string
   name: string
+  /** `form` (default) or `template`. */
+  type?: FormType
   status?: FormStatus
   definition: FormDefinition
 }
@@ -274,6 +290,7 @@ export type FormsRuntimeConfig = {
   rateLimit: number
   rateLimitWindowSeconds: number
   seed: { enabled: boolean, forms: SeedForm[] }
+  managed: SeedForm[]
   captcha: Record<CaptchaProvider, { secretKey: string }>
   encryptionKey: string
   /** Driver name or path by country; only countries with lookups. */
@@ -439,11 +456,14 @@ export type FormSummaryDto = {
   id: string
   slug: string
   name: string
+  type: FormType
   status: FormStatus
   version: number
   storage: FormStorage
   mode: FormMode
   submissionCount: number
+  /** Defined in nuxt.config (`forms.managed`): read-only in the admin, duplicate it to edit. */
+  managed: boolean
   updatedAt: string
 }
 
@@ -460,11 +480,14 @@ export type FormAdminDto = {
   id: string
   slug: string
   name: string
+  type: FormType
   status: FormStatus
   version: number
   definition: FormDefinition
   /** Stored submissions; only set when the form is fetched on its own. Can be above 0 even when storage is now `none`. */
   submissionCount?: number
+  /** Defined in nuxt.config (`forms.managed`): read-only in the admin, duplicate it to edit. */
+  managed: boolean
   createdAt: string
   updatedAt: string
 }

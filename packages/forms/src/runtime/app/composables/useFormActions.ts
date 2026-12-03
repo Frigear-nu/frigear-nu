@@ -1,8 +1,8 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { LazyFormCreateSlideover, LazyFormImportSlideover } from '#components'
-import type { FormAdminDto, FormImportResultDto, FormStatus, FormStorage, SubmissionDeliveryDto } from '../../../types'
+import type { FormAdminDto, FormImportResultDto, FormStatus, FormStorage, FormType, SubmissionDeliveryDto } from '../../../types'
 import { formsApi } from '../../utils'
-import { $fetch, navigateTo, refreshNuxtData, useAction, useConfirmDialog, useErrorToast, useFormLink, useFormsPaths, useModuleT, useOverlay, useToast } from '#imports'
+import { $fetch, navigateTo, refreshNuxtData, useAction, useConfirmDialog, useErrorToast, useFormLink, useFormsPaths, useLocaleLink, useModuleT, useOverlay, useToast } from '#imports'
 
 /** What the actions need to know about a form: a list row or the loaded form fits. */
 export interface FormActionTarget {
@@ -10,8 +10,12 @@ export interface FormActionTarget {
   name: string
   slug: string
   status: FormStatus
+  /** `template`: never public; the menu offers "Use template" instead of Copy link and Duplicate. */
+  type?: FormType
   storage?: FormStorage
   submissionCount?: number
+  /** Managed in nuxt.config: never archived here, duplicate it to edit. */
+  managed?: boolean
 }
 
 /** What the submission actions need: the id and the form it belongs to (a list row has no `formId`, so pages add it). */
@@ -30,6 +34,7 @@ export const FORMS_LIST_KEY = 'forms:admin:forms'
 export function useFormActions() {
   const t = useModuleT('forms')
   const paths = useFormsPaths()
+  const { localize } = useLocaleLink()
   const link = useFormLink()
   const overlay = useOverlay()
   const confirm = useConfirmDialog()
@@ -43,18 +48,21 @@ export function useFormActions() {
   /** Opens the create form, then the new form's editor. Resolves with the created form, or `false` when cancelled. */
   async function create(): Promise<FormAdminDto | false> {
     const created = await creator.open().result
-    if (created) await navigateTo(paths('adminForm', { id: created.id }))
+    if (created) await navigateTo(localize(paths('adminForm', { id: created.id })))
     return created
   }
 
-  /** Copies the form into a new draft and opens it. */
-  async function clone(form: Pick<FormActionTarget, 'id'>): Promise<boolean> {
+  /**
+   * Copies the form into a new draft and opens it. `type` is what the copy is: a form (default; "Use template" on a
+   * template) or a template ("Save as template").
+   */
+  async function clone(form: Pick<FormActionTarget, 'id'>, type: FormType = 'form'): Promise<boolean> {
     const copy = await run(
-      () => $fetch<FormAdminDto>(formsApi.admin.clone(form.id), { method: 'POST' }),
-      { success: t('admin.cloned', 'Form duplicated') },
+      () => $fetch<FormAdminDto>(formsApi.admin.clone(form.id), { method: 'POST', body: { type } }),
+      { success: type === 'template' ? t('admin.savedAsTemplate', 'Template created') : t('admin.cloned', 'Form duplicated') },
     )
     if (!copy) return false
-    await navigateTo(paths('adminForm', { id: copy.id }))
+    await navigateTo(localize(paths('adminForm', { id: copy.id })))
     return true
   }
 
@@ -102,8 +110,8 @@ export function useFormActions() {
   }
 
   /**
-   * The row menu: Open (unless `open` is false, as on the detail page), then `extra`, Submissions, Copy link and
-   * Duplicate, then Archive in its own group. `onRemoved` runs after the form was archived.
+   * The row menu: Open (unless `open` is false, as on the detail page), then `extra`, Submissions, Copy link,
+   * Duplicate and Save as template (a template: Use template and Duplicate template), then Archive in its own group (not for a form managed in nuxt.config). `onRemoved` runs after the form was archived.
    */
   function menu(form: FormActionTarget, options: { open?: boolean, extra?: DropdownMenuItem[], onRemoved?: () => void | Promise<void> } = {}): DropdownMenuItem[][] {
     const items: DropdownMenuItem[] = []
@@ -118,13 +126,24 @@ export function useFormActions() {
         to: paths('adminSubmissions', { id: form.id }),
       })
     }
-    if (form.status === 'published' && link.enabled.value) {
-      items.push({ label: t('admin.copyLink', 'Copy link'), icon: 'i-lucide-link', onSelect: () => link.copy(form.slug) })
+    if (form.type === 'template') {
+      items.push(
+        { label: t('admin.useTemplate', 'Use template'), icon: 'i-lucide-file-plus', onSelect: () => clone(form) },
+        { label: t('admin.cloneTemplate', 'Duplicate template'), icon: 'i-lucide-copy', onSelect: () => clone(form, 'template') },
+      )
     }
-    items.push({ label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy', onSelect: () => clone(form) })
+    else {
+      if (form.status === 'published' && link.enabled.value) {
+        items.push({ label: t('admin.copyLink', 'Copy link'), icon: 'i-lucide-link', onSelect: () => link.copy(form.slug) })
+      }
+      items.push(
+        { label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy', onSelect: () => clone(form) },
+        { label: t('admin.saveAsTemplate', 'Save as template'), icon: 'i-lucide-layout-template', onSelect: () => clone(form, 'template') },
+      )
+    }
 
     const groups: DropdownMenuItem[][] = [items]
-    if (form.status !== 'archived') {
+    if (form.status !== 'archived' && !form.managed) {
       groups.push([{
         label: t('admin.archive', 'Archive form'),
         icon: 'i-lucide-archive',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { FormAdminDto, FormDefinition, FormStatus } from '../../../types'
+import type { FormAdminDto, FormDefinition, FormStatus, FormType } from '../../../types'
 import { formDefinitionSchema, formsApi } from '../../utils'
-import { $fetch, computed, errorMessage, navigateTo, reactive, ref, toRaw, useAction, useFetch, useFormActions, useFormsPaths, useModuleT, useQueryTab, useRoute, watch } from '#imports'
+import { $fetch, computed, errorMessage, navigateTo, reactive, ref, toRaw, useAction, useFetch, useFormActions, useFormsPaths, useModuleT, useConfirmDialog, useQueryTab, useRoute, watch } from '#imports'
 
 const t = useModuleT('forms')
 const route = useRoute()
@@ -12,10 +12,18 @@ const id = computed(() => String(route.params.id))
 const { data: form, error, refresh } = await useFetch<FormAdminDto>(() => formsApi.admin.form(id.value), {
   key: `forms:admin:form:${id.value}`,
 })
+// Managed in nuxt.config: slug, name, type, status and definition are read-only (the server answers 409); duplicate to edit.
+const managed = computed(() => !!form.value?.managed)
+const template = computed(() => form.value?.type === 'template')
 const notFound = computed(() => error.value?.statusCode === 404)
 const forbidden = computed(() => [401, 403].includes(error.value?.statusCode ?? 0))
 
-const draft = reactive({ name: form.value?.name ?? '', slug: form.value?.slug ?? '', status: (form.value?.status ?? 'draft') as FormStatus })
+const draft = reactive({
+  name: form.value?.name ?? '',
+  slug: form.value?.slug ?? '',
+  type: (form.value?.type ?? 'form') as FormType,
+  status: (form.value?.status ?? 'draft') as FormStatus,
+})
 // The builder and the JSON editor both work on `definition`; the JSON text is only (re)generated when
 // its tab opens, so typing is never reformatted underneath the cursor.
 const definition = ref<FormDefinition>(structuredClone(toRaw(form.value?.definition ?? { mode: 'single', storage: 'db', steps: [] })))
@@ -62,9 +70,29 @@ const tabs = computed(() => [
 
 const previewKey = ref(0)
 const statuses: FormStatus[] = ['draft', 'published', 'archived']
+const types = computed(() => [
+  { value: 'form', label: t('admin.typeForm', 'Form') },
+  { value: 'template', label: t('admin.template', 'Template') },
+])
+// "Use template" on a template, "Duplicate form" on a form: both make an editable form.
+const cloneAction = computed(() => template.value
+  ? { label: t('admin.useTemplate', 'Use template'), icon: 'i-lucide-file-plus' }
+  : { label: t('admin.clone', 'Duplicate form'), icon: 'i-lucide-copy' })
+
+const confirm = useConfirmDialog()
 
 async function save() {
   if (!checked.value.definition) return
+  // A template is never public: turning a live form into one takes its page, embeds and submit offline at once.
+  if (form.value?.type === 'form' && draft.type === 'template' && form.value.status === 'published') {
+    const confirmed = await confirm({
+      title: t('admin.toTemplateTitle', 'Make {name} a template?', { name: form.value.name }),
+      description: t('admin.toTemplateBody', 'Its public page, embeds and submit stop working right away, and other modules can no longer pick it. Save as template makes a copy instead and keeps this form live.'),
+      confirmText: t('admin.toTemplate', 'Make template'),
+      destructive: true,
+    })
+    if (!confirmed) return
+  }
   await run(async () => {
     await $fetch(formsApi.admin.form(id.value), { method: 'PATCH', body: { ...draft, definition: checked.value.definition } })
     await refresh()
@@ -89,14 +117,24 @@ const menu = computed(() => form.value
           {{ form.name }} <span class="text-muted text-base font-normal">v{{ form.version }}</span>
         </template>
         <template #badge>
+          <!-- A template's status means nothing to the public; only Archived is worth showing. -->
           <StatusBadge
+            v-if="!template || form.status === 'archived'"
             :status="form.status"
             :label="t(`status.${form.status}`, form.status)"
             :colors="{ archived: 'warning' }"
           />
+          <UBadge
+            v-if="template"
+            color="info"
+            variant="subtle"
+            icon="i-lucide-layout-template"
+            :label="t('admin.template', 'Template')"
+          />
         </template>
         <template #actions>
           <TooltipButton
+            v-if="!managed"
             :loading="saving"
             :disabled="!checked.definition"
             :kbds="['meta', 'enter']"
@@ -111,24 +149,62 @@ const menu = computed(() => form.value
         </template>
       </PageHeading>
 
+      <UAlert
+        v-if="managed"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-file-cog"
+        :title="t('admin.managedTitle', 'Managed in nuxt.config')"
+        :description="t('admin.managedDescription', 'Its name, slug, type, status and definition come from the app configuration and cannot be changed here. Duplicate it to get a copy you can edit; access tokens and the password can still be managed below.')"
+        :actions="[{ ...cloneAction, color: 'neutral', variant: 'outline', onClick: () => actions.clone(form!) }]"
+      />
+      <UAlert
+        v-else-if="template"
+        color="info"
+        variant="subtle"
+        icon="i-lucide-layout-template"
+        :title="t('admin.templateTitle', 'This is a template')"
+        :description="t('admin.templateDescription', 'It has no public page and cannot be submitted; try it in the preview. Use it to create a form with this definition.')"
+        :actions="[{ ...cloneAction, color: 'neutral', variant: 'outline', onClick: () => actions.clone(form!) }]"
+      />
+
       <SectionCard :title="t('admin.details', 'Details')">
-        <div class="grid gap-4 sm:grid-cols-3">
+        <!-- Each control gets `disabled` itself: Nuxt UI's selects open on pointer events and ignore a disabled fieldset.
+             A template has no status field: it is never public, and Use template always makes a draft. -->
+        <div
+          class="grid gap-4 sm:grid-cols-2"
+          :class="draft.type === 'template' ? 'lg:grid-cols-3' : 'lg:grid-cols-4'"
+        >
           <UFormField :label="t('admin.name', 'Name')">
             <UInput
               v-model="draft.name"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
           <UFormField :label="t('admin.slug', 'Slug')">
             <UInput
               v-model="draft.slug"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
-          <UFormField :label="t('admin.status', 'Status')">
+          <UFormField :label="t('admin.type', 'Type')">
+            <USelect
+              v-model="draft.type"
+              :items="types"
+              :disabled="managed"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            v-if="draft.type !== 'template'"
+            :label="t('admin.status', 'Status')"
+          >
             <USelect
               v-model="draft.status"
               :items="statuses.map(value => ({ value, label: t(`status.${value}`, value) }))"
+              :disabled="managed"
               class="w-full"
             />
           </UFormField>
@@ -142,31 +218,46 @@ const menu = computed(() => form.value
 
       <!-- The builder has its own chrome (canvas and settings panel), so it is not framed again; settings and
            access render their own `SectionCard`s, one per topic. -->
-      <FormBuilder
+      <!-- A managed form shows its definition read-only: `disabled` covers the Nuxt UI controls, the fieldset the plain
+           buttons (add, move, delete). -->
+      <fieldset
         v-if="tab === 'builder'"
-        v-model="definition"
-        :form-id="form.id"
+        :disabled="managed"
+        class="contents"
       >
-        <template #preview>
-          <FormPreview
-            :slug="draft.slug"
-            :name="draft.name"
-            :definition="checked.definition"
-            :content-key="previewKey"
-          />
-        </template>
-      </FormBuilder>
+        <FormBuilder
+          v-model="definition"
+          :form-id="form.id"
+          :disabled="managed"
+        >
+          <template #preview>
+            <FormPreview
+              :slug="draft.slug"
+              :name="draft.name"
+              :definition="checked.definition"
+              :content-key="previewKey"
+            />
+          </template>
+        </FormBuilder>
+      </fieldset>
 
-      <FormBuilderSettings
+      <fieldset
         v-else-if="tab === 'settings'"
-        v-model="definition"
-      />
+        :disabled="managed"
+        class="contents"
+      >
+        <FormBuilderSettings
+          v-model="definition"
+          :disabled="managed"
+        />
+      </fieldset>
 
       <FormBuilderAccess
         v-else-if="tab === 'access'"
         v-model="definition"
         :form-id="form.id"
         :slug="form.slug"
+        :read-only="managed"
       />
 
       <SectionCard
@@ -176,6 +267,7 @@ const menu = computed(() => form.value
         <UTextarea
           :model-value="json"
           :rows="30"
+          :readonly="managed"
           class="w-full font-mono text-xs"
           @update:model-value="onJson(String($event))"
         />
