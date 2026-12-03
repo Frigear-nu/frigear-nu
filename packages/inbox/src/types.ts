@@ -525,8 +525,8 @@ export type ModuleOptions = {
       adminSettings?: string | boolean
     }
     /**
-     * Add the `inbox.unassigned` and `inbox.mine` items to this dashboard when `@frigear-nu/dashboard` is installed.
-     * Defaults to `crew.home` and the signed-in hub's dashboard; a name adds them there only; `false` adds none.
+     * Add the `inbox.summary` item ("Inbox") to this dashboard when `@frigear-nu/dashboard` is installed.
+     * Defaults to `crew.home` and the signed-in hub's dashboard; a name adds it there only; `false` adds none.
      */
     dashboard?: string | false
   }
