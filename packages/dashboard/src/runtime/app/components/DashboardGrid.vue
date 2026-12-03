@@ -3,7 +3,7 @@
 // nav as well as full width: one column below 42rem, two from 42rem, four from 56rem. Items in a row share its height,
 // and rows grow with their content. `<Dashboard>` places each item itself (`packDashboard`, through `DashboardItem`'s
 // `placements`) and passes the row heights of the two- and four-column grid (`packRowTemplate`) as `rows`: a row with
-// an expanded item is at least 10rem tall, so an item `rows` tall is taller than its neighbours. With one column the
+// an expanded item is at least 7rem tall, so an item `rows` tall is taller than its neighbours. With one column the
 // items flow in order.
 defineProps<{
   /** `grid-template-rows` of the two- and four-column grid. Without it every row is as tall as its content. */

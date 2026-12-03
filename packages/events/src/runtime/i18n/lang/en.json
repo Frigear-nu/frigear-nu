@@ -122,7 +122,10 @@
         "stat": "Upcoming events",
         "title": "Upcoming events",
         "empty": "No upcoming events.",
-        "all": "All events"
+        "all": "All events",
+        "next": "Next: {name}, {date}",
+        "none": "Nothing planned yet",
+        "error": "Could not load the upcoming events."
       },
       "saved": "Saved.",
       "details": "Details",
@@ -290,6 +293,18 @@
         "checkedIn": "Checked in",
         "notCheckedIn": "Not checked in"
       }
+    },
+    "dashboard": {
+      "nextTicket": "My next ticket",
+      "allTickets": "All tickets",
+      "ticketToday": "Today",
+      "ticketTomorrow": "Tomorrow",
+      "ticketInDays": "In {count} days",
+      "ticketUnpaid": "This ticket is not paid yet",
+      "ticketUnpaidHint": "Pay for it to keep your place.",
+      "payTicket": "Pay for the ticket",
+      "showTicket": "Show my ticket",
+      "moreTickets": "{count} more upcoming"
     }
   }
 }

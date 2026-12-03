@@ -1,34 +1,54 @@
 <script setup lang="ts">
-import { surfaceClass } from '../../utils/surface'
+import { computed } from 'vue'
+import { iconTintClass, surfaceClass, type TintColor } from '../../utils/surface'
 import { resolveComponent } from '#imports'
 
 /**
  * A number with a label (and an optional tinted icon and hint). Links to the list it summarises when `to` is set.
  * The default slot replaces `value`; `empty` shows when there is neither. Without `label` the card shows no heading, for
  * a frame that shows the title itself (a dashboard item).
+ *
+ * `iconColor` tints the icon (primary by default). `delta` is a change next to the value ("+12", "3%"), with an arrow
+ * and a colour from `trend`: `up` is green and `down` red, or the other way round with `trendGood: 'down'` (fewer open
+ * tickets is good); `neutral` is muted. Say what the change is measured against in `hint`.
  */
-defineProps<{
+const props = withDefaults(defineProps<{
   label?: string
   value?: string | number
   hint?: string
   icon?: string
+  /** The icon's tint. Default `primary`. */
+  iconColor?: TintColor
   to?: string
   loading?: boolean
   empty?: string
-}>()
+  /** A change shown next to the value, such as `+12` or `3%`. */
+  delta?: string | number
+  /** The direction of the change: an arrow and a colour for `delta`. Default `neutral`. */
+  trend?: 'up' | 'down' | 'neutral'
+  /** Which direction is good news (green). Default `up`. */
+  trendGood?: 'up' | 'down'
+}>(), { iconColor: 'primary', trend: 'neutral', trendGood: 'up' })
 
 const NuxtLink = resolveComponent('NuxtLink')
+
+const hasDelta = computed(() => props.delta !== undefined && props.delta !== null && props.delta !== '')
+const trendIcon = computed(() => ({ up: 'i-lucide-trending-up', down: 'i-lucide-trending-down', neutral: 'i-lucide-minus' })[props.trend])
+const trendClass = computed(() => {
+  if (props.trend === 'neutral') return 'text-muted bg-elevated'
+  return props.trend === props.trendGood ? 'text-success bg-success/10' : 'text-error bg-error/10'
+})
 </script>
 
 <template>
   <component
     :is="to ? NuxtLink : 'section'"
     :to="to"
-    :class="[surfaceClass, 'flex h-full items-start gap-3 p-4', to && 'hover:bg-elevated hover:ring-accented transition-colors focus-visible:outline-2 focus-visible:outline-primary']"
+    :class="[surfaceClass, 'group flex h-full items-start gap-3 p-4', to && 'hover:bg-elevated hover:ring-accented transition-colors focus-visible:outline-2 focus-visible:outline-primary']"
   >
     <span
       v-if="icon"
-      class="bg-primary/10 ring-primary/25 text-primary flex shrink-0 items-center justify-center rounded-full p-2.5 ring ring-inset"
+      :class="[iconTintClass(iconColor), 'flex shrink-0 items-center justify-center rounded-full p-2.5 ring ring-inset']"
     >
       <UIcon
         :name="icon"
@@ -54,6 +74,17 @@ const NuxtLink = resolveComponent('NuxtLink')
           <slot>
             {{ value }}
           </slot>
+          <span
+            v-if="hasDelta"
+            :class="[trendClass, 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium']"
+            data-stat-delta
+          >
+            <UIcon
+              :name="trendIcon"
+              class="size-3.5"
+            />
+            {{ delta }}
+          </span>
         </div>
         <p
           v-if="hint"
@@ -69,5 +100,10 @@ const NuxtLink = resolveComponent('NuxtLink')
         {{ empty }}
       </p>
     </div>
+    <UIcon
+      v-if="to"
+      name="i-lucide-arrow-right"
+      class="text-dimmed group-hover:text-default size-4 shrink-0 self-center transition-colors"
+    />
   </component>
 </template>

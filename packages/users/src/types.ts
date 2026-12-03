@@ -134,6 +134,17 @@ export type AdminUserDto = {
   createdAt: string
 }
 
+/** The sign-up numbers of the admin dashboard (`GET /api/admin/users/stats`). */
+export type UsersAdminStatsDto = {
+  /** Every user. */
+  total: number
+  /** Signed up in the last `days` days. */
+  newUsers: number
+  /** Signed up in the `days` days before that, to compare with. */
+  previous: number
+  days: number
+}
+
 /**
  * A user as other modules show them (`loadUserRefs`, `searchUserRefs`): never a DTO on its own. `email` and `phone`
  * are personal data: copy them into a response only behind the caller's `:pii` permission. The media opt-outs are for

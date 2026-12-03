@@ -190,7 +190,19 @@
       "templateDescription": "Den har ingen offentlig side og kan ikke indsendes; prøv den i forhåndsvisningen. Brug den til at oprette en formular med denne definition.",
       "toTemplateTitle": "Gør {name} til en skabelon?",
       "toTemplateBody": "Dens offentlige side, indlejringer og indsendelse holder op med at virke med det samme, og andre moduler kan ikke længere vælge den. Gem som skabelon laver i stedet en kopi og holder formularen live.",
-      "toTemplate": "Gør til skabelon"
+      "toTemplate": "Gør til skabelon",
+      "dashboard": {
+        "submissionsStat": "Besvarelser, 7 dage"
+      },
+      "summary": {
+        "title": "Besvarelser, 7 dage",
+        "none": "Ingen nye besvarelser",
+        "error": "Kunne ikke hente besvarelserne.",
+        "versus": "mod {previous} ugen før"
+      },
+      "attention": {
+        "failed": "Besvarelser, der ikke kunne leveres"
+      }
     },
     "schedule": {
       "closed": "Formularen er lukket.",

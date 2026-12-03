@@ -16,6 +16,17 @@ describe('admin area', async () => {
     expect(html).not.toContain('data-dashboard=')
   })
 
+  it('heads the dashboard with the date and links to every Manage and Settings page', async () => {
+    const html = await $fetch<string>('/admin')
+    const year = String(new Date().getFullYear())
+    expect(html.slice(0, html.indexOf('<h1'))).toContain(year)
+    const links = html.slice(html.indexOf('Quick links'))
+    expect(links).toMatch(/href="\/admin\/things"/)
+    expect(links).toMatch(/href="\/admin\/config"/)
+    // No check registered (and no `@frigear-nu/auth`): no "Needs attention" card.
+    expect(html).not.toContain('Needs attention')
+  })
+
   it('groups the sidebar: Dashboard, then Manage, then Settings', async () => {
     const nav = navOf(await $fetch<string>('/admin/things'))
     const order = ['Dashboard', '>Manage<', 'Things', '>Settings<', 'Config'].map(text => nav.indexOf(text))

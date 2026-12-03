@@ -23,7 +23,7 @@ import {
   isClientOnlyApp,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
-import { adminRoute } from '@frigear-nu/admin/utils'
+import { adminRoute, extendAdminAttention, extendAdminDashboard } from '@frigear-nu/admin/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { formsAccess } from './runtime/access'
 import { parseFormDefinition } from './runtime/utils/definition'
@@ -194,13 +194,41 @@ export default defineNuxtModule<ModuleOptions>({
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
 
+    // --- Admin dashboard ------------------------------------------------------------------
+    // New submissions of the last 7 days as a stat, and failed deliveries on the "Needs attention" card, for staff with
+    // `forms:manage` (the routes check it too).
+    if (adminPath && !isClientOnlyApp(nuxt)) {
+      if (hasNuxtModule('@frigear-nu/widget')) {
+        extendAdminDashboard(nuxt, {
+          id: 'forms-submissions-stat',
+          component: resolver.resolve('./runtime/app/widgets/NewSubmissionsStat.vue'),
+          title: 'Submissions, 7 days',
+          titleKey: 'forms.admin.dashboard.submissionsStat',
+          order: 13,
+          size: { cols: 1, maxCols: 2 },
+          permission: formsAccess.permissions.manage,
+        }, 'top')
+      }
+      extendAdminAttention(nuxt, {
+        id: 'forms.failed',
+        label: 'Form submissions that failed delivery',
+        labelKey: 'forms.admin.attention.failed',
+        icon: 'i-lucide-send-horizontal',
+        severity: 'error',
+        permission: formsAccess.permissions.manage,
+        handler: resolver.resolve('./runtime/server/attention/failed'),
+        order: 40,
+      })
+    }
+
     // --- API routes -----------------------------------------------------------------------
-    // Staff routes. The static `import` and `submissions` segments win over `:id` in h3's radix router, so
+    // Staff routes. The static `import`, `summary` and `submissions` segments win over `:id` in h3's radix router, so
     // `/api/admin/forms/import` and `/api/admin/forms/submissions/:id` never reach the `:id` handlers.
     addModuleRoutes(resolver, [
       { method: 'get', path: '', file: 'admin/forms.get' },
       { method: 'post', path: '', file: 'admin/forms.post' },
       { method: 'post', path: 'import', file: 'admin/import.post' },
+      { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'submissions/:id', file: 'admin/submission.get' },
       { method: 'get', path: 'submissions/:id/files/:fileId', file: 'admin/submission-file.get' },
       { method: 'post', path: 'submissions/:id/redeliver', file: 'admin/submission-redeliver.post' },

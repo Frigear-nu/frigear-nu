@@ -26,6 +26,7 @@ export type {
   DashboardExtendContext,
   DashboardItem,
   DashboardItemCondition,
+  DashboardItemLink,
   DashboardItemSizeOverride,
   DashboardLayout,
   DashboardPlatform,

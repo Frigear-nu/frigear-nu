@@ -6,7 +6,10 @@
     "edit": {
       "start": "Customise dashboard",
       "done": "Done",
-      "sessionOnly": "Changes last until you reload the page."
+      "sessionOnly": "Changes last until you reload the page.",
+      "title": "Customise your dashboard",
+      "hint": "Move, resize and hide items with the buttons on each one. Hidden items wait below, ready to come back.",
+      "startHint": "Move, resize and hide the items below"
     },
     "reset": {
       "button": "Reset layout",
@@ -36,11 +39,15 @@
       "taller": "Make {title} taller",
       "tallerHint": "Take up one row more",
       "resetSize": "Reset the size of {title}",
-      "resetSizeHint": "Go back to the default size of this item"
+      "resetSizeHint": "Go back to the default size of this item",
+      "viewAll": "View all",
+      "nothingYet": "Nothing to show you right now. It appears here when there is."
     },
     "hidden": {
       "title": "Hidden items",
-      "show": "Show {title}"
+      "show": "Show {title}",
+      "hint": "Only you see this tray, and only while you customise.",
+      "showHint": "Put it back on the dashboard"
     },
     "allHidden": {
       "title": "Every item is hidden",
@@ -66,7 +73,11 @@
       "empty": {
         "title": "Nothing here yet",
         "description": "Shortcuts and overviews appear here as your organisation turns on more features."
-      }
+      },
+      "greetingMorning": "Good morning, {name}",
+      "greetingAfternoon": "Good afternoon, {name}",
+      "greetingEvening": "Good evening, {name}",
+      "shortcuts": "Shortcuts"
     },
     "nav": {
       "label": "Dashboard navigation"

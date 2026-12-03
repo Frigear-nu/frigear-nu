@@ -166,6 +166,10 @@
         "tagging": "Tagging online",
         "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
         "allowed": "Ingen indvendinger"
+      },
+      "attention": {
+        "applications": "Crew-ansøgninger at behandle",
+        "waitlist": "Personer på en crew-venteliste"
       }
     },
     "apply": {

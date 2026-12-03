@@ -76,6 +76,8 @@ export const shiftsApi = {
   /** `GET` the `shifts.on-duty` live layer: GeoJSON points on the operation's venue layout, a team per shift location. */
   onDuty: (operationId: string) => `${BASE}/operations/${enc(operationId)}/on-duty`,
   admin: {
+    /** `GET` (`ShiftsAdminSummaryDto`) swap requests and the unfilled shifts of the next 7 days, in every operation. */
+    summary: `${ADMIN_BASE}/summary`,
     /** `GET` (`?operationId`) / `POST` schedules. */
     schedules: `${ADMIN_BASE}/schedules`,
     /** `GET` / `PATCH` / `DELETE` one schedule. */

@@ -19,6 +19,7 @@ describe('extendDashboard', () => {
       permission: 'shifts:read',
       title: 'Next shift',
       titleKey: 'shifts.dashboard.next',
+      icon: 'i-lucide-calendar-clock',
       platforms: ['web', 'mobile'],
       when: { module: '@frigear-nu/shifts' },
     })
@@ -29,11 +30,13 @@ describe('extendDashboard', () => {
     // The dashboard-only fields do not leak into the widget registry.
     expect(widgets?.[0]).not.toHaveProperty('title')
     expect(widgets?.[0]).not.toHaveProperty('platforms')
+    expect(widgets?.[0]).not.toHaveProperty('icon')
 
     expect(getDashboardItems(nuxt)['crew.home']).toEqual([{
       id: 'shifts.next',
       title: 'Next shift',
       titleKey: 'shifts.dashboard.next',
+      icon: 'i-lucide-calendar-clock',
       platforms: ['web', 'mobile'],
       when: { module: '@frigear-nu/shifts' },
     }])

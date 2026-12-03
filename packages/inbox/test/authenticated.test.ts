@@ -644,6 +644,15 @@ describe('inbox (authenticated, database-backed)', async () => {
       const summary = await as(coord).json<Json>('GET', inboxApi.admin.summary)
       expect(summary.mine).toBeGreaterThanOrEqual(1)
       expect(summary.mailboxes).toBe(1)
+      // Without `@frigear-nu/authorization` nothing guards the admin area, so the staff list is open to a mailbox reader.
+      expect(summary.canOpenAdmin).toBe(true)
+
+      // The admin dashboard's "Needs attention" checks: for `inbox:manage` holders only, linking to the filtered list.
+      const attention = (session: Session) => as(session).json<Json>('GET', '/api/admin/attention').then(body => body.items as Json[])
+      const forAdmin = await attention(admin)
+      expect(forAdmin.find(item => item.id === 'inbox.unassigned')).toMatchObject({ severity: 'warning', to: '/admin/inbox?assignee=none', labelKey: 'inbox.attention.unassigned' })
+      expect(forAdmin.find(item => item.id === 'inbox.mine')).toMatchObject({ severity: 'info', to: '/admin/inbox?assignee=me' })
+      expect((await attention(coord)).map(item => item.id)).not.toContain('inbox.unassigned')
 
       const closed = await as(coord).json<Json>('PATCH', inboxApi.admin.thread(threadId), { status: 'closed' })
       expect(closed.status).toBe('closed')

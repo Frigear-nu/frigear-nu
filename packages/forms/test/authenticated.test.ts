@@ -1170,4 +1170,24 @@ describe('forms (authenticated, database-backed)', async () => {
       expect((await mcpCall(guestAll, 'list-all-forms')).result?.isError).toBe(true)
     })
   })
+
+  describe('admin dashboard', () => {
+    it('counts the new and failed submissions for staff, and adds failed deliveries to "Needs attention"', async () => {
+      const before = await ok(await json(staff.cookie, 'GET', formsApi.admin.summary))
+      expect(before.days).toBe(7)
+      const form = await create('Dashboard', definition as FormDefinition)
+      for (const secret of ['one', 'two']) expect((await submit(form.slug, { secret })).status).toBeLessThan(300)
+      const after = await ok(await json(staff.cookie, 'GET', formsApi.admin.summary))
+      expect(after.submissions).toBe(before.submissions + 2)
+      expect(after.previous).toBe(before.previous)
+
+      expect((await json(undefined, 'GET', formsApi.admin.summary)).status).toBe(401)
+      expect((await json(nobody.cookie, 'GET', formsApi.admin.summary)).status).toBe(403)
+
+      const items = async (cookie: string) => (await ok(await json(cookie, 'GET', '/api/admin/attention'))).items as Json[]
+      const failed = (await items(staff.cookie)).find(item => item.id === 'forms.failed')
+      expect(failed).toMatchObject({ severity: 'error', labelKey: 'forms.admin.attention.failed', count: after.failed })
+      expect((await items(nobody.cookie)).map(item => item.id)).not.toContain('forms.failed')
+    })
+  })
 })

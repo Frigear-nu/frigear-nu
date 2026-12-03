@@ -15,9 +15,10 @@ export function teamsDashboardItems(resolve: (path: string) => string): Dashboar
       component: resolve('./runtime/app/dashboard/MyTeams.vue'),
       title: 'My teams',
       titleKey: 'teams.dashboard.mine',
+      icon: 'i-lucide-users-round',
       order: 60,
       // A row per team with its role badges.
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
       permission: teamsAccess.permissions.read,
     },
   ]

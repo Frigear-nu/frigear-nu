@@ -13,7 +13,8 @@ const props = withDefaults(defineProps<{
 }>(), { tabId: 'payments' })
 
 // List card for the `admin.dashboard.side` area: the latest settled or failed payments. Each row deep links to the
-// user's Payments tab; the "view all" link goes to the users list.
+// user's Payments tab. No "view all" link: there is no list of every payment to go to. Paid is the usual case, so only
+// the others (failed, refunded) carry a badge.
 const t = useModuleT('payments.admin')
 const status = useModuleT('payments.status')
 const format = useFormat()
@@ -31,11 +32,9 @@ const userTo = (id: number) => usersPath ? { path: `${usersPath}/${id}`, query: 
     :loading="fetchStatus === 'pending' && !data"
     :is-empty="!data?.items.length"
     :empty="t('empty', 'No payments yet')"
-    :to="usersPath"
-    :to-label="t('viewUsers', 'View users')"
   >
     <li
-      v-for="payment in data?.items"
+      v-for="payment in data?.items.slice(0, 6)"
       :key="payment.id"
       class="flex items-center justify-between gap-3"
     >
@@ -52,19 +51,20 @@ const userTo = (id: number) => usersPath ? { path: `${usersPath}/${id}`, query: 
           class="text-highlighted block truncate font-medium"
         >{{ payment.userName ?? payment.description ?? t('defaultDescription', 'Payment') }}</span>
         <p class="text-muted truncate text-xs">
-          {{ format.date(payment.paidAt ?? payment.createdAt) }}<template v-if="payment.description && payment.userName">
+          {{ format.shortDate(payment.paidAt ?? payment.createdAt) }}<template v-if="payment.description && payment.userName">
             · {{ payment.description }}
           </template>
         </p>
       </div>
-      <div class="flex shrink-0 flex-col items-end gap-1">
-        <span class="text-highlighted font-medium">{{ format.money(payment.amount, payment.currency) }}</span>
+      <div class="flex shrink-0 items-center gap-2">
         <UBadge
+          v-if="payment.status !== 'paid'"
           size="sm"
           variant="subtle"
           :color="statusColor(payment.status, { partially_refunded: 'warning' })"
           :label="status(payment.status, payment.status)"
         />
+        <span class="text-highlighted font-medium tabular-nums">{{ format.money(payment.amount, payment.currency) }}</span>
       </div>
     </li>
   </ListCard>

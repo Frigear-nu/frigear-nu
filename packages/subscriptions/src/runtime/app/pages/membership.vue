@@ -29,7 +29,10 @@ const { loggedIn } = useUserSession()
       icon="i-lucide-credit-card"
       loading
     />
-    <SubscriptionStatus v-else-if="isActive" />
+    <SubscriptionStatus
+      v-else-if="isActive"
+      id="membership-billing"
+    />
     <UEmpty
       v-else-if="loadError"
       icon="i-lucide-circle-alert"

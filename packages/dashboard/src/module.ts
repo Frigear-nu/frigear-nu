@@ -91,7 +91,7 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'useSavedDashboardLayouts', from: resolver.resolve('./runtime/app/composables/useSavedDashboardLayouts') },
       { name: 'useDashboardNav', from: resolver.resolve('./runtime/app/composables/useDashboardNav') },
     ])
-    for (const name of ['Dashboard', 'DashboardGrid', 'DashboardItem', 'ChartCard', 'ActionCard', 'EmptyCard']) {
+    for (const name of ['Dashboard', 'DashboardGrid', 'DashboardItem', 'DashboardSkeleton', 'ChartCard', 'ActionCard', 'EmptyCard']) {
       addComponent({ name, filePath: resolver.resolve(`./runtime/app/components/${name}.vue`) })
     }
 

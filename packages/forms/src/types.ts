@@ -534,6 +534,23 @@ export type SubmissionDeliveryDto = {
 /** The outcome of `POST /api/admin/forms/import`: slugs that were inserted, and slugs skipped because they exist. */
 export type FormImportResultDto = { inserted: string[], skipped: string[] }
 
+/**
+ * New submissions for the admin dashboard (`GET /api/admin/forms/summary`), over the forms the caller manages: the last
+ * `days` days against the `days` before, the busiest forms, and the submissions whose delivery failed.
+ */
+export type FormsAdminSummaryDto = {
+  days: number
+  /** Submissions of the last `days` days. */
+  submissions: number
+  /** Submissions of the `days` days before that. */
+  previous: number
+  /** The forms with the most submissions in the last `days` days, at most three, the busiest first. */
+  forms: Array<{ id: string, name: string, count: number }>
+  /** Submissions whose delivery failed (any age), and the forms they are on. */
+  failed: number
+  failedForms: Array<{ id: string, count: number }>
+}
+
 /** One page of a paginated admin list (`GET /api/admin/forms`, `GET /api/admin/forms/:id/submissions`). */
 export type FormsPage<T> = { items: T[], total: number, page: number, pageSize: number }
 
