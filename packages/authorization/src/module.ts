@@ -99,6 +99,7 @@ export default defineNuxtModule<ModuleOptions>({
   async setup(options, nuxt) {
     registerModule('@frigear-nu/authorization', nuxt)
     const resolver = createResolver(import.meta.url)
+    registerLocales(nuxt, resolver.resolve('./runtime/i18n/lang'))
     const mode = resolveAuthMode(nuxt)
     // Roles, the role provider, the `role` grant kind and the roles admin: wherever there is a server half.
     const server = authModeHasServer(mode)
@@ -212,9 +213,7 @@ export default defineNuxtModule<ModuleOptions>({
         defaults: { role: '' },
         order: 10,
       })
-      // Its field and the roles admin are translated.
       registerTailwindSource(nuxt, resolver.resolve('./runtime/app'))
-      registerLocales(nuxt, resolver.resolve('./runtime/i18n/lang'))
 
       const serverPolicies = policyFile(nuxt, options.policies?.server, 'server/policies')
       if (serverPolicies) addPolicies(nuxt, { path: serverPolicies, host: true })
