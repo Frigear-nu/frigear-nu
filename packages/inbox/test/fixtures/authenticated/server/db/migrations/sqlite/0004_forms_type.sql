@@ -1,0 +1,1 @@
+ALTER TABLE `forms` ADD `type` text DEFAULT 'form' NOT NULL;

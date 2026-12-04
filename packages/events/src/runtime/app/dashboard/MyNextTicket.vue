@@ -27,12 +27,21 @@ const upcoming = computed(() => {
 const next = computed<TicketDto | undefined>(() => upcoming.value[0])
 const more = computed(() => Math.max(0, upcoming.value.length - 1))
 
-watchEffect(() => {
-  item.loading.value = loading.value && !tickets.value.length
-  item.error.value = tickets.value.length ? null : error.value
-  // Newer than `useDashboardItem()` itself: an older `@frigear-nu/dashboard` has neither.
-  if (item.empty) item.empty.value = !loading.value && !error.value && !next.value
-  if (item.link) item.link.value = next.value ? { to: links.tickets(), label: t('dashboard.allTickets', 'All tickets') } : null
+const sources = {
+  loading: () => loading.value && !tickets.value.length,
+  error: () => tickets.value.length ? null : error.value,
+  empty: () => !loading.value && !error.value && !next.value,
+  link: { to: links.tickets(), label: t('dashboard.allTickets', 'All tickets') },
+  showLink: () => !!next.value,
+}
+// `bind` lets the server render the item's final state; an older `@frigear-nu/dashboard` has only the refs (and the
+// oldest neither `empty` nor `link`).
+if (item.bind) item.bind(sources)
+else watchEffect(() => {
+  item.loading.value = sources.loading()
+  item.error.value = sources.error()
+  if (item.empty) item.empty.value = sources.empty()
+  if (item.link) item.link.value = sources.showLink() ? sources.link : null
 })
 item.onRefresh(refresh)
 

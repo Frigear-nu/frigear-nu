@@ -11,11 +11,18 @@ const t = useModuleT('oauthServer')
 const item = useDashboardItem()
 const { applications, loading, error, refresh } = useMyApplications()
 
-watchEffect(() => {
-  item.loading.value = loading.value
-  item.error.value = applications.value.length ? null : error.value
-  // `empty` is newer than `useDashboardItem()` itself: an older `@frigear-nu/dashboard` shows the title over nothing.
-  if (item.empty) item.empty.value = !loading.value && !error.value && !applications.value.length
+const sources = {
+  loading: () => loading.value,
+  error: () => applications.value.length ? null : error.value,
+  empty: () => !loading.value && !error.value && !applications.value.length,
+}
+// `bind` lets the server render the item's final state; an older `@frigear-nu/dashboard` has only the refs (and the
+// oldest no `empty`: it shows the title over nothing).
+if (item.bind) item.bind(sources)
+else watchEffect(() => {
+  item.loading.value = sources.loading()
+  item.error.value = sources.error()
+  if (item.empty) item.empty.value = sources.empty()
 })
 item.onRefresh(refresh)
 

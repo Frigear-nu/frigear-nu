@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inboxApi } from '../../utils/api'
 import type { InboxSummaryDto } from '../../../types'
-import { computed, iconTintClass, resolveComponent, useInboxLinks, useLazyFetch, useModuleT } from '#imports'
+import { computed, iconTintClass, resolveComponent, useDashboardItem, useInboxLinks, useLazyFetch, useModuleT } from '#imports'
 
 defineOptions({ name: 'InboxDashboardSummary' })
 
@@ -14,10 +14,15 @@ const t = useModuleT('inbox.dashboard')
 const links = useInboxLinks()
 const { data, status } = useLazyFetch<InboxSummaryDto>(inboxApi.admin.summary, {
   key: 'inbox:summary',
-  server: false,
   onResponseError: () => {},
 })
 const visible = computed(() => status.value === 'success' && (data.value?.mailboxes ?? 0) > 0)
+// The item (`optional`) stays out of the grid until the counts are in, and for good when there is no mailbox. Bound, so
+// the server already sends the card when it shows (an older `@frigear-nu/dashboard` checks what the card renders).
+useDashboardItem().bind?.({
+  loading: () => status.value === 'idle' || status.value === 'pending',
+  empty: () => !visible.value && status.value !== 'idle' && status.value !== 'pending',
+})
 
 // The counts link to the staff thread list only for those who can open it (`canOpenAdmin`); for the rest they are
 // plain figures.

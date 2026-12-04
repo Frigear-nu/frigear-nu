@@ -154,3 +154,34 @@ export function packRowTemplate(placements: Record<string, PackPlacement>, colla
   }
   return rows.length ? Array.from(rows, tall => tall ? DASHBOARD_ROW_MIN : 'auto').join(' ') : 'none'
 }
+
+/**
+ * The stylesheet that places a dashboard's items: for each shown item the CSS variables of its place in the two- and
+ * four-column grid (`--c2`/`--r2`/`--w2`/`--h2`, `--c4`/…), the row heights of the grid (`--rows2`, `--rows4`), and
+ * `display: none` for the `hidden` items (nothing to show) and for the header link of the items in `hiddenLinks`.
+ * `<Dashboard>` puts it in the page head rather than on each element, because on the server the head is rendered after
+ * the body: by then every item has said whether it shows, so the server's HTML already has the final layout and the
+ * page does not move when it hydrates.
+ */
+export function dashboardLayoutCss(
+  name: string,
+  placements: { 2: Record<string, PackPlacement>, 4: Record<string, PackPlacement> },
+  rows: { 2: string, 4: string },
+  hidden: readonly string[] = [],
+  hiddenLinks: readonly string[] = [],
+): string {
+  const scope = `[data-dashboard=${JSON.stringify(name)}]`
+  const rules = [`${scope} [data-dashboard-grid]{--rows2:${rows[2]};--rows4:${rows[4]}}`]
+  const ids = new Set([...Object.keys(placements[2]), ...Object.keys(placements[4])])
+  for (const id of ids) {
+    const vars: string[] = []
+    for (const columns of [2, 4] as const) {
+      const at = placements[columns][id]
+      if (at) vars.push(`--c${columns}:${at.col};--r${columns}:${at.row};--w${columns}:${at.w};--h${columns}:${at.h}`)
+    }
+    rules.push(`${scope} [data-dashboard-item=${JSON.stringify(id)}]{${vars.join(';')}}`)
+  }
+  for (const id of hidden) rules.push(`${scope} [data-dashboard-item=${JSON.stringify(id)}]{display:none}`)
+  for (const id of hiddenLinks) rules.push(`${scope} [data-dashboard-item=${JSON.stringify(id)}] [data-dashboard-item-link]{display:none}`)
+  return rules.join('\n')
+}

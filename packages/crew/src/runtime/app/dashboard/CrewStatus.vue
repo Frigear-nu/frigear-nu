@@ -29,11 +29,14 @@ const entries = computed(() => {
 })
 
 // "My crew" in the item's header, next to the title. `link` is newer than `useDashboardItem()`: an older
-// `@frigear-nu/dashboard` has none, and the card keeps its own link at the bottom then.
+// `@frigear-nu/dashboard` has none, and the card keeps its own link at the bottom then. `bind` (newer still) lets the
+// server render the link too.
 const item = useDashboardItem()
 const headerLink = computed(() => !!item.link)
-watchEffect(() => {
-  if (item.link) item.link.value = entries.value.length ? { to: links.status(), label: t('dashboard.statusLink', 'My crew') } : null
+const statusLink = { to: links.status(), label: t('dashboard.statusLink', 'My crew') }
+if (item.bind) item.bind({ link: statusLink, showLink: () => entries.value.length > 0 })
+else watchEffect(() => {
+  if (item.link) item.link.value = entries.value.length ? statusLink : null
 })
 
 const label = (value: CrewStatus) => t(`admin.statuses.${value}`, CREW_STATUS_LABELS[value])
