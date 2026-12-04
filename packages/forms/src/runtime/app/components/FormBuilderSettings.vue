@@ -5,9 +5,13 @@ import {
   setDrafts, setRouteField, setStorage, storageWarnings, translate, unknownBodyVariables,
 } from '../../utils'
 import { useFormsLocale } from '../composables/useForms'
+import { useBuilderReadonly } from '../composables/useBuilderReadonly'
 import { computed, ref, useModuleT } from '#imports'
 
 const definition = defineModel<FormDefinition>({ required: true })
+/** Read-only (a form managed in nuxt.config). */
+const props = defineProps<{ disabled?: boolean }>()
+useBuilderReadonly(() => props.disabled)
 
 const t = useModuleT('forms')
 const locale = useFormsLocale()

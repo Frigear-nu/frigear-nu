@@ -6,6 +6,7 @@ export default defineScopedMcpTool({
   permission: 'forms:manage',
   annotations: { readOnlyHint: true },
   handler: async (_args, { event, principal }) => {
+    await ensureFormsManaged()
     const rows = await db.select().from(schema.forms).where(await formsListFilter(event, principal)).orderBy(desc(schema.forms.updatedAt))
     const counts = await db.select({ formId: schema.formSubmissions.formId, total: count() })
       .from(schema.formSubmissions).groupBy(schema.formSubmissions.formId)
@@ -14,6 +15,7 @@ export default defineScopedMcpTool({
       id: row.id,
       slug: row.slug,
       name: row.name,
+      type: row.type,
       status: row.status,
       version: row.version,
       submissionCount: totals.get(row.id) ?? 0,

@@ -85,6 +85,13 @@
       "when": 1795960252220,
       "tag": "0011_users_profile_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796318717619,
+      "tag": "0012_forms_type",
+      "breakpoints": true
     }
   ]
 }

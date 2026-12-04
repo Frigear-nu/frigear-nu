@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/documents",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Files and folders for the frigear ecosystem: staff upload documents into nested folders, and who may see each one is a grant list of @frigear-nu/auth that a file or folder inherits from its folder. Stored in NuxtHub Blob, browsed in the signed-in dashboard.",
   "keywords": [
     "frigear-module",

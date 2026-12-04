@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/help-center",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "Help articles and onboarding checklists for the frigear ecosystem: bilingual articles in categories shown as lists or FAQ accordions, visible per role or public, read tracking, and articles from the database or Nuxt Content.",
   "keywords": [
     "frigear-module",

@@ -52,6 +52,8 @@ async function search(term: string) {
         sort: 'name',
         order: 'asc',
         pageSize: 20,
+        // Templates are never public, so no module links to one.
+        type: 'form',
         ...(props.status === 'all' ? { archived: 'false' } : { status: props.status }),
       },
     })

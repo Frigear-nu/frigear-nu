@@ -33,6 +33,10 @@ export type ModuleOptions = {
   paymentFailureAlerts?: Partial<PaymentFailureAlertsConfig>
   /** Send a transactional welcome email when a membership starts. Defaults to true. */
   welcomeEmail?: boolean
+  /** Send member notices for failed renewals and ended memberships. Enable after switching off Stripe's failed-payment email. */
+  membershipStatusEmails?: boolean
+  /** Remind members about the card used for automatic renewals. Defaults to false. */
+  cardExpiryEmail?: boolean
   renewalReminder?: Partial<RenewalReminderConfig>
   settings?: {
     // Expose this module's MCP tools, resources and prompts on the MCP endpoint. Defaults to `false`.
@@ -100,6 +104,8 @@ export type SubscriptionsRuntimeConfig = {
   plans: Record<string, { prices: PlanPriceRef[], label?: string, description?: string, rank: number, features?: string[], availability?: PlanAvailability }>
   paymentFailureAlerts: PaymentFailureAlertsConfig
   welcomeEmail: boolean
+  membershipStatusEmails: boolean
+  cardExpiryEmail: boolean
   renewalReminder: RenewalReminderConfig
 }
 

@@ -10,6 +10,7 @@ export default defineScopedMcpTool({
     id: z.string(),
     slug: formSlug.optional(),
     name: z.string().min(1).max(200).optional(),
+    type: z.enum(['form', 'template']).optional(),
     status: z.enum(['draft', 'published', 'archived']).optional(),
     definition: formDefinitionInput.optional(),
   },
@@ -20,6 +21,6 @@ export default defineScopedMcpTool({
     const definition = patch.definition ? { ...patch.definition, ...(current.definition.delivery ? { delivery: current.definition.delivery } : {}) } : undefined
     const row = await patchForm(id, formPatch.parse({ ...patch, definition }))
     const { delivery: _delivery, ...visible } = row.definition
-    return { id: row.id, slug: row.slug, name: row.name, status: row.status, version: row.version, definition: visible }
+    return { id: row.id, slug: row.slug, name: row.name, type: row.type, status: row.status, version: row.version, definition: visible }
   },
 })

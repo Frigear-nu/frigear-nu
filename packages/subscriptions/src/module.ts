@@ -159,6 +159,8 @@ export default defineNuxtModule<ModuleOptions>({
     const planEntries = Object.entries(plans)
     nuxt.options.runtimeConfig.subscriptions = {
       welcomeEmail: options.welcomeEmail !== false,
+      membershipStatusEmails: options.membershipStatusEmails === true,
+      cardExpiryEmail: options.cardExpiryEmail === true,
       renewalReminder: {
         days: options.renewalReminder?.days ?? 14,
         origin: options.renewalReminder?.origin ?? '',
@@ -210,6 +212,12 @@ export default defineNuxtModule<ModuleOptions>({
     })
 
     registerStripeEventHandler(nuxt, {
+      events: ['invoice.payment_failed', 'customer.subscription.deleted'],
+      handler: resolver.resolve('./runtime/server/stripe/membership-status'),
+      order: 200,
+    })
+
+    registerStripeEventHandler(nuxt, {
       events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded'],
       handler: resolver.resolve('./runtime/server/stripe/checkout-membership'),
       order: 200,
@@ -232,9 +240,22 @@ export default defineNuxtModule<ModuleOptions>({
         handler: resolver.resolve('./runtime/server/tasks/renewal-reminders'),
         description: 'Remind members before their membership renews or expires.',
       }
+      nitro.tasks['subscriptions:manual-membership-ended'] = {
+        handler: resolver.resolve('./runtime/server/tasks/manual-membership-ended'),
+        description: 'Notify members whose free membership expired or was revoked.',
+      }
+      nitro.tasks['subscriptions:card-expiry'] = {
+        handler: resolver.resolve('./runtime/server/tasks/card-expiry'),
+        description: 'Remind members before the card used for renewal expires.',
+      }
       const schedules = (nitro.scheduledTasks ||= {})
       const existing = schedules[reminderCron]
-      schedules[reminderCron] = [...(Array.isArray(existing) ? existing : existing ? [existing] : []), 'subscriptions:renewal-reminders']
+      schedules[reminderCron] = [
+        ...(Array.isArray(existing) ? existing : existing ? [existing] : []),
+        'subscriptions:renewal-reminders',
+        'subscriptions:manual-membership-ended',
+        'subscriptions:card-expiry',
+      ]
     })
     nuxt.hook('nitro:init', (nitro) => {
       if (!nitro.options.preset.startsWith('cloudflare')) return

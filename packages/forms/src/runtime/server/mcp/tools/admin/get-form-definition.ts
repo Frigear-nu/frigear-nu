@@ -9,6 +9,6 @@ export default defineScopedMcpTool({
   handler: async ({ id }, { event }) => {
     const row = await authorizeFormRecord(event, id)
     const { delivery: _delivery, ...definition } = row.definition
-    return { id: row.id, slug: row.slug, name: row.name, status: row.status, version: row.version, definition }
+    return { id: row.id, slug: row.slug, name: row.name, type: row.type, status: row.status, version: row.version, definition }
   },
 })

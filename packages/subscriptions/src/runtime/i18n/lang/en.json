@@ -1,5 +1,24 @@
 {
   "subscriptions": {
+    "emails": {
+      "greeting": "Hi,",
+      "namedGreeting": "Hi {name},",
+      "cardExpiry": {
+        "subject": "Your payment card expires soon",
+        "message": "The card used for your membership expires at the end of this month. Update your card to keep your membership active.",
+        "actionLabel": "Update payment card"
+      },
+      "payment-failed": {
+        "subject": "Your membership payment failed",
+        "message": "We could not process your membership renewal payment. You can update your payment card.",
+        "actionLabel": "Update payment card"
+      },
+      "ended": {
+        "subject": "Your membership has ended",
+        "message": "Your membership has ended. You can review your options on your membership page.",
+        "actionLabel": "View your membership"
+      }
+    },
     "plans": {
       "loading": "Loading plans…",
       "empty": "No plans are available right now.",

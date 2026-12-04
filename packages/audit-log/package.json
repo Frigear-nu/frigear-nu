@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/audit-log",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "An append-only audit log for the frigear ecosystem: modules record who downloaded, changed or reached what with one server call, and staff review and export the log at /admin/audit-log.",
   "keywords": [
     "frigear-module",
