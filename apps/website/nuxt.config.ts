@@ -424,6 +424,8 @@ export default defineNuxtConfig({
     },
   },
   i18n: {
+    // Locale comes from the route. Nitro's optional redirect hook can run before its request context exists.
+    experimental: { nitroContextDetection: false },
     defaultLocale: 'da',
     locales: [
       { code: 'da', language: 'da-DK', name: 'Dansk', file: 'da.json' },
