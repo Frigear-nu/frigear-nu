@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import type { FormAdminDto, FormDefinition, FormStatus, FormType } from '../../../types'
-import { formDefinitionSchema, formsApi } from '../../utils'
-import { $fetch, computed, errorMessage, navigateTo, reactive, ref, toRaw, useAction, useFetch, useFormActions, useFormsPaths, useModuleT, useConfirmDialog, useQueryTab, useRoute, watch } from '#imports'
+import { formDefinitionSchema, formsApi, translate } from '../../utils'
+import type { FieldPosition } from '../../utils'
+import { describeIssuePath } from '../../utils/builder'
+import { useFormsLocale } from '../composables/useForms'
+import { useFormBuilderLabels } from '../composables/useFormBuilderLabels'
+import { $fetch, computed, errorMessage, navigateTo, nextTick, reactive, ref, toRaw, useAction, useTemplateRef, useFetch, useFormActions, useFormsPaths, useModuleT, useConfirmDialog, useQueryTab, useRoute, watch } from '#imports'
 
 const t = useModuleT('forms')
 const route = useRoute()
@@ -52,13 +56,47 @@ function onJson(text: string) {
   }
 }
 
+/** One problem of the definition: where it is in words, what is wrong, and the field to open for it. */
+type Issue = { where?: string, message: string, at?: FieldPosition }
+
+const locale = useFormsLocale()
+const { summary } = useFormBuilderLabels()
+
 const checked = computed(() => {
-  if (jsonError.value) return { definition: undefined, issues: [jsonError.value] }
+  if (jsonError.value) return { definition: undefined, issues: [{ message: jsonError.value }] as Issue[] }
   const result = formDefinitionSchema.safeParse(definition.value)
-  return result.success
-    ? { definition: result.data as FormDefinition, issues: [] as string[] }
-    : { definition: undefined, issues: result.error.issues.map(issue => `${issue.path.join('.') || '(root)'}: ${issue.message}`) }
+  if (result.success) return { definition: result.data as FormDefinition, issues: [] as Issue[] }
+  return {
+    definition: undefined,
+    issues: result.error.issues.map((issue): Issue => {
+      const location = describeIssuePath(definition.value, issue.path)
+      const step = location.step === undefined ? undefined : definition.value.steps[location.step]
+      const where = [
+        step && definition.value.mode === 'stepped' ? `${location.step! + 1}. ${translate(step.title, locale.value) || step.id}` : undefined,
+        location.field && summary(location.field),
+        location.child && summary(location.child),
+        // What is left of the path is only worth showing when it is not on a field (settings, delivery).
+        !location.field && location.rest.length ? location.rest.join('.') : undefined,
+      ].filter(Boolean).join(' › ')
+      const emptyGroup = issue.code === 'too_small' && location.rest.join('.') === 'repeat.fields'
+      return {
+        where: where || undefined,
+        message: emptyGroup ? t('admin.issueEmptyGroup', 'Add at least one field to each row.') : issue.message,
+        at: location.at,
+      }
+    }),
+  }
 })
+// Rows of the fields with a problem, as the builder takes them.
+const invalidFields = computed(() => [...new Set(checked.value.issues.flatMap(issue => issue.at ? [`${issue.at.step}:${issue.at.index}`] : []))])
+
+const builder = useTemplateRef<{ focusField: (at: FieldPosition) => void }>('builder')
+
+async function openIssue(at: FieldPosition) {
+  tab.value = 'builder'
+  await nextTick()
+  builder.value?.focusField(at)
+}
 
 // The builder, settings, access and JSON tabs edit one unsaved draft, so they are state tabs of one page, not routes.
 const tabs = computed(() => [
@@ -216,6 +254,40 @@ const menu = computed(() => form.value
         :items="tabs"
       />
 
+      <!-- Above the tab content, so a problem is seen before Save is tried; each one opens its field. -->
+      <UAlert
+        v-if="checked.issues.length"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="t('admin.invalidDefinition', 'The form cannot be saved yet')"
+      >
+        <template #description>
+          <ul class="space-y-1">
+            <li
+              v-for="(issue, index) in checked.issues"
+              :key="index"
+            >
+              <UButton
+                v-if="issue.at"
+                variant="link"
+                color="error"
+                class="p-0 text-start font-medium"
+                :label="issue.where"
+                @click="openIssue(issue.at)"
+              />
+              <span
+                v-else-if="issue.where"
+                class="font-medium"
+              >{{ issue.where }}</span>
+              <template v-if="issue.where">
+                :
+              </template>{{ issue.message }}
+            </li>
+          </ul>
+        </template>
+      </UAlert>
+
       <!-- The builder has its own chrome (canvas and settings panel), so it is not framed again; settings and
            access render their own `SectionCard`s, one per topic. -->
       <!-- A managed form shows its definition read-only: `disabled` covers the Nuxt UI controls, the fieldset the plain
@@ -226,9 +298,11 @@ const menu = computed(() => form.value
         class="contents"
       >
         <FormBuilder
+          ref="builder"
           v-model="definition"
           :form-id="form.id"
           :disabled="managed"
+          :invalid="invalidFields"
         >
           <template #preview>
             <FormPreview
@@ -272,24 +346,6 @@ const menu = computed(() => form.value
           @update:model-value="onJson(String($event))"
         />
       </SectionCard>
-
-      <UAlert
-        v-if="checked.issues.length"
-        color="error"
-        variant="subtle"
-        :title="t('admin.invalidDefinition', 'The definition has problems')"
-      >
-        <template #description>
-          <ul class="list-disc pl-4">
-            <li
-              v-for="issue in checked.issues"
-              :key="issue"
-            >
-              {{ issue }}
-            </li>
-          </ul>
-        </template>
-      </UAlert>
     </template>
 
     <UEmpty
