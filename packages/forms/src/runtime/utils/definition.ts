@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { scheduleSchema } from '@frigear-nu/module-kit/schedule'
 import { isPhoneCountry } from './phone'
 import { COMPANY_LOOKUP_COUNTRIES } from './company'
+import { MAX_REPEAT_FIELDS, MAX_REPEAT_ROWS, repeatFieldTypes, repeatLimits } from './repeat'
 import type { FormAccess, FormDefinition } from '../../types'
 
 const translated = z.union([z.string(), z.record(z.string(), z.string())])
@@ -21,14 +22,16 @@ const condition = z.object({
   value: z.unknown().optional(),
 })
 
-const field = z.object({
+const fieldBase = z.object({
   key: z.string().regex(KEY, 'Field keys must start with a letter and contain only letters, digits and underscores.'),
-  type: z.enum(['text', 'email', 'tel', 'number', 'textarea', 'select', 'radio', 'checkbox', 'date', 'file', 'markdown', 'captcha']),
+  type: z.enum([...repeatFieldTypes, 'repeat', 'captcha']),
   content: translated.optional(),
   label: translated.optional(),
   description: translated.optional(),
   help: translated.optional(),
   placeholder: translated.optional(),
+  icon: z.string().max(100).regex(/^i-[a-z][a-z0-9-]*-[a-z0-9]+$/).optional(),
+  suggestedValue: z.string().min(1).max(2048).optional(),
   required: z.boolean().optional(),
   options: z.array(z.object({ value: z.string().min(1), label: translated })).optional(),
   multiple: z.boolean().optional(),
@@ -67,6 +70,19 @@ const field = z.object({
     }).optional(),
   }).optional(),
   showIf: condition.optional(),
+})
+
+const repeatField = fieldBase.omit({ captcha: true, lookup: true, showIf: true }).extend({
+  type: z.enum(repeatFieldTypes),
+})
+
+const field = fieldBase.extend({
+  repeat: z.object({
+    fields: z.array(repeatField).min(1).max(MAX_REPEAT_FIELDS),
+    minRows: z.number().int().min(0).max(MAX_REPEAT_ROWS).optional(),
+    maxRows: z.number().int().min(1).max(MAX_REPEAT_ROWS).optional(),
+    addLabel: translated.optional(),
+  }).optional(),
 })
 
 const step = z.object({
@@ -120,6 +136,28 @@ export const formDefinitionSchema = z.object({
     fail('Token access needs the form to be API only.', ['access', 'availability'])
   }
 
+  const checkInput = (input: z.infer<typeof repeatField> | z.infer<typeof field>, path: (string | number)[]) => {
+    if (input.type === 'markdown' && !input.content) fail('Markdown fields need content.', [...path, 'content'])
+    if (input.type === 'file' && definition.storage === 'none') {
+      fail('File fields need a form that stores submissions (storage "db").', [...path, 'type'])
+    }
+    if (input.type !== 'text') {
+      if (input.icon !== undefined) fail('Icons are supported on short text fields.', [...path, 'icon'])
+      if (input.suggestedValue !== undefined) fail('Suggested input is supported on short text fields.', [...path, 'suggestedValue'])
+    }
+    if ((input.type === 'select' || input.type === 'radio') && !input.options?.length) {
+      fail('Select and radio fields need options.', [...path, 'options'])
+    }
+    if (input.validation?.pattern) {
+      try {
+        new RegExp(input.validation.pattern)
+      }
+      catch {
+        fail('Invalid regular expression.', [...path, 'validation', 'pattern'])
+      }
+    }
+  }
+
   const stepIds = new Set<string>()
   const keys = new Map<string, string>()
   definition.steps.forEach((s, stepIndex) => {
@@ -131,19 +169,19 @@ export const formDefinitionSchema = z.object({
       if (keys.has(f.key)) fail(`Duplicate field key "${f.key}".`, [...path, 'key'])
       keys.set(f.key, f.type)
 
-      if ((f.type === 'select' || f.type === 'radio') && !f.options?.length) {
-        fail('Select and radio fields need options.', [...path, 'options'])
-      }
-      if (f.type === 'markdown' && !f.content) fail('Markdown fields need content.', [...path, 'content'])
-      if (f.type === 'file' && definition.storage === 'none') {
-        fail('File fields need a form that stores submissions (storage "db").', [...path, 'type'])
-      }
-      if (f.validation?.pattern) {
-        try {
-          new RegExp(f.validation.pattern)
-        }
-        catch {
-          fail('Invalid regular expression.', [...path, 'validation', 'pattern'])
+      checkInput(f, path)
+      if (f.type === 'repeat') {
+        if (!f.repeat) fail('A repeatable group needs child fields.', [...path, 'repeat'])
+        else {
+          const { min, max } = repeatLimits(f)
+          if (min > max) fail('Maximum rows must be at least the minimum.', [...path, 'repeat', 'maxRows'])
+          const childKeys = new Set<string>()
+          f.repeat.fields.forEach((child, index) => {
+            const childPath = [...path, 'repeat', 'fields', index]
+            if (childKeys.has(child.key)) fail(`Duplicate field key "${child.key}".`, [...childPath, 'key'])
+            childKeys.add(child.key)
+            checkInput(child, childPath)
+          })
         }
       }
     })

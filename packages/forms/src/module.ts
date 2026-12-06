@@ -230,6 +230,7 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'import', file: 'admin/import.post' },
       { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'submissions/:id', file: 'admin/submission.get' },
+      { method: 'get', path: 'submissions/:id/export.csv', file: 'admin/submission-export.get' },
       { method: 'get', path: 'submissions/:id/files/:fileId', file: 'admin/submission-file.get' },
       { method: 'post', path: 'submissions/:id/redeliver', file: 'admin/submission-redeliver.post' },
       { method: 'get', path: ':id', file: 'admin/form.get' },

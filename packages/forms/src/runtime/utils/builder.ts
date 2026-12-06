@@ -1,10 +1,10 @@
-import type { FieldType, FormAccess, FormDefinition, FormDelivery, FormStorage, FormField, FormStep } from '../../types'
+import type { FieldType, FormAccess, FormDefinition, FormDelivery, FormStorage, FormField, FormStep, RepeatField } from '../../types'
 
 /** Where a field sits in a definition. */
 export type FieldPosition = { step: number, index: number }
 
 /** Field types in the order the builder palette lists them. */
-export const fieldTypes: FieldType[] = ['text', 'textarea', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'markdown', 'captcha']
+export const fieldTypes: FieldType[] = ['text', 'textarea', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'repeat', 'file', 'markdown', 'captcha']
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max))
 
@@ -96,7 +96,11 @@ export function uniqueStepId(definition: FormDefinition, base = 'step'): string 
 
 /** A new field of the given type with sensible defaults. */
 export function createField(definition: FormDefinition, type: FieldType): FormField {
-  const field: FormField = { key: uniqueFieldKey(definition, type), type }
+  return fieldDefaults(uniqueFieldKey(definition, type), type)
+}
+
+function fieldDefaults<T extends FieldType>(key: string, type: T): FormField & { type: T } {
+  const field: FormField & { type: T } = { key, type }
   if (type === 'markdown') field.content = 'Text'
   else if (type !== 'captcha') field.label = 'Untitled'
   if (type === 'select' || type === 'radio') {
@@ -105,7 +109,13 @@ export function createField(definition: FormDefinition, type: FieldType): FormFi
   if (type === 'email') field.autocomplete = 'email'
   if (type === 'tel') field.autocomplete = 'tel'
   if (type === 'captcha') field.captcha = { provider: 'turnstile' }
+  if (type === 'repeat') field.repeat = { fields: [createRepeatField([], 'text')] }
   return field
+}
+
+export function createRepeatField(fields: readonly RepeatField[], type: RepeatField['type']): RepeatField {
+  const key = uniqueName(new Set(fields.map(field => field.key)), type, '_')
+  return fieldDefaults(key, type)
 }
 
 export function createStep(definition: FormDefinition): FormStep {
@@ -299,7 +309,8 @@ export function setAccess(definition: FormDefinition, patch: Partial<FormAccess>
 export function storageWarnings(definition: FormDefinition): { files: boolean, lost: boolean } {
   if (definition.storage !== 'none') return { files: false, lost: false }
   return {
-    files: definition.steps.some(step => step.fields.some(field => field.type === 'file')),
+    files: definition.steps.some(step => step.fields.some(field =>
+      field.type === 'file' || (field.type === 'repeat' && field.repeat?.fields.some(child => child.type === 'file')))),
     lost: !definition.delivery?.email,
   }
 }

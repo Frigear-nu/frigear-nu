@@ -183,19 +183,6 @@ export const projectApplicationForm: SeedForm = {
             },
           },
           {
-            key: 'accountableParties',
-            type: 'textarea',
-            required: true,
-            label: {
-              da: 'Ansvarlige personer',
-              en: 'Accountable persons',
-            },
-            placeholder: {
-              da: 'Søren Banjomus: banjo(at)mus.lol ... \nSorte Slyngel: ... \nAnden: ...',
-              en: 'Jane Doe: jane(at)example.com ...\nJohn Doe: ...\nOther: ...',
-            },
-          },
-          {
             key: 'organizationEmail',
             type: 'email',
             required: true,
@@ -218,6 +205,43 @@ export const projectApplicationForm: SeedForm = {
             placeholder: {
               da: '42666642',
               en: '42666642',
+            },
+          },
+          {
+            key: 'paidStaffAmount',
+            type: 'number',
+            required: true,
+            label: {
+              da: 'Antal lønnede medarbejdere',
+              en: 'Number of staff on payroll',
+            },
+            description: {
+              da: 'Angiv 0, hvis organisationen ikke har lønnede medarbejdere.',
+              en: 'Enter 0 if the organisation has no staff on payroll.',
+            },
+            placeholder: {
+              da: '0',
+              en: '0',
+            },
+            validation: {
+              min: 0,
+            },
+          },
+          {
+            key: 'accountableParties',
+            type: 'repeat',
+            required: true,
+            label: {
+              da: 'Ansvarlige personer',
+              en: 'Accountable persons',
+            },
+            repeat: {
+              addLabel: { da: 'Tilføj ansvarlig person', en: 'Add accountable person' },
+              fields: [
+                { key: 'fullName', type: 'text', label: { da: 'Fuldt navn', en: 'Full name' }, required: true },
+                { key: 'email', type: 'email', label: { da: 'E-mail', en: 'Email' }, required: true },
+                { key: 'phone', type: 'tel', label: { da: 'Telefonnummer', en: 'Phone number' } },
+              ],
             },
           },
         ],
@@ -254,10 +278,19 @@ export const projectApplicationForm: SeedForm = {
               en: 'Website',
             },
             autocomplete: 'url',
+            validation: {
+              pattern: '^(?:[Hh][Tt][Tt][Pp][Ss]?://)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+(?:[a-zA-Z]{2,63}|[Xx][Nn]--[a-zA-Z0-9-]{1,59})/?$',
+              message: {
+                da: 'Indtast et domænenavn, f.eks. https://forening.dk.',
+                en: 'Enter a domain name, for example https://example.org.',
+              },
+            },
           },
           {
             key: 'organizationFacebook',
             type: 'text',
+            icon: 'i-simple-icons-facebook',
+            suggestedValue: 'https://www.facebook.com/',
             label: {
               da: 'Facebook',
               en: 'Facebook',
@@ -266,6 +299,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationInstagram',
             type: 'text',
+            icon: 'i-simple-icons-instagram',
+            suggestedValue: 'https://www.instagram.com/',
             label: {
               da: 'Instagram',
               en: 'Instagram',
@@ -274,6 +309,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationTikTok',
             type: 'text',
+            icon: 'i-simple-icons-tiktok',
+            suggestedValue: 'https://www.tiktok.com/',
             label: {
               da: 'TikTok',
               en: 'TikTok',
@@ -282,6 +319,8 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationYouTube',
             type: 'text',
+            icon: 'i-simple-icons-youtube',
+            suggestedValue: 'https://www.youtube.com/',
             label: {
               da: 'YouTube',
               en: 'YouTube',
@@ -290,9 +329,26 @@ export const projectApplicationForm: SeedForm = {
           {
             key: 'organizationLinkedIn',
             type: 'text',
+            icon: 'i-simple-icons-linkedin',
+            suggestedValue: 'https://www.linkedin.com/',
             label: {
               da: 'LinkedIn',
               en: 'LinkedIn',
+            },
+          },
+          {
+            key: 'organizationOtherSocialMedia',
+            type: 'repeat',
+            label: {
+              da: 'Andre sociale medier',
+              en: 'Other social media',
+            },
+            repeat: {
+              addLabel: { da: 'Tilføj andet socialt medie', en: 'Add other social media' },
+              fields: [
+                { key: 'platform', type: 'text', label: { da: 'Platform', en: 'Platform' }, required: true },
+                { key: 'profile', type: 'text', label: { da: 'Profillink eller brugernavn', en: 'Profile link or username' } },
+              ],
             },
           },
         ],
@@ -370,29 +426,8 @@ export const projectApplicationForm: SeedForm = {
             },
           },
           {
-            key: 'paidStaffAmount',
-            type: 'number',
-            required: true,
-            label: {
-              da: 'Lønnede ansatte?',
-              en: 'Paid staff?',
-            },
-            description: {
-              da: 'Har jeres org. faste månedslønnede ansatte?',
-              en: 'Does your org. have monthly paid, year round staff?',
-            },
-            placeholder: {
-              da: '0',
-              en: '0',
-            },
-            validation: {
-              min: 0,
-            },
-          },
-          {
             key: 'financialPatrons',
             type: 'textarea',
-            required: true,
             label: {
               da: 'Andre bidragsydere til projektet',
               en: 'Other financial patrons?',
@@ -506,6 +541,7 @@ export const projectApplicationForm: SeedForm = {
           'organizationTikTok',
           'organizationYouTube',
           'organizationLinkedIn',
+          'organizationOtherSocialMedia',
           'bankName',
           'regNr',
           'accountNumber',

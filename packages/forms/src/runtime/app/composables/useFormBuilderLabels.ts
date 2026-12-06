@@ -15,6 +15,7 @@ export const fieldTypeIcons: Record<FieldType, string> = {
   radio: 'i-lucide-circle-dot',
   checkbox: 'i-lucide-square-check',
   file: 'i-lucide-paperclip',
+  repeat: 'i-lucide-copy-plus',
   markdown: 'i-lucide-type',
   captcha: 'i-lucide-shield-check',
 }
@@ -30,6 +31,7 @@ const fieldTypeNames: Record<FieldType, string> = {
   radio: 'Single choice',
   checkbox: 'Checkbox',
   file: 'File upload',
+  repeat: 'Repeatable group',
   markdown: 'Text block',
   captcha: 'Captcha',
 }
