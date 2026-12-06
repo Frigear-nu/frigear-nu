@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watchEffect } from 'vue'
-import { surfaceClass, useConfirmDialog, useModuleT } from '#imports'
+import { computed, provide, ref, shallowReactive, shallowRef, watchEffect } from 'vue'
+import { surfaceClass, useConfirmDialog, useHead, useModuleT } from '#imports'
 import { useDashboard } from '../composables/useDashboard'
-import { packDashboard, packRowTemplate } from '../../shared/pack'
+import { dashboardFrameKey, type DashboardItemReport } from '../composables/useDashboardItem'
+import { dashboardLayoutCss, packDashboard, packRowTemplate } from '../../shared/pack'
 
 /**
  * A named dashboard in the default grid: every item the viewer may see on this platform, in their order. With
@@ -37,17 +38,31 @@ const start = () => {
 // Exposed before the dashboard loads (`defineExpose` must come before any `await`).
 defineExpose({ canEdit, start })
 
+// The placements go into the page head as one stylesheet, not onto each item: the server renders the head after the
+// body, when every item has reported whether it shows, so the first paint already has the final layout. Registered
+// before the dashboard loads (`useHead` needs the component instance, gone after an `await`), filled in below.
+const layoutCss = shallowRef<() => string>(() => '')
+
+// Which items take a place in the grid, as each item says (`visible`, a function read when the grid is laid out). Read
+// lazily, so on the server it is read after every item has rendered, when the head is.
+const reports = shallowReactive(new Map<string, DashboardItemReport>())
+provide(dashboardFrameKey, {
+  register: (id, report) => {
+    reports.set(id, report)
+  },
+  unregister: (id) => {
+    reports.delete(id)
+  },
+})
+useHead({ style: [{ key: `dashboard-layout-${props.name}`, textContent: computed(() => layoutCss.value()) }] })
+
 const t = useModuleT('dashboard')
 const confirm = useConfirmDialog()
 const { items, hidden, status, error, persisted, saving, move, hide, show, resize, reset, refresh } = await useDashboard(props.name, () => props.context, { only: () => props.items })
 
-// Which items take a place in the grid, as each item reports it (`visible`). Until it has, the same guess the item
-// starts from: an `optional` item stays out until it shows content (unless it is collapsed, with no content to check).
-const reported = ref<Record<string, boolean>>({})
-function onVisible(id: string, shown: boolean) {
-  if (reported.value[id] !== shown) reported.value = { ...reported.value, [id]: shown }
-}
-const shownItems = computed(() => items.value.filter(item => reported.value[item.id] ?? (editing.value || !item.optional || item.collapsed)))
+// Until an item has registered, the same guess the item starts from: an `optional` item stays out until it shows content
+// (unless it is collapsed, with no content to check).
+const shownItems = computed(() => items.value.filter(item => reports.get(item.id)?.visible() ?? (editing.value || !item.optional || item.collapsed)))
 
 // Where each shown item goes in the two- and four-column grid (one column is the plain flow). A collapsed item is one
 // row tall. Sizes are in columns of the four-column grid, so the two-column grid halves them (rounding up): half a row
@@ -65,6 +80,13 @@ const rowTemplates = computed(() => {
   const isCollapsed = (id: string) => collapsed.has(id)
   return { 2: packRowTemplate(placements.value[2], isCollapsed), 4: packRowTemplate(placements.value[4], isCollapsed) }
 })
+
+layoutCss.value = () => {
+  const shown = new Set(shownItems.value.map(item => item.id))
+  const hidden = items.value.filter(item => !shown.has(item.id)).map(item => item.id)
+  const hiddenLinks = items.value.filter(item => reports.get(item.id)?.linkShown() === false).map(item => item.id)
+  return dashboardLayoutCss(props.name, placements.value, rowTemplates.value, hidden, hiddenLinks)
+}
 
 // Loaded, and nothing to show or to show again: with `emptyState: false` the dashboard is left out of the page.
 const blank = computed(() => !props.emptyState && status.value !== 'pending' && !error.value && !items.value.length && !hidden.value.length)
@@ -174,10 +196,7 @@ async function resetLayout() {
       :actions="[{ label: t('retry', 'Try again'), color: 'neutral', variant: 'outline', icon: 'i-lucide-rotate-cw', onClick: () => refresh() }]"
     />
 
-    <DashboardGrid
-      v-else-if="items.length"
-      :rows="rowTemplates"
-    >
+    <DashboardGrid v-else-if="items.length">
       <DashboardItem
         v-for="(item, index) in items"
         :key="item.id"
@@ -188,11 +207,11 @@ async function resetLayout() {
         :first="index === 0"
         :last="index === items.length - 1"
         :placements="placementsOf(item.id)"
+        placed-by-sheet
         @move-up="move(item.id, index - 1)"
         @move-down="move(item.id, index + 1)"
         @hide="hide(item.id)"
         @resize="resize(item.id, $event)"
-        @visible="onVisible(item.id, $event)"
       />
     </DashboardGrid>
 

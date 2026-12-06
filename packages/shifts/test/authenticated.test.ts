@@ -1968,7 +1968,7 @@ describe('shifts (authenticated, database-backed)', async () => {
       const volunteer = await user('Dashvol')
       const html = await (await fetch('/dashboard-test', { headers: { cookie: volunteer.cookie } })).text()
       const rendered = html.slice(0, html.indexOf('<script type="application/json"'))
-      const frames = [...rendered.matchAll(/data-dashboard-item="([^"]+)"/g)].map(match => match[1])
+      const frames = [...rendered.matchAll(/ data-dashboard-item="([^"]+)"/g)].map(match => match[1])
       // `operations.wristband` is an optional item: its frame is there, hidden until the person wears a band.
       expect(frames).toEqual(['crew.status', 'shifts.next', 'shifts.on-now', 'shifts.swaps', 'operations.wristband', 'operations.upcoming', 'teams.mine'])
       // Titles fall back to the plain `title` without translations; each frame has its own.

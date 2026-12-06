@@ -33,10 +33,13 @@ const leaf = (value: string, part: 'month' | 'day') => dates.date(value, { dateS
 const running = computed(() => !!next.value && Date.parse(next.value.shift.startsAt) <= Date.now())
 
 // "See my shifts" in the item's header, next to the title, once there is a shift (the empty card has its own button).
-// `link` is newer than `useDashboardItem()`: an older `@frigear-nu/dashboard` has none.
+// `link` is newer than `useDashboardItem()`: an older `@frigear-nu/dashboard` has none. `bind` (newer still) lets the
+// server render the link too.
 const item = useDashboardItem()
-watchEffect(() => {
-  if (item.link) item.link.value = next.value ? { to: links.shifts(), label: t('dashboard.allShifts', 'See my shifts') } : null
+const shiftsLink = { to: links.shifts(), label: t('dashboard.allShifts', 'See my shifts') }
+if (item.bind) item.bind({ link: shiftsLink, showLink: () => !!next.value })
+else watchEffect(() => {
+  if (item.link) item.link.value = next.value ? shiftsLink : null
 })
 </script>
 
