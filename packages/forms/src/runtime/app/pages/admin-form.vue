@@ -267,22 +267,21 @@ const menu = computed(() => form.value
             <li
               v-for="(issue, index) in checked.issues"
               :key="index"
+              class="flex flex-wrap items-baseline gap-x-1"
             >
               <UButton
                 v-if="issue.at"
                 variant="link"
                 color="error"
-                class="p-0 text-start font-medium"
-                :label="issue.where"
+                class="p-0 text-start font-medium underline underline-offset-2"
+                :label="`${issue.where}:`"
                 @click="openIssue(issue.at)"
               />
               <span
                 v-else-if="issue.where"
                 class="font-medium"
-              >{{ issue.where }}</span>
-              <template v-if="issue.where">
-                :
-              </template>{{ issue.message }}
+              >{{ issue.where }}:</span>
+              <span>{{ issue.message }}</span>
             </li>
           </ul>
         </template>

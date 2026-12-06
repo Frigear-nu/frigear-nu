@@ -65,7 +65,7 @@ const groupFields = computed(() => props.field.type === 'repeat' ? props.field.r
       </p>
       <p class="truncate text-xs text-muted">
         {{ typeLabel(field.type) }}<template v-if="groupFields">
-          · {{ t('builder.repeatFieldCount', '{count} field(s) per row', { count: groupFields }) }}
+          · {{ groupFields === 1 ? t('builder.repeatFieldCountOne', '1 field per row') : t('builder.repeatFieldCount', '{count} fields per row', { count: groupFields }) }}
         </template> · {{ field.key }}
       </p>
     </div>
