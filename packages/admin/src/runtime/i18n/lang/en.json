@@ -11,7 +11,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "description": "Overview and shortcuts for administrators.",
+      "description": "What needs you, the numbers that matter and the latest activity.",
       "empty": "Nothing here yet. Modules add their admin pages and widgets automatically."
     },
     "backToSite": "Back to the site",
@@ -42,6 +42,21 @@
       "done": "Search rebuilt: {updated} rows updated",
       "table": "{table}: {scanned} read, {updated} updated",
       "error": "Could not rebuild search."
+    },
+    "attention": {
+      "title": "Needs attention",
+      "error": "Could not load what needs attention.",
+      "retry": "Try again",
+      "clearTitle": "All clear",
+      "clearDescription": "Nothing is waiting for an administrator right now.",
+      "nothingToWatch": "None of the checks here apply to you.",
+      "checkFailed": "Could not check this right now.",
+      "clearList": "Checks that are clear",
+      "clearItem": "Clear",
+      "moreClear": "{count} more checks are clear"
+    },
+    "quickLinks": {
+      "title": "Quick links"
     }
   }
 }

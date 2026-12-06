@@ -23,9 +23,10 @@ import {
   isClientOnlyApp,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
-import { adminRoute } from '@frigear-nu/admin/utils'
+import { adminRoute, extendAdminAttention, extendAdminDashboard } from '@frigear-nu/admin/utils'
 import { registerAccess } from '@frigear-nu/auth/utils'
 import { formsAccess } from './runtime/access'
+import { parseFormDefinition } from './runtime/utils/definition'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
 import type {
   CaptchaVerifyContext,
@@ -129,6 +130,24 @@ export default defineNuxtModule<ModuleOptions>({
     const adminSubmissionsPath = adminPage(settings.pages?.adminSubmissions, ':id', 'submissions')
     const adminSubmissionPath = adminPage(settings.pages?.adminSubmission, ':id', 'submissions', ':submissionId')
 
+    // Forms managed in nuxt.config: a duplicate slug or an invalid definition fails the build, not the first request.
+    const managed = (options.managed ?? []).map(form => ({
+      ...form,
+      type: form.type ?? 'form' as const,
+      status: form.status ?? (form.type === 'template' ? 'draft' as const : 'published' as const),
+    }))
+    const managedSlugs = new Set<string>()
+    for (const form of managed) {
+      if (managedSlugs.has(form.slug)) throw new Error(`[forms] forms.managed: the slug "${form.slug}" is used twice.`)
+      managedSlugs.add(form.slug)
+      try {
+        form.definition = parseFormDefinition(form.definition)
+      }
+      catch (error) {
+        throw new Error(`[forms] forms.managed: the definition of "${form.slug}" is invalid: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+      }
+    }
+
     // Only countries with a driver; `false` or a missing entry leaves the country without lookups.
     const companyLookupDrivers = Object.fromEntries(Object.entries(options.companyLookup?.drivers ?? {})
       .filter(([, driver]) => !!driver)) as Partial<Record<CompanyLookupCountry, string>>
@@ -137,6 +156,7 @@ export default defineNuxtModule<ModuleOptions>({
       rateLimit: settings.rateLimit ?? 10,
       rateLimitWindowSeconds: settings.rateLimitWindowSeconds ?? 600,
       seed: { enabled: options.seed?.enabled ?? false, forms: options.seed?.forms ?? [] },
+      managed,
       captcha: {
         turnstile: { secretKey: options.captcha?.turnstile?.secretKey ?? '' },
         recaptcha: { secretKey: options.captcha?.recaptcha?.secretKey ?? '' },
@@ -174,13 +194,41 @@ export default defineNuxtModule<ModuleOptions>({
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
 
+    // --- Admin dashboard ------------------------------------------------------------------
+    // New submissions of the last 7 days as a stat, and failed deliveries on the "Needs attention" card, for staff with
+    // `forms:manage` (the routes check it too).
+    if (adminPath && !isClientOnlyApp(nuxt)) {
+      if (hasNuxtModule('@frigear-nu/widget')) {
+        extendAdminDashboard(nuxt, {
+          id: 'forms-submissions-stat',
+          component: resolver.resolve('./runtime/app/widgets/NewSubmissionsStat.vue'),
+          title: 'Submissions, 7 days',
+          titleKey: 'forms.admin.dashboard.submissionsStat',
+          order: 13,
+          size: { cols: 1, maxCols: 2 },
+          permission: formsAccess.permissions.manage,
+        }, 'top')
+      }
+      extendAdminAttention(nuxt, {
+        id: 'forms.failed',
+        label: 'Form submissions that failed delivery',
+        labelKey: 'forms.admin.attention.failed',
+        icon: 'i-lucide-send-horizontal',
+        severity: 'error',
+        permission: formsAccess.permissions.manage,
+        handler: resolver.resolve('./runtime/server/attention/failed'),
+        order: 40,
+      })
+    }
+
     // --- API routes -----------------------------------------------------------------------
-    // Staff routes. The static `import` and `submissions` segments win over `:id` in h3's radix router, so
+    // Staff routes. The static `import`, `summary` and `submissions` segments win over `:id` in h3's radix router, so
     // `/api/admin/forms/import` and `/api/admin/forms/submissions/:id` never reach the `:id` handlers.
     addModuleRoutes(resolver, [
       { method: 'get', path: '', file: 'admin/forms.get' },
       { method: 'post', path: '', file: 'admin/forms.post' },
       { method: 'post', path: 'import', file: 'admin/import.post' },
+      { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'submissions/:id', file: 'admin/submission.get' },
       { method: 'get', path: 'submissions/:id/export.csv', file: 'admin/submission-export.get' },
       { method: 'get', path: 'submissions/:id/files/:fileId', file: 'admin/submission-file.get' },

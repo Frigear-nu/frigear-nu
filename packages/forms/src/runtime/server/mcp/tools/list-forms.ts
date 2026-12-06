@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 
 export default defineScopedMcpTool({
@@ -6,7 +6,8 @@ export default defineScopedMcpTool({
   permission: 'forms:submit',
   annotations: { readOnlyHint: true },
   handler: async () => {
-    const rows = await db.select().from(schema.forms).where(eq(schema.forms.status, 'published')).orderBy(desc(schema.forms.updatedAt))
+    await ensureFormsManaged()
+    const rows = await db.select().from(schema.forms).where(and(eq(schema.forms.status, 'published'), eq(schema.forms.type, 'form'))).orderBy(desc(schema.forms.updatedAt))
     return rows.map(row => ({ slug: row.slug, name: row.name, mode: row.definition.mode }))
   },
 })

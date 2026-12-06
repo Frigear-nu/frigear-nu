@@ -17,10 +17,13 @@ export function helpCenterDashboardItems(resolve: (path: string) => string): Das
       component: resolve('./runtime/app/widgets/OnboardingSummary.vue'),
       title: 'Your onboarding',
       titleKey: 'helpCenter.dashboard.onboarding',
+      icon: 'i-lucide-list-checks',
       order: 70,
       props: { framed: true },
       // A stat card: half a row, or a quarter when that fills the row.
-      size: { cols: 2, minCols: 1 },
+      size: { cols: 2, minCols: 1, maxCols: 4 },
+      // Nothing to show without a checklist with required articles: the item stays out of the grid then.
+      optional: true,
       permission: helpCenterAccess.permissions.read,
     },
   ]

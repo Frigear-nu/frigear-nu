@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usersApi } from '../../utils/api'
 import type { UserRow } from '../utils/admin-user'
-import { statusColor, useFormat, useLazyFetch, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
+import { computed, statusColor, useFormat, useLazyFetch, useLocaleLink, useModuleT, useRuntimeConfig } from '#imports'
 
 defineOptions({ name: 'UsersNewUsersWidget' })
 // `framed`: on the admin dashboard of `@frigear-nu/dashboard`, whose frame shows the title, so the card shows none.
@@ -12,7 +12,9 @@ const format = useFormat()
 const { localize } = useLocaleLink()
 const adminPage = useRuntimeConfig().public.users?.pages?.admin
 const listPath = adminPage ? localize(adminPage.replace(/\/+$/, '')) : undefined
-const { data: users, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { key: 'admin-users-new', default: () => [] })
+const { data, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { key: 'admin-users-new', default: () => [] })
+// The six newest: a glance, the full list is one click away.
+const users = computed(() => data.value?.slice(0, 6) ?? [])
 </script>
 
 <template>
@@ -28,29 +30,40 @@ const { data: users, status } = useLazyFetch<UserRow[]>(usersApi.admin.new, { ke
     <li
       v-for="user in users"
       :key="user.id"
-      class="flex items-center justify-between gap-4"
+      class="flex items-center gap-3"
     >
-      <span class="min-w-0 truncate">
-        <NuxtLink
-          v-if="listPath"
-          :to="`${listPath}/${user.id}`"
-          class="text-highlighted font-medium hover:underline"
-        >{{ user.name }}</NuxtLink>
-        <span
-          v-else
-          class="text-highlighted font-medium"
-        >{{ user.name }}</span>
-        <span class="text-muted"> · {{ user.email }}</span>
-        <UBadge
-          v-if="user.subscription"
-          class="ml-2"
-          size="sm"
-          variant="subtle"
-          :color="statusColor(user.subscription.status)"
-          :label="user.subscription.planKey ?? user.subscription.status"
-        />
-      </span>
-      <time class="text-muted shrink-0">{{ format.date(user.createdAt) }}</time>
+      <UAvatar
+        :src="user.avatar ?? undefined"
+        :alt="user.name"
+        size="sm"
+      />
+      <div class="min-w-0 flex-1">
+        <div class="flex min-w-0 items-center gap-2">
+          <NuxtLink
+            v-if="listPath"
+            :to="`${listPath}/${user.id}`"
+            class="text-highlighted truncate font-medium hover:underline"
+          >{{ user.name }}</NuxtLink>
+          <span
+            v-else
+            class="text-highlighted truncate font-medium"
+          >{{ user.name }}</span>
+          <UBadge
+            v-if="user.subscription"
+            size="sm"
+            variant="subtle"
+            :color="statusColor(user.subscription.status)"
+            :label="user.subscription.planKey ?? user.subscription.status"
+          />
+        </div>
+        <p class="text-muted truncate text-xs">
+          {{ user.email }}
+        </p>
+      </div>
+      <time
+        class="text-muted shrink-0 text-xs tabular-nums"
+        :datetime="user.createdAt"
+      >{{ format.shortDate(user.createdAt) }}</time>
     </li>
   </ListCard>
 </template>

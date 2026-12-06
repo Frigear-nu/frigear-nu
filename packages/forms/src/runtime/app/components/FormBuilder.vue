@@ -4,12 +4,18 @@ import { fieldTypes } from '../../utils'
 import type { FieldPosition } from '../../utils'
 import { useCaptchaSecrets } from '../composables/useCaptchaSecrets'
 import { useFormBuilderEditor } from '../composables/useFormBuilderEditor'
+import { useBuilderReadonly } from '../composables/useBuilderReadonly'
 import { fieldTypeIcons, useFormBuilderLabels } from '../composables/useFormBuilderLabels'
 import { computed, useModuleT } from '#imports'
 
 const definition = defineModel<FormDefinition>({ required: true })
 /** The saved form; enables per-form secrets (captcha secret key), which are stored right away, not with the definition. */
-const props = defineProps<{ formId?: string }>()
+const props = defineProps<{
+  formId?: string
+  /** Read-only (a form managed in nuxt.config): fields can be selected and inspected, not changed or moved. */
+  disabled?: boolean
+}>()
+useBuilderReadonly(() => props.disabled)
 
 const t = useModuleT('forms')
 const { typeLabel } = useFormBuilderLabels()
@@ -95,7 +101,7 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                 :is-last="stepIndex === definition.steps.length - 1"
                 :is-only="definition.steps.length === 1"
                 @select="selectStep(stepIndex)"
-                @dragstart="startStepDrag($event, stepIndex)"
+                @dragstart="disabled ? $event.preventDefault() : startStepDrag($event, stepIndex)"
                 @dragend="endDrag"
                 @up="nudgeStep(stepIndex, -1)"
                 @down="nudgeStep(stepIndex, 1)"
@@ -132,7 +138,7 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                       :selected="isSelected(stepIndex, fieldIndex)"
                       :dragging="isFieldDragged(stepIndex, fieldIndex)"
                       @select="selectField({ step: stepIndex, index: fieldIndex })"
-                      @dragstart="startFieldDrag($event, { step: stepIndex, index: fieldIndex })"
+                      @dragstart="disabled ? $event.preventDefault() : startFieldDrag($event, { step: stepIndex, index: fieldIndex })"
                       @dragend="endDrag"
                       @dragover="overField($event, stepIndex, fieldIndex)"
                       @up="nudge({ step: stepIndex, index: fieldIndex }, -1)"

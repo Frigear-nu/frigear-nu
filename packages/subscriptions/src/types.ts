@@ -31,6 +31,13 @@ export type ModuleOptions = {
   plans?: Record<string, PlanConfig>
   /** Private destinations for the staff alerts sent when Stripe reports a failed membership payment. */
   paymentFailureAlerts?: Partial<PaymentFailureAlertsConfig>
+  /** Send a transactional welcome email when a membership starts. Defaults to true. */
+  welcomeEmail?: boolean
+  /** Send member notices for failed renewals and ended memberships. Enable after switching off Stripe's failed-payment email. */
+  membershipStatusEmails?: boolean
+  /** Remind members about the card used for automatic renewals. Defaults to false. */
+  cardExpiryEmail?: boolean
+  renewalReminder?: Partial<RenewalReminderConfig>
   settings?: {
     // Expose this module's MCP tools, resources and prompts on the MCP endpoint. Defaults to `false`.
     mcp?: boolean
@@ -47,6 +54,15 @@ export type ModuleOptions = {
     /** Hint for the UI: let customers change plan in the Stripe billing portal instead of in-app. */
     allowChangeInPortal?: boolean
   }
+}
+
+export type RenewalReminderConfig = {
+  /** Days before renewal or expiry. Defaults to 14. Set to 0 to disable the reminder. */
+  days: number
+  /** Public origin for membership links. Defaults to the email templates' site URL. */
+  origin: string
+  /** Optional shareable Stripe customer-portal login URL for paid renewals. */
+  portalLoginUrl: string
 }
 
 export type PaymentFailureAlertsConfig = {
@@ -87,6 +103,10 @@ export type PublicModuleOptions = {
 export type SubscriptionsRuntimeConfig = {
   plans: Record<string, { prices: PlanPriceRef[], label?: string, description?: string, rank: number, features?: string[], availability?: PlanAvailability }>
   paymentFailureAlerts: PaymentFailureAlertsConfig
+  welcomeEmail: boolean
+  membershipStatusEmails: boolean
+  cardExpiryEmail: boolean
+  renewalReminder: RenewalReminderConfig
 }
 
 export type PlanPrice = {

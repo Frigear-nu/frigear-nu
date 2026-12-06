@@ -330,7 +330,8 @@
       "done": "All read",
       "hint": "Articles to read before you start",
       "label": "Your onboarding",
-      "progress": "{read} of {total} read"
+      "progress": "{read} of {total} read",
+      "progressLabel": "Onboarding progress"
     },
     "faq": {
       "contact": "Contact us"

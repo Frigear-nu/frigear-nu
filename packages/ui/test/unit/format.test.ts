@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appTimeZoneOf, formatDate, formatDateRange, formatDateTime, formatTime } from '../../src/runtime/utils/format'
+import { appTimeZoneOf, formatDate, formatDateRange, formatDateTime, formatShortDate, formatShortDateTime, formatTime } from '../../src/runtime/utils/format'
 
 // The spaces ICU versions disagree on: the formatters return U+00A0 instead.
 const SPECIAL_SPACES = /[\u2009\u202F]/
@@ -91,5 +91,34 @@ describe('appTimeZoneOf', () => {
     const timeZone = appTimeZoneOf({ frigearUi: { timeZone: 'Europe/Copenhagn' } })
     expect(formatTime('2026-10-15T10:00:00Z', 'en-GB', timeZone ? { timeZone } : {})).toMatch(/^\d\d:00$/)
     warn.mockRestore()
+  })
+})
+
+describe('date parts and short dates', () => {
+  it('drops the default style when the options name parts of the date, instead of throwing', () => {
+    expect(formatDate('2026-12-03T12:00:00Z', 'en-GB', { weekday: 'long', timeZone: 'UTC' })).toBe('Thursday')
+    expect(formatDate('2026-12-03T12:00:00Z', 'en-GB', { month: 'short', day: 'numeric', timeZone: 'UTC' })).toBe('3 Dec')
+    expect(formatDateTime('2026-12-03T12:00:00Z', 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })).toBe('12:00')
+    expect(formatTime('2026-12-03T12:00:00Z', 'en-GB', { hour: 'numeric', timeZone: 'UTC' })).toBe('12')
+    expect(formatDateRange('2026-12-03T12:00:00Z', '2026-12-05T12:00:00Z', 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })).toMatch(/^3.+5 Dec$/)
+    // A style of its own still works, and so does the old way of turning the default off.
+    expect(formatDate('2026-12-03T12:00:00Z', 'en-GB', { dateStyle: 'long', timeZone: 'UTC' })).toBe('3 December 2026')
+    expect(formatDate('2026-12-03T12:00:00Z', 'en-GB', { month: 'short', dateStyle: undefined, timeZone: 'UTC' })).toBe('Dec')
+  })
+
+  it('leaves the year out in the current year, in the locale\'s order', () => {
+    const now = '2026-06-01T00:00:00Z'
+    expect(formatShortDate('2026-12-03T12:00:00Z', 'en-GB', { now, timeZone: 'UTC' })).toBe('3 Dec')
+    expect(formatShortDate('2026-12-03T12:00:00Z', 'en-US', { now, timeZone: 'UTC' })).toBe('Dec 3')
+    expect(formatShortDate('2026-12-03T12:00:00Z', 'da', { now, timeZone: 'UTC' })).toBe('3. dec.')
+    expect(formatShortDate('2027-01-10T12:00:00Z', 'en-GB', { now, timeZone: 'UTC' })).toBe('10 Jan 2027')
+    expect(formatShortDateTime('2026-12-03T12:05:00Z', 'en-GB', { now, timeZone: 'UTC' })).toBe('3 Dec, 12:05')
+    expect(formatShortDateTime('2027-12-03T12:05:00Z', 'en-GB', { now, timeZone: 'UTC' })).toBe('3 Dec 2027, 12:05')
+    expect(formatShortDate(null, 'en-GB')).toBe('')
+  })
+
+  it('reads the year in the time zone', () => {
+    // 31 Dec 2026 23:30 UTC is already 2027 in Copenhagen.
+    expect(formatShortDate('2026-12-31T23:30:00Z', 'en-GB', { now: '2027-02-01T00:00:00Z', timeZone: 'Europe/Copenhagen' })).toBe('1 Jan')
   })
 })

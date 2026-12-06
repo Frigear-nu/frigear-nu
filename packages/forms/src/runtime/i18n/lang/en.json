@@ -161,6 +161,9 @@
       "open": "Open",
       "updated": "Updated",
       "cloned": "Form duplicated",
+      "managed": "nuxt.config",
+      "managedTitle": "Managed in nuxt.config",
+      "managedDescription": "Its name, slug, type, status and definition come from the app configuration and cannot be changed here. Duplicate it to get a copy you can edit; access tokens and the password can still be managed below.",
       "created": "Form created",
       "archive": "Archive form",
       "archiveTitle": "Archive {name}?",
@@ -178,7 +181,38 @@
       "tryAgain": "Try again",
       "formLoadFailed": "The form could not be loaded",
       "submissionsLoadFailed": "Submissions could not be loaded",
-      "submissionLoadFailed": "The submission could not be loaded"
+      "submissionLoadFailed": "The submission could not be loaded",
+      "type": "Type",
+      "typeForm": "Form",
+      "template": "Template",
+      "typeForms": "Forms",
+      "typeTemplates": "Templates",
+      "allTypes": "Forms and templates",
+      "typeFilter": "Filter by type",
+      "typeFormHint": "Published on its own page and accepts submissions.",
+      "typeTemplateHint": "A starting point for new forms: never public, only previewed and used to create forms.",
+      "templateCreated": "Template created",
+      "savedAsTemplate": "Template created",
+      "useTemplate": "Use template",
+      "cloneTemplate": "Duplicate template",
+      "saveAsTemplate": "Save as template",
+      "templateTitle": "This is a template",
+      "templateDescription": "It has no public page and cannot be submitted; try it in the preview. Use it to create a form with this definition.",
+      "toTemplateTitle": "Make {name} a template?",
+      "toTemplateBody": "Its public page, embeds and submit stop working right away, and other modules can no longer pick it. Save as template makes a copy instead and keeps this form live.",
+      "toTemplate": "Make template",
+      "dashboard": {
+        "submissionsStat": "Submissions, 7 days"
+      },
+      "summary": {
+        "title": "Submissions, 7 days",
+        "none": "No new submissions",
+        "error": "Could not load the submissions.",
+        "versus": "vs. {previous} the week before"
+      },
+      "attention": {
+        "failed": "Form submissions that failed delivery"
+      }
     },
     "schedule": {
       "closed": "This form is closed.",

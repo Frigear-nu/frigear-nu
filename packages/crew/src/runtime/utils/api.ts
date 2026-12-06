@@ -22,6 +22,8 @@ export const crewApi = {
   /** `POST` to accept an invite link: joins the invite's team, approved, with the invite's role. */
   acceptInvite: (token: string) => `${BASE}/invites/${enc(token)}/accept`,
   admin: {
+    /** `GET` (`CrewAdminSummaryDto`) applications to decide on and people on a waiting list, in every operation. */
+    summary: `${ADMIN_BASE}/summary`,
     /** `GET` / `PUT` how an operation's crew is recruited. */
     settings: (operationId: string) => `${ADMIN_BASE}/operations/${enc(operationId)}/settings`,
     /** `GET` (paginated, `?status&team&previous&q`) an operation's whole crew, for staff. */

@@ -120,6 +120,83 @@ describe('forms (authenticated, database-backed)', async () => {
     })
   })
 
+  describe('managed forms (nuxt.config)', () => {
+    const find = async (formSlug: string) =>
+      (await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?slug=${formSlug}`))).items[0] as Json
+
+    it('syncs them into the database, published unless the config says otherwise', async () => {
+      const managed = await find('managed-contact')
+      expect(managed).toMatchObject({ name: 'Managed contact', type: 'form', status: 'published', managed: true })
+      expect(await find('greeting-template')).toMatchObject({ type: 'template', status: 'published', managed: true })
+      expect((await ok(await json(staff.cookie, 'GET', formsApi.admin.form(managed.id)))).managed).toBe(true)
+      expect((await ok(await json(undefined, 'GET', formsApi.form('managed-contact')))).name).toBe('Managed contact')
+      expect((await json(undefined, 'GET', formsApi.form('greeting-template'))).status).toBe(404)
+      expect((await submit('managed-contact', { message: 'hi' })).status).toBe(200)
+    })
+
+    it('refuses changes, archiving and its slug with 409 managed_by_config', async () => {
+      const managed = await find('managed-contact')
+      const client = apiClient({ cookie: staff.cookie })
+      await expectApiError(client.fetch('PATCH', formsApi.admin.form(managed.id), { name: 'Renamed' }), 409, 'managed_by_config')
+      await expectApiError(client.fetch('PATCH', formsApi.admin.form(managed.id), { status: 'draft' }), 409, 'managed_by_config')
+      await expectApiError(client.fetch('DELETE', formsApi.admin.form(managed.id)), 409, 'managed_by_config')
+      await expectApiError(client.fetch('POST', formsApi.admin.forms, { slug: 'managed-contact', name: 'Taken', definition }), 409, 'managed_by_config')
+      const other = await create('Other', stepped, 'draft')
+      await expectApiError(client.fetch('PATCH', formsApi.admin.form(other.id), { slug: 'managed-contact' }), 409, 'managed_by_config')
+      expect(await find('managed-contact')).toMatchObject({ name: 'Managed contact', status: 'published' })
+    })
+
+    it('keeps its password editable', async () => {
+      const managed = await find('managed-contact')
+      expect((await json(staff.cookie, 'PUT', formsApi.admin.password(managed.id), { password: 'managed-secret' })).status).toBeLessThan(300)
+      expect((await json(staff.cookie, 'DELETE', formsApi.admin.password(managed.id))).status).toBeLessThan(300)
+    })
+
+    it('never serves or accepts a template, even a published one, and leaves it out of the form lists', async () => {
+      expect((await json(undefined, 'GET', formsApi.form('greeting-template'))).status).toBe(404)
+      expect((await submit('greeting-template', { hello: 'hi' })).status).toBe(404)
+      const templates = await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?type=template`))
+      expect(templates.items.map((form: Json) => form.slug)).toContain('greeting-template')
+      expect(templates.items.every((form: Json) => form.type === 'template')).toBe(true)
+      const forms = await ok(await json(staff.cookie, 'GET', `${formsApi.admin.forms}?type=form&slug=greeting-template`))
+      expect(forms.items).toEqual([])
+    })
+
+    it('lets staff create, edit and save templates of their own', async () => {
+      const client = apiClient({ cookie: staff.cookie })
+      const own = await client.json<Json>('POST', formsApi.admin.forms, { slug: 'own-template', name: 'Own template', type: 'template', status: 'published', definition })
+      expect(own).toMatchObject({ type: 'template', managed: false })
+      expect((await json(undefined, 'GET', formsApi.form('own-template'))).status).toBe(404)
+      // Turned into a form it is public; saving a form as a template adds the suffixes.
+      expect((await json(staff.cookie, 'PATCH', formsApi.admin.form(own.id), { type: 'form' })).status).toBe(200)
+      expect((await json(undefined, 'GET', formsApi.form('own-template'))).status).toBe(200)
+      const form = await create('Saved', stepped, 'draft')
+      const saved = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(form.id), { type: 'template' }))
+      expect(saved).toMatchObject({ slug: `${form.slug}-template`, name: 'Saved template', type: 'template' })
+    })
+
+    it('duplicates into an editable form; a template drops its suffix', async () => {
+      const managed = await find('managed-contact')
+      const copy = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(managed.id)))
+      expect(copy).toMatchObject({ slug: 'managed-contact-copy', type: 'form', status: 'draft', managed: false })
+      expect((await json(staff.cookie, 'PATCH', formsApi.admin.form(copy.id), { name: 'Edited' })).status).toBe(200)
+
+      const template = await find('greeting-template')
+      const greeting = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(template.id)))
+      expect(greeting).toMatchObject({ slug: 'greeting', name: 'Greeting', type: 'form', status: 'draft', managed: false })
+      const second = await ok(await json(staff.cookie, 'POST', formsApi.admin.clone(template.id)))
+      expect(second.slug).toBe('greeting-copy')
+    })
+
+    it('refuses update-form over MCP', async () => {
+      const managed = await find('managed-contact')
+      const token = await mcpToken(staff.cookie, ['forms:manage'])
+      const response = await mcpCall(token, 'update-form', { id: managed.id, name: 'Renamed' })
+      expect(response.result?.isError, mcpText(response)).toBe(true)
+      expect(mcpText(response)).toContain('nuxt.config')
+    })
+  })
+
   describe('public form', () => {
     it('serves only published forms, without delivery details', async () => {
       const form = await create('Public', {
@@ -978,7 +1055,7 @@ describe('forms (authenticated, database-backed)', async () => {
       const all = await list('sort=name&order=asc')
       expect(all).toMatchObject({ total: 3, page: 1, pageSize: 20 })
       expect(all.items.map(form => form.name)).toEqual([`${tag} Alpha`, `${tag} Beta`, `${tag} Gamma`])
-      expect(Object.keys(all.items[0]!).sort()).toEqual(['id', 'mode', 'name', 'slug', 'status', 'storage', 'submissionCount', 'updatedAt', 'version'])
+      expect(Object.keys(all.items[0]!).sort()).toEqual(['id', 'managed', 'mode', 'name', 'slug', 'status', 'storage', 'submissionCount', 'type', 'updatedAt', 'version'])
 
       const paged = await list('sort=name&order=asc&pageSize=2&page=2')
       expect(paged).toMatchObject({ total: 3, page: 2, pageSize: 2 })
@@ -1189,6 +1266,26 @@ describe('forms (authenticated, database-backed)', async () => {
 
       // A non-staff caller cannot reach the manager tools even with the scopes.
       expect((await mcpCall(guestAll, 'list-all-forms')).result?.isError).toBe(true)
+    })
+  })
+
+  describe('admin dashboard', () => {
+    it('counts the new and failed submissions for staff, and adds failed deliveries to "Needs attention"', async () => {
+      const before = await ok(await json(staff.cookie, 'GET', formsApi.admin.summary))
+      expect(before.days).toBe(7)
+      const form = await create('Dashboard', definition as FormDefinition)
+      for (const secret of ['one', 'two']) expect((await submit(form.slug, { secret })).status).toBeLessThan(300)
+      const after = await ok(await json(staff.cookie, 'GET', formsApi.admin.summary))
+      expect(after.submissions).toBe(before.submissions + 2)
+      expect(after.previous).toBe(before.previous)
+
+      expect((await json(undefined, 'GET', formsApi.admin.summary)).status).toBe(401)
+      expect((await json(nobody.cookie, 'GET', formsApi.admin.summary)).status).toBe(403)
+
+      const items = async (cookie: string) => (await ok(await json(cookie, 'GET', '/api/admin/attention'))).items as Json[]
+      const failed = (await items(staff.cookie)).find(item => item.id === 'forms.failed')
+      expect(failed).toMatchObject({ severity: 'error', labelKey: 'forms.admin.attention.failed', count: after.failed })
+      expect((await items(nobody.cookie)).map(item => item.id)).not.toContain('forms.failed')
     })
   })
 })

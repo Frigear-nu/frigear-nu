@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { packDashboard, packRowTemplate, resolveItemSize, type PackItem } from '../../src/runtime/shared/pack'
+import { dashboardLayoutCss, packDashboard, packRowTemplate, resolveItemSize, type PackItem } from '../../src/runtime/shared/pack'
 
 /** An item of `cols` columns that keeps its width unless told otherwise. */
 const item = (id: string, cols: number, extra: Partial<PackItem> = {}): PackItem => ({ id, cols, minCols: cols, maxCols: cols, rows: 1, ...extra })
@@ -98,9 +98,9 @@ describe('resolveItemSize', () => {
 })
 
 describe('packRowTemplate', () => {
-  const tall = 'minmax(10rem,auto)'
+  const tall = 'minmax(7rem,auto)'
 
-  it('gives a row with an expanded item a 10rem minimum, and a row of collapsed items its content height', () => {
+  it('gives a row with an expanded item a 7rem minimum, and a row of collapsed items its content height', () => {
     const packed = packDashboard([item('a', 2), item('b', 2), item('c', 2), item('d', 2), item('e', 4)], 4)
     const collapsed = new Set(['c', 'd', 'b'])
     expect(packRowTemplate(packed, id => collapsed.has(id))).toEqual(`${tall} auto ${tall}`)
@@ -163,5 +163,31 @@ describe('the hub of an app with every personal item', () => {
       'teams.mine@1,4:2x1', 'help-center.onboarding@3,4:2x1',
       'inbox.unassigned@1,5:2x1', 'inbox.mine@3,5:2x1',
     ])
+  })
+})
+
+describe('dashboardLayoutCss', () => {
+  const placements = {
+    2: { a: { col: 1, row: 1, w: 1, h: 1 }, b: { col: 2, row: 1, w: 1, h: 2 } },
+    4: { a: { col: 1, row: 1, w: 2, h: 1 }, b: { col: 3, row: 1, w: 2, h: 2 } },
+  }
+
+  it('scopes every rule to the dashboard and places each shown item in both grids', () => {
+    const css = dashboardLayoutCss('home', placements, { 2: 'auto', 4: 'minmax(7rem,auto)' })
+    expect(css.split('\n')).toEqual([
+      '[data-dashboard="home"] [data-dashboard-grid]{--rows2:auto;--rows4:minmax(7rem,auto)}',
+      '[data-dashboard="home"] [data-dashboard-item="a"]{--c2:1;--r2:1;--w2:1;--h2:1;--c4:1;--r4:1;--w4:2;--h4:1}',
+      '[data-dashboard="home"] [data-dashboard-item="b"]{--c2:2;--r2:1;--w2:1;--h2:2;--c4:3;--r4:1;--w4:2;--h4:2}',
+    ])
+  })
+
+  it('hides the items with nothing to show and the header links that should not show', () => {
+    const css = dashboardLayoutCss('home', placements, { 2: 'none', 4: 'none' }, ['crew.status'], ['events.next-ticket'])
+    expect(css).toContain('[data-dashboard="home"] [data-dashboard-item="crew.status"]{display:none}')
+    expect(css).toContain('[data-dashboard="home"] [data-dashboard-item="events.next-ticket"] [data-dashboard-item-link]{display:none}')
+  })
+
+  it('quotes names and ids, so they cannot end the selector', () => {
+    expect(dashboardLayoutCss('a"]{x}', { 2: {}, 4: {} }, { 2: 'none', 4: 'none' })).toContain('[data-dashboard="a\\"]{x}"]')
   })
 })

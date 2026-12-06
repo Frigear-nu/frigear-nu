@@ -20,6 +20,8 @@ export const formsApi = {
   admin: {
     /** `GET` (paginated) / `POST` forms. */
     forms: ADMIN_BASE,
+    /** `GET` (`FormsAdminSummaryDto`) new and failed submissions over the forms the caller manages (dashboard). */
+    summary: `${ADMIN_BASE}/summary`,
     /** `POST` an import of form definitions. */
     import: `${ADMIN_BASE}/import`,
     /** `GET` / `PATCH` / `DELETE` (archive) one form. */

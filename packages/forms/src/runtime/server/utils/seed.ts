@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 import type { SeedForm } from '../../../types'
 import { newId, parseFormDefinition } from '../../utils'
+import { ensureFormsManaged } from './managed'
 
 /**
  * Inserts the given forms, skipping every slug that already exists. Never updates anything, so
@@ -9,6 +10,8 @@ import { newId, parseFormDefinition } from '../../utils'
  */
 export async function seedForms(forms: SeedForm[]): Promise<{ inserted: string[], skipped: string[] }> {
   if (!forms.length) return { inserted: [], skipped: [] }
+  // The managed forms of nuxt.config take their slugs first, so seed and import skip them.
+  await ensureFormsManaged()
 
   const existing = await db.select({ slug: schema.forms.slug }).from(schema.forms)
     .where(inArray(schema.forms.slug, forms.map(form => form.slug)))
@@ -21,6 +24,7 @@ export async function seedForms(forms: SeedForm[]): Promise<{ inserted: string[]
       id: newId('frm'),
       slug: form.slug,
       name: form.name,
+      type: form.type ?? 'form',
       status: form.status ?? 'draft',
       definition: parseFormDefinition(form.definition),
     })

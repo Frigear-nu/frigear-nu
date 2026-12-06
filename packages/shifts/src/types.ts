@@ -43,6 +43,32 @@ export type ShiftAssignmentStatus = 'assigned' | 'attended' | 'no_show' | 'cance
  */
 export type ShiftSwapStatus = 'open' | 'offered' | 'accepted' | 'pending_approval' | 'completed' | 'rejected' | 'cancelled'
 
+/** What waits for staff in one operation (`ShiftsAdminSummaryDto`). */
+export type ShiftsAdminSummaryOperation = {
+  id: string
+  /** Swaps nobody has taken yet (`open` or `offered`). */
+  openSwaps: number
+  /** Swaps a lead or staff must approve (`pending_approval`). */
+  pendingApproval: number
+  /** Shifts of published schedules starting in the next `days` days with fewer people than they need. */
+  unfilled: number
+}
+
+/**
+ * What waits for staff across every operation (`GET /api/admin/shifts/summary`): swap requests and the shifts of the
+ * coming days that still need people. A shift needs its capacity (its own, else the schedule's `maxPerShift`), or,
+ * without a capacity, the schedule's `minPerShift`; a shift with neither never counts as unfilled.
+ */
+export type ShiftsAdminSummaryDto = {
+  openSwaps: number
+  pendingApproval: number
+  unfilled: number
+  /** The window of `unfilled`, from now. */
+  days: number
+  /** Operations with anything waiting, the busiest first. */
+  operations: ShiftsAdminSummaryOperation[]
+}
+
 /** An offer: `offered` (waiting), `accepted`, `rejected` (by the owner or an approver), `withdrawn` (by the offerer), `superseded` (another offer won or the swap ended). */
 export type ShiftSwapOfferStatus = 'offered' | 'accepted' | 'rejected' | 'withdrawn' | 'superseded'
 

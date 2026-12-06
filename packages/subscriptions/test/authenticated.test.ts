@@ -40,6 +40,12 @@ const sendSubscription = async (type: string, name: string, options: Parameters<
 
 const rows = () => $fetch<Row[]>('/api/test/subscriptions')
 const row = async (id: string) => (await rows()).find(item => item.id === id)
+const welcomeEmails = async (email: string) =>
+  (await $fetch<Array<{ to: string, subject: string, text: string, locale: string }>>('/api/test/welcome-emails')).filter(message => message.to === email)
+const statusEmails = async (email: string, now?: string) =>
+  (await $fetch<Array<{ to: string, subject: string, text: string, locale: string }>>('/api/test/membership-emails', {
+    method: 'POST', body: { now },
+  })).filter(message => message.to === email)
 
 describe('subscriptions (authenticated, database-backed)', async () => {
   const rootDir = fileURLToPath(new URL('./fixtures/authenticated', import.meta.url))
@@ -50,6 +56,37 @@ describe('subscriptions (authenticated, database-backed)', async () => {
   await setup({ rootDir, dev: true, serverStartTimeout: 180_000, setupTimeout: 240_000 })
 
   describe('webhook handlers', () => {
+    it('sends a welcome at activation and retries a failed email without repeating it on renewal', async () => {
+      const email = 'welcome-retry@example.com'
+      const user = await registerUser('New Member', email)
+      const membership = { id: `sub_${eventId('welcome-retry')}`, customer: user.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly' }
+      await sendSubscription('customer.subscription.created', 'welcome-incomplete', { ...membership, status: 'incomplete' })
+      expect(await welcomeEmails(email)).toHaveLength(0)
+
+      const event = makeEvent(eventId('welcome-active'), 'customer.subscription.updated', subscriptionObject(membership))
+      expect((await postWebhook(event)).status).toBe(500)
+      expect((await row(membership.id))?.status).toBe('active')
+      expect((await postWebhook(event)).status).toBe(200)
+      await sendSubscription('customer.subscription.updated', 'welcome-renewal', { ...membership, end: 1705000000 })
+      expect(await welcomeEmails(email)).toEqual([
+        { to: email, locale: 'en', subject: 'Welcome to your membership!', text: expect.stringContaining('Hi New Member,') },
+      ])
+    })
+
+    it('welcomes a linked Checkout customer when Checkout arrives before the subscription event', async () => {
+      const email = 'welcome-checkout@example.com'
+      const user = await registerUser('Checkout Member', email, 'cus_welcome_checkout')
+      const id = `sub_welcome_checkout_${eventId('session')}`
+      const session = { object: 'checkout.session', id: 'cs_welcome', mode: 'subscription', customer: user.customerId, subscription: id }
+      const unpaid = await postWebhook(makeEvent(eventId('checkout-unpaid'), 'checkout.session.completed', { ...session, payment_status: 'unpaid' }))
+      expect(unpaid.status).toBe(200)
+      expect(await welcomeEmails(email)).toHaveLength(0)
+      const paid = await postWebhook(makeEvent(eventId('checkout-paid'), 'checkout.session.async_payment_succeeded', { ...session, payment_status: 'paid' }))
+      expect(paid.status, await paid.clone().text()).toBe(200)
+      await sendSubscription('customer.subscription.created', 'welcome-checkout-created', { id, customer: user.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly' })
+      expect(await welcomeEmails(email)).toHaveLength(1)
+    })
+
     it('alerts staff about a failed membership payment and retries only the channel that failed', async () => {
       const user = await registerUser('Payment Alert', 'payment-alert@example.com')
       await sendSubscription('customer.subscription.created', 'alert-subscription', {
@@ -82,6 +119,42 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       expect(text).toContain('Stripe reason: Your card was declined.')
       expect(text).toContain(`https://example.test/admin/users/${user.id}`)
       expect(alerts.email[0]?.text).toBe(text)
+    })
+
+    it('sends one localized payment failure notice per renewal invoice and an end notice when membership ends', async () => {
+      const email = 'membership-status@example.com'
+      const user = await registerUser('Membership Status', email)
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'da' }, headers: { cookie: user.cookie } })
+      const membership = { id: `sub_${eventId('status')}`, customer: user.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly' }
+      await sendSubscription('customer.subscription.created', 'status-start', membership)
+      const invoice = {
+        object: 'invoice',
+        id: `in_${eventId('status')}`,
+        customer: user.customerId,
+        amount_due: 500,
+        currency: 'usd',
+        collection_method: 'charge_automatically',
+        parent: { subscription_details: { subscription: membership.id } },
+      }
+      const fail = async (name: string, reason: string) => {
+        const response = await postWebhook(makeEvent(eventId(name), 'invoice.payment_failed', { ...invoice, billing_reason: reason }))
+        expect(response.status, await response.clone().text()).toBe(200)
+      }
+      await fail('status-initial', 'subscription_create')
+      expect(await statusEmails(email)).toHaveLength(0)
+      await fail('status-renewal', 'subscription_cycle')
+      await fail('status-renewal-retry', 'subscription_cycle')
+      expect(await statusEmails(email)).toEqual([
+        { to: email, locale: 'da', subject: 'Betalingen for dit medlemskab mislykkedes', text: expect.stringContaining('Opdater betalingskort: https://billing.stripe.com/p/login/test_link') },
+      ])
+      await sendSubscription('customer.subscription.updated', 'status-scheduled-end', { ...membership, cancelAtPeriodEnd: true })
+      expect(await statusEmails(email)).toHaveLength(1)
+      await sendSubscription('customer.subscription.deleted', 'status-ended', { ...membership, status: 'canceled' })
+      await sendSubscription('customer.subscription.deleted', 'status-ended-repeat', { ...membership, status: 'canceled' })
+      expect(await statusEmails(email)).toEqual([
+        expect.objectContaining({ locale: 'da', subject: 'Betalingen for dit medlemskab mislykkedes' }),
+        { to: email, locale: 'da', subject: 'Dit medlemskab er ophørt', text: expect.stringContaining('Se dit medlemskab: https://example.test/account/membership#membership-billing') },
+      ])
     })
 
     it('inserts a subscription for a known user, resolving the plan by lookup key', async () => {
@@ -449,9 +522,117 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       expect(JSON.stringify(exported.map(row => row.data))).not.toContain('Membership export')
     })
 
+    it('sends one reminder per period for paid renewal and free expiry', async () => {
+      const staff = await registerUser('Reminder Staff', 'reminder-staff@example.com')
+      const free = await registerUser('Free Reminder', 'free-reminder@example.com')
+      const paid = await registerUser('Paid Reminder', 'paid-reminder@example.com')
+      const far = await registerUser('Later Reminder', 'later-reminder@example.com')
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'da' }, headers: { cookie: free.cookie } })
+      await $fetch(subscriptionsApi.admin.membership(free.id), {
+        method: 'POST',
+        headers: staffHeaders(staff.cookie),
+        body: { planKey: 'member', endsAt: '2040-01-17T00:00:00Z' },
+      })
+
+      const periodEnd = (date: string) => Date.parse(date) / 1000
+      const membership = { id: `sub_${eventId('reminder')}`, customer: paid.customerId, priceId: 'price_member_m', lookupKey: 'member_monthly' }
+      await sendSubscription('customer.subscription.created', 'reminder-soon', {
+        ...membership, end: periodEnd('2040-01-15T00:00:00Z'),
+      })
+      await sendSubscription('customer.subscription.created', 'reminder-later', {
+        ...membership, id: `sub_${eventId('reminder-later')}`, customer: far.customerId, end: periodEnd('2040-02-15T00:00:00Z'),
+      })
+
+      const run = (now: string) => $fetch<{
+        result: { sent: number, failed: number }
+        emails: Array<{ to: string, subject: string, text: string, locale: string }>
+      }>('/api/test/renewal-reminders', { method: 'POST', body: { now } })
+      const first = await run('2040-01-03T00:00:00Z')
+      expect(first.result).toEqual({ sent: 2, failed: 0 })
+      expect(first.emails).toEqual(expect.arrayContaining([
+        { to: 'paid-reminder@example.com', locale: 'en', subject: 'Your membership renews soon', text: expect.stringContaining('https://billing.stripe.com/p/login/test_link') },
+        { to: 'free-reminder@example.com', locale: 'da', subject: 'Dit medlemskab udløber snart', text: expect.stringContaining('https://example.test/account/membership#membership-billing') },
+      ]))
+      expect(first.emails).toHaveLength(2)
+      expect((await run('2040-01-04T00:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
+
+      await sendSubscription('customer.subscription.updated', 'reminder-next-period', {
+        ...membership, end: periodEnd('2040-01-28T00:00:00Z'),
+      })
+      const next = await run('2040-01-17T00:00:00Z')
+      expect(next.result).toEqual({ sent: 1, failed: 0 })
+      expect(next.emails.filter(email => email.to === 'paid-reminder@example.com')).toHaveLength(2)
+    })
+
+    it('reminds linked members only about the expiring card used by a renewing membership', async () => {
+      const email = 'expiring-card@example.com'
+      const user = await registerUser('Expiring Card', email, `cus_${eventId('expiring')}`)
+      const optedOut = await registerUser('Replacement Card', 'replacement-card@example.com', `cus_${eventId('replacement')}`)
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'da' }, headers: { cookie: user.cookie } })
+      const expiring = { id: 'pm_december', object: 'payment_method', type: 'card', card: { exp_year: 2042, exp_month: 12, fingerprint: 'fixture-card' } }
+      const replacement = { ...expiring, id: 'pm_replacement', card: { ...expiring.card, exp_year: 2044 } }
+      const member = (id: string, customer: string) => ({
+        id,
+        object: 'subscription',
+        status: 'active',
+        items: { data: [{ price: { id: 'price_member_m', lookup_key: 'member_monthly' } }] },
+        customer: { id: customer, invoice_settings: { default_payment_method: expiring } },
+      })
+      const subscriptions = [
+        member('sub_default_card', user.customerId),
+        { ...member('sub_same_card', user.customerId), default_payment_method: { ...expiring, id: 'pm_same_card' } },
+        { ...member('sub_new_card', optedOut.customerId), default_payment_method: replacement },
+        { ...member('sub_cancels', optedOut.customerId), cancel_at_period_end: true },
+        { ...member('sub_other_price', optedOut.customerId), items: { data: [{ price: { id: 'price_other' } }] } },
+        member('sub_unlinked', 'cus_missing'),
+      ]
+      const run = (now: string, cards = subscriptions) => $fetch<{
+        result: { sent: number, failed: number }
+        emails: Array<{ to: string, subject: string, text: string, locale: string }>
+      }>('/api/test/card-expiry', { method: 'POST', body: { now, subscriptions: cards } })
+      expect((await run('2042-11-30T08:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
+      const first = await run('2042-12-01T08:00:00Z')
+      expect(first.result).toEqual({ sent: 1, failed: 0 })
+      expect(first.emails).toEqual([
+        { to: email, locale: 'da', subject: 'Dit betalingskort udløber snart', text: expect.stringContaining('Opdater betalingskort: https://billing.stripe.com/p/login/test_link') },
+      ])
+      expect((await run('2042-12-02T08:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
+      expect((await run('2043-01-01T08:00:00Z')).result).toEqual({ sent: 0, failed: 0 })
+      const yearLater = await run('2043-12-01T08:00:00Z')
+      expect(yearLater.result).toEqual({ sent: 0, failed: 0 })
+      expect(yearLater.emails).toEqual(first.emails)
+
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'en' }, headers: { cookie: user.cookie } })
+      const newExpiry = await run('2044-12-01T08:00:00Z', [
+        { ...member('sub_default_card', user.customerId), default_payment_method: replacement },
+      ])
+      expect(newExpiry.result).toEqual({ sent: 1, failed: 0 })
+      expect(newExpiry.emails.slice(1)).toEqual([
+        { to: email, locale: 'en', subject: 'Your payment card expires soon', text: expect.stringContaining('Update payment card: https://billing.stripe.com/p/login/test_link') },
+      ])
+    })
+
+    it('sends one end notice for an expired free membership', async () => {
+      const email = 'free-ended@example.com'
+      const staff = await registerUser('End Notice Staff', 'end-notice-staff@example.com')
+      const free = await registerUser('Free Member', email)
+      await $fetch(subscriptionsApi.admin.membership(free.id), {
+        method: 'POST',
+        headers: staffHeaders(staff.cookie),
+        body: { planKey: 'member', endsAt: '2041-01-17T00:00:00Z' },
+      })
+      expect(await statusEmails(email, '2041-01-16T08:00:00Z')).toHaveLength(0)
+      expect(await statusEmails(email, '2041-01-17T08:00:00Z')).toEqual([
+        { to: email, locale: 'en', subject: 'Your membership has ended', text: expect.stringContaining('https://example.test/account/membership') },
+      ])
+      expect(await statusEmails(email, '2041-01-18T08:00:00Z')).toHaveLength(1)
+      expect(await statusEmails(email, '2042-01-17T08:00:00Z')).toHaveLength(1)
+    })
+
     it('grants a free membership that counts as active, then revokes it', async () => {
       const staff = await registerUser('Staff', 'staff@example.com')
       const target = await registerUser('Free Member', 'free@example.com')
+      await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale: 'da' }, headers: { cookie: target.cookie } })
       const url = subscriptionsApi.admin.membership(target.id)
       const headers = staffHeaders(staff.cookie)
       expect(await roles(target.cookie)).not.toContain('member')
@@ -480,6 +661,9 @@ describe('subscriptions (authenticated, database-backed)', async () => {
       const replaced = await $fetch<{ id: string }>(url, { method: 'POST', headers, body: { planKey: 'patron', endsAt: new Date(Date.now() + 86400_000).toISOString() } })
       expect((await row(granted.id))?.endedAt).not.toBeNull()
       expect(await row(replaced.id)).toMatchObject({ planKey: 'patron', status: 'active' })
+      expect(await welcomeEmails('free@example.com')).toEqual([
+        { to: 'free@example.com', locale: 'da', subject: 'Velkommen som medlem!', text: expect.stringContaining('Hej Free Member,') },
+      ])
 
       await expect($fetch(url, { method: 'DELETE', headers: { cookie: target.cookie } })).rejects.toMatchObject({ statusCode: 403 })
       const revoked = await staffFetch(staff.cookie, 'DELETE', url)

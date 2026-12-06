@@ -1,11 +1,13 @@
 import { customType, sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core'
-import type { DeliveryStatus, FormDefinition, FormStatus } from '../../../types'
+import type { DeliveryStatus, FormDefinition, FormStatus, FormType } from '../../../types'
 
 export const forms = sqliteTable('forms', {
   /** `frm_` + random id. */
   id: text().primaryKey(),
   slug: text().notNull().unique(),
   name: text().notNull(),
+  /** `form | template`. Templates are never public; staff duplicate them into forms. */
+  type: text().$type<FormType>().notNull().default('form'),
   /** `draft | published | archived`. Only published forms are public. */
   status: text().$type<FormStatus>().notNull().default('draft'),
   definition: text({ mode: 'json' }).$type<FormDefinition>().notNull(),

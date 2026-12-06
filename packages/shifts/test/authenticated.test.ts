@@ -1968,7 +1968,7 @@ describe('shifts (authenticated, database-backed)', async () => {
       const volunteer = await user('Dashvol')
       const html = await (await fetch('/dashboard-test', { headers: { cookie: volunteer.cookie } })).text()
       const rendered = html.slice(0, html.indexOf('<script type="application/json"'))
-      const frames = [...rendered.matchAll(/data-dashboard-item="([^"]+)"/g)].map(match => match[1])
+      const frames = [...rendered.matchAll(/ data-dashboard-item="([^"]+)"/g)].map(match => match[1])
       // `operations.wristband` is an optional item: its frame is there, hidden until the person wears a band.
       expect(frames).toEqual(['crew.status', 'shifts.next', 'shifts.on-now', 'shifts.swaps', 'operations.wristband', 'operations.upcoming', 'teams.mine'])
       // Titles fall back to the plain `title` without translations; each frame has its own.
@@ -2129,6 +2129,32 @@ describe('shifts (authenticated, database-backed)', async () => {
       await expectApiError(operationsOnly.json('GET', shiftsApi.onDuty(setup.op.id)), 403, 'insufficient_scope')
       const withShifts = apiClient({ bearer: await createToken(ann.cookie, ['shifts:read']) })
       expect(await withShifts.json<Json>('GET', shiftsApi.onDuty(setup.op.id))).toMatchObject({ type: 'FeatureCollection', features: [] })
+    })
+  })
+
+  describe('admin dashboard', () => {
+    it('counts the unfilled shifts of the next 7 days and the open swaps for staff only', async () => {
+      const before = await ok(await json(staff.cookie, 'GET', shiftsApi.admin.summary))
+      const setup = await newSetup({ maxPerShift: 2 })
+      const ann = await user('Sumann')
+      await addMember(setup.team.id, ann)
+      // One shift tomorrow, half filled; the other stays in 2027, outside the window.
+      const [soon] = setup.shifts
+      await patchShift(soon!.id, { startsAt: iso(24 * HOUR), endsAt: iso(28 * HOUR) })
+      await assigned(soon!.id, ann)
+      const after = await ok(await json(staff.cookie, 'GET', shiftsApi.admin.summary))
+      expect(after.days).toBe(7)
+      expect(after.unfilled).toBe(before.unfilled + 1)
+      expect(after.operations).toContainEqual({ id: setup.op.id, openSwaps: 0, pendingApproval: 0, unfilled: 1 })
+
+      await expectApiError(json(undefined, 'GET', shiftsApi.admin.summary), 401)
+      await expectApiError(json(ann.cookie, 'GET', shiftsApi.admin.summary), 403, 'forbidden')
+
+      const attention = await ok(await json(staff.cookie, 'GET', '/api/admin/attention'))
+      const unfilled = (attention.items as Json[]).find(item => item.id === 'shifts.unfilled')
+      expect(unfilled).toMatchObject({ severity: 'warning', labelKey: 'shifts.admin.attention.unfilled' })
+      expect(unfilled!.count).toBe(after.unfilled)
+      expect((await ok(await json(ann.cookie, 'GET', '/api/admin/attention'))).items).toEqual([])
     })
   })
 })

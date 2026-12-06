@@ -56,6 +56,7 @@ export type {
   PortalBody,
   PublicModuleOptions,
   PublicPlan,
+  RenewalReminderConfig,
   ResolvedPlan,
   SubscriptionDto,
   SubscriptionsRuntimeConfig,
@@ -157,6 +158,14 @@ export default defineNuxtModule<ModuleOptions>({
 
     const planEntries = Object.entries(plans)
     nuxt.options.runtimeConfig.subscriptions = {
+      welcomeEmail: options.welcomeEmail !== false,
+      membershipStatusEmails: options.membershipStatusEmails === true,
+      cardExpiryEmail: options.cardExpiryEmail === true,
+      renewalReminder: {
+        days: options.renewalReminder?.days ?? 14,
+        origin: options.renewalReminder?.origin ?? '',
+        portalLoginUrl: options.renewalReminder?.portalLoginUrl ?? '',
+      },
       paymentFailureAlerts: {
         email: options.paymentFailureAlerts?.email ?? '',
         slackWebhookUrl: options.paymentFailureAlerts?.slackWebhookUrl ?? '',
@@ -202,6 +211,18 @@ export default defineNuxtModule<ModuleOptions>({
       handler: resolver.resolve('./runtime/server/stripe/payment-failure-alert'),
     })
 
+    registerStripeEventHandler(nuxt, {
+      events: ['invoice.payment_failed', 'customer.subscription.deleted'],
+      handler: resolver.resolve('./runtime/server/stripe/membership-status'),
+      order: 200,
+    })
+
+    registerStripeEventHandler(nuxt, {
+      events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded'],
+      handler: resolver.resolve('./runtime/server/stripe/checkout-membership'),
+      order: 200,
+    })
+
     // Membership charges show up as payments only when `@frigear-nu/payments` is installed; otherwise nothing changes.
     if (hasNuxtModule('@frigear-nu/payments', nuxt)) {
       registerStripeEventHandler(nuxt, {
@@ -209,6 +230,38 @@ export default defineNuxtModule<ModuleOptions>({
         handler: resolver.resolve('./runtime/server/stripe/invoice-events'),
       })
     }
+
+    const reminderCron = '0 8 * * *'
+    nuxt.hook('nitro:config', (nitro) => {
+      nitro.experimental ||= {}
+      nitro.experimental.tasks = true
+      nitro.tasks ||= {}
+      nitro.tasks['subscriptions:renewal-reminders'] = {
+        handler: resolver.resolve('./runtime/server/tasks/renewal-reminders'),
+        description: 'Remind members before their membership renews or expires.',
+      }
+      nitro.tasks['subscriptions:manual-membership-ended'] = {
+        handler: resolver.resolve('./runtime/server/tasks/manual-membership-ended'),
+        description: 'Notify members whose free membership expired or was revoked.',
+      }
+      nitro.tasks['subscriptions:card-expiry'] = {
+        handler: resolver.resolve('./runtime/server/tasks/card-expiry'),
+        description: 'Remind members before the card used for renewal expires.',
+      }
+      const schedules = (nitro.scheduledTasks ||= {})
+      const existing = schedules[reminderCron]
+      schedules[reminderCron] = [
+        ...(Array.isArray(existing) ? existing : existing ? [existing] : []),
+        'subscriptions:renewal-reminders',
+        'subscriptions:manual-membership-ended',
+        'subscriptions:card-expiry',
+      ]
+    })
+    nuxt.hook('nitro:init', (nitro) => {
+      if (!nitro.options.preset.startsWith('cloudflare')) return
+      const wrangler = ((nitro.options.cloudflare ||= {}).wrangler ||= {})
+      wrangler.triggers = { ...wrangler.triggers, crons: [...new Set([...(wrangler.triggers?.crons ?? []), reminderCron])] }
+    })
 
     // --- API routes -----------------------------------------------------------------------
     // `plans` and `me` are static segments next to the caller's own `me/...` actions.

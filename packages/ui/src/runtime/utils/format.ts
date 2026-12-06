@@ -18,19 +18,58 @@ const format = (value: DateValue | null | undefined, locale: string | undefined,
   return date ? joinNoBreakParts(new Intl.DateTimeFormat(locale, options).formatToParts(date)) : ''
 }
 
-/** "15 Oct 2026" */
+// The options that pick parts of a date one by one. `Intl` throws a RangeError when one of them is mixed with
+// `dateStyle` or `timeStyle`, so a default style is dropped as soon as the caller asks for any of them.
+const COMPONENTS = ['weekday', 'era', 'year', 'month', 'day', 'dayPeriod', 'hour', 'minute', 'second', 'fractionalSecondDigits', 'timeZoneName'] as const
+
+/** `defaults` (styles) under `options`, without the defaults when `options` names a part of the date itself. */
+export function withDefaultStyles(defaults: Intl.DateTimeFormatOptions, options: Intl.DateTimeFormatOptions = {}): Intl.DateTimeFormatOptions {
+  const own = options as Record<string, unknown>
+  if (!COMPONENTS.some(key => own[key] !== undefined)) return { ...defaults, ...options }
+  const { dateStyle: _date, timeStyle: _time, ...rest } = { ...defaults, ...options }
+  return rest
+}
+
+/** "15 Oct 2026". Options with parts of the date (`{ weekday: 'long', day: 'numeric' }`) replace the default style. */
 export function formatDate(value: DateValue | null | undefined, locale?: string, options: Intl.DateTimeFormatOptions = {}): string {
-  return format(value, locale, { dateStyle: 'medium', ...options })
+  return format(value, locale, withDefaultStyles({ dateStyle: 'medium' }, options))
 }
 
 /** "15 Oct 2026, 10:00" */
 export function formatDateTime(value: DateValue | null | undefined, locale?: string, options: Intl.DateTimeFormatOptions = {}): string {
-  return format(value, locale, { dateStyle: 'medium', timeStyle: 'short', ...options })
+  return format(value, locale, withDefaultStyles({ dateStyle: 'medium', timeStyle: 'short' }, options))
 }
 
 /** "10:00" */
 export function formatTime(value: DateValue | null | undefined, locale?: string, options: Intl.DateTimeFormatOptions = {}): string {
-  return format(value, locale, { timeStyle: 'short', ...options })
+  return format(value, locale, withDefaultStyles({ timeStyle: 'short' }, options))
+}
+
+const yearOf = (date: Date, timeZone?: string) =>
+  new Intl.DateTimeFormat('en', { year: 'numeric', ...(timeZone ? { timeZone } : {}) }).format(date)
+
+/** Options for `formatShortDate`: the time zone to read the year in, and "now" (for tests; defaults to the clock). */
+export interface ShortDateOptions {
+  timeZone?: string
+  now?: DateValue
+}
+
+/** "3 Dec" for a date in the current year (in `timeZone`), else "3 Dec 2027", in the locale's order. */
+export function formatShortDate(value: DateValue | null | undefined, locale?: string, options: ShortDateOptions = {}): string {
+  const date = asDate(value)
+  if (!date) return ''
+  const { timeZone, now } = options
+  const sameYear = yearOf(date, timeZone) === yearOf(asDate(now) ?? new Date(), timeZone)
+  return format(date, locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), ...(timeZone ? { timeZone } : {}) })
+}
+
+/** "3 Dec, 10:00" for a moment in the current year, else "3 Dec 2027, 10:00". */
+export function formatShortDateTime(value: DateValue | null | undefined, locale?: string, options: ShortDateOptions = {}): string {
+  const date = asDate(value)
+  if (!date) return ''
+  const { timeZone, now } = options
+  const sameYear = yearOf(date, timeZone) === yearOf(asDate(now) ?? new Date(), timeZone)
+  return format(date, locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) })
 }
 
 /**
@@ -40,7 +79,7 @@ export function formatTime(value: DateValue | null | undefined, locale?: string,
 export function formatDateRange(start: DateValue | null | undefined, end: DateValue | null | undefined, locale?: string, options: Intl.DateTimeFormatOptions = {}): string {
   const from = asDate(start)
   const to = asDate(end)
-  const resolved: Intl.DateTimeFormatOptions = { dateStyle: 'medium', ...options }
+  const resolved = withDefaultStyles({ dateStyle: 'medium' }, options)
   if (!from) return to ? format(to, locale, resolved) : ''
   if (!to || to.getTime() < from.getTime()) return format(from, locale, resolved)
   return joinNoBreakParts(new Intl.DateTimeFormat(locale, resolved).formatRangeToParts(from, to))

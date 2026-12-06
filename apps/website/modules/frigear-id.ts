@@ -30,7 +30,7 @@ export default defineNuxtModule({
       id: 'website.frigear-id',
       component: resolver.resolve('../app/dashboard/FrigearIdWidget.vue'),
       order: 50,
-      size: { cols: 1, minCols: 1, maxCols: 2 },
+      size: { cols: 1, minCols: 1, maxCols: 4 },
       permission: 'frigear-id:read',
     })
   },
