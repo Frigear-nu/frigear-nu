@@ -14,6 +14,8 @@ const props = defineProps<{
   formId?: string
   /** Read-only (a form managed in nuxt.config): fields can be selected and inspected, not changed or moved. */
   disabled?: boolean
+  /** Fields the saved definition would be rejected for, as `step:index`; their rows say so. */
+  invalid?: string[]
 }>()
 useBuilderReadonly(() => props.disabled)
 
@@ -21,7 +23,7 @@ const t = useModuleT('forms')
 const { typeLabel } = useFormBuilderLabels()
 
 const {
-  selection, selectedField, selectedStep, isSelected, isStepSelected, selectField, selectStep,
+  selection, selectedField, selectedStep, isSelected, focusField, isStepSelected, selectField, selectStep,
   startFieldDrag, startStepDrag, endDrag, overField, overStepBody, overStep, overStepSlot, drop,
   isFieldDragged, isStepDragged, showLine, showStepLine,
   addField, addStep, removeAtField, copyField, nudge, nudgeStep, deleteStep, patchField, renameKey, patchStep, moveToStep,
@@ -30,17 +32,24 @@ const {
 const secrets = useCaptchaSecrets(() => props.formId, selectedField)
 
 const stepped = computed(() => definition.value.mode === 'stepped')
+const empty = computed(() => definition.value.steps.every(step => !step.fields.length))
+const lastStep = computed(() => definition.value.steps.length - 1)
+const isInvalid = (step: number, index: number) => !!props.invalid?.includes(`${step}:${index}`)
+
+// The page opens a field from its list of problems.
+defineExpose({ focusField })
 const modeItems = computed(() => [
   { value: 'single', label: t('admin.single', 'Single page'), icon: 'i-lucide-file' },
   { value: 'stepped', label: t('admin.stepped', 'Stepped'), icon: 'i-lucide-layers' },
 ])
 
 /** Menu items for the "+" insertion rows: one entry per field type. */
-const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
+const typeItems = (at: FieldPosition) => fieldTypes.map(type => ({
   label: typeLabel(type),
   icon: fieldTypeIcons[type],
   onSelect: () => addField(type, at),
-}))]
+}))
+const insertItems = (at: FieldPosition) => [typeItems(at)]
 </script>
 
 <template>
@@ -130,13 +139,17 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                     :line="showLine(stepIndex, fieldIndex)"
                   />
                   <div
-                    class="rounded-md border"
-                    :class="isSelected(stepIndex, fieldIndex) ? 'border-primary bg-elevated/40' : 'border-default'"
+                    :id="`form-builder-field-${stepIndex}-${fieldIndex}`"
+                    class="scroll-mt-4 rounded-md border"
+                    :class="isSelected(stepIndex, fieldIndex) ? 'border-primary bg-elevated/40' : isInvalid(stepIndex, fieldIndex) ? 'border-error' : 'border-default'"
                   >
                     <FormBuilderFieldRow
                       :field="field"
                       :selected="isSelected(stepIndex, fieldIndex)"
                       :dragging="isFieldDragged(stepIndex, fieldIndex)"
+                      :is-first="stepIndex === 0 && fieldIndex === 0"
+                      :is-last="stepIndex === lastStep && fieldIndex === step.fields.length - 1"
+                      :invalid="isInvalid(stepIndex, fieldIndex)"
                       @select="selectField({ step: stepIndex, index: fieldIndex })"
                       @dragstart="disabled ? $event.preventDefault() : startFieldDrag($event, { step: stepIndex, index: fieldIndex })"
                       @dragend="endDrag"
@@ -161,7 +174,17 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
                     />
                   </div>
                 </template>
+                <FormBuilderEmpty
+                  v-if="empty && stepIndex === 0"
+                  icon="i-lucide-list-plus"
+                  :title="t('builder.emptyTitle', 'Add the first field')"
+                  :description="t('builder.emptyDescription', 'Pick what to ask first. Each field opens its settings right below it, and the preview next to the canvas shows what visitors see.')"
+                  :items="typeItems({ step: 0, index: 0 })"
+                  :label="t('builder.addField', 'Add field')"
+                  :tooltip="t('builder.addFirstFieldHint', 'Choose the type of the first field of the form')"
+                />
                 <FormBuilderInsertRow
+                  v-else
                   :dot="step.fields.length > 0"
                   :visible="step.fields.length === 0"
                   :items="insertItems({ step: stepIndex, index: step.fields.length })"
@@ -196,7 +219,7 @@ const insertItems = (at: FieldPosition) => [fieldTypes.map(type => ({
       </div>
 
       <p
-        v-if="!selection"
+        v-if="!selection && !empty"
         class="text-center text-xs text-muted"
       >
         {{ t('builder.selectHint', 'Select a field or step to edit its settings.') }}

@@ -324,3 +324,39 @@ export function emailFieldKeys(definition: FormDefinition): string[] {
 export function routableFields(definition: FormDefinition): FormField[] {
   return definition.steps.flatMap(step => step.fields.filter(field => (field.type === 'select' || field.type === 'radio') && field.options?.length))
 }
+
+/** A copy of a repeatable group's field, right below it, with a key not used in the group yet. */
+export function duplicateRepeatField(fields: readonly RepeatField[], index: number): RepeatField[] {
+  const field = fields[index]
+  if (!field) return [...fields]
+  const copy = { ...structuredClone(field), key: uniqueName(new Set(fields.map(entry => entry.key)), field.key, '_') }
+  return [...fields.slice(0, index + 1), copy, ...fields.slice(index + 1)]
+}
+
+/** Where a problem in a definition sits, resolved from a validation issue path. */
+export type IssueLocation = {
+  /** Zero-based step, when the problem is inside one. */
+  step?: number
+  /** The field, when the problem is on (or inside) a field. */
+  at?: FieldPosition
+  field?: FormField
+  /** A field of a repeatable group, when the problem is on one. */
+  child?: RepeatField
+  /** What is left of the path below the field (or step), e.g. `['repeat', 'fields']`. */
+  rest: PropertyKey[]
+}
+
+/** Resolves a validation issue path (`steps.0.fields.2.repeat.fields.1.key`) to the step, field and group field it names. */
+export function describeIssuePath(definition: FormDefinition, path: readonly PropertyKey[]): IssueLocation {
+  if (path[0] !== 'steps' || typeof path[1] !== 'number' || !definition.steps[path[1]]) return { rest: [...path] }
+  const step = path[1]
+  if (path[2] !== 'fields' || typeof path[3] !== 'number') return { step, rest: path.slice(2) }
+  const at = { step, index: path[3] }
+  const field = definition.steps[step]!.fields[at.index]
+  if (!field) return { step, rest: path.slice(2) }
+  if (path[4] === 'repeat' && path[5] === 'fields' && typeof path[6] === 'number') {
+    const child = field.repeat?.fields[path[6]]
+    if (child) return { step, at, field, child, rest: path.slice(7) }
+  }
+  return { step, at, field, rest: path.slice(4) }
+}

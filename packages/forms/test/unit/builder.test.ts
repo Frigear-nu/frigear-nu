@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   changeMode, collapseTranslated, emailFieldKeys, patchEmailDelivery, routableFields, setEmailRecipients, setRoute, setRouteField, setStorage, setDrafts, storageWarnings, createField, pruneReferences, createStep, insertField, insertStep, dropIndex, expandTranslated, duplicateField, formDefinitionSchema, resolveAccess, setAccess, moveField, moveStep, removeField, removeStep, renameFieldKey, uniqueFieldKey, writeTranslated,
 } from '../../src/runtime/utils'
+import { describeIssuePath, duplicateRepeatField } from '../../src/runtime/utils/builder'
 import type { FormDefinition } from '../../src/types'
 
 const base = (): FormDefinition => ({
@@ -245,5 +246,38 @@ describe('renaming and deleting fields keeps references valid', () => {
     expect(removed.submit?.allowResubmit?.keep).toEqual([])
     expect(removed.steps[0]!.fields[0]!.showIf).toBeUndefined()
     expect(formDefinitionSchema.safeParse(removed).success).toBe(true)
+  })
+})
+
+describe('repeatable group helpers', () => {
+  const group = (): FormDefinition => ({
+    mode: 'single',
+    storage: 'db',
+    steps: [{ id: 'main', fields: [
+      { key: 'intro', type: 'text' },
+      { key: 'team', type: 'repeat', label: 'Team', repeat: { fields: [{ key: 'name', type: 'text' }, { key: 'email', type: 'email' }] } },
+    ] }],
+  })
+
+  it('duplicates a group field right below it with a key unused in the group', () => {
+    const fields = group().steps[0]!.fields[1]!.repeat!.fields
+    const once = duplicateRepeatField(fields, 0)
+    expect(once.map(field => field.key)).toEqual(['name', 'name_2', 'email'])
+    expect(duplicateRepeatField(once, 0).map(field => field.key)).toEqual(['name', 'name_3', 'name_2', 'email'])
+    expect(duplicateRepeatField(fields, 5)).toEqual(fields)
+  })
+
+  it('resolves issue paths to the step, field and group field they name', () => {
+    const form = group()
+    const team = form.steps[0]!.fields[1]
+    expect(describeIssuePath(form, [])).toEqual({ rest: [] })
+    expect(describeIssuePath(form, ['delivery', 'email'])).toEqual({ rest: ['delivery', 'email'] })
+    expect(describeIssuePath(form, ['steps', 0, 'title'])).toEqual({ step: 0, rest: ['title'] })
+    expect(describeIssuePath(form, ['steps', 0, 'fields', 1, 'repeat', 'fields'])).toEqual({ step: 0, at: { step: 0, index: 1 }, field: team, rest: ['repeat', 'fields'] })
+    expect(describeIssuePath(form, ['steps', 0, 'fields', 1, 'repeat', 'fields', 1, 'key'])).toEqual({
+      step: 0, at: { step: 0, index: 1 }, field: team, child: team!.repeat!.fields[1], rest: ['key'],
+    })
+    expect(describeIssuePath(form, ['steps', 0, 'fields', 9, 'key'])).toEqual({ step: 0, rest: ['fields', 9, 'key'] })
+    expect(describeIssuePath(form, ['steps', 3, 'id'])).toEqual({ rest: ['steps', 3, 'id'] })
   })
 })
