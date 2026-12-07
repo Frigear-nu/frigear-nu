@@ -25,6 +25,8 @@ export default defineNuxtConfig({
     // The key the terms acceptances hash the IP address with is derived from it.
     appSecret: 'a-test-only-app-secret-at-least-32-characters',
   },
+  // The tests read the counts right after changing the data: no server cache (`defineCachedFunction` always misses).
+  nitro: { storage: { cache: { driver: 'null' } }, devStorage: { cache: { driver: 'null' } } },
   hub: {
     db: {
       dialect: 'sqlite',

@@ -1,4 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { fileURLToPath } from 'node:url'
 import { defineRoles } from '@frigear-nu/auth/access'
 import { asTemplate, boardMemberApplicationForm, projectApplicationForm } from './forms'
 import { contactForm } from './forms/contact'
@@ -13,6 +14,15 @@ const knownSiteUrl = process.env.NUXT_SITE_URL
 const sendEmailBinding = process.env.CLOUDFLARE_SEND_EMAIL
   ? { name: process.env.NUXT_NOTIFY_EMAIL_BINDING_NAME || 'SEND_EMAIL' }
   : undefined
+
+// The Nitro `cache` mount (`defineCachedFunction`, `cachedFunction`) in production: the Cloudflare Cache API, cached per
+// data centre, on a custom domain; KV on *.workers.dev (and PR previews), where Cache API writes are ignored.
+const onWorkersDev = !process.env.DEPLOYMENT_HOST || process.env.DEPLOYMENT_HOST.endsWith('.workers.dev')
+const cacheStorage = {
+  driver: fileURLToPath(new URL('./server/storage/cloudflare-cache.ts', import.meta.url)),
+  ...(onWorkersDev ? { backend: 'kv', binding: 'KV', base: 'cache' } : { backend: 'cache', base: 'frigear' }),
+  ttl: 3600,
+}
 
 export default defineNuxtConfig({
   extends: ['@frigear-nu/base'],
@@ -78,6 +88,11 @@ export default defineNuxtConfig({
   },
 
   $production: {
+    nitro: {
+      storage: {
+        cache: cacheStorage,
+      },
+    },
     hub: {
       db: {
         dialect: 'sqlite',
