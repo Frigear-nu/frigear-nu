@@ -140,7 +140,7 @@
     "nuxt": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "vue": "^3.5.45",
+    "vue": "^3.5.47",
     "vue-tsc": "catalog:"
   }
 }
