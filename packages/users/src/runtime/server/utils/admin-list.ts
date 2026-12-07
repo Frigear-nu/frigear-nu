@@ -1,11 +1,10 @@
 import type { H3Event } from 'h3'
 import { schema } from '@nuxthub/db'
-import { and, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { likeContains, orderByQuery, pageQuery, searchContains } from '@frigear-nu/module-kit/server'
-import { USER_MEDIA_OPT_OUTS, normalizeUserPeopleNumber } from '../../utils/profile'
-import type { UsersMembershipFilterContext } from '../../../types'
+import type { UsersAdminListContext, UsersMembershipFilterContext } from '../../../types'
 import { usersRoleAssignments } from './roles'
 
 export const usersAdminListQuerySchema = pageQuery({
@@ -16,25 +15,26 @@ export const usersAdminListQuerySchema = pageQuery({
     verified: z.enum(['true', 'false']).optional(),
     membership: z.enum(['active', 'expired', 'none']).optional(),
     membershipPlan: z.string().trim().min(1).max(200).optional(),
-    // Users who opted out of photos (`photo`) or of tagging (`tag`).
-    mediaOptOut: z.enum(USER_MEDIA_OPT_OUTS).optional(),
   },
-})
+  // Unknown params stay: `users:admin:list` listeners read their own (`?externalId=`).
+}).loose()
 
 export async function usersAdminListQuery(event: H3Event, query: z.output<typeof usersAdminListQuerySchema>) {
   // Stored role assignments (`@frigear-nu/authorization`): the role filter and sort only exist with them. Default,
   // `auto` and hook roles are not stored, so they are not filterable.
   const userRoles = usersRoleAssignments()
 
+  // Other modules and the host add their own search matches and filters, folded into this query (no query of their own).
+  const extension: UsersAdminListContext = { event, query, search: [], filters: [] }
+  await useNitroApp().hooks.callHook('users:admin:list', extension)
+
   const conditions: (SQL | undefined)[] = []
   // The name and nickname through their folded search column (`Ø`, `Æ` and `Å` match in any case on sqlite too); emails
-  // are stored lowercase. The people number is matched exactly.
+  // are stored lowercase. A listener's `search` conditions match too.
   if (query.q) {
-    const peopleNumber = normalizeUserPeopleNumber(query.q)
-    const byPeopleNumber = peopleNumber ? eq(schema.users.peopleNumber, peopleNumber) : undefined
-    conditions.push(or(searchContains(schema.users.searchText, query.q), likeContains(schema.users.email, query.q), byPeopleNumber))
+    conditions.push(or(searchContains(schema.users.searchText, query.q), likeContains(schema.users.email, query.q), ...extension.search))
   }
-  if (query.mediaOptOut) conditions.push(eq(query.mediaOptOut === 'photo' ? schema.users.photoOptOut : schema.users.tagOptOut, true))
+  conditions.push(...extension.filters)
   if (query.role && userRoles) {
     conditions.push(sql`exists (select 1 from ${userRoles} where ${userRoles.userId} = ${schema.users.id} and ${userRoles.role} = ${query.role})`)
   }

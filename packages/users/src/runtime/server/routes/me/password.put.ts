@@ -39,5 +39,5 @@ export default defineEventHandler(async (event) => {
   await dispatchEmailNotification(buildPasswordChangedNotification({ to: updated.email, name: updated.name }))
     .catch(error => console.error('[@frigear-nu/users] Could not send the password changed notice.', error))
 
-  return toProfileDto(updated)
+  return toProfileDtoExtended(event, updated)
 })

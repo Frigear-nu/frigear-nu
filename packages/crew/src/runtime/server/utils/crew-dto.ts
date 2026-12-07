@@ -9,8 +9,8 @@ type SettingsRow = typeof schema.crewSettings.$inferSelect
 /** The team fields a crew DTO shows. */
 export type CrewTeamLite = { id: string, name: Translated, ownerId: string | null }
 /**
- * The user fields a crew DTO shows; `email` and `phone` are only copied with `pii`. The nickname and the media opt-outs
- * (`users` columns) are for whoever plans photos and posts.
+ * The user fields a crew DTO shows; `email` and `phone` are only copied with `pii`. Other columns reach the DTO through
+ * `crew:members`.
  */
 export type CrewUserLite = {
   name: string | null
@@ -18,9 +18,6 @@ export type CrewUserLite = {
   avatar: string | null
   phone: string | null
   nickname?: string | null
-  // Boolean columns: sqlite drivers may hand back 0/1.
-  photoOptOut?: boolean | number | null
-  tagOptOut?: boolean | number | null
 } | null | undefined
 
 /**
@@ -39,8 +36,7 @@ export function toCrewMemberDto(input: { member: MemberRow, team: CrewTeamLite, 
     nickname: user?.nickname ?? null,
     avatar: user?.avatar ?? null,
     ...(pii ? { email: user?.email ?? null, phone: user?.phone ?? null } : {}),
-    photoOptOut: !!user?.photoOptOut,
-    tagOptOut: !!user?.tagOptOut,
+    badges: [],
     role: member.role,
     crewStatus: member.crewStatus as CrewStatus,
     waitlistPosition: member.waitlistPosition ?? null,

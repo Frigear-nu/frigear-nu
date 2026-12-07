@@ -57,7 +57,7 @@ export async function toPublicTeamDto(event: H3Event, row: PublicTeamRow): Promi
   const ladders = await loadTeamLadders(event)
   const ladder = ladders[row.kind]
   const [members, form, projects] = await Promise.all([
-    publicTeamMembers(row, ladder),
+    publicTeamMembers(event, row, ladder),
     publishedTeamForm(event, row.formRef),
     publicTeamProjects(row.id),
   ])
@@ -101,7 +101,7 @@ export async function getPublicProjectOr404(slug: string): Promise<PublicProject
 /** The public page of a project: the summary, the contact address, the published form, the listed leads and members and the public teams on it. */
 export async function toPublicProjectDto(event: H3Event, row: PublicProjectRow): Promise<PublicProjectDto> {
   const [members, form, teams] = await Promise.all([
-    publicProjectMembers(row.id),
+    publicProjectMembers(event, row.id),
     publishedTeamForm(event, row.formRef),
     publicProjectTeams(event, row.id),
   ])
@@ -123,49 +123,45 @@ async function publicProjectTeams(event: H3Event, projectId: string): Promise<Pu
     .map(({ team, note }) => toPublicProjectTeamDto(team, teamKindLabelText(ladders[team.kind], team.kind), teamsPublicSectionOf(team.kind), note))
 }
 
-/** The project's leads and members who chose to be listed: name, avatar (none when they opted out of photos) and role. Leads first, then by name. */
-async function publicProjectMembers(projectId: string): Promise<PublicProjectMemberDto[]> {
+/** The project's leads and members who chose to be listed: name, avatar and role, after `teams:public:members`. Leads first, then by name. */
+async function publicProjectMembers(event: H3Event, projectId: string): Promise<PublicProjectMemberDto[]> {
   const rows = await db.select({ userId: schema.projectMembers.userId, role: schema.projectMembers.role })
     .from(schema.projectMembers)
     .where(and(eq(schema.projectMembers.projectId, projectId), eq(schema.projectMembers.showPublicly, true)))
   if (!rows.length) return []
-  const users = await loadUserRefs(rows.map(row => row.userId))
-  return rows
-    .filter(row => users.has(row.userId))
-    .map((row) => {
-      const user = users.get(row.userId)!
-      return {
-        name: user.name ?? null,
-        avatar: user.photoOptOut ? null : (user.avatar ?? null),
-        role: row.role === 'lead' ? 'lead' as const : 'member' as const,
-      }
-    })
+  const refs = await loadUserRefs(rows.map(row => row.userId), { event })
+  const listed = rows.flatMap(row => refs.has(row.userId) ? [{ row, user: refs.get(row.userId)! }] : [])
+  const members = listed.map(({ row, user }): PublicProjectMemberDto => ({
+    name: user.name ?? null,
+    avatar: user.avatar ?? null,
+    role: row.role === 'lead' ? 'lead' : 'member',
+  }))
+  await useNitroApp().hooks.callHook('teams:public:members', { event, kind: 'project', members, users: listed.map(item => item.user) })
+  return members
     .sort((a, b) => (b.role === 'lead' ? 1 : 0) - (a.role === 'lead' ? 1 : 0) || (a.name ?? '').localeCompare(b.name ?? ''))
 }
 
 /**
- * The members who chose to be listed (`showPublicly`), whose membership grants: their name, their avatar (none when they
- * opted out of photos) and their role's label. Highest role first, then by name. No ids, no emails.
+ * The members who chose to be listed (`showPublicly`), whose membership grants: their name, their avatar and their
+ * role's label, after `teams:public:members`. Highest role first, then by name. No ids, no emails.
  */
-async function publicTeamMembers(team: PublicTeamRow, ladder: TeamLadderDto | undefined): Promise<PublicTeamMemberDto[]> {
+async function publicTeamMembers(event: H3Event, team: PublicTeamRow, ladder: TeamLadderDto | undefined): Promise<PublicTeamMemberDto[]> {
   const rows = (await db.select({ userId: schema.teamMembers.userId, role: schema.teamMembers.role, status: schema.teamMembers.status })
     .from(schema.teamMembers)
     .where(and(eq(schema.teamMembers.teamId, team.id), eq(schema.teamMembers.showPublicly, true))))
     .filter(row => teamMemberStatusGrants(row.status))
   if (!rows.length) return []
-  const users = await loadUserRefs(rows.map(row => row.userId))
+  const refs = await loadUserRefs(rows.map(row => row.userId), { event })
   const keys = ladder?.roles.map(role => role.key) ?? []
-  return rows
-    .filter(row => users.has(row.userId))
-    .map((row) => {
-      const user = users.get(row.userId)!
-      const dto: PublicTeamMemberDto = {
-        name: user.name ?? null,
-        avatar: user.photoOptOut ? null : (user.avatar ?? null),
-        roleLabel: ladder?.roles.find(role => role.key === row.role)?.label ?? row.role,
-      }
-      return { rank: teamRoleRank(keys, row.role), dto }
-    })
+  const listed = rows.flatMap(row => refs.has(row.userId) ? [{ row, user: refs.get(row.userId)! }] : [])
+  const members = listed.map(({ row, user }): PublicTeamMemberDto => ({
+    name: user.name ?? null,
+    avatar: user.avatar ?? null,
+    roleLabel: ladder?.roles.find(role => role.key === row.role)?.label ?? row.role,
+  }))
+  await useNitroApp().hooks.callHook('teams:public:members', { event, kind: 'team', members, users: listed.map(item => item.user) })
+  return listed
+    .map((item, i) => ({ rank: teamRoleRank(keys, item.row.role), dto: members[i]! }))
     .sort((a, b) => b.rank - a.rank || (a.dto.name ?? '').localeCompare(b.dto.name ?? ''))
     .map(item => item.dto)
 }

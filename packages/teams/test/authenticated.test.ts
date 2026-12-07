@@ -736,6 +736,29 @@ describe('teams (authenticated, database-backed)', async () => {
       expect((await ok(await anon(teamsApi.publicTeam(team.slug)))).members).toEqual([])
     })
 
+    it('lets the app hide avatars on public pages through teams:public:members, from the loaded user refs', async () => {
+      const team = await createTeam({ slug: `faces-${++counter}`, public: true })
+      const project = await createProject({ slug: `faces-project-${++counter}`, public: true })
+      const shown = await user('Facecard')
+      const hidden = await user('Faceless')
+      for (const [person, avatar, hideAvatar] of [[shown, 'https://cdn.example.test/shown.png', false], [hidden, 'https://cdn.example.test/hidden.png', true]] as const) {
+        await ok(await json(undefined, 'POST', '/api/test/user-extras', { id: person.id, avatar, hideAvatar }))
+        await ok(await addMember(team.id, person.id, 'volunteer'))
+        await ok(await json(staff.cookie, 'POST', teamsApi.admin.projectMembers(project.id), { userId: person.id, role: 'member' }))
+        await ok(await json(person.cookie, 'PUT', teamsApi.me.visibility(team.id), { showPublicly: true }))
+        await ok(await json(person.cookie, 'PUT', teamsApi.me.visibility(project.id), { showPublicly: true }))
+      }
+
+      expect((await ok(await anon(teamsApi.publicTeam(team.slug)))).members).toEqual([
+        { name: 'Facecard', avatar: 'https://cdn.example.test/shown.png', roleLabel: 'Volunteer' },
+        { name: 'Faceless', avatar: null, roleLabel: 'Volunteer' },
+      ])
+      expect((await ok(await anon(teamsApi.publicProject(project.slug)))).members).toEqual([
+        { name: 'Facecard', avatar: 'https://cdn.example.test/shown.png', role: 'member' },
+        { name: 'Faceless', avatar: null, role: 'member' },
+      ])
+    })
+
     it('records whether the member or staff set the visibility', async () => {
       const team = await createTeam({ slug: `who-${++counter}`, public: true })
       const self = await user('Selfset')

@@ -105,25 +105,6 @@
         "label": "Nickname",
         "description": "What you like to be called. Shown next to your name.",
         "tooLong": "Use at most {max} characters."
-      },
-      "peopleNumber": {
-        "label": "People number",
-        "description": "Your number in the volunteer system we use, if you have one. Only staff who need it can see it.",
-        "tooLong": "Use at most {max} characters."
-      },
-      "media": {
-        "title": "Photos and tagging",
-        "description": "Tell photographers and the people who post about us what you prefer. You can still appear in photos where you are not the main focus, such as crowd shots.",
-        "photo": {
-          "label": "No photos of me",
-          "description": "Do not take photos with me as the main subject."
-        },
-        "tag": {
-          "label": "No tagging",
-          "description": "Do not tag or name me in posts and photos online."
-        },
-        "saved": "Photo choices saved",
-        "saveFailed": "Could not save your photo choices."
       }
     },
     "security": {

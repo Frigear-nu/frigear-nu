@@ -27,5 +27,5 @@ export default defineEventHandler(async (event) => {
   if (current?.avatar !== avatar) await deleteUserAvatar(current?.avatar, user.id)
 
   if (kind === 'session') await setUserSession(event, { user: mapUserToSession(updated) })
-  return toProfileDto(updated)
+  return toProfileDtoExtended(event, updated)
 })

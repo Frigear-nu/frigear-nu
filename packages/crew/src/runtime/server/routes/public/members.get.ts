@@ -13,5 +13,5 @@ export default defineEventHandler(async (event): Promise<Page<CrewMemberDto>> =>
   const operation = await getOperationOr404(operationId)
   const pii = await allows(event, crewAccess.permissions.pii)
   const teamIds = await allows(event, crewAccess.permissions.manage) ? undefined : await crewLedTeamIds(event, Number(principal.user.id), operation.id)
-  return crewMembersPage(operation, query, { teamIds, pii })
+  return crewMembersPage(event, operation, query, { teamIds, pii })
 })

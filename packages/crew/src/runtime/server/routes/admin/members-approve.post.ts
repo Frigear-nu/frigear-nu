@@ -13,5 +13,5 @@ export default defineEventHandler(async (event): Promise<{ approved: CrewMemberD
   await authorize(event, crewAccess.permissions.manage, operation)
   const result = await crewApproveMany(event, operation.id, ids, Number(principal.user.id))
   const pii = await allows(event, crewAccess.permissions.pii)
-  return { approved: await Promise.all(result.approved.map(entry => crewMemberDtoOf(entry, operation, pii))), skipped: result.skipped }
+  return { approved: await crewMemberDtos(event, result.approved, operation, pii), skipped: result.skipped }
 })

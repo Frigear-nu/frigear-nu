@@ -48,11 +48,6 @@ export const crewApi = {
     users: `${ADMIN_BASE}/users`,
     /** `GET` the forms an operation can recruit with (`?operationId=` keeps its own). */
     forms: `${ADMIN_BASE}/forms`,
-    /**
-     * `GET` (`?locale=`) a CSV of everyone taking part in the operation who opted out of photos or of tagging: name,
-     * nickname, email, avatar URL, the two opt-outs and their teams. Needs `crew:manage` and `crew:pii`.
-     */
-    mediaOptOuts: (operationId: string) => `${ADMIN_BASE}/operations/${enc(operationId)}/media-opt-outs`,
     /** `GET` / `POST` an operation's invite links. */
     invites: (operationId: string) => `${ADMIN_BASE}/operations/${enc(operationId)}/invites`,
     /** `DELETE` (revoke) one invite. */

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '../utils/phone'
 import { USER_LOCALE_MAX_LENGTH, normalizeUserLocale } from '../utils/locale'
-import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH } from '../utils/profile'
+import { USER_NICKNAME_MAX_LENGTH } from '../utils/profile'
 import { isUploadedUserAvatar } from '../utils/avatar'
 
 // Body schemas shared by the users routes. Kept out of `server/utils` so they are not auto-imported into the host app.
@@ -18,15 +18,6 @@ const singleLine = /^[^\p{Cc}\p{Cf}]*$/u
 /** A nickname: trimmed, at most 50 characters, or `null` to clear it. An empty string clears it too. */
 export const nicknameField = () => z.string().trim().max(USER_NICKNAME_MAX_LENGTH)
   .regex(singleLine, { message: 'Enter the nickname on one line.' })
-  .transform(value => value || null)
-  .nullable()
-
-/**
- * A people number (the person's id in an external system): trimmed, at most 64 characters, or `null` to clear it. An
- * empty string clears it too. Not unique: two users may type the same number.
- */
-export const peopleNumberField = () => z.string().trim().max(USER_PEOPLE_NUMBER_MAX_LENGTH)
-  .regex(singleLine, { message: 'Enter the number on one line.' })
   .transform(value => value || null)
   .nullable()
 

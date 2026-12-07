@@ -6,7 +6,8 @@ import { crewRoleOptions } from '../utils/admin-crew'
 import { crewApi } from '../../utils/api'
 import { CREW_STATUS_LABELS } from '../../utils/status'
 import type { CrewSubmissionDto } from '../../../types'
-import { $fetch, computed, reactive, useAction, useCrewTranslate, useFormat, useLazyFetch, useModuleT, watch } from '#imports'
+import type { StatusBadgeItem } from '@frigear-nu/ui/types'
+import { $fetch, computed, reactive, useAction, useCrewTranslate, useFormat, useLazyFetch, useModuleT, useNuxtApp, watch } from '#imports'
 
 defineOptions({ name: 'CrewMemberSlideover' })
 
@@ -47,8 +48,6 @@ const facts = computed(() => [
   { key: 'status', label: t('admin.status', 'Status'), value: t(`admin.statuses.${props.member.crewStatus}`, CREW_STATUS_LABELS[props.member.crewStatus]) },
   { key: 'applied', label: t('admin.applied', 'Applied'), value: props.member.appliedAt ? format.dateTime(props.member.appliedAt) : dash },
   { key: 'previous', label: t('admin.previousCrew', 'Earlier crew'), value: props.member.previousCrew ? t('admin.yes', 'Yes') : t('admin.no', 'No') },
-  { key: 'photos', label: t('admin.media.photos', 'Photos'), value: props.member.photoOptOut ? t('admin.media.photosOptOut', 'Do not photograph as the main subject') : t('admin.media.allowed', 'No objection') },
-  { key: 'tagging', label: t('admin.media.tagging', 'Tagging online'), value: props.member.tagOptOut ? t('admin.media.taggingOptOut', 'Do not tag in posts or photos') : t('admin.media.allowed', 'No objection') },
   ...(props.pii
     ? [
         { key: 'email', label: t('admin.email', 'Email'), value: props.member.email || dash },
@@ -56,6 +55,9 @@ const facts = computed(() => [
       ]
     : []),
 ])
+// Badges other modules and the host add to the member (`crew:members`), labelled through the app's messages.
+const i18n = useNuxtApp().$i18n as { t: (key: string) => string, te?: (key: string) => boolean } | undefined
+const badgeLabel = (badge: StatusBadgeItem) => i18n?.te?.(badge.labelKey) ? i18n.t(badge.labelKey) : badge.label
 const answers = computed(() => (submission.value?.answers ?? []).map(answer => ({ key: answer.key, label: answer.label, value: answer.value || dash })))
 
 async function save(event: FormSubmitEvent<State>) {
@@ -81,22 +83,16 @@ async function save(event: FormSubmitEvent<State>) {
   >
     <div class="flex flex-col gap-6">
       <div
-        v-if="member.photoOptOut || member.tagOptOut"
+        v-if="member.badges?.length"
         class="flex flex-wrap gap-2"
       >
         <StatusBadge
-          v-if="member.photoOptOut"
-          status="noPhotos"
-          :colors="{ nophotos: 'warning' }"
-          icon="i-lucide-camera-off"
-          :label="t('admin.media.noPhotos', 'No photos')"
-        />
-        <StatusBadge
-          v-if="member.tagOptOut"
-          status="noTagging"
-          :colors="{ notagging: 'warning' }"
-          icon="i-lucide-tag"
-          :label="t('admin.media.noTagging', 'No tagging')"
+          v-for="badge in member.badges"
+          :key="badge.key"
+          :status="badge.key"
+          :colors="{ [badge.key.toLowerCase()]: badge.color ?? 'neutral' }"
+          :icon="badge.icon"
+          :label="badgeLabel(badge)"
         />
       </div>
       <DescriptionList :items="facts" />

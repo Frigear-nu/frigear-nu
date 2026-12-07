@@ -45,9 +45,9 @@ const REASON_LABELS: Record<string, string> = {
   number_too_long: 'The number is too long',
   nfc_invalid: 'The NFC UID is not 8, 14 or 20 hex characters',
   user_id_invalid: 'The user id is not a number',
-  identity_missing: 'No email, people number or user id',
-  user_not_found: 'Nobody has this email, people number or id',
-  people_number_shared: 'More than one person has this people number',
+  identity_missing: 'No email, user id or other way to find the person',
+  user_not_found: 'Nobody has this email, id or value',
+  identity_shared: 'More than one person has this value',
 }
 const actionLabel = (action: OperationWristbandImportAction) => t(`wristbands.importActions.${action}`, ACTION_LABELS[action])
 const reasonLabel = (reason: string) => t(`wristbands.importReasons.${reason}`, REASON_LABELS[reason] ?? reason)
@@ -140,7 +140,7 @@ const columns = computed<TableColumn<OperationWristbandImportRow>[]>(() => [
       <UFormField
         name="csv"
         :label="t('wristbands.importCsv', 'CSV')"
-        :description="t('wristbands.importCsvHelp', 'A header line with the columns email, peopleNumber or userId (one is enough), number and, optionally, nfcUid. Comma, semicolon or tab separated; at most {max} rows.', { max: OPERATION_WRISTBAND_IMPORT_MAX_ROWS })"
+        :description="t('wristbands.importCsvHelp', 'A header line with the columns email or userId (one is enough, or a column this site finds people by), number and, optionally, nfcUid. Comma, semicolon or tab separated; at most {max} rows.', { max: OPERATION_WRISTBAND_IMPORT_MAX_ROWS })"
       >
         <UTextarea
           v-model="csv"

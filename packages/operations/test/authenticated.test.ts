@@ -5,7 +5,6 @@ import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { apiClient, expectApiError, fixtureSqlite, reindexOf, runSearchReindex } from '@frigear-nu/module-kit/testing'
 import type { ApiMethod } from '@frigear-nu/module-kit/testing'
 import { authApi } from '@frigear-nu/auth/api'
-import { usersApi } from '@frigear-nu/users/api'
 import { operationsApi } from '../src/runtime/utils/api'
 import { operationWristbandsAccess, operationsAccess } from '../src/runtime/access'
 import { evaluateGrants, getHooksFor, getStatusChanges, participate, registerUser, validateGrants } from './helpers'
@@ -754,8 +753,9 @@ describe('operations (authenticated, database-backed)', async () => {
   describe('wristbands', () => {
     const wristbandsPii = operationWristbandsAccess.permissions.pii
     const addBand = (operationId: string, body: Json, cookie = staff.cookie) => json(cookie, 'POST', operationsApi.admin.wristbands(operationId), body)
+    // The fixture's host-like column (`server/db/extend.sqlite.ts`), matched through `operations:wristbands:identities`.
     const setPeopleNumber = async (session: Session, peopleNumber: string) =>
-      ok(await json(session.cookie, 'PATCH', usersApi.me.profile, { peopleNumber }))
+      ok(await json(session.cookie, 'POST', '/api/test/people-number', { peopleNumber }))
     const listBands = async (operationId: string, query = '') =>
       (await ok(await json(staff.cookie, 'GET', `${operationsApi.admin.wristbands(operationId)}${query}`))) as { items: Json[], total: number }
 
@@ -906,13 +906,18 @@ describe('operations (authenticated, database-backed)', async () => {
         [3, 'replace', null],
         [4, 'unchanged', null],
         [5, 'unmatched', 'user_not_found'],
-        [6, 'ambiguous', 'people_number_shared'],
+        [6, 'ambiguous', 'identity_shared'],
         [7, 'conflict', 'number_taken'],
         [8, 'invalid', 'nfc_invalid'],
         [10, 'conflict', 'duplicate_in_file'],
         [11, 'conflict', 'duplicate_in_file'],
       ])
-      expect(dry.rows[0]).toMatchObject({ userId: fresh.id, email: fresh.email, nfcUid: '04111111' })
+      expect(dry.rows[0]).toMatchObject({ userId: fresh.id, email: fresh.email, nfcUid: '04111111', extra: { peopleNumber: '' } })
+      // The app's column shows in the preview under its own key.
+      expect(dry.rows[1]).toMatchObject({ userId: swapper.id, extra: { peopleNumber: `${number}-s` } })
+      expect(dry.rows[4]).toMatchObject({ userId: null, extra: { peopleNumber: `${number}-t` } })
+      // The identity hook runs once per import, its condition joins the one users query.
+      expect((await getHooksFor(operation.id)).filter(name => name.startsWith('wristbands:'))).toEqual(['wristbands:identities', 'wristbands:identities:where'])
       expect(dry).toMatchObject({ dryRun: true, applied: 0, counts: { create: 1, replace: 1, unchanged: 1, unmatched: 1, ambiguous: 1, conflict: 3, invalid: 1 } })
       expect((await listBands(operation.id)).total).toBe(3)
 
@@ -934,6 +939,9 @@ describe('operations (authenticated, database-backed)', async () => {
 
       // A file without the needed columns is refused as a whole.
       await expectApiError(json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv: 'email,nfcUid\na@b.c,04111111', dryRun: true }), 400, 'invalid_csv')
+      // Other columns identify nobody unless the app registered one of them.
+      const unknown = await expectApiError(json(staff.cookie, 'POST', operationsApi.admin.wristbandImport(operation.id), { csv: 'note,number\nhi,4200', dryRun: true }), 400, 'invalid_csv')
+      expect(unknown.data).toMatchObject({ reason: 'missing_identity_column' })
     })
 
     it('answers /me with the caller\'s own active bands only, with the last 4 of the UID', async () => {

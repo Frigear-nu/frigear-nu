@@ -1,5 +1,7 @@
 import type { H3Event } from 'h3'
 import type { Translated } from '@frigear-nu/ui/translated'
+import type { StatusBadgeItem } from '@frigear-nu/ui/types'
+import type { UsersDtoRow } from '@frigear-nu/users'
 
 export type { Translated }
 
@@ -102,10 +104,8 @@ export type CrewMemberDto = {
   /** What the person likes to be called (`users.nickname`). */
   nickname: string | null
   avatar: string | null
-  /** The person asked not to be photographed as the main subject (`users.photoOptOut`, their own choice). */
-  photoOptOut: boolean
-  /** The person asked not to be tagged in posts and photos online (`users.tagOptOut`, their own choice). */
-  tagOptOut: boolean
+  /** Badges shown next to the name in the Crew tab and the member slideover (`StatusBadge`), added in `crew:members`. */
+  badges: StatusBadgeItem[]
   /** Only with `crew:pii`; otherwise left out. */
   email?: string | null
   /** Only with `crew:pii`; otherwise left out. */
@@ -122,22 +122,6 @@ export type CrewMemberDto = {
   decidedBy: number | null
   /** The forms submission of the application (its answers need `crew:pii`). */
   submissionId: string | null
-}
-
-/**
- * One person in the media opt-out export (`GET /api/admin/crew/operations/:operationId/media-opt-outs`, CSV): someone who
- * takes part in the operation and opted out of photos or of tagging. Personal data: `crew:pii`.
- */
-export type CrewMediaOptOutRow = {
-  userId: number
-  name: string
-  nickname: string | null
-  email: string
-  avatar: string | null
-  photoOptOut: boolean
-  tagOptOut: boolean
-  /** The names of the person's teams in the operation, in the export's language. */
-  teams: string[]
 }
 
 /** A user the "Add crew member" picker found (`GET /api/admin/crew/users?q=`); `email` only with `crew:pii`. */
@@ -247,4 +231,17 @@ export type CrewMemberContext = {
   event: H3Event
   operationId: string
   member: CrewMemberDto
+}
+
+/**
+ * Context of `crew:members`: called once per response that carries crew members (the member list, one member after a
+ * change, the bulk approval) with the whole batch. `users[i]` is the full user row of `members[i]` (every column of the
+ * merged `users` table, host columns included; never `password` or `sessionVersion`), loaded by the same query as the
+ * members. Map it into the DTOs (`members[i].badges.push(...)`); never query here.
+ */
+export type CrewMembersContext = {
+  event: H3Event
+  operationId: string
+  members: CrewMemberDto[]
+  users: UsersDtoRow[]
 }

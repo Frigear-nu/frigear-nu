@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   ])
 
   return {
-    ...toAdminUserDto(target, { pii }),
+    ...await toAdminUserDtoExtended(event, target, { pii }),
     hasPassword: !!target.password,
     passkeys,
     subscription,

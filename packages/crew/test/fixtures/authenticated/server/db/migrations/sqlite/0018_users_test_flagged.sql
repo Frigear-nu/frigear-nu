@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `flagged` integer DEFAULT false NOT NULL;

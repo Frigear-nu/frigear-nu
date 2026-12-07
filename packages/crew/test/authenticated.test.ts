@@ -745,54 +745,27 @@ describe('crew (authenticated, database-backed)', async () => {
     })
   })
 
-  describe('media opt-outs', () => {
-    it('shows the nickname and the opt-outs on crew rows, and exports the people taking part who opted out (crew:pii)', async () => {
+  describe('host badges (crew:members)', () => {
+    it('shows the nickname, and the badges a host adds from its own users column, on every member response', async () => {
       const crew = await newCrew()
-      const [ann, ben, cid, dee] = await Promise.all(['Ann', 'Ben', 'Cid', 'Dee'].map(name => user(name)))
-      await ok(await json(ann!.cookie, 'PATCH', usersApi.me.profile, { nickname: 'Annie', photoOptOut: true }))
-      await ok(await json(ben!.cookie, 'PATCH', usersApi.me.profile, { name: '=Ben, "the" bar', tagOptOut: true }))
-      await ok(await json(dee!.cookie, 'PATCH', usersApi.me.profile, { photoOptOut: true, tagOptOut: true }))
-      for (const who of [ann!, ben!, cid!]) await approve(await applied(who, crew))
-      // Dee only applied: not taking part yet, so not in the export.
-      await applied(dee!, crew)
+      const [ann, ben, cid] = await Promise.all(['Ann', 'Ben', 'Cid'].map(name => user(name)))
+      await ok(await json(ann!.cookie, 'PATCH', usersApi.me.profile, { nickname: 'Annie' }))
+      // `users.flagged` is the fixture's own column (`server/db/extend.sqlite.ts`); its `crew:members` listener badges it.
+      for (const who of [ann!, cid!]) await $fetch('/api/test/user-flag', { method: 'POST', body: { id: who.id, flagged: true } })
+      const flagged = { key: 'flagged', labelKey: 'test.badges.flagged', label: 'Flagged', icon: 'i-lucide-flag', color: 'warning' }
+      for (const who of [ann!, ben!]) await approve(await applied(who, crew))
+      // Cid only applied.
+      const cidRow = await applied(cid!, crew)
 
-      expect(await rowOf(crew, ann!)).toMatchObject({ nickname: 'Annie', photoOptOut: true, tagOptOut: false })
-      expect(await rowOf(crew, ben!)).toMatchObject({ nickname: null, photoOptOut: false, tagOptOut: true })
-      expect(await rowOf(crew, cid!)).toMatchObject({ photoOptOut: false, tagOptOut: false })
-      // A manager without crew:pii sees the opt-outs too: they are not contact details.
-      const coordinator = await registerUser('Coordinator', `coordinator${++counter}@coord.test`)
-      expect(await rowOf(crew, ann!, coordinator.cookie)).toMatchObject({ photoOptOut: true, nickname: 'Annie' })
-
-      const response = await json(staff.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id))
-      expect(response.status, await response.clone().text()).toBe(200)
-      expect(response.headers.get('content-type')).toMatch(/^text\/csv/)
-      expect(response.headers.get('content-disposition')).toMatch(/^attachment; filename="photo-opt-outs-/)
-      const lines = (await response.text()).replace(/^\uFEFF/, '').trim().split('\r\n')
-      expect(lines[0]).toBe('name,nickname,email,avatar_url,photo_opt_out,tag_opt_out,team')
-      expect(lines.slice(1).sort()).toEqual([
-        `Ann,Annie,${ann!.email},,true,false,Crew`,
-        // A cell a spreadsheet would run as a formula is defused; commas and quotes are quoted.
-        `"'=Ben, ""the"" bar",,${ben!.email},,false,true,Crew`,
-      ].sort())
-
-      // Names, emails and photos of people: crew:pii (and crew:manage) only.
-      await expectApiError(json(coordinator.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 403)
-      const manager = await registerUser('Manager', `manager${++counter}@mgr.test`)
-      await expectApiError(json(manager.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 403)
-      await expectApiError(json(ann!.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 403)
-      await expectApiError(json(undefined, 'GET', crewApi.admin.mediaOptOuts(crew.op.id)), 401)
-      const senior = await registerUser('Senior', `senior${++counter}@senior.test`)
-      expect((await json(senior.cookie, 'GET', crewApi.admin.mediaOptOuts(crew.op.id))).status).toBe(200)
-      await expectApiError(json(staff.cookie, 'GET', crewApi.admin.mediaOptOuts('opr_missing')), 404)
-
-      // Each download that went out is in the audit log: who, from which operation and how many people, no names.
-      type AuditRow = { action: string, kind: string, module: string, actorId: string | null, targetType: string | null, targetId: string | null, data: Record<string, unknown> }
-      const exported = (await $fetch<AuditRow[]>('/api/test/audit'))
-        .filter(entry => entry.action === 'crew.mediaOptOuts.exported' && entry.targetId === crew.op.id)
-      const entry = (who: Session) => ({ kind: 'download', module: 'crew', actorId: String(who.id), targetType: 'operation', data: { format: 'csv', rowCount: 2, filters: {} } })
-      expect(exported).toEqual(expect.arrayContaining([expect.objectContaining(entry(staff)), expect.objectContaining(entry(senior))]))
-      expect(exported).toHaveLength(2)
-      expect(JSON.stringify(exported)).not.toContain(ann!.email)
+      expect(await rowOf(crew, ann!)).toMatchObject({ nickname: 'Annie', badges: [flagged] })
+      expect(await rowOf(crew, ben!)).toMatchObject({ nickname: null, badges: [] })
+      expect(cidRow).toMatchObject({ badges: [flagged] })
+      expect('photoOptOut' in cidRow).toBe(false)
+      // The scoped list, one member and a bulk approval go through it too.
+      expect((await scoped(staff.cookie, crew)).items.find((item: Json) => item.userId === ann!.id)).toMatchObject({ badges: [flagged] })
+      expect(await ok(await json(staff.cookie, 'GET', crewApi.member(cidRow.id)))).toMatchObject({ badges: [flagged] })
+      const bulk = await ok(await json(staff.cookie, 'POST', crewApi.admin.approveMany(crew.op.id), { ids: [cidRow.id] }))
+      expect(bulk.approved).toEqual([expect.objectContaining({ userId: cid!.id, badges: [flagged] })])
     })
   })
 
