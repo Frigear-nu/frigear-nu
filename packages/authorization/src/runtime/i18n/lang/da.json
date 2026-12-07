@@ -1,5 +1,6 @@
 {
   "authorization": {
+    "accessUnavailable": "Adgangen kunne ikke kontrolleres. Prøv igen.",
     "permissions": {
       "rolesRead": "Se roller",
       "rolesAssign": "Tildel roller"
