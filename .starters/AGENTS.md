@@ -38,3 +38,6 @@ The starters are templates for a **new project outside this repo**, each a pnpm 
 - A starter that needs an unreleased `@frigear-nu` version is skipped with a warning on pull requests and fails on
   `main`: release the packages before merging.
 - Keep each guide in step with its starter's files and commands.
+- `node scripts/bench-starters.mjs [starter...]` times each starter's install, `nuxt dev` (cold and warm, to ready and
+  to the first response) and build of every app, twice: as a new project on the published packages and as the same
+  apps inside a fresh clone of this monorepo on `workspace:*`, into `$TMPDIR/bench-starters/results.md`.
