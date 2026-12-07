@@ -36,6 +36,7 @@ import type {
   TeamsMembersCandidatesContext,
   TeamsOwnerResolveContext,
   TeamsOwnerSearchContext,
+  TeamsPublicMembersContext,
   TeamsRolesResolveContext,
 } from './types'
 
@@ -74,6 +75,12 @@ declare module 'nitropack' {
      * `operation`; an app adds its own owner types here.
      */
     'teams:owner:search': (ctx: TeamsOwnerSearchContext) => void | Promise<void>
+    /**
+     * The members of a public team or project page, once per response with the whole batch: `users[i]` is the loaded
+     * user ref of `members[i]` (with the fields `users:dto` adds). Edit the members in place, e.g. `avatar = null` to
+     * hide a photo. Never query here.
+     */
+    'teams:public:members': (ctx: TeamsPublicMembersContext) => void | Promise<void>
   }
 }
 

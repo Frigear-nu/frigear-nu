@@ -3,9 +3,10 @@ import { db, schema } from '@nuxthub/db'
 import { aliasedTable, and, asc, count, desc, eq, exists, gt, inArray, isNotNull, isNull, lt, max, ne, not, or, sql } from 'drizzle-orm'
 import type { AnyColumn, SQL } from 'drizzle-orm'
 import type { z } from 'zod'
-import { apiError, chunkParams, conflict, isUniqueViolation, likeContains, notFound, orderByQuery, pageRange, paginate, searchContains } from '@frigear-nu/module-kit/server'
+import { apiError, chunkParams, conflict, inChunks, isUniqueViolation, likeContains, notFound, orderByQuery, pageRange, paginate, searchContains } from '@frigear-nu/module-kit/server'
 import type { Page } from '@frigear-nu/module-kit/server'
 import type { CrewApplyDto, CrewMemberDto, CrewStatus, MyCrewDto, Translated } from '../../../types'
+import type { UsersDtoRow } from '@frigear-nu/users'
 import { ladderKeys } from '@frigear-nu/teams/utils'
 import { crewAccess } from '../../access'
 import { canMoveCrew, newId, teamStatusOf, translate } from '../../utils'
@@ -29,9 +30,26 @@ const operationTeamOwned = (operationId: string): SQL =>
 
 // --- Reading ---------------------------------------------------------------------------------
 
-/** The name, email, avatar and phone number of users, by id (`loadUserRefs` of `@frigear-nu/users`, in chunks). */
-export async function crewUsersById(ids: number[]): Promise<Map<number, NonNullable<CrewUserLite>>> {
-  return loadUserRefs(ids)
+/**
+ * Users by id, as full rows: every column of the merged `users` table but the credentials (`usersRowColumns` of
+ * `@frigear-nu/users`), so host columns reach `crew:members`. In D1-sized chunks.
+ */
+export async function crewUsersById(ids: number[]): Promise<Map<number, UsersDtoRow>> {
+  const unique = [...new Set(ids)]
+  if (!unique.length) return new Map()
+  const rows = await inChunks(unique, part => db.select(usersRowColumns()).from(schema.users).where(inArray(schema.users.id, part)))
+  return new Map(rows.map(row => [Number(row.id), row as unknown as UsersDtoRow]))
+}
+
+/**
+ * Lets `crew:members` listeners add to `members` (badges), `users[i]` being the full user row of `members[i]` that the
+ * same query loaded; once for the whole batch, and answers `members`. Every response carrying crew members passes
+ * through it. Listeners never query.
+ */
+export async function crewExtendMembers(event: H3Event, operationId: string, members: CrewMemberDto[], users: UsersDtoRow[]): Promise<CrewMemberDto[]> {
+  if (!members.length) return members
+  await useNitroApp().hooks.callHook('crew:members', { event, operationId, members, users })
+  return members
 }
 
 /**
@@ -105,16 +123,35 @@ export async function crewIsPreviousCrew(operation: Pick<CrewOperationRow, 'id' 
 
 const teamLite = (team: CrewTeamRow): CrewTeamLite => ({ id: team.id, name: team.name, ownerId: team.ownerId ?? null })
 
-/** The DTO of one crew member; `pii` copies the email and phone number into it. */
+/** The DTOs of crew members of one operation and their user rows (one users query), in order; no `crew:members`. */
+async function crewMemberDtosAndUsers(entries: CrewEntry[], operation: Pick<CrewOperationRow, 'id' | 'startsAt'>, pii: boolean): Promise<{ members: CrewMemberDto[], users: UsersDtoRow[] }> {
+  const [byId, previous] = await Promise.all([
+    crewUsersById(entries.map(entry => entry.member.userId)),
+    Promise.all(entries.map(entry => crewIsPreviousCrew(operation, entry.member.userId))),
+  ])
+  const users = entries.map(entry => byId.get(entry.member.userId) ?? { id: entry.member.userId })
+  const members = entries.map((entry, i) => toCrewMemberDto({ member: entry.member, team: teamLite(entry.team), user: byId.get(entry.member.userId) as unknown as CrewUserLite, previous: previous[i]!, pii }))
+  return { members, users }
+}
+
+/**
+ * The DTO of one crew member; `pii` copies the email and phone number into it. For the `crew:member:*` hooks: it does
+ * not go through `crew:members` (no badges); responses use `crewMemberDtos` / `crewMemberResponse`.
+ */
 export async function crewMemberDtoOf(entry: CrewEntry, operation: Pick<CrewOperationRow, 'id' | 'startsAt'>, pii: boolean): Promise<CrewMemberDto> {
-  const [users, previous] = await Promise.all([crewUsersById([entry.member.userId]), crewIsPreviousCrew(operation, entry.member.userId)])
-  return toCrewMemberDto({ member: entry.member, team: teamLite(entry.team), user: users.get(entry.member.userId), previous, pii })
+  return (await crewMemberDtosAndUsers([entry], operation, pii)).members[0]!
+}
+
+/** The DTOs a response carries for crew members of one operation, through `crew:members` (one users query, one hook call). */
+export async function crewMemberDtos(event: H3Event, entries: CrewEntry[], operation: Pick<CrewOperationRow, 'id' | 'startsAt'>, pii: boolean): Promise<CrewMemberDto[]> {
+  const { members, users } = await crewMemberDtosAndUsers(entries, operation, pii)
+  return crewExtendMembers(event, operation.id, members, users)
 }
 
 /** The DTO a staff response carries for a crew member: with the contact details only for a caller holding `crew:pii`. */
 export async function crewMemberResponse(event: H3Event, entry: CrewEntry): Promise<CrewMemberDto> {
   const operation = await getOperationOr404(entry.team.ownerId!)
-  return crewMemberDtoOf(entry, operation, await allows(event, crewAccess.permissions.pii))
+  return (await crewMemberDtos(event, [entry], operation, await allows(event, crewAccess.permissions.pii)))[0]!
 }
 
 /** The label of a role on the ladder of a team kind, as stored (a plain text or one per language); the key when unknown. */
@@ -706,9 +743,10 @@ export async function crewLedTeamIds(event: H3Event, userId: number, operationId
 
 /**
  * One page of an operation's crew. `teamIds` limits it to those teams (what a lead may read; `[]` is nobody) and `pii`
- * copies emails and phone numbers into the rows and lets the search match them.
+ * copies emails and phone numbers into the rows and lets the search match them. The rows and their full user rows come
+ * from one query, which `crew:members` maps into the page.
  */
-export async function crewMembersPage(operation: CrewOperationRow, query: MembersQuery, scope: { teamIds?: string[], pii: boolean }): Promise<Page<CrewMemberDto>> {
+export async function crewMembersPage(event: H3Event, operation: CrewOperationRow, query: MembersQuery, scope: { teamIds?: string[], pii: boolean }): Promise<Page<CrewMemberDto>> {
   if (scope.teamIds && !scope.teamIds.length) return paginate({ items: [], total: 0, query })
   const previous = crewPreviousExists(operation, schema.teamMembers.userId)
   const search = query.q
@@ -728,15 +766,8 @@ export async function crewMembersPage(operation: CrewOperationRow, query: Member
     db.select({
       member: schema.teamMembers,
       team: { id: schema.teams.id, name: schema.teams.name, ownerId: schema.teams.ownerId },
-      user: {
-        name: schema.users.name,
-        email: schema.users.email,
-        avatar: schema.users.avatar,
-        phone: schema.users.phone,
-        nickname: schema.users.nickname,
-        photoOptOut: schema.users.photoOptOut,
-        tagOptOut: schema.users.tagOptOut,
-      },
+      // Every users column but the credentials, host columns included: `crew:members` maps them without a query.
+      user: usersRowColumns(),
       previous: previousFlag,
     }).from(schema.teamMembers)
       .innerJoin(schema.teams, eq(schema.teamMembers.teamId, schema.teams.id))
@@ -756,8 +787,11 @@ export async function crewMembersPage(operation: CrewOperationRow, query: Member
       .leftJoin(schema.users, eq(schema.users.id, schema.teamMembers.userId))
       .where(where),
   ])
+  const members = rows.map(row => toCrewMemberDto({ member: row.member, team: row.team, user: row.user, previous: Number(row.previous) === 1, pii: scope.pii }))
+  // A membership without a user row (left join) still gets a row with its id.
+  const users = rows.map(row => (row.user ?? { id: row.member.userId }) as UsersDtoRow)
   return paginate({
-    items: rows.map(row => toCrewMemberDto({ member: row.member, team: row.team, user: row.user, previous: Number(row.previous) === 1, pii: scope.pii })),
+    items: await crewExtendMembers(event, operation.id, members, users),
     total: Number(totals?.total ?? 0),
     query,
   })

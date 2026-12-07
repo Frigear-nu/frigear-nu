@@ -56,5 +56,5 @@ export default defineEventHandler(async (event) => {
   }
 
   // The phone number is in the answer with `users:pii` only, as in every other users admin response.
-  return created(event, toAdminUserDto(user, { pii: await allows(event, usersAccess.permissions.pii) }))
+  return created(event, await toAdminUserDtoExtended(event, user, { pii: await allows(event, usersAccess.permissions.pii) }))
 })

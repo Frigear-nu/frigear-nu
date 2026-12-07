@@ -156,17 +156,6 @@
       "withdrawnToast": "{name} er markeret som trukket tilbage",
       "withdrawFailed": "Status kunne ikke ændres",
       "nickname": "Kaldenavn",
-      "exportMediaOptOuts": "Eksportér fravalg af fotos",
-      "exportMediaOptOutsHelp": "Et regneark med alle deltagere, der ikke vil fotograferes eller tagges.",
-      "media": {
-        "noPhotos": "Ingen fotos",
-        "noTagging": "Ingen tagging",
-        "photos": "Fotos",
-        "photosOptOut": "Må ikke fotograferes som hovedmotiv",
-        "tagging": "Tagging online",
-        "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
-        "allowed": "Ingen indvendinger"
-      },
       "attention": {
         "applications": "Crew-ansøgninger at behandle",
         "waitlist": "Personer på en crew-venteliste"
@@ -255,15 +244,6 @@
       "tabs": {
         "overview": "Overblik",
         "status": "Mit crew"
-      }
-    }
-  },
-  "audit": {
-    "actions": {
-      "crew": {
-        "mediaOptOuts": {
-          "exported": "Eksporterede fravalg af fotos"
-        }
       }
     }
   }

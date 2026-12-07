@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const { where, orderBy, userRoles, membership } = await usersAdminListQuery(event, query)
   const { limit, offset } = pageRange(query)
   const [rows, [totals]] = await Promise.all([
-    db.select().from(schema.users).where(where).orderBy(...orderBy).limit(limit).offset(offset),
+    db.select(usersRowColumns()).from(schema.users).where(where).orderBy(...orderBy).limit(limit).offset(offset),
     db.select({ total: count() }).from(schema.users).where(where),
   ])
 
@@ -25,12 +25,14 @@ export default defineEventHandler(async (event) => {
     for (const { userId, role } of assigned) rolesByUser.set(userId, [...rolesByUser.get(userId) ?? [], role])
   }
 
+  // `users:dto` adds other modules' and the host's fields (and badges) from the rows above, for the whole page at once.
+  const dtos = await toAdminUserDtos(event, rows)
   return {
     ...paginate({
       total: totals?.total ?? 0,
       query,
-      items: rows.map(user => ({
-        ...toAdminUserDto(user),
+      items: dtos.map(user => ({
+        ...user,
         subscription: subscriptions.get(user.id) ?? null,
         ...(userRoles ? { roles: rolesByUser.get(user.id) ?? [] } : {}),
       })),

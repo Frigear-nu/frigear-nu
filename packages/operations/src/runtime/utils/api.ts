@@ -60,7 +60,7 @@ export const operationsApi = {
     wristband: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}`,
     /** `POST { status: 'lost' | 'revoked' }`: takes an active band out of use. */
     wristbandRevoke: (id: string, wristbandId: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/${enc(wristbandId)}/revoke`,
-    /** `POST { csv, dryRun }`: imports wristbands from a CSV (columns `email` | `peopleNumber` | `userId`, `number`, `nfcUid`). */
+    /** `POST { csv, dryRun }`: imports wristbands from a CSV (columns `email` | `userId` | an app's identity column, `number`, `nfcUid`). */
     wristbandImport: (id: string) => `${ADMIN_BASE}/${enc(id)}/wristbands/import`,
     /**
      * `POST { nfcUid }` or `POST { number }`: whose band a chip or a printed number is at the operation, `{ wristband }`

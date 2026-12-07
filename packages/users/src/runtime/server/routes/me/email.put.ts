@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     await dispatchEmailNotification(buildVerifyEmailChangeNotification({ to: email, name: user.name, url }))
 
     // The address is unchanged until confirmed.
-    return { ...toProfileDto(user), verificationRequired: true }
+    return { ...await toProfileDtoExtended(event, user), verificationRequired: true }
   }
 
   const [updated] = await db.update(schema.users)
@@ -61,5 +61,5 @@ export default defineEventHandler(async (event) => {
   await notifyAuthCredentialsChanged({ userId: updated.id, reason: 'email', event })
   await setUserSession(event, { user: mapUserToSession(updated) })
 
-  return { ...toProfileDto(updated), verificationRequired: false }
+  return { ...await toProfileDtoExtended(event, updated), verificationRequired: false }
 })

@@ -7,9 +7,8 @@ export type { AdminUserDto, ProfileDto, UserPickerCreateInitial, UserPickerOptio
 
 // The phone number rule, so another module's form checks a number as the users routes do.
 export { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from './phone'
-// The nickname and people number rules, the media opt-outs the admin list filters by, and "Name (nickname)".
-export { USER_MEDIA_OPT_OUTS, USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH, normalizeUserPeopleNumber, userDisplayName } from './profile'
-export type { UserMediaOptOut } from './profile'
+// The nickname rule and "Name (nickname)".
+export { USER_NICKNAME_MAX_LENGTH, userDisplayName } from './profile'
 // Uploaded avatars (`users.avatarUpload`): their limits, and the stored path made absolute for use outside the app.
 export { USERS_AVATAR_FILE_PATTERN, USERS_AVATAR_TYPES, USERS_MAX_AVATAR_BYTES, USERS_MAX_AVATAR_DIMENSION, absoluteUserAvatarUrl, isUploadedUserAvatar, parseUploadedUserAvatar } from './avatar'
 
@@ -19,7 +18,7 @@ const adminBase = '/api/admin/users'
 /** The users API: self-service under `/api/users`, staff under `/api/admin/users`. */
 export const usersApi = {
   me: {
-    /** `PATCH { name?, nickname?, avatar?, phone?, peopleNumber?, photoOptOut?, tagOptOut?, locale? }`: updates the caller's profile, answers the profile DTO. `profile:write` (implicit). */
+    /** `PATCH { name?, nickname?, avatar?, phone?, locale? }`: updates the caller's profile, answers the profile DTO. `profile:write` (implicit). */
     profile: `${base}/me`,
     /**
      * `PUT { locale, ifUnset? }`: sets the caller's language, answers the profile DTO. With `ifUnset: true` it only fills
@@ -52,7 +51,7 @@ export const usersApi = {
   /** `GET ?code=` (preview) and `POST { code }` (restore the old address). The code is the proof, no sign-in needed. */
   emailChangeRevert: `${base}/email-change/revert`,
   admin: {
-    /** `GET` (paginated list, `users:list`; `useTableQuery` keys plus `role`, `verified`, `mediaOptOut=photo|tag`) and `POST` (create, `users:create`, 201). */
+    /** `GET` (paginated list, `users:list`; `useTableQuery` keys plus `role`, `verified`, and any key a `users:admin:list` hook reads) and `POST` (create, `users:create`, 201). */
     users: adminBase,
     /** `GET` (detail), `PATCH` (edit) and `DELETE` (204). */
     user: (id: number | string) => `${adminBase}/${encodeURIComponent(String(id))}`,

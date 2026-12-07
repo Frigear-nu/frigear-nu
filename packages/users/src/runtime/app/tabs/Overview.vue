@@ -2,7 +2,7 @@
 import { usersApi } from '../../utils/api'
 import { USER_PHONE_MAX_LENGTH, USER_PHONE_PATTERN } from '../../utils/phone'
 import { phoneIssue } from '@frigear-nu/ui/phone'
-import { USER_NICKNAME_MAX_LENGTH, USER_PEOPLE_NUMBER_MAX_LENGTH } from '../../utils/profile'
+import { USER_NICKNAME_MAX_LENGTH } from '../../utils/profile'
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { UserDetail } from '../utils/admin-user'
@@ -13,7 +13,9 @@ import { $fetch, computed, reactive, resolveComponent, useAction, useFormat, use
 defineOptions({ name: 'UsersAdminOverviewTab' })
 
 // The built-in "Overview" tab of the `admin.users` area: profile form and account facts (deleting lives in the heading's row menu),
-// with an `admin.users.overview` widget area on top for modules' summary cards (e.g. subscription, last payment).
+// with an `admin.users.overview` widget area on top for modules' summary cards (e.g. subscription, last payment) and an
+// `admin.users.overview.aside` area under the account facts for the host's and modules' cards about the user. Widgets of
+// both get `user` and may emit `refresh` to reload the user.
 const props = defineProps<{ user: UserDetail }>()
 const emit = defineEmits<{ refresh: [] }>()
 
@@ -27,6 +29,7 @@ const OverviewWidgets = resolveComponent('WidgetArea')
 const terms = (useRuntimeConfig().public.users as PublicModuleOptions | undefined)?.terms
 const showTerms = computed(() => !!terms && props.user.phone !== undefined)
 const overviewWidgets = typeof OverviewWidgets === 'string' ? undefined : OverviewWidgets
+const refresh = () => emit('refresh')
 
 const schema = z.object({
   name: z.string().trim().min(1, t('admin.nameRequired', 'Enter a name.')).max(120),
@@ -37,12 +40,10 @@ const schema = z.object({
   // clears it. A number stored before the country selector passes until it is changed.
   phone: z.string().trim().max(USER_PHONE_MAX_LENGTH).regex(USER_PHONE_PATTERN, t('admin.phoneInvalid', 'Enter a valid phone number.'))
     .refine(value => !value || value === (props.user.phone ?? '') || !phoneIssue(value), t('admin.phoneInvalid', 'Enter a valid phone number.')),
-  // The server's rule (`peopleNumberField`): at most 64 characters; empty clears it.
-  peopleNumber: z.string().trim().max(USER_PEOPLE_NUMBER_MAX_LENGTH, t('admin.peopleNumberTooLong', 'Use at most {max} characters.', { max: USER_PEOPLE_NUMBER_MAX_LENGTH })),
 })
 type Schema = z.output<typeof schema>
 
-const form = reactive<Schema>({ name: '', nickname: '', email: '', emailVerified: false, phone: '', peopleNumber: '' })
+const form = reactive<Schema>({ name: '', nickname: '', email: '', emailVerified: false, phone: '' })
 function fill(value: UserDetail) {
   Object.assign(form, {
     name: value.name,
@@ -50,7 +51,6 @@ function fill(value: UserDetail) {
     email: value.email,
     emailVerified: !!value.emailVerifiedAt,
     phone: value.phone ?? '',
-    peopleNumber: value.peopleNumber ?? '',
   })
 }
 fill(props.user)
@@ -62,27 +62,20 @@ const accountFacts = computed(() => [
   { key: 'password', label: t('admin.detail.password', 'Password'), value: props.user.hasPassword ? t('admin.detail.set', 'Set') : null },
   { key: 'passkeys', label: t('admin.detail.passkeys', 'Passkeys'), value: props.user.passkeys },
 ])
-// The user's own choices: staff see them, only the user changes them (on their profile page).
-const mediaFacts = computed(() => [
-  { key: 'photoOptOut', label: t('admin.media.photos', 'Photos'), value: props.user.photoOptOut ? t('admin.media.photosOptOut', 'Do not photograph as the main subject') : t('admin.media.allowed', 'No objection') },
-  { key: 'tagOptOut', label: t('admin.media.tagging', 'Tagging online'), value: props.user.tagOptOut ? t('admin.media.taggingOptOut', 'Do not tag in posts or photos') : t('admin.media.allowed', 'No objection') },
-])
 const dirty = computed(() => (
   form.name !== props.user.name
   || form.nickname.trim() !== (props.user.nickname ?? '')
   || form.email !== props.user.email
   || form.emailVerified !== !!props.user.emailVerifiedAt
   || (props.user.can.pii && form.phone.trim() !== (props.user.phone ?? ''))
-  || (form.peopleNumber.trim() !== (props.user.peopleNumber ?? ''))
 ))
 
 async function save(event: FormSubmitEvent<Schema>) {
-  const { name, nickname, email, emailVerified, phone, peopleNumber } = event.data
+  const { name, nickname, email, emailVerified, phone } = event.data
   const emailChanged = email !== props.user.email
   const nicknameChanged = nickname !== (props.user.nickname ?? '')
-  // The phone needs `users:pii`, so it is only sent when it changes; the people number likewise, to keep the body small.
+  // The phone needs `users:pii`, so it is only sent when it changes.
   const phoneChanged = props.user.can.pii && phone !== (props.user.phone ?? '')
-  const peopleNumberChanged = peopleNumber !== (props.user.peopleNumber ?? '')
   const saved = await run(
     () => $fetch(usersApi.admin.user(props.user.id), {
       method: 'PATCH',
@@ -94,12 +87,11 @@ async function save(event: FormSubmitEvent<Schema>) {
         // need `users:manage`, so they are only sent when they change.
         ...(!emailChanged && emailVerified !== !!props.user.emailVerifiedAt ? { emailVerified } : {}),
         ...(phoneChanged ? { phone: phone || null } : {}),
-        ...(peopleNumberChanged ? { peopleNumber: peopleNumber || null } : {}),
       },
     }).then(() => true),
     { success: emailChanged ? t('admin.detail.savedEmail', 'Saved. A verification email was sent to the new address.') : t('admin.detail.saved', 'Saved.') },
   )
-  if (saved) emit('refresh')
+  if (saved) refresh()
 }
 </script>
 
@@ -110,7 +102,17 @@ async function save(event: FormSubmitEvent<Schema>) {
       v-if="overviewWidgets"
       name="admin.users.overview"
       :context="{ user }"
-    />
+    >
+      <template #item="{ component, widget, context }">
+        <div :style="{ '--widget-span': widget.size?.cols ?? widget.span ?? 1 }">
+          <component
+            :is="component"
+            v-bind="{ ...widget.props, ...context }"
+            @refresh="refresh"
+          />
+        </div>
+      </template>
+    </component>
 
     <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
       <SectionCard :title="t('admin.detail.profile', 'Profile')">
@@ -180,18 +182,6 @@ async function save(event: FormSubmitEvent<Schema>) {
               @update:model-value="form.phone = $event ?? ''"
             />
           </FormRow>
-          <FormRow
-            name="peopleNumber"
-            :label="t('admin.peopleNumber', 'People number')"
-            :description="t('admin.detail.peopleNumberHelp', 'Their id in an external system, such as a volunteer system. Leave it empty to remove it.')"
-          >
-            <UInput
-              v-model="form.peopleNumber"
-              autocomplete="off"
-              class="w-full sm:max-w-sm"
-              :disabled="!user.can.update"
-            />
-          </FormRow>
         </UForm>
         <template #footer>
           <div class="flex justify-end">
@@ -207,29 +197,26 @@ async function save(event: FormSubmitEvent<Schema>) {
         </template>
       </SectionCard>
 
-      <div class="flex flex-col gap-4">
+      <!-- self-start: the column takes its content's height, so the cards (h-full) neither stretch nor clip. -->
+      <div class="flex flex-col gap-4 self-start">
         <SectionCard :title="t('admin.detail.account', 'Account')">
           <DescriptionList :items="accountFacts" />
         </SectionCard>
-        <SectionCard
-          :title="t('admin.media.title', 'Photos and tagging')"
-          :description="t('admin.media.description', 'The user\'s own choice, changed on their profile.')"
+        <component
+          :is="overviewWidgets"
+          v-if="overviewWidgets"
+          name="admin.users.overview.aside"
+          :context="{ user }"
+          grid-class="flex flex-col gap-4"
         >
-          <!-- Label above value: this column is narrow, and the values are sentences. -->
-          <dl class="flex flex-col gap-3 text-sm">
-            <div
-              v-for="fact in mediaFacts"
-              :key="fact.key"
-            >
-              <dt class="text-muted">
-                {{ fact.label }}
-              </dt>
-              <dd class="text-highlighted">
-                {{ fact.value }}
-              </dd>
-            </div>
-          </dl>
-        </SectionCard>
+          <template #item="{ component, widget, context }">
+            <component
+              :is="component"
+              v-bind="{ ...widget.props, ...context }"
+              @refresh="refresh"
+            />
+          </template>
+        </component>
       </div>
     </div>
 

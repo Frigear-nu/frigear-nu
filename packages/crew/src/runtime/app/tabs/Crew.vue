@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
+import type { StatusBadgeItem } from '@frigear-nu/ui/types'
 import { authApi } from '@frigear-nu/auth/api'
 import { teamsApi } from '@frigear-nu/teams/api'
 import { userDisplayName } from '@frigear-nu/users/api'
 import type { CrewFormOption, CrewLadder, CrewTeamOption, StaffCrewMember, StaffCrewPage, StaffCrewSettings } from '../utils/admin-crew'
 import { crewRoleLabel, isEmptyTranslated, localToIso, toLocalInput } from '../utils/admin-crew'
 import { crewApi } from '../../utils/api'
-import { useCrewLocale } from '../composables/useCrewTranslate'
 import { CREW_STATUSES, CREW_STATUS_LABELS } from '../../utils/status'
 import type { CrewInviteDto, CrewStatus, CrewStatusEmails, Translated } from '../../../types'
-import { $fetch, computed, emptyCell, errorMessage, h, reactive, ref, resolveComponent, tableUi, useAction, useCopyToClipboard, useCrewActions, useCrewLinks, useCrewTranslate, useFetch, useFormat, useModuleT, useRequestURL, useRuntimeConfig, useTableQuery, useTableSort, watch } from '#imports'
+import { $fetch, computed, emptyCell, errorMessage, h, reactive, ref, resolveComponent, tableUi, useAction, useCopyToClipboard, useCrewActions, useCrewLinks, useCrewTranslate, useFetch, useFormat, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig, useTableQuery, useTableSort, watch } from '#imports'
 
 defineOptions({ name: 'CrewOperationTab' })
 
@@ -19,7 +19,6 @@ const props = defineProps<{ operation?: { id: string, slug?: string } }>()
 
 const t = useModuleT('crew')
 const tr = useCrewTranslate()
-const locale = useCrewLocale()
 const format = useFormat()
 const links = useCrewLinks()
 const actions = useCrewActions()
@@ -124,13 +123,18 @@ const TableIdentity = resolveComponent('TableIdentity')
 const StatusBadge = resolveComponent('StatusBadge')
 const UIcon = resolveComponent('UIcon')
 
-// The person's own media choices, next to their name: for whoever takes photos or posts.
-const mediaBadges = (member: StaffCrewMember) => [
-  member.photoOptOut ? h(StatusBadge, { status: 'noPhotos', colors: { nophotos: 'warning' }, icon: 'i-lucide-camera-off', size: 'sm', label: t('admin.media.noPhotos', 'No photos') }) : null,
-  member.tagOptOut ? h(StatusBadge, { status: 'noTagging', colors: { notagging: 'warning' }, icon: 'i-lucide-tag', size: 'sm', label: t('admin.media.noTagging', 'No tagging') }) : null,
-].filter(Boolean)
-// The CSV of everyone taking part who opted out (`crew:pii`), with team names in the page's language.
-const mediaExportUrl = computed(() => `${crewApi.admin.mediaOptOuts(operationId.value)}?locale=${encodeURIComponent(locale.value)}`)
+// Badges other modules and the host add to a member (`crew:members`), next to their name, labelled through the app's
+// messages.
+const i18n = useNuxtApp().$i18n as { t: (key: string) => string, te?: (key: string) => boolean } | undefined
+const badgeLabel = (badge: StatusBadgeItem) => i18n?.te?.(badge.labelKey) ? i18n.t(badge.labelKey) : badge.label
+const memberBadges = (member: StaffCrewMember) => (member.badges ?? []).map(badge => h(StatusBadge, {
+  key: badge.key,
+  status: badge.key,
+  colors: { [badge.key.toLowerCase()]: badge.color ?? 'neutral' },
+  icon: badge.icon,
+  size: 'sm',
+  label: badgeLabel(badge),
+}))
 
 const columns = computed<TableColumn<StaffCrewMember>[]>(() => [
   {
@@ -155,7 +159,7 @@ const columns = computed<TableColumn<StaffCrewMember>[]>(() => [
       title: row.original.name ? userDisplayName(row.original) : `#${row.original.userId}`,
       description: row.original.email ?? null,
       avatar: row.original.avatar ? { src: row.original.avatar } : undefined,
-    }, { badges: () => mediaBadges(row.original) }),
+    }, { badges: () => memberBadges(row.original) }),
   },
   {
     id: 'crewStatus',
@@ -406,18 +410,11 @@ function jumpToSettings() {
               :tooltip="t('admin.approveSelectedHint', 'Approve them right away; anyone who cannot be is skipped')"
               @click="approveSelected"
             />
-            <TooltipButton
-              v-if="pii"
-              icon="i-lucide-camera-off"
-              size="sm"
-              color="neutral"
-              variant="outline"
-              :to="mediaExportUrl"
-              external
-              download
-              :label="t('admin.exportMediaOptOuts', 'Export photo opt-outs')"
-              :tooltip="t('admin.exportMediaOptOutsHelp', 'A spreadsheet of everyone taking part who does not want to be photographed or tagged.')"
-              data-crew-export-media
+            <!-- Other modules' and the host's actions on the operation's crew (an export): the `crew.admin.actions` widget area. -->
+            <WidgetArea
+              name="crew.admin.actions"
+              :context="{ operation }"
+              grid-class="contents"
             />
             <TooltipButton
               icon="i-lucide-user-plus"

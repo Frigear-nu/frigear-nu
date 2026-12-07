@@ -35,6 +35,7 @@ import type {
   OperationsParticipationContext,
   OperationStatusChangedContext,
   OperationUpdatedContext,
+  OperationWristbandsIdentitiesContext,
   PublicModuleOptions,
 } from './types'
 
@@ -73,6 +74,11 @@ declare module 'nitropack' {
     'operations:participation:resolve': (ctx: OperationsParticipationContext) => void | Promise<void>
     /** Provider: add the users who take part in any of `operationIds` (crew answers it), for the `operation` grant. */
     'operations:participants:resolve': (ctx: OperationsParticipantsContext) => void | Promise<void>
+    /**
+     * The wristband CSV import is about to match its rows (once per check or commit): push the app's identity columns
+     * (`OperationWristbandIdentity`); their conditions join the import's one users query. Never query here.
+     */
+    'operations:wristbands:identities': (ctx: OperationWristbandsIdentitiesContext) => void | Promise<void>
   }
 }
 

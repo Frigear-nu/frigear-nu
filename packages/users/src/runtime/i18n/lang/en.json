@@ -66,8 +66,7 @@
         "saveProfile": "Save profile",
         "notFoundHint": "It may have been deleted.",
         "phoneHelp": "Used for text messages. Leave it empty to remove it.",
-        "nicknameHelp": "What they like to be called. Leave it empty to remove it.",
-        "peopleNumberHelp": "Their id in an external system, such as a volunteer system. Leave it empty to remove it."
+        "nicknameHelp": "What they like to be called. Leave it empty to remove it."
       },
       "tabs": {
         "overview": "Overview"
@@ -107,22 +106,7 @@
       "sendInvite": "Send invite email",
       "sendInviteHelp": "A single-use link to sign in and verify the address, valid for several days.",
       "nickname": "Nickname",
-      "peopleNumber": "People number",
       "nicknameTooLong": "Use at most {max} characters.",
-      "peopleNumberTooLong": "Use at most {max} characters.",
-      "media": {
-        "title": "Photos and tagging",
-        "description": "The user's own choice, changed on their profile.",
-        "filter": "Photo choices",
-        "all": "Any photo choice",
-        "noPhotos": "No photos",
-        "noTagging": "No tagging",
-        "photos": "Photos",
-        "photosOptOut": "Do not photograph as the main subject",
-        "tagging": "Tagging online",
-        "taggingOptOut": "Do not tag in posts or photos",
-        "allowed": "No objection"
-      },
       "dashboard": {
         "newUsersStat": "New users",
         "newUsers": "Latest sign-ups"

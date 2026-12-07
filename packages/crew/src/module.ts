@@ -33,7 +33,7 @@ import { extendDashboard, extendHubDashboard } from '@frigear-nu/dashboard/utils
 import { CREW_DASHBOARD, crewDashboardItems } from './runtime/dashboard'
 import { extendNotificationTopics } from '@frigear-nu/notify/utils'
 import { crewNotificationTopics } from './runtime/notifications'
-import type { CrewMemberContext, CrewRuntimeConfig, ModuleOptions, PublicModuleOptions } from './types'
+import type { CrewMemberContext, CrewMembersContext, CrewRuntimeConfig, ModuleOptions, PublicModuleOptions } from './types'
 
 export type * from './types'
 
@@ -59,6 +59,12 @@ declare module 'nitropack' {
     'crew:member:waitlisted': (ctx: CrewMemberContext) => void | Promise<void>
     /** Somebody withdrew their application or their place. */
     'crew:member:withdrawn': (ctx: CrewMemberContext) => void | Promise<void>
+    /**
+     * The module built crew member DTOs for a response (the member list, one member, a bulk approval): add to
+     * `members[i]` (`badges`) from `users[i]`, the member's full user row (host columns included). Once per response
+     * with the whole batch; never query here.
+     */
+    'crew:members': (ctx: CrewMembersContext) => void | Promise<void>
   }
 }
 
@@ -161,7 +167,6 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'post', path: 'operations/:operationId/members', file: 'admin/members.post' },
       { method: 'post', path: 'operations/:operationId/members/approve', file: 'admin/members-approve.post' },
       { method: 'get', path: 'operations/:operationId/invites', file: 'admin/invites.get' },
-      { method: 'get', path: 'operations/:operationId/media-opt-outs', file: 'admin/media-opt-outs.get' },
       { method: 'post', path: 'operations/:operationId/invites', file: 'admin/invites.post' },
       { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'forms', file: 'admin/forms.get' },

@@ -12,5 +12,5 @@ export default defineEventHandler(async (event): Promise<Page<CrewMemberDto>> =>
   const query = await getValidatedQuery(event, crewMembersQuery.parse)
   const operation = await getOperationOr404(operationId)
   await authorize(event, crewAccess.permissions.manage, operation)
-  return crewMembersPage(operation, query, { pii: await allows(event, crewAccess.permissions.pii) })
+  return crewMembersPage(event, operation, query, { pii: await allows(event, crewAccess.permissions.pii) })
 })
