@@ -17,6 +17,7 @@ export default defineEventHandler(async (event): Promise<TeamMemberDto> => {
   forgetTeamRoles(event)
   // Listeners get the full member; the response has the email only for `teams:pii`.
   const member = await teamMemberDtoOf(row, true)
+  await recordAction(event, 'teams.member.added', teamsActionInput(team, row.userId, { role: row.role, status: row.status ?? null }))
   if (teamMemberStatusGrants(row.status)) {
     await useNitroApp().hooks.callHook('teams:member:added', { event, team: await toAdminTeamDtoOf(event, team), member })
   }

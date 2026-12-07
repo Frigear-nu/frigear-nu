@@ -263,5 +263,14 @@
       "unassigned": "Unassigned inbox messages",
       "mine": "Inbox messages assigned to you"
     }
+  },
+  "audit": {
+    "actions": {
+      "inbox": {
+        "contact": {
+          "exported": "Exported a contact's data"
+        }
+      }
+    }
   }
 }

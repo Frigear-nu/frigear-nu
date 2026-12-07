@@ -23,6 +23,7 @@ import {
   registerModule,
   registerTailwindSource,
   resolvePagePath,
+  registerActions,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, registerAccess } from '@frigear-nu/auth/utils'
 import { extendNotificationTopics } from '@frigear-nu/notify/utils'
@@ -397,6 +398,8 @@ declare module '#inbox/blob' {
 
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
+    // A contact's data export, recorded with `recordAction` for the audit log (next to the contact's own trail).
+    registerActions(nuxt, { module: 'inbox', actions: { 'inbox.contact.exported': { kind: 'download' } } })
     // Creates the mailboxes of `inbox.mailboxes` on the first request.
     addNitroPlugin(resolver.resolve('./runtime/server/plugins/seed'))
 

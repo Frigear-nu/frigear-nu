@@ -257,6 +257,16 @@ Your app answers these Nitro hooks from a server plugin (`server/plugins/*.ts`).
 [The before hook](/guide/concepts/auth-and-scopes#the-before-hook) explains `authorization:before`.
 `authorization:roles` is on [Roles and requirements](/modules/identity/authorization/roles-and-requirements#where-a-users-roles-come-from).
 
+## Recorded actions
+
+Recorded with `recordAction` ([Recorded actions](/modules/platform/module-kit/registries-and-menus#recorded-actions)): the [Audit log](/modules/platform/audit-log) keeps each, and the [Activity](/modules/platform/activity) feed shows those marked feed to the people they were about (their `user` scope) and to staff. None is shared with a team or an operation (`share: 'group'`).
+
+| Action | Kind | Feed | Scopes |
+| --- | --- | :---: | --- |
+| `authorization.roles.changed` | security | ✓ | the user |
+
+Recorded when a user's roles change, with the roles added and removed in `data`.
+
 ## Routes
 
 Routes the module registers, and who may call them. Paths come from `authorizationApi` in

@@ -21,10 +21,12 @@ import {
   addModuleRoutes,
   defineVirtualRegistry,
   isClientOnlyApp,
+  registerActions,
   serverModuleDependencies,
 } from '@frigear-nu/module-kit/utils'
 import { addPolicies, extendGrants, registerAccess } from '@frigear-nu/auth/utils'
 import { teamsAccess } from './runtime/access'
+import { teamsActions } from './runtime/actions'
 import { mergeTeamLadders, teamLadderIssues } from './runtime/utils/ladders'
 import { PROJECTS_LIST_ROUTE_NAME, PROJECTS_PROJECT_ROUTE_NAME, projectPublicPages, teamPublicSections, teamSectionListRouteName, teamSectionTeamRouteName } from './runtime/utils/sections'
 import { TEAMS_DASHBOARD, teamsDashboardItems } from './runtime/dashboard'
@@ -251,6 +253,8 @@ export default defineNuxtModule<ModuleOptions>({
     ], { base: '/api/admin/projects' })
 
     inlineModuleRuntime(nuxt, resolver)
+    // Membership changes, recorded with `recordAction` for the audit log and the activity feed (`runtime/actions.ts`).
+    registerActions(nuxt, { module: 'teams', actions: teamsActions })
     // A client-only app (`isClientOnlyApp`, e.g. a mobile app) calls a remote API: no server utils or plugins.
     const server = !isClientOnlyApp(nuxt)
     if (server) {
@@ -304,6 +308,10 @@ export default defineNuxtModule<ModuleOptions>({
       // The `teams` claim of id tokens and userinfo, with the `teams` / `teams:read` scope.
       if (hasNuxtModule('@frigear-nu/oauth-server', nuxt)) {
         addNitroPlugin(resolver.resolve('./runtime/server/plugins/oauth-claims'))
+      }
+      // The user's teams, as scopes of the activity feed (`activity:scopes:resolve`).
+      if (hasNuxtModule('@frigear-nu/activity', nuxt)) {
+        addNitroPlugin(resolver.resolve('./runtime/server/plugins/activity'))
       }
     })
 

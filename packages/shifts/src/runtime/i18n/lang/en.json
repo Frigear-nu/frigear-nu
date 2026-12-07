@@ -659,5 +659,26 @@
         "swaps": "Swaps"
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "shifts": {
+        "schedule": {
+          "published": "Published a shift schedule"
+        },
+        "swap": {
+          "approved": "Approved a shift swap",
+          "rejected": "Rejected a shift swap"
+        }
+      }
+    },
+    "about": {
+      "shifts": {
+        "swap": {
+          "approved": "Approved your shift swap",
+          "rejected": "Turned down your shift swap"
+        }
+      }
+    }
   }
 }

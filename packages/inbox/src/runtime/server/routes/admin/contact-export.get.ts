@@ -39,6 +39,10 @@ export default defineEventHandler(async (event): Promise<InboxContactExportDto> 
     related.push(...await db.select().from(schema.inboxContacts).where(inArray(schema.inboxContacts.id, chunk)).orderBy(asc(schema.inboxContacts.createdAt)))
   }
   await inboxAudit(event, { action: 'exported', contactId: contact.id, data: { threads: all.length, contacts: scope.contactIds.length } })
+  await recordAction(event, 'inbox.contact.exported', {
+    target: { type: 'inbox-contact', id: contact.id },
+    data: { format: 'json', rowCount: messages.length, filters: {}, threads: all.length, contacts: scope.contactIds.length },
+  })
   const details = (row: typeof contact) => ({ ...toInboxContactDetails(row), createdAt: isoDate(row.createdAt), erasedAt: isoDate(row.erasedAt) })
   return {
     contact: details(contact),

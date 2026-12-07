@@ -1,0 +1,57 @@
+{
+  "activity": {
+    "admin": {
+      "title": "Seneste aktivitet",
+      "description": "De seneste poster i aktivitetsfeedet.",
+      "error": "Aktiviteten kunne ikke hentes.",
+      "empty": "Der er ikke sket noget endnu."
+    },
+    "hub": {
+      "title": "Om dig"
+    },
+    "times": "{count} gange",
+    "system": "Systemet",
+    "deletedUser": "En tidligere bruger",
+    "permissions": {
+      "read": "Se din aktivitet",
+      "readDescription": "Se hvad der er gjort for dig, fx en godkendt crewansøgning.",
+      "admin": "Administrér al aktivitet",
+      "adminDescription": "Se alle aktivitetsposter, også for den enkelte bruger, slet poster og ryd gamle op."
+    },
+    "entry": {
+      "open": "Åbn posten",
+      "delete": "Slet post",
+      "deleteTitle": "Slet \"{name}\"?",
+      "deleteDescription": "Ingen ser den i et feed mere. Revisionsloggen beholder handlingen og sletningen.",
+      "deleteGroupDescription": "Kun den nyeste af de {count} poster slettes. Ingen ser den i et feed mere; revisionsloggen beholder handlingen og sletningen.",
+      "deleted": "Slettede \"{name}\"",
+      "deleteFailed": "Kunne ikke slette \"{name}\""
+    },
+    "table": {
+      "action": "Hvad skete der",
+      "actor": "Hvem",
+      "target": "Post",
+      "when": "Hvornår",
+      "thisUser": "{name} (denne bruger)"
+    },
+    "user": {
+      "tab": "Aktivitet",
+      "title": "Aktivitet",
+      "description": "Hvad {name} har gjort, og hvad der er sket for dem, nyeste først.",
+      "empty": "Ingen aktivitet endnu",
+      "emptyDescription": "Hvad {name} gør, og hvad der sker for dem, vises her.",
+      "auditLog": "Åbn revisionsloggen",
+      "loadFailed": "Aktiviteten kunne ikke hentes"
+    }
+  },
+  "audit": {
+    "actions": {
+      "activity": {
+        "entry": {
+          "deleted": "Slettede en aktivitetspost"
+        },
+        "pruned": "Ryddede gammel aktivitet op"
+      }
+    }
+  }
+}

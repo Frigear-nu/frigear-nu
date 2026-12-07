@@ -240,5 +240,22 @@
         "loadFailed": "Dine betingelser kunne ikke hentes."
       }
     }
+  },
+  "audit": {
+    "actions": {
+      "users": {
+        "user": {
+          "created": "Oprettede en bruger",
+          "deleted": "Slettede en bruger"
+        }
+      }
+    },
+    "about": {
+      "users": {
+        "user": {
+          "created": "Oprettede din konto"
+        }
+      }
+    }
   }
 }

@@ -411,6 +411,23 @@ export async function crewApply(event: H3Event, input: { operation: CrewOperatio
 }
 
 /**
+ * What a crew decision records (`recordAction`): the member, under the team's name, in the operation and the team and
+ * about the person (`scopes`), with the status it came from and where they are now. The activity feed shows it to the
+ * person only: crew decisions are not shared with the group (`share` of the catalogue).
+ */
+export function crewActionInput(entry: CrewEntry, operationId: string, extra: { from: string | null }) {
+  return {
+    target: { type: 'crew-member', id: entry.member.id, label: entry.team.name, path: recordPath('operations', 'adminOperation', operationId, { tab: 'crew' }) },
+    scopes: [
+      { type: 'operation', id: operationId },
+      { type: 'team', id: entry.team.id },
+      { type: 'user', id: entry.member.userId },
+    ],
+    data: { operationId, from: extra.from, teamId: entry.team.id, role: entry.member.role },
+  }
+}
+
+/**
  * Moves a crew member to `approved`, `rejected` or `waitlisted`. Approving may also set the team (of the same operation)
  * and role. Asking for the status the person has is a no-op, so a double click does no harm; any other move the status
  * table does not allow is a 409. The write is conditional on the status that was read: when somebody else moved the person
@@ -453,6 +470,7 @@ export async function crewDecide(event: H3Event, id: string, to: 'approved' | 'r
   if (!result.changed || !moves) return result.entry
   const updated = result.entry
   await crewFire(event, `crew:member:${to}`, operationId, await crewMemberDtoOf(updated, operation, true))
+  await recordAction(event, `crew.member.${to}`, crewActionInput(updated, operationId, { from }))
   await crewNotify(event, updated, operation, settings, to)
   // The person just demoted is waitlisted by hand, so the promotion below skips them.
   if (from === 'approved') await crewPromoteWaitlist(event, operation, settings)
@@ -505,6 +523,7 @@ export async function crewAddMember(event: H3Event, input: { operation: CrewOper
     entry = await crewInsertMember(event, { team, userId, role, appliedAt: now, addedBy: by, locale: null, ...decided })
   }
   await crewFire(event, 'crew:member:approved', operation.id, await crewMemberDtoOf(entry, operation, true))
+  await recordAction(event, 'crew.member.added', crewActionInput(entry, operation.id, { from: status ?? null }))
   await crewNotify(event, entry, operation, settings, 'approved')
   return { entry, created: !existing }
 }

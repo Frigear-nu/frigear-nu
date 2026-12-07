@@ -119,6 +119,9 @@ describe('crew (authenticated, database-backed)', async () => {
   const myTeams = async (cookie: string) => ok(await json(cookie, 'GET', teamsApi.me.teams)) as unknown as Promise<Json[]>
   const myOperations = async (cookie: string) => ok(await json(cookie, 'GET', operationsApi.me.operations)) as unknown as Promise<Json[]>
   const hookNames = async (who: Session) => (await getHooksOf(who.id)).map(entry => entry.name)
+  /** The audit log entries about a crew row (`recordAction`, written by the audit log's listener). */
+  const auditOf = async (targetId: string) => (await $fetch<{ action: string, kind: string, module: string, actorId: string | null, targetType: string | null, targetId: string | null, data: Record<string, unknown> }[]>('/api/test/audit'))
+    .filter(entry => entry.targetId === targetId)
 
   describe('settings', () => {
     it('answers defaults before the first save, then creates the default team and the presets once', async () => {
@@ -321,6 +324,15 @@ describe('crew (authenticated, database-backed)', async () => {
       await approve(row)
       expect(await hookNames(cara)).toHaveLength(3)
       expect(await getEmailsTo(cara.email)).toHaveLength(2)
+
+      // The decision is recorded once, with who made it; taking her off the crew is another entry.
+      await reject(row)
+      const entries = await auditOf(row.id)
+      expect(entries).toHaveLength(2)
+      expect(entries).toEqual(expect.arrayContaining([
+        expect.objectContaining({ action: 'crew.member.approved', kind: 'change', module: 'crew', actorId: String(staff.id), targetType: 'crew-member', data: { operationId: crew.op.id, from: 'applied', teamId: crew.teamId, role: 'volunteer' } }),
+        expect.objectContaining({ action: 'crew.member.rejected', actorId: String(staff.id), data: expect.objectContaining({ from: 'approved' }) }),
+      ]))
     })
 
     it('approves into another team and role, and moves an approved person between them', async () => {

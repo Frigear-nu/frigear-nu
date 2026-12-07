@@ -131,6 +131,11 @@ export async function shiftsPublishSchedule(event: H3Event, existing: ShiftSched
     .where(and(eq(schema.shiftSchedules.id, existing.id), eq(schema.shiftSchedules.status, 'draft'))).returning()
   if (!row) return getShiftScheduleOr404(existing.id)
   await shiftsFire('shifts:schedule:published', { event, schedule: toShiftScheduleDto(row, undefined, event) })
+  await recordAction(event, 'shifts.schedule.published', {
+    target: { type: 'shift-schedule', id: row.id, label: row.name, path: recordPath('operations', 'adminOperation', row.operationId, { tab: 'shifts' }) },
+    scopes: [{ type: 'operation', id: row.operationId }],
+    data: { operationId: row.operationId },
+  })
   return row
 }
 

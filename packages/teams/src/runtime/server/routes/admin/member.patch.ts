@@ -31,6 +31,12 @@ export default defineEventHandler(async (event): Promise<TeamMemberDto> => {
     ? (await db.update(schema.teamMembers).set(values).where(eq(schema.teamMembers.id, existing.id)).returning())[0]!
     : existing
   forgetTeamRoles(event)
+  if (values.role !== undefined || values.status !== undefined) {
+    await recordAction(event, 'teams.member.changed', teamsActionInput(team, row.userId, {
+      from: { role: existing.role, status: existing.status ?? null },
+      to: { role: row.role, status: row.status ?? null },
+    }))
+  }
 
   const member = await teamMemberDtoOf(row, true)
   const granted = teamMemberStatusGrants(existing.status)

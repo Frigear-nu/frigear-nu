@@ -503,5 +503,18 @@
     "scopes": {
       "forms": "Indsend formularer"
     }
+  },
+  "audit": {
+    "actions": {
+      "forms": {
+        "form": {
+          "published": "Offentliggjorde en formular",
+          "unpublished": "Tog en formular offline"
+        },
+        "submissionFile": {
+          "downloaded": "Downloadede en indsendt fil"
+        }
+      }
+    }
   }
 }

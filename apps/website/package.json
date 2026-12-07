@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@frigear-nu/account": "workspace:*",
+    "@frigear-nu/activity": "workspace:*",
     "@frigear-nu/admin": "workspace:*",
     "@frigear-nu/audit-log": "workspace:*",
     "@frigear-nu/auth": "workspace:*",

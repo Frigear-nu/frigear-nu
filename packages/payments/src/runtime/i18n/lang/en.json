@@ -43,5 +43,21 @@
     "scopes": {
       "payments": "Your payments"
     }
+  },
+  "audit": {
+    "actions": {
+      "payments": {
+        "payment": {
+          "refunded": "Payment refunded"
+        }
+      }
+    },
+    "about": {
+      "payments": {
+        "payment": {
+          "refunded": "Refunded your payment"
+        }
+      }
+    }
   }
 }

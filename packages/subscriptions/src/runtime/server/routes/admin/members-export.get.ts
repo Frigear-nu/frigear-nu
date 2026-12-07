@@ -45,17 +45,20 @@ export default defineEventHandler(async (event) => {
   }))
 
   // The search text stays out of the log (`searched: true` instead); `contactColumns` says whether emails and phones went out.
-  await subscriptionsRecordExport(event, {
-    rowCount: rows.length,
-    filters: Object.fromEntries(Object.entries({
-      membership: status,
-      plan: query.membershipPlan,
-      role: query.role,
-      verified: query.verified,
-      mediaOptOut: query.mediaOptOut,
-      searched: query.q ? true : undefined,
-    }).filter(([, value]) => value !== undefined)),
-    data: { contactColumns: canReadPii },
+  await recordAction(event, 'subscriptions.members.exported', {
+    data: {
+      format: 'csv',
+      rowCount: rows.length,
+      filters: Object.fromEntries(Object.entries({
+        membership: status,
+        plan: query.membershipPlan,
+        role: query.role,
+        verified: query.verified,
+        mediaOptOut: query.mediaOptOut,
+        searched: query.q ? true : undefined,
+      }).filter(([, value]) => value !== undefined)),
+      contactColumns: canReadPii,
+    },
   })
   setResponseHeaders(event, {
     'content-type': 'text/csv; charset=utf-8',

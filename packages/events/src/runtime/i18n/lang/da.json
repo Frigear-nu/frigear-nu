@@ -306,5 +306,23 @@
       "showTicket": "Vis min billet",
       "moreTickets": "{count} mere på vej"
     }
+  },
+  "audit": {
+    "actions": {
+      "events": {
+        "ticket": {
+          "cancelled": "Annullerede en billet",
+          "refunded": "Refunderede en billet"
+        }
+      }
+    },
+    "about": {
+      "events": {
+        "ticket": {
+          "cancelled": "Annullerede din billet",
+          "refunded": "Refunderede din billet"
+        }
+      }
+    }
   }
 }
