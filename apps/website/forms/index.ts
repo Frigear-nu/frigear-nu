@@ -354,6 +354,50 @@ export const projectApplicationForm: SeedForm = {
         ],
       },
       {
+        id: 'projectInfo',
+        title: {
+          da: 'Om projektet',
+          en: 'About the project',
+        },
+        fields: [
+          {
+            key: 'projectName',
+            type: 'text',
+            required: true,
+            label: {
+              da: 'Projektets navn',
+              en: 'Project name',
+            },
+          },
+          {
+            key: 'requestedAmount',
+            type: 'number',
+            required: true,
+            label: {
+              da: 'Ansøgt beløb (DKK)',
+              en: 'Amount requested (DKK)',
+            },
+            validation: { min: 1 },
+          },
+          {
+            key: 'projectStartDate',
+            type: 'date',
+            label: {
+              da: 'Projektets startdato',
+              en: 'Project start date',
+            },
+          },
+          {
+            key: 'projectEndDate',
+            type: 'date',
+            label: {
+              da: 'Projektets slutdato',
+              en: 'Project end date',
+            },
+          },
+        ],
+      },
+      {
         id: 'financialInfo',
         title: {
           da: 'Økonomi',
@@ -500,6 +544,14 @@ export const projectApplicationForm: SeedForm = {
             multiple: true,
           },
           {
+            key: 'assemblyMemberDisclosure',
+            type: 'markdown',
+            content: {
+              da: 'Hvis ansøgningen vises for Frigears medlemmer før generalforsamlingen, kan de se organisationens navn og CVR-nummer, projektets navn og datoer, det ansøgte beløb, links og de logoer og billeder, I har uploadet. Kontakt- og bankoplysninger deles ikke.',
+              en: 'If your application is shared with Frigear members before the general assembly, they can see your organisation name and CVR number, project name and dates, requested amount, links and uploaded logos and images. Contact and bank details are kept private.',
+            },
+          },
+          {
             key: 'termsInfo',
             type: 'markdown',
             content: {
@@ -542,6 +594,9 @@ export const projectApplicationForm: SeedForm = {
           'organizationYouTube',
           'organizationLinkedIn',
           'organizationOtherSocialMedia',
+          'projectName',
+          'projectStartDate',
+          'projectEndDate',
           'bankName',
           'regNr',
           'accountNumber',
@@ -629,6 +684,14 @@ export const boardMemberApplicationForm: SeedForm = {
               en: 'Files, CV...',
             },
             multiple: true,
+          },
+          {
+            key: 'assemblyMemberDisclosure',
+            type: 'markdown',
+            content: {
+              da: 'Hvis dit kandidatur vises for Frigears medlemmer før generalforsamlingen, kan de se dit navn, din baggrund og dit profilbillede, hvis du har et. Kontaktoplysninger og vedhæftede filer deles ikke.',
+              en: 'If your candidacy is shared with Frigear members before the general assembly, they can see your name, background and profile photo if you have one. Contact details and attachments are kept private.',
+            },
           },
           {
             key: 'termsInfo',

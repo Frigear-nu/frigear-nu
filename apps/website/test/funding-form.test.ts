@@ -30,6 +30,25 @@ describe('project funding application', () => {
     expect(schema.safeParse({ ...organization, accountableParties: [] }).success).toBe(false)
     expect(schema.safeParse({ ...organization, accountableParties: [{ fullName: 'Jane Doe' }] }).success).toBe(false)
     expect(buildFormSchema(definition, finances, { stepIndex: financialStep }).parse(finances)).toEqual(finances)
+
+    const submission = {
+      ...organization,
+      ...finances,
+      fullName: 'Jane Doe',
+      email: 'jane@example.org',
+      organizationAbout: 'Run by volunteers.',
+      organizationOtherSocialMedia: [],
+      projectName: 'Community Skatepark',
+      requestedAmount: 25_000,
+      projectStartDate: '2027-07-01',
+      projectEndDate: '2027-08-31',
+      logo: [{ name: 'logo.png', type: 'image/png', size: 1200 }],
+      relevantImages: [{ name: 'skatepark.jpg', type: 'image/jpeg', size: 2000 }],
+      threeLineOrgPitch: 'A new skatepark.',
+      acceptTerms: true,
+    }
+    expect(definition.storage).toBe('db')
+    expect(buildFormSchema(definition, submission).parse(submission)).toEqual(submission)
   })
 
   it('accepts a domain with or without a scheme and rejects non-domain website values', () => {
