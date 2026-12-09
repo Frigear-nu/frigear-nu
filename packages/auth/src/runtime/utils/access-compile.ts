@@ -1,6 +1,8 @@
 import {
   compileRoles,
   createPermissionRegistry,
+  holds,
+  holdsEveryUserPermission,
   isKnownPermission,
   validateNamedScopes,
 } from './permissions'
@@ -61,6 +63,7 @@ export function compileAccess(input: CompileAccessInput): CompiledAccess {
   const compiled = compileRoles({ contributions, defaultRoles: input.defaultRoles, registry, requirementNames: input.requirementNames })
   errors.push(...compiled.errors)
   warnings.push(...(compiled.warnings ?? []))
+  warnings.push(...topRoleWarnings(compiled.value, registry))
 
   const namedScopes: Record<string, ScopeDefinition> = {}
   for (const scope of input.namedScopes ?? []) {
@@ -81,6 +84,23 @@ export function compileAccess(input: CompileAccessInput): CompiledAccess {
   }
 
   return { registry, roles: compiled.value, namedScopes, warnings, errors }
+}
+
+/**
+ * Warns when roles grant `*` but none of them holds every permission a user can hold: `*` never covers a sensitive
+ * permission, so a sensitive one a module adds and nobody grants by name takes the top role away from the admins. They
+ * can then no longer give out their own role or give themselves a membership. Silent when no role grants `*`.
+ */
+export function topRoleWarnings(table: RoleTable, registry: PermissionRegistry): string[] {
+  const wildcardRoles = Object.values(table.roles)
+    .filter(role => [role.name, ...role.inherited].some(name => table.roles[name]?.grant.includes('*')))
+  if (!wildcardRoles.length || wildcardRoles.some(role => holdsEveryUserPermission(role.permissions, registry))) return []
+  return wildcardRoles.map((role) => {
+    const missing = Object.values(registry.permissions)
+      .filter(permission => !permission.device && !holds(role.permissions, permission.name, registry))
+      .map(permission => `"${permission.name}"`)
+    return `Role "${role.name}" grants "*" but not the sensitive permissions ${missing.join(', ')}: no role holds every permission, so nobody may give out the top role or a membership to themselves. Grant them by name.`
+  })
 }
 
 /** The `permission` of every route rule that has one (keys `permission`, `authenticated`, `guest`). */

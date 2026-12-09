@@ -8,6 +8,7 @@ import {
   defineSharedPolicy,
   expandScopes,
   holds,
+  holdsEveryUserPermission,
   implicitPermissions,
   isKnownPermission,
   isKnownScope,
@@ -133,6 +134,20 @@ describe('holds', () => {
     // Checking for the old name fails: it is no longer a permission.
     expect(holds(['events:update', 'events:create'], 'events:manage', reg)).toBe(false)
     expect(holds(['*'], 'events:manage', reg)).toBe(false)
+  })
+})
+
+describe('holdsEveryUserPermission', () => {
+  const withDevice = registry([...definitions, { name: 'phones:device', device: true }])
+
+  it('needs sensitive permissions by name: * alone is not enough', () => {
+    expect(holdsEveryUserPermission(['*'], reg)).toBe(false)
+    expect(holdsEveryUserPermission(['*', 'events:pii', 'payments:audit'], reg)).toBe(true)
+  })
+
+  it('leaves out device permissions, which no user holds', () => {
+    expect(holdsEveryUserPermission(['*', 'events:pii', 'payments:audit'], withDevice)).toBe(true)
+    expect(holdsEveryUserPermission(['*', 'events:pii'], withDevice)).toBe(false)
   })
 })
 

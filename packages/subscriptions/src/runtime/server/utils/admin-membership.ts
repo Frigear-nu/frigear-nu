@@ -2,7 +2,9 @@ import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
 import { desc, eq } from 'drizzle-orm'
 import { forbidden } from '@frigear-nu/module-kit/server'
+import { holdsEveryUserPermission } from '@frigear-nu/auth/utils'
 import type { AuthUser } from '@frigear-nu/auth/utils'
+import { registry } from '#auth/permissions'
 import { table } from '#auth/roles'
 import { isEntitledRow } from '../../utils/plans'
 import { subscriptionRequirementPlans } from '../requirements/subscription'
@@ -36,12 +38,13 @@ export function subscriptionsRolesForPlan(planKey: string | null | undefined): s
 
 /**
  * Guards a staff action that confers a subscription on `targetId` (a free membership, a payment link): staff may not
- * confer one on themselves, and must hold every permission of every role the subscription would satisfy, so a
+ * confer one on themselves unless their roles hold every permission a user can hold (the top role, an admin:
+ * `holdsEveryUserPermission`), and must hold every permission of every role the subscription would satisfy, so a
  * membership cannot hand out more than the staff member holds. Sensitive permissions count by name; the actor holds a
  * permission through their roles or `authorization:before`, as their own session would. Throws 403 `forbidden`.
  */
 export async function assertSubscriptionsGrantAllowed(event: H3Event, actor: AuthUser, targetId: number, planKey: string | null | undefined): Promise<void> {
-  if (String(actor.id) === String(targetId)) {
+  if (String(actor.id) === String(targetId) && !holdsEveryUserPermission(await getUserGrants(event, actor), registry)) {
     throw forbidden('You cannot give yourself a membership.')
   }
   const roles = subscriptionsRolesForPlan(planKey)
