@@ -21,10 +21,16 @@ export default defineStripeEventHandler<SubscriptionEventType>(async (event, ctx
     console.warn(`[@frigear-nu/subscriptions] Ignoring ${event.type} (${event.id}): no local user is linked to the Stripe customer.`)
     return
   }
-  await syncStripeMembership(event.data.object, ctx.userId, event.type)
+  await syncStripeMembership(event.data.object, ctx.userId, event.type, ctx.account.id)
 })
 
-export async function syncStripeMembership(subscription: Stripe.Subscription, userId: number, eventType: SubscriptionEventType | 'checkout') {
+/** `accountId` is the Stripe account the subscription lives in, stored with dynamic Stripe accounts only. */
+export async function syncStripeMembership(
+  subscription: Stripe.Subscription,
+  userId: number,
+  eventType: SubscriptionEventType | 'checkout',
+  accountId?: string,
+) {
   const items = subscription.items?.data ?? []
   const first = items[0]
   const priceId = first?.price?.id ?? ''
@@ -54,6 +60,7 @@ export async function syncStripeMembership(subscription: Stripe.Subscription, us
       lookupKey: item.price.lookup_key ?? null,
       quantity: item.quantity ?? null,
     })),
+    ...subscriptionsAccountValues(accountId),
   }
 
   const welcome = useRuntimeConfig().subscriptions.welcomeEmail && isEntitledRow(values)
