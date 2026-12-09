@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/sms",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SMS for the frigear ecosystem: providers (Twilio, paired phones, your own), numbers, routing with failover, an outbox and inbound log, light mass sends, the SMS driver of @frigear-nu/notify and the sms channel of @frigear-nu/inbox.",
   "keywords": [
     "frigear-module",
