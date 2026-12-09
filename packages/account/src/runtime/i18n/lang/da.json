@@ -105,25 +105,6 @@
         "label": "Kaldenavn",
         "description": "Det, du gerne vil kaldes. Vises ved siden af dit navn.",
         "tooLong": "Brug højst {max} tegn."
-      },
-      "peopleNumber": {
-        "label": "Frivillig-ID",
-        "description": "Dit nummer i det frivilligsystem, vi bruger, hvis du har et. Kun personale, der har brug for det, kan se det.",
-        "tooLong": "Brug højst {max} tegn."
-      },
-      "media": {
-        "title": "Fotos og tagging",
-        "description": "Fortæl fotografer og dem, der laver opslag om os, hvad du foretrækker. Du kan stadig komme med på fotos, hvor du ikke er i fokus, fx billeder af publikum.",
-        "photo": {
-          "label": "Ingen fotos af mig",
-          "description": "Tag ikke billeder med mig som hovedmotiv."
-        },
-        "tag": {
-          "label": "Ingen tagging",
-          "description": "Tag eller navngiv mig ikke i opslag og på fotos online."
-        },
-        "saved": "Fotovalg gemt",
-        "saveFailed": "Kunne ikke gemme dine fotovalg."
       }
     },
     "security": {

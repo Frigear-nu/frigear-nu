@@ -1,4 +1,4 @@
-import { expandHeld, holds } from '@frigear-nu/auth/utils'
+import { expandHeld, holds, holdsEveryUserPermission } from '@frigear-nu/auth/utils'
 import type { AuthRoleSource, PermissionRegistry, RoleTable } from '@frigear-nu/auth/utils'
 
 // Role assignment and its escalation rule, framework-free so it is unit tested on its own. Hard-coded, not a policy:
@@ -39,13 +39,13 @@ export function missingForRole(role: string, table: RoleTable, registry: Permiss
 
 /**
  * Whether `role` sits strictly below the actor: the actor holds at least one permission the role does not (`implicit`
- * ones, which everyone holds, do not count), or the actor holds every registered permission, sensitive ones included
- * (a super-admin, who may assign their own role). Together with `missingForRole` being empty, this means the role's
+ * ones, which everyone holds, do not count), or the actor holds every permission a user can hold, sensitive ones
+ * included and `device` ones left out (a super-admin, who may assign their own role: `holdsEveryUserPermission`). Together with `missingForRole` being empty, this means the role's
  * permissions are a strict subset of the actor's: a manager cannot hand out or take away `manager`, only lower roles.
  */
 export function isRoleBelowActor(role: string, table: RoleTable, registry: PermissionRegistry, actorHeld: readonly string[]): boolean {
+  if (holdsEveryUserPermission(actorHeld, registry)) return true
   const actor = expandHeld(actorHeld, registry)
-  if (actor.length === Object.keys(registry.permissions).length) return true
   const compiled = Object.hasOwn(table.roles, role) ? table.roles[role] : undefined
   const roleHolds = new Set(compiled?.permissions ?? [])
   return actor.some(permission => !registry.permissions[permission]?.implicit && !roleHolds.has(permission))
@@ -73,7 +73,7 @@ export function assignableRoles(table: RoleTable, registry: PermissionRegistry, 
 /**
  * Plans replacing a user's assigned roles. Adding or removing role R needs the actor to hold every permission of R
  * (403 `forbidden` with `missing`) and R to be strictly below the actor (403 `role_not_below`: the actor holds a
- * permission R lacks, or every registered permission); adding an `auto` role, a default role or one marked `assignable: false` is a 409 `role_not_assignable`; adding a role
+ * permission R lacks, or every permission a user can hold); adding an `auto` role, a default role or one marked `assignable: false` is a 409 `role_not_assignable`; adding a role
  * that is not configured is a 400. Removing a stored role that is no longer configured needs nothing (it holds nothing).
  */
 export function planRoleAssignment(input: RoleAssignmentInput): RoleAssignmentPlan {

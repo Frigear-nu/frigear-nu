@@ -219,14 +219,14 @@ describe('preferences API', async () => {
 
       // The defaults: email and push (notify's log driver takes the push), SMS off.
       expect(await notify(content)).toEqual({ channels: ['email', 'push'], skipped: { sms: 'disabled' } })
-      expect((await messages(true)).mails).toEqual([{ to: 'notify-gus@example.com', subject: 'Shift tomorrow', body: '<p>18:00</p>', template: { name: 'shifts-reminder' } }])
+      expect((await messages(true)).mails).toEqual([{ to: 'notify-gus@example.com', subject: 'Shift tomorrow', body: '<p>18:00</p>', template: { name: 'shifts-reminder' }, meta: { topic: 'shifts.reminder' } }])
 
       // SMS on, but no number yet; then a number.
       await change(cookie, { 'shifts.reminder': { sms: true, email: false } })
       expect(await notify(content)).toEqual({ channels: ['push'], skipped: { email: 'disabled', sms: 'unavailable' } })
       await setPhone('notify-gus@example.com', '+15550100102')
       expect(await notify(content)).toEqual({ channels: ['sms', 'push'], skipped: { email: 'disabled' } })
-      expect(await messages(true)).toEqual({ mails: [], texts: [{ to: '+15550100102', body: 'Shift tomorrow' }] })
+      expect(await messages(true)).toEqual({ mails: [], texts: [{ to: '+15550100102', body: 'Shift tomorrow', meta: { source: 'shifts', topic: 'shifts.reminder' } }] })
     })
 
     it('notifyUser refuses an unknown topic', async () => {

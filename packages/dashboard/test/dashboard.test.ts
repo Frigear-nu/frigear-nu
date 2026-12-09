@@ -5,14 +5,13 @@ import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 const page = async (path: string, headers: Record<string, string> = {}) => (await fetch(path, { headers })).text()
 /** The rendered markup, without the payload (which carries every item's widget data before the platform filter). */
 const rendered = (html: string) => html.slice(0, html.indexOf('<script type="application/json"'))
-/** Item ids in the order the frames appear in the HTML. */
-const frames = (html: string) => [...html.matchAll(/data-dashboard-item="([^"]+)"/g)].map(match => match[1])
-/** The CSS variables an item's frame is placed with (`--c4`, `--w4`...). */
-const placement = (html: string, id: string) => {
-  const frame = html.match(new RegExp(`<div[^>]*data-dashboard-item="${id.replace('.', '\\.')}"[^>]*>`))?.[0] ?? ''
-  const style = frame.match(/style="([^"]*)"/)?.[1] ?? ''
-  return Object.fromEntries([...style.matchAll(/--([a-z]\d):(\d+)/g)].map(match => [match[1], Number(match[2])]))
-}
+/** Item ids in the order the frames appear in the HTML (attributes only, not the rules of the dashboard's stylesheet). */
+const frames = (html: string) => [...html.matchAll(/ data-dashboard-item="([^"]+)"/g)].map(match => match[1])
+/** The rule of the dashboard's stylesheet (in the head) for an item's frame, such as `--c4:2;--r4:1;…` or `display:none`. */
+const rule = (html: string, id: string) => html.match(new RegExp(`\\[data-dashboard-item="${id.replace('.', '\\.')}"\\]\\{([^}]*)\\}`))?.[1] ?? ''
+/** The CSS variables an item's frame is placed with (`--c4`, `--w4`...), from the dashboard's stylesheet. */
+const placement = (html: string, id: string) =>
+  Object.fromEntries([...rule(html, id).matchAll(/--([a-z]\d):(\d+)/g)].map(match => [match[1], Number(match[2])]))
 
 describe('dashboard (two modules, one dashboard)', async () => {
   await setup({ rootDir: fileURLToPath(new URL('./fixtures/basic', import.meta.url)) })
@@ -53,12 +52,13 @@ describe('dashboard (two modules, one dashboard)', async () => {
 
   it('keeps an optional item out of the server-rendered grid, title included, while its content still renders', async () => {
     const html = rendered(await page('/'))
-    const frame = html.match(/<div[^>]*data-dashboard-item="shifts\.optional"[^>]*>/)?.[0]
-    expect(frame).toContain('display:none')
+    // Hidden by the dashboard's stylesheet, not on the element, so the browser renders the same HTML.
+    expect(rule(html, 'shifts.optional')).toBe('display:none')
+    expect(html.match(/<div[^>]*data-dashboard-item="shifts\.optional"[^>]*>/)?.[0]).not.toContain('display:none')
     // Rendered (hidden) so the client can check it for content and show the frame.
     expect(html).toContain('item-optional')
     // A regular item is shown from the start.
-    expect(html.match(/<div[^>]*data-dashboard-item="shifts\.hours"[^>]*>/)?.[0]).not.toContain('display:none')
+    expect(rule(html, 'shifts.hours')).not.toContain('display:none')
   })
 
   it('applies the user\'s layout: order, hidden and collapsed items', async () => {

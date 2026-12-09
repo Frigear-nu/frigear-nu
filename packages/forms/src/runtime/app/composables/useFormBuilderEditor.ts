@@ -5,7 +5,7 @@ import {
   removeField, removeStep, renameFieldKey, updateField, updateStep,
 } from '../../utils'
 import { useConfirmDialog } from '@frigear-nu/ui/composables'
-import { computed, ref, useModuleT, watch } from '#imports'
+import { computed, nextTick, ref, useModuleT, watch } from '#imports'
 import type { Ref } from '#imports'
 
 export type BuilderSelection = { kind: 'field', at: FieldPosition } | { kind: 'step', index: number }
@@ -44,6 +44,12 @@ export function useFormBuilderEditor(definition: Ref<FormDefinition>) {
   // Clicking the open row again collapses it.
   const selectField = (at: FieldPosition) => {
     selection.value = isSelected(at.step, at.index) ? undefined : { kind: 'field', at }
+  }
+  /** Opens a field without toggling (a link to it, e.g. from the list of problems) and scrolls it into view. */
+  const focusField = (at: FieldPosition) => {
+    if (!definition.value.steps[at.step]?.fields[at.index]) return
+    selection.value = { kind: 'field', at }
+    void nextTick(() => document.getElementById(`form-builder-field-${at.step}-${at.index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   const selectStep = (index: number) => {
     selection.value = isStepSelected(index) ? undefined : { kind: 'step', index }
@@ -140,6 +146,8 @@ export function useFormBuilderEditor(definition: Ref<FormDefinition>) {
   /** Inserts a new field of `type` at exactly `at` and selects it. */
   function addField(type: FieldType, at: FieldPosition) {
     const field = createField(definition.value, type)
+    // A new group starts empty, so its settings open on the guided "add the first field" step.
+    if (type === 'repeat') field.repeat = { fields: [] }
     const next = insertField(definition.value, at, field)
     definition.value = next
     // `definition` is a v-model: reading it straight after assigning still gives the old value, so look the
@@ -232,11 +240,11 @@ export function useFormBuilderEditor(definition: Ref<FormDefinition>) {
   /** Fields a condition at the given position may look at: input fields before it, in definition order. */
   function conditionFields(step: number, index: number) {
     return definition.value.steps.flatMap((s, si) =>
-      si > step ? [] : s.fields.slice(0, si === step ? index : undefined).filter(f => f.type !== 'markdown' && f.type !== 'captcha').map(f => f.key))
+      si > step ? [] : s.fields.slice(0, si === step ? index : undefined).filter(f => f.type !== 'markdown' && f.type !== 'captcha'))
   }
 
   return {
-    selection, selectedField, selectedStep, isSelected, isStepSelected, selectField, selectStep,
+    selection, selectedField, selectedStep, isSelected, isStepSelected, selectField, focusField, selectStep,
     dragged, slot, startFieldDrag, startStepDrag, endDrag, overField, overStepBody, overStep, overStepSlot, drop,
     isFieldDragged, isStepDragged, showLine, showStepLine,
     addField, addStep, removeAtField, copyField, nudge, nudgeStep, deleteStep, patchField, renameKey, patchStep, moveToStep,

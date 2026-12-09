@@ -1,4 +1,5 @@
 import type { FormDefinition, FormField } from '../../types'
+import { emptyRepeatRow, repeatLimits, repeatRows } from './repeat'
 
 /** localStorage key of the saved answers of one version of a form. */
 export function formDraftKey(slug: string, version: number | string): string {
@@ -29,7 +30,13 @@ export function formDraftAnswers(definition: Pick<FormDefinition, 'steps'>, stat
     for (const field of step.fields) {
       const value = state[field.key]
       if (!draftable(field) || isFileList(value) || isEmpty(value)) continue
-      answers[field.key] = value
+      if (field.type === 'repeat' && field.repeat) {
+        const { fields } = field.repeat
+        const rows = repeatRows(value).slice(0, repeatLimits(field).max).map(row =>
+          Object.fromEntries(fields.filter(child => draftable(child) && !isEmpty(row[child.key])).map(child => [child.key, row[child.key]])))
+        if (rows.some(row => Object.keys(row).length)) answers[field.key] = rows
+      }
+      else answers[field.key] = value
     }
   }
   return answers
@@ -50,11 +57,19 @@ export function parseFormDraft(raw: string | null | undefined): FormDraft | unde
 
 /** Copies the draft answers into `state`, only for fields the definition still has and a draft may hold. Returns how many. */
 export function applyFormDraft(definition: Pick<FormDefinition, 'steps'>, state: Record<string, unknown>, answers: Record<string, unknown>): number {
+  const saved = formDraftAnswers(definition, answers)
   let applied = 0
   for (const step of definition.steps) {
     for (const field of step.fields) {
-      if (!draftable(field) || !(field.key in answers) || isEmpty(answers[field.key])) continue
-      state[field.key] = answers[field.key]
+      if (!Object.hasOwn(saved, field.key)) continue
+      const value = saved[field.key]
+      if (field.type === 'repeat' && field.repeat) {
+        const { fields } = field.repeat
+        const rows = repeatRows(value).map(row => ({ ...emptyRepeatRow(fields), ...row }))
+        while (rows.length < repeatLimits(field).min) rows.push(emptyRepeatRow(fields))
+        state[field.key] = rows
+      }
+      else state[field.key] = value
       applied++
     }
   }

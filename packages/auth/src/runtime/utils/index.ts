@@ -73,6 +73,7 @@ export {
   expandScopes,
   hasPolicyRecord,
   holds,
+  holdsEveryUserPermission,
   implicitPermissions,
   isKnownPermission,
   isKnownScope,

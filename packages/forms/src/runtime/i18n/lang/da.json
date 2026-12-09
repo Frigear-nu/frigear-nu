@@ -39,9 +39,15 @@
       "device": "Enhed"
     },
     "field": {
+      "insertSuggestion": "Indsæt {value} i det tomme felt",
       "phoneCountry": "Land",
       "help": "Mere om dette felt",
-      "helpFor": "Mere om {label}"
+      "helpFor": "Mere om {label}",
+      "repeatRow": "Række {number}",
+      "addRow": "Tilføj række",
+      "addRowHint": "Tilføj et sæt svar til denne gruppe",
+      "removeRow": "Fjern række",
+      "removeRowHint": "Fjern række {number} og dens svar"
     },
     "draft": {
       "restored": "Vi har gendannet dine svar",
@@ -97,9 +103,13 @@
       "maxFiles": "Upload højst {max} fil(er).",
       "maxSize": "{name} er større end {max} MB.",
       "accept": "{name} er ikke en tilladt filtype.",
-      "captcha": "Udfyld captchaen."
+      "captcha": "Udfyld captchaen.",
+      "minRows": "Tilføj mindst {min} række(r).",
+      "maxRows": "Tilføj højst {max} række(r)."
     },
     "admin": {
+      "exportSubmission": "Download svar som CSV",
+      "exportSubmissionHint": "Gem svarene fra denne indsendelse som en CSV-fil",
       "title": "Formularer",
       "new": "Ny formular",
       "newHint": "Navngiv en ny formular, og byg derefter felterne i editoren",
@@ -133,9 +143,9 @@
       "invalidJson": "JSON er ugyldig.",
       "importHint": "Indsæt én formular eller en liste af formularer (hver med slug, name og definition). Formularer med et eksisterende slug springes over.",
       "definition": "Definition (JSON)",
-      "invalidDefinition": "Definitionen har fejl",
+      "invalidDefinition": "Formularen kan ikke gemmes endnu",
       "preview": "Forhåndsvisning",
-      "previewUnavailable": "Ret definitionen for at se en forhåndsvisning.",
+      "previewUnavailable": "Ret problemerne over byggeren for at se en forhåndsvisning.",
       "builder": "Opbygning",
       "json": "JSON",
       "access": "Adgang",
@@ -202,7 +212,8 @@
       },
       "attention": {
         "failed": "Besvarelser, der ikke kunne leveres"
-      }
+      },
+      "issueEmptyGroup": "Tilføj mindst ét felt til hver række."
     },
     "schedule": {
       "closed": "Formularen er lukket.",
@@ -349,6 +360,9 @@
       "secretImmediate": "Gemmes med det samme, uafhængigt af formularens Gem."
     },
     "builder": {
+      "inputIcon": "Feltikon",
+      "inputSuggestion": "Foreslået tekst",
+      "inputSuggestionHint": "Besøgende kan indsætte teksten i det tomme felt.",
       "singleConfirmTitle": "Skift til én side?",
       "singleConfirmDescription": "Alle trin samles på én side. Trinnenes titler, beskrivelser og betingelser går tabt, og hvis du skifter tilbage til trin, bliver de ikke gendannet.",
       "singleConfirmButton": "Skift til én side",
@@ -414,7 +428,9 @@
         "in": "er en af",
         "empty": "er tomt",
         "notEmpty": "har et svar",
-        "truthy": "har et svar"
+        "truthy": "har et svar",
+        "unchecked": "er ikke afkrydset",
+        "checked": "er afkrydset"
       },
       "types": {
         "text": "Kort tekst",
@@ -428,7 +444,8 @@
         "checkbox": "Afkrydsningsfelt",
         "file": "Filupload",
         "markdown": "Tekstblok",
-        "captcha": "Captcha"
+        "captcha": "Captcha",
+        "repeat": "Gentagelig feltgruppe"
       },
       "translate": "Oversæt",
       "translateHint": "Skriv en separat tekst til hvert sprog",
@@ -437,7 +454,41 @@
       "removeLanguage": "Fjern {locale}",
       "removeLanguageHint": "Fjern sproget og dets tekst",
       "addLanguage": "Tilføj sprog, f.eks. en",
-      "addLanguageHint": "Tilføj en række til den sprogkode, du har skrevet"
+      "addLanguageHint": "Tilføj en række til den sprogkode, du har skrevet",
+      "repeatMin": "Mindste antal rækker",
+      "repeatMax": "Største antal rækker",
+      "repeatAddLabel": "Tekst på knappen til at tilføje en række",
+      "removeRepeatFieldHint": "Fjern feltet og dets svar fra hver række",
+      "addRepeatField": "Tilføj felt til hver række",
+      "addRepeatFieldHint": "Tilføj endnu et felt sidst i hver række",
+      "repeatFieldCount": "{count} felter pr. række",
+      "repeatFieldCountOne": "1 felt pr. række",
+      "invalidBadge": "Skal rettes",
+      "repeatEmptyBadge": "Ingen felter endnu",
+      "duplicateRepeatFieldHint": "Tilføj en kopi af feltet til hver række, lige under det",
+      "repeatFieldsTitle": "Felter i hver række",
+      "repeatFieldsHint": "Besøgende besvarer dem én gang pr. række, for eksempel én række pr. holdmedlem.",
+      "repeatEmptyTitle": "Tilføj det første felt i hver række",
+      "repeatEmptyDescription": "Besøgende kan udfylde de samme spørgsmål flere gange. Vælg det felt, hver række starter med; du kan tilføje flere og ændre rækkefølgen senere.",
+      "repeatAddFirst": "Tilføj første felt",
+      "repeatAddFirstHint": "Vælg det felt, hver række starter med",
+      "repeatFieldsFull": "En række kan have højst {max} felter",
+      "repeatRowsTitle": "Rækker",
+      "repeatMinRequiredHint": "Mindst 1, fordi gruppen er påkrævet.",
+      "repeatMinHint": "Besøgende starter med så mange rækker; 0 gør gruppen valgfri.",
+      "repeatMaxHint": "Besøgende kan ikke tilføje flere rækker end dette.",
+      "repeatAddLabelHint": "Lad feltet stå tomt for at bruge “Tilføj række”. Skriv hvad en række er, for eksempel “Tilføj holdmedlem”.",
+      "validationTitle": "Validering",
+      "logicTitle": "Placering og logik",
+      "childKeyHint": "Identificerer svaret i en række. Bogstaver, tal og understregninger.",
+      "conditionalHint": "Skjul dette, indtil et tidligere svar passer.",
+      "conditionField": "Felt der tjekkes",
+      "conditionOp": "Sammenligning",
+      "conditionValues": "Vælg værdier",
+      "conditionValue": "Vælg en værdi",
+      "emptyTitle": "Tilføj det første felt",
+      "emptyDescription": "Vælg hvad der skal spørges om først. Hvert felt åbner sine indstillinger lige under sig, og forhåndsvisningen ved siden af viser, hvad besøgende ser.",
+      "addFirstFieldHint": "Vælg typen af formularens første felt"
     },
     "permissions": {
       "manage": "Administrer formularer",

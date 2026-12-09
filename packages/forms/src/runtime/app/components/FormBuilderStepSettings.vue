@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { FormStep } from '../../../types'
+import type { FormField, FormStep } from '../../../types'
 import { useModuleT } from '#imports'
 
 // Settings of a selected step: title, help text and the condition that shows it.
 defineProps<{
   step: FormStep
-  /** Keys of the fields the step condition may look at. */
-  conditionFields: string[]
+  /** The fields the step condition may look at. */
+  conditionFields: FormField[]
 }>()
 const emit = defineEmits<{ patch: [patch: Partial<FormStep>] }>()
 

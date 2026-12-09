@@ -5,25 +5,53 @@ import type { TableColumn } from '@nuxt/ui'
 import type { UserRow, UsersPage } from '../utils/admin-user'
 import { ADMIN_USERS_KEY } from '../utils/admin-user'
 import { useUserActions } from '../composables/useUserActions'
-import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useTableQuery, useTableSort } from '#imports'
+import type { StatusBadgeItem } from '@frigear-nu/ui/types'
+import { computed, emptyCell, errorMessage, h, navigateTo, resolveComponent, tableUi, useFetch, useFormat, useModuleT, useNuxtApp, useRoute, useRouter, useTableQuery, useTableSort, watch } from '#imports'
 
 defineOptions({ name: 'UsersAdminPage' })
 
 const t = useModuleT('users')
+const i18n = useNuxtApp().$i18n as { t: (key: string) => string, te?: (key: string) => boolean } | undefined
+const route = useRoute()
+const router = useRouter()
 const format = useFormat()
 const actions = useUserActions()
 
 // `all` stands for no filter (a select cannot hold an empty value).
 const { page, pageSize, search, sort: sortState, filters, query, filtered, reset } = useTableQuery({
   sort: { id: 'createdAt', desc: true },
-  filters: { verified: 'all', role: 'all', mediaOptOut: 'all', membership: 'all', membershipPlan: '*' },
+  filters: { verified: 'all', role: 'all', membership: 'all', membershipPlan: '*' },
 })
 const sort = useTableSort(null, sortState)
 const { sorting } = sort
 
+// Params the list does not own: the `admin.users.filters` widgets set their own (read by a `users:admin:list` hook on the
+// server), and they go along with the list's query and the export.
+const OWN_QUERY_KEYS = new Set(['page', 'pageSize', 'q', 'sort', 'order', ...Object.keys(filters)])
+const extraQuery = computed(() => Object.fromEntries(Object.entries(route.query)
+  .filter(([key, value]) => !OWN_QUERY_KEYS.has(key) && typeof value === 'string' && value !== '')) as Record<string, string>)
+watch(extraQuery, () => {
+  page.value = 1
+}, { deep: true })
+const listQuery = computed(() => ({ ...extraQuery.value, ...query.value }))
+const narrowed = computed(() => filtered.value || Object.keys(extraQuery.value).length > 0)
+
+/** Clears the search and every filter, the widgets' params too. */
+async function clearFilters() {
+  if (Object.keys(extraQuery.value).length) {
+    await router.replace({ query: Object.fromEntries(Object.entries(route.query).filter(([key]) => OWN_QUERY_KEYS.has(key))) })
+  }
+  reset()
+}
+
+// `admin.users.filters`: a widget per filter of another module or the host, in the toolbar (`@frigear-nu/widget` is
+// optional). It gets the route's `query` and sets its own param in the URL.
+const WidgetArea = resolveComponent('WidgetArea')
+const filterWidgets = typeof WidgetArea === 'string' ? undefined : WidgetArea
+
 const { data, status, error, refresh } = await useFetch<UsersPage>(usersApi.admin.users, {
   key: ADMIN_USERS_KEY,
-  query,
+  query: listQuery,
 })
 const rows = computed(() => data.value?.items ?? [])
 // The export takes the list's filters and sort but no page. An `external` link renders its `to` as a string, so build
@@ -31,7 +59,7 @@ const rows = computed(() => data.value?.items ?? [])
 const membershipExportHref = computed(() => {
   const url = data.value?.membershipExportUrl
   if (!url) return undefined
-  const { page: _page, pageSize: _pageSize, ...filterQuery } = query.value
+  const { page: _page, pageSize: _pageSize, ...filterQuery } = listQuery.value
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(filterQuery)) {
     if (value !== undefined && value !== '') params.set(key, String(value))
@@ -63,8 +91,8 @@ const pending = computed(() => status.value === 'pending')
 const loading = computed(() => pending.value && !data.value)
 const refreshing = computed(() => pending.value && !!data.value)
 
-function showMembers() {
-  reset()
+async function showMembers() {
+  await clearFilters()
   filters.membership = 'active'
   page.value = 1
 }
@@ -85,11 +113,16 @@ const dateCell = (value?: string | null) => value
   ? h('time', { datetime: value, title: format.dateTime(value), class: 'tabular-nums' }, format.date(value))
   : emptyCell()
 
-// The user's own media choices, for whoever takes photos or posts about people.
-const mediaBadges = (user: UserRow) => [
-  user.photoOptOut ? h(StatusBadge, { status: 'noPhotos', colors: { nophotos: 'warning' }, icon: 'i-lucide-camera-off', size: 'sm', label: t('admin.media.noPhotos', 'No photos') }) : null,
-  user.tagOptOut ? h(StatusBadge, { status: 'noTagging', colors: { notagging: 'warning' }, icon: 'i-lucide-tag', size: 'sm', label: t('admin.media.noTagging', 'No tagging') }) : null,
-].filter(Boolean)
+// Badges other modules and the host add to a user (`users:dto`), labelled through the app's messages.
+const badgeLabel = (badge: StatusBadgeItem) => i18n?.te?.(badge.labelKey) ? i18n.t(badge.labelKey) : badge.label
+const userBadges = (user: UserRow) => (user.badges ?? []).map(badge => h(StatusBadge, {
+  key: badge.key,
+  status: badge.key,
+  colors: { [badge.key.toLowerCase()]: badge.color ?? 'neutral' },
+  icon: badge.icon,
+  size: 'sm',
+  label: badgeLabel(badge),
+}))
 
 const columns = computed<TableColumn<UserRow>[]>(() => [
   {
@@ -99,7 +132,7 @@ const columns = computed<TableColumn<UserRow>[]>(() => [
       title: userDisplayName(row.original),
       description: row.original.email,
       avatar: { alt: row.original.name },
-    }, { badges: () => mediaBadges(row.original) }),
+    }, { badges: () => userBadges(row.original) }),
   },
   ...(hasRoles.value
     ? [{
@@ -141,12 +174,6 @@ const columns = computed<TableColumn<UserRow>[]>(() => [
     meta: { class: { th: 'w-0', td: 'w-0' } },
     cell: ({ row }) => h(RowMenu, { items: actions.menu(row.original), subject: row.original.name }),
   },
-])
-
-const mediaOptOutOptions = computed(() => [
-  { label: t('admin.media.all', 'Any photo choice'), value: 'all' },
-  { label: t('admin.media.noPhotos', 'No photos'), value: 'photo' },
-  { label: t('admin.media.noTagging', 'No tagging'), value: 'tag' },
 ])
 
 const verifiedOptions = computed(() => [
@@ -200,12 +227,12 @@ const addUser = () => actions.create()
           :items="verifiedOptions"
           class="w-40"
         />
-        <USelect
-          v-model="filters.mediaOptOut"
-          :items="mediaOptOutOptions"
-          :aria-label="t('admin.media.filter', 'Photo choices')"
-          class="w-44"
-          icon="i-lucide-camera-off"
+        <component
+          :is="filterWidgets"
+          v-if="filterWidgets"
+          name="admin.users.filters"
+          :context="{ query: route.query }"
+          grid-class="contents"
         />
         <USelect
           v-if="hasRoles"
@@ -249,12 +276,12 @@ const addUser = () => actions.create()
           :tooltip="t('admin.exportMembersHint', 'Download all memberships matching the filters as CSV')"
         />
         <UButton
-          v-if="filtered"
+          v-if="narrowed"
           variant="ghost"
           color="neutral"
           icon="i-lucide-x"
           :label="t('admin.filters.clear', 'Clear filters')"
-          @click="reset"
+          @click="clearFilters"
         />
       </PageToolbar>
 
@@ -276,8 +303,8 @@ const addUser = () => actions.create()
               icon="i-lucide-users"
               variant="naked"
               :title="t('admin.empty', 'No users match')"
-              :actions="[filtered
-                ? { label: t('admin.filters.clear', 'Clear filters'), color: 'neutral', variant: 'outline', onClick: reset }
+              :actions="[narrowed
+                ? { label: t('admin.filters.clear', 'Clear filters'), color: 'neutral', variant: 'outline', onClick: clearFilters }
                 : { label: t('admin.create', 'Add user'), icon: 'i-lucide-plus', onClick: addUser }]"
             />
           </template>

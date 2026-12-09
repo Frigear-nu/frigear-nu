@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { SQL } from 'drizzle-orm'
 
 import type { Translated } from '@frigear-nu/ui/translated'
 import type { Schedule } from '@frigear-nu/module-kit/schedule'
@@ -235,7 +236,7 @@ export type OperationWristbandOperationDto = OperationWristbandRegisterOption['o
 /**
  * What one CSV row of a wristband import does: `create` (a first band for the person), `replace` (the person's active
  * band becomes `lost` and this one is added), `unchanged` (the person wears this band already), `unmatched` (no user
- * found), `ambiguous` (more than one user has the people number), `conflict` (the number or UID is someone else's, the
+ * found), `ambiguous` (more than one user has the value of an app's identity column), `conflict` (the number or UID is someone else's, the
  * file names it twice, or the person's band has another UID) or `invalid` (a value is missing or malformed).
  */
 export type OperationWristbandImportAction = 'create' | 'replace' | 'unchanged' | 'unmatched' | 'ambiguous' | 'conflict' | 'invalid'
@@ -246,7 +247,8 @@ export type OperationWristbandImportRow = {
   action: OperationWristbandImportAction
   /**
    * Why a row is not applied: `number_taken`, `nfc_taken`, `duplicate_in_file`, `nfc_differs`, `number_missing`,
-   * `number_too_long`, `nfc_invalid`, `identity_missing`, `user_id_invalid`; `null` otherwise.
+   * `number_too_long`, `nfc_invalid`, `identity_missing`, `user_id_invalid`, `user_not_found`, `identity_shared`;
+   * `null` otherwise.
    */
   reason: string | null
   userId: number | null
@@ -254,6 +256,40 @@ export type OperationWristbandImportRow = {
   email: string | null
   number: string
   nfcUid: string | null
+  /**
+   * The row's other columns, by their folded header name (lowercase letters and digits), with an app's identity
+   * columns (`operations:wristbands:identities`) under their `column` and normalized: `{ peopleNumber: 'P-1' }`.
+   */
+  extra: Record<string, string>
+}
+
+/**
+ * A column an app adds to the wristband CSV import to find people by (`operations:wristbands:identities`), such as an
+ * id in an external system that the app keeps on `users`. Rows without a user id or email are matched through the
+ * identities in the order they were pushed; more than one user with a row's value makes the row `ambiguous`
+ * (`identity_shared`).
+ */
+export interface OperationWristbandIdentity {
+  /** The key of the value in the import row's `extra`, e.g. `peopleNumber`. */
+  column: string
+  /** The header names that mean it, folded (lowercase letters and digits): `['peoplenumber', 'personnumber']`. */
+  aliases: string[]
+  /** The value as stored, or `null` when it is not one (the row then has no value for it). Default: trimmed. */
+  normalize?: (value: string) => string | null
+  /** The condition on `users` matching any of `values` (normalized): ORed into the import's one users query. */
+  where: (values: string[]) => SQL
+  /** The value of a loaded user row (every `users` column but the credentials), compared with the normalized ones. */
+  key: (user: Record<string, unknown>) => string | null | undefined
+}
+
+/**
+ * Context of `operations:wristbands:identities`: called once per import (the check and the commit), before any query.
+ * Push the app's identity columns into `identities`; never query here.
+ */
+export type OperationWristbandsIdentitiesContext = {
+  event: H3Event | undefined
+  operationId: string
+  identities: OperationWristbandIdentity[]
 }
 
 /** What `POST /api/admin/operations/:id/wristbands/import` answers. `applied` is 0 on a dry run. */

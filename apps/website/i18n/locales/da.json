@@ -250,5 +250,55 @@
   "permissions": {
     "frigearIdRead": "Vise dit Frigear ID",
     "frigearIdVerify": "Scanne Frigear ID'er"
+  },
+  "volunteerProfile": {
+    "peopleNumber": {
+      "title": "People-ID",
+      "label": "People-ID",
+      "description": "Dit nummer i det frivilligsystem, vi bruger, hvis du har et. Kun personale, der har brug for det, kan se det.",
+      "adminDescription": "Personens id i et eksternt system, fx et frivilligsystem. Lad feltet stå tomt for at fjerne det.",
+      "tooLong": "Brug højst {max} tegn.",
+      "save": "Gem People-ID",
+      "saved": "People-ID gemt",
+      "adminSaved": "People-ID for {name} er gemt",
+      "saveFailed": "Kunne ikke gemme People-ID'et."
+    },
+    "media": {
+      "title": "Fotos og tagging",
+      "description": "Fortæl fotografer og dem, der laver opslag om os, hvad du foretrækker. Du kan stadig komme med på fotos, hvor du ikke er i fokus, fx billeder af publikum.",
+      "adminDescription": "Brugerens eget valg, som ændres på deres profil.",
+      "photo": {
+        "label": "Ingen fotos af mig",
+        "description": "Tag ikke billeder med mig som hovedmotiv."
+      },
+      "tag": {
+        "label": "Ingen tagging",
+        "description": "Tag eller navngiv mig ikke i opslag og på fotos online."
+      },
+      "saved": "Fotovalg gemt",
+      "saveFailed": "Kunne ikke gemme dine fotovalg.",
+      "filter": "Fotovalg",
+      "all": "Alle fotovalg",
+      "noPhotos": "Ingen fotos",
+      "noTagging": "Ingen tagging",
+      "photos": "Fotos",
+      "photosOptOut": "Må ikke fotograferes som hovedmotiv",
+      "tagging": "Tagging online",
+      "taggingOptOut": "Må ikke tagges i opslag eller på fotos",
+      "allowed": "Ingen indvendinger"
+    },
+    "crew": {
+      "export": "Eksportér fravalg af fotos",
+      "exportHelp": "Et regneark med alle deltagere, der ikke vil fotograferes eller tagges."
+    }
+  },
+  "audit": {
+    "actions": {
+      "crew": {
+        "mediaOptOuts": {
+          "exported": "Eksporterede fravalg af fotos"
+        }
+      }
+    }
   }
 }

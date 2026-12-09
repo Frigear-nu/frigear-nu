@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import type { Translated } from '@frigear-nu/ui/translated'
+import type { UserRef } from '@frigear-nu/users'
 
 export type { Translated }
 
@@ -474,6 +475,19 @@ export type TeamsMembersCandidatesContext = {
   rules: TeamRoleMappingDto[]
   userIds: Set<number>
 }
+
+/**
+ * Context of `teams:public:members`: the members listed on one public team page (`kind: 'team'`) or project page
+ * (`kind: 'project'`), once per response with the whole batch. `users[i]` is the user behind `members[i]`, as
+ * `loadUserRefs` already loaded it (every users column the app maps through `users:dto` with `kind: 'ref'`). Change the
+ * members in place (set `avatar` to `null` to hide a photo); never query here. The page is sorted afterwards.
+ */
+export type TeamsPublicMembersContext = {
+  event: H3Event
+} & (
+  | { kind: 'team', members: PublicTeamMemberDto[], users: UserRef[] }
+  | { kind: 'project', members: PublicProjectMemberDto[], users: UserRef[] }
+)
 
 /** A project member's role: a project lead, or a member. */
 export type ProjectMemberRole = 'lead' | 'member'

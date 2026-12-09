@@ -14,6 +14,23 @@ export type PageTabItem = NavigationMenuItem & { value?: string }
 /** The colours `statusColor` maps a status to (a subset of Nuxt UI's badge colours). */
 export type StatusColor = 'success' | 'warning' | 'error' | 'neutral' | 'info' | 'primary'
 
+/**
+ * A badge one module (or the host) adds to another module's row, as data: the row's owner renders it with
+ * `StatusBadge` (`:status="key" :label :icon :colors="{ [key]: color }"`, the label translated through `labelKey`).
+ * Plain JSON, so it can travel in an API response.
+ */
+export interface StatusBadgeItem {
+  /** Unique within the row; also the badge's status. */
+  key: string
+  /** The full i18n key of the label (`volunteer.badges.noPhotos`); `label` shows when the app has no such message. */
+  labelKey: string
+  /** The English fallback of the label. */
+  label: string
+  icon?: string
+  /** Defaults to `neutral`. */
+  color?: StatusColor
+}
+
 /** Anything the date helpers accept: a `Date`, an ISO string or a timestamp. */
 export type DateValue = string | number | Date
 

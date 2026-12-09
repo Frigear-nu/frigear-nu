@@ -259,6 +259,15 @@ export function expandHeld(held: readonly string[], registry: PermissionRegistry
   return Object.keys(registry.permissions).filter(name => holds(held, name, registry)).sort()
 }
 
+/**
+ * Whether a held list covers every permission a user can hold: every registered permission except `device` ones (no
+ * user ever holds those), sensitive ones by name. This is the top role (an admin granted `*` plus every sensitive
+ * permission), the one who may manage their own role and give themselves a membership.
+ */
+export function holdsEveryUserPermission(held: readonly string[], registry: PermissionRegistry): boolean {
+  return Object.values(registry.permissions).every(permission => permission.device || holds(held, permission.name, registry))
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Scopes
 // ---------------------------------------------------------------------------------------------------------------------

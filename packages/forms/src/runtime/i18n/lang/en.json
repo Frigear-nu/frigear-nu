@@ -39,9 +39,15 @@
       "device": "Device"
     },
     "field": {
+      "insertSuggestion": "Insert {value} into the empty field",
       "phoneCountry": "Country",
       "help": "More about this field",
-      "helpFor": "More about {label}"
+      "helpFor": "More about {label}",
+      "repeatRow": "Row {number}",
+      "addRow": "Add row",
+      "addRowHint": "Add another set of answers to this group",
+      "removeRow": "Remove row",
+      "removeRowHint": "Remove row {number} and its answers"
     },
     "draft": {
       "restored": "We restored your answers",
@@ -97,9 +103,13 @@
       "maxFiles": "Upload at most {max} file(s).",
       "maxSize": "{name} is larger than {max} MB.",
       "accept": "{name} is not an accepted file type.",
-      "captcha": "Please complete the captcha."
+      "captcha": "Please complete the captcha.",
+      "minRows": "Add at least {min} row(s).",
+      "maxRows": "Add at most {max} row(s)."
     },
     "admin": {
+      "exportSubmission": "Download answers CSV",
+      "exportSubmissionHint": "Save the answers from this submission to a CSV file",
       "title": "Forms",
       "new": "New form",
       "newHint": "Name a new form, then build its fields in the editor",
@@ -133,9 +143,9 @@
       "invalidJson": "The JSON is not valid.",
       "importHint": "Paste one form or a list of forms (each with slug, name and definition). Forms whose slug already exists are skipped.",
       "definition": "Definition (JSON)",
-      "invalidDefinition": "The definition has problems",
+      "invalidDefinition": "The form cannot be saved yet",
       "preview": "Preview",
-      "previewUnavailable": "Fix the definition to see a preview.",
+      "previewUnavailable": "Fix the problems listed above the builder to see a preview.",
       "builder": "Builder",
       "json": "JSON",
       "access": "Access",
@@ -202,7 +212,8 @@
       },
       "attention": {
         "failed": "Form submissions that failed delivery"
-      }
+      },
+      "issueEmptyGroup": "Add at least one field to each row."
     },
     "schedule": {
       "closed": "This form is closed.",
@@ -349,6 +360,9 @@
       "secretImmediate": "Saved immediately, independent of the form Save."
     },
     "builder": {
+      "inputIcon": "Input icon",
+      "inputSuggestion": "Suggested input",
+      "inputSuggestionHint": "Visitors can insert this text into the empty field.",
       "singleConfirmTitle": "Switch to a single page?",
       "singleConfirmDescription": "All steps are merged into one page. Step titles, descriptions and step conditions are lost, and switching back to steps will not restore them.",
       "singleConfirmButton": "Switch to single page",
@@ -414,7 +428,9 @@
         "in": "is one of",
         "empty": "is empty",
         "notEmpty": "has an answer",
-        "truthy": "has an answer"
+        "truthy": "has an answer",
+        "unchecked": "is not ticked",
+        "checked": "is ticked"
       },
       "types": {
         "text": "Short text",
@@ -428,7 +444,8 @@
         "checkbox": "Checkbox",
         "file": "File upload",
         "markdown": "Text block",
-        "captcha": "Captcha"
+        "captcha": "Captcha",
+        "repeat": "Repeatable group"
       },
       "translate": "Translate",
       "translateHint": "Write a separate text for each language",
@@ -437,7 +454,41 @@
       "removeLanguage": "Remove {locale}",
       "removeLanguageHint": "Remove this language and its text",
       "addLanguage": "Add language, e.g. da",
-      "addLanguageHint": "Add a row for the language code you typed"
+      "addLanguageHint": "Add a row for the language code you typed",
+      "repeatMin": "Minimum rows",
+      "repeatMax": "Maximum rows",
+      "repeatAddLabel": "Add row button label",
+      "removeRepeatFieldHint": "Remove this field and its answers from every row",
+      "addRepeatField": "Add field to each row",
+      "addRepeatFieldHint": "Add another field at the end of every row",
+      "repeatFieldCount": "{count} fields per row",
+      "repeatFieldCountOne": "1 field per row",
+      "invalidBadge": "Needs attention",
+      "repeatEmptyBadge": "No fields yet",
+      "duplicateRepeatFieldHint": "Add a copy of this field to every row, right below it",
+      "repeatFieldsTitle": "Fields in each row",
+      "repeatFieldsHint": "Visitors answer these once per row, for example one row per team member.",
+      "repeatEmptyTitle": "Add the first field of each row",
+      "repeatEmptyDescription": "Visitors can fill in the same set of questions several times. Pick the field every row starts with; you can add more and reorder them later.",
+      "repeatAddFirst": "Add first field",
+      "repeatAddFirstHint": "Choose the field every row starts with",
+      "repeatFieldsFull": "A row can have at most {max} fields",
+      "repeatRowsTitle": "Rows",
+      "repeatMinRequiredHint": "At least 1, because the group is required.",
+      "repeatMinHint": "Visitors start with this many rows; 0 makes the group optional.",
+      "repeatMaxHint": "Visitors cannot add more rows than this.",
+      "repeatAddLabelHint": "Leave empty to use “Add row”. Name what a row is, for example “Add team member”.",
+      "validationTitle": "Validation",
+      "logicTitle": "Placement and logic",
+      "childKeyHint": "Identifies the answer within a row. Letters, digits and underscores.",
+      "conditionalHint": "Hide this until an earlier answer matches.",
+      "conditionField": "Field to check",
+      "conditionOp": "Comparison",
+      "conditionValues": "Choose values",
+      "conditionValue": "Choose a value",
+      "emptyTitle": "Add the first field",
+      "emptyDescription": "Pick what to ask first. Each field opens its settings right below it, and the preview next to the canvas shows what visitors see.",
+      "addFirstFieldHint": "Choose the type of the first field of the form"
     },
     "permissions": {
       "manage": "Manage forms",

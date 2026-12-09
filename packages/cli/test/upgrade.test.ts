@@ -7,6 +7,7 @@ import { duplicateVersions, findPins, movePatchedDependencies, sharedDuplicates,
 import { pendingMigrations } from '../src/upgrade/migrate.ts'
 import { compareVersions, rewriteRange } from '../src/upgrade/versions.ts'
 import { migrations } from '../src/upgrades/index.ts'
+import { mergeUsersExtension } from '../src/upgrades/host-user-fields.ts'
 import { addAppSecret } from '../src/upgrades/session.ts'
 
 describe('versions', () => {
@@ -124,6 +125,28 @@ describe('addAppSecret', () => {
   })
   it('goes at the end otherwise', () => {
     expect(addAppSecret('A=1')).toBe('A=1\n# Seals the session cookie (32+ random characters).\nNUXT_APP_SECRET=\n')
+  })
+})
+
+describe('mergeUsersExtension', () => {
+  it('adds the users export and the drizzle imports it needs', () => {
+    const merged = mergeUsersExtension('import { text } from \'drizzle-orm/sqlite-core\'\n\nexport const posts = defineTableColumns({ summary: text() })\n', 'sqlite')!
+    expect(merged).toContain('import { index, integer, sqliteTable, text } from \'drizzle-orm/sqlite-core\'')
+    expect(merged).toContain('export const posts = defineTableColumns({ summary: text() })')
+    expect(merged).toContain('export const users = sqliteTable(\'users\', {')
+    expect(merged).toContain('index(\'users_people_number_idx\').on(t.peopleNumber)')
+  })
+
+  it('adds an import line when the file has none for the dialect', () => {
+    const merged = mergeUsersExtension('import { defineTableColumns } from \'@frigear-nu/module-kit/utils\'\n', 'postgresql', false)!
+    expect(merged).toMatch(/module-kit\/utils'\nimport \{ boolean, pgTable, text \} from 'drizzle-orm\/pg-core'\n/)
+    expect(merged).toContain('photoOptOut: boolean().notNull().default(false),')
+    expect(merged).not.toContain('index(')
+  })
+
+  it('leaves a file that already exports users, or aliases a needed import, to a person', () => {
+    expect(mergeUsersExtension('export const users = defineTableColumns({ locale: text() })\n', 'sqlite')).toBeUndefined()
+    expect(mergeUsersExtension('import { text as t } from \'drizzle-orm/sqlite-core\'\n', 'sqlite')).toBeUndefined()
   })
 })
 
@@ -429,6 +452,66 @@ describe('upgradeWorkspace', () => {
     expect(report).toContain('/admin/documents')
     expect(await read('apps/site/nuxt.config.ts')).toBe(site)
     expect(report).not.toContain('apps/site/nuxt.config.ts')
+  })
+
+  it('keeps the dropped users columns in the app and lists the code that used them', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/users": "3.2.0", "@frigear-nu/crew": "0.1.5", "@frigear-nu/operations": "0.2.0" } }\n')
+    await write('apps/web/server/db/migrations/sqlite/0001_users.sql', 'CREATE TABLE `users` (`id` integer PRIMARY KEY NOT NULL);\n')
+    await write('apps/web/server/db/migrations/sqlite/0002_profile.sql', [
+      'ALTER TABLE `users` ADD `people_number` text;--> statement-breakpoint',
+      'ALTER TABLE `users` ADD `photo_opt_out` integer DEFAULT false NOT NULL;--> statement-breakpoint',
+      'CREATE INDEX `users_people_number_idx` ON `users` (`people_number`);',
+      '',
+    ].join('\n'))
+    await write('apps/web/app/components/Badge.vue', '<script setup lang="ts">\nconst no = user.photoOptOut\n</script>\n')
+    await write('apps/web/server/utils/import.ts', 'import { normalizeUserPeopleNumber } from \'@frigear-nu/users/api\'\nif (row.reason === \'people_number_shared\') {}\n')
+    await write('apps/site/package.json', '{ "dependencies": { "@frigear-nu/users": "3.2.0" } }\n')
+    await write('apps/site/nuxt.config.ts', 'export default defineNuxtConfig({})\n')
+    await write('apps/site/server/db/migrations/sqlite/0001_users.sql', 'CREATE TABLE `users` (`id` integer PRIMARY KEY NOT NULL);\n')
+    await write('apps/site/server/db/extend.sqlite.ts', 'export const users = defineTableColumns({ locale: text() })\n')
+    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/users': '4.0.0', '@frigear-nu/crew': '0.2.0', '@frigear-nu/operations': '0.3.0' })[name]
+
+    const dry = await upgradeWorkspace({ cwd: root, resolveLatest: resolve, dryRun: true })
+    expect(dry.report).toContain('The people number and media opt-outs moved into the app')
+    expect(dry.report).toContain('apps/web/server/db/extend.sqlite.ts: declares')
+
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: resolve })
+    const extend = await read('apps/web/server/db/extend.sqlite.ts')
+    expect(extend).toContain('import { index, integer, sqliteTable, text } from \'drizzle-orm/sqlite-core\'')
+    expect(extend).toContain('peopleNumber: text(),')
+    expect(extend).toContain('tagOptOut: integer({ mode: \'boolean\' }).notNull().default(false),')
+    expect(extend).toContain('index(\'users_people_number_idx\').on(t.peopleNumber)')
+    // and its twin
+    const twin = await read('apps/web/server/db/extend.postgresql.ts')
+    expect(twin).toContain('import { boolean, index, pgTable, text } from \'drizzle-orm/pg-core\'')
+    expect(twin).toContain('photoOptOut: boolean().notNull().default(false),')
+    // no users columns in its migrations: the site is left alone
+    expect(await read('apps/site/server/db/extend.sqlite.ts')).toBe('export const users = defineTableColumns({ locale: text() })\n')
+    expect(report).not.toContain('apps/site/server/db/extend.sqlite.ts')
+    expect(report).toContain('apps/web/app/components/Badge.vue:2')
+    expect(report).toContain('apps/web/server/utils/import.ts:1')
+    expect(report).toContain('`users:dto`')
+    expect(await read('apps/web/server/utils/import.ts')).toContain('\'identity_shared\'')
+    expect(report).toContain('`operations:wristbands:identities`')
+    expect(report).toContain('`crew:members`')
+
+    // a second run changes nothing
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/users": "3.2.0" } }\n')
+    const again = await upgradeWorkspace({ cwd: root, resolveLatest: resolve })
+    expect(await read('apps/web/server/db/extend.sqlite.ts')).toBe(extend)
+    expect(again.report).not.toContain('extend.sqlite.ts: declares')
+  })
+
+  it('asks a person to add the columns when the extend file already exports users', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/users": "3.2.0" } }\n')
+    await write('apps/web/server/db/migrations/sqlite/0002_profile.sql', 'ALTER TABLE `users` ADD `people_number` text;\n')
+    const own = 'import { text } from \'drizzle-orm/sqlite-core\'\n\nexport const users = sqliteTable(\'users\', { locale: text() })\n'
+    await write('apps/web/server/db/extend.sqlite.ts', own)
+    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/users': '4.0.0' })[name]
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: resolve })
+    expect(await read('apps/web/server/db/extend.sqlite.ts')).toBe(own)
+    expect(report).toContain('apps/web/server/db/extend.sqlite.ts: add these columns')
+    expect(report).not.toContain('users_people_number_idx\').on')
   })
 
   it('moves patched dependencies and their patch files', async () => {

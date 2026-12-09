@@ -164,7 +164,7 @@ const copy = () => copyText(json.value, t('preview.copied', 'Copied to clipboard
                   v-else
                   class="text-muted"
                 >
-                  {{ t('admin.previewUnavailable', 'Fix the definition to see a preview.') }}
+                  {{ t('admin.previewUnavailable', 'Fix the problems listed above the builder to see a preview.') }}
                 </p>
               </UContainer>
             </div>

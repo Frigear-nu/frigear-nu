@@ -1,10 +1,10 @@
-import type { FieldType, FormAccess, FormDefinition, FormDelivery, FormStorage, FormField, FormStep } from '../../types'
+import type { FieldType, FormAccess, FormDefinition, FormDelivery, FormStorage, FormField, FormStep, RepeatField } from '../../types'
 
 /** Where a field sits in a definition. */
 export type FieldPosition = { step: number, index: number }
 
 /** Field types in the order the builder palette lists them. */
-export const fieldTypes: FieldType[] = ['text', 'textarea', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'file', 'markdown', 'captcha']
+export const fieldTypes: FieldType[] = ['text', 'textarea', 'email', 'tel', 'number', 'date', 'select', 'radio', 'checkbox', 'repeat', 'file', 'markdown', 'captcha']
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max))
 
@@ -96,7 +96,11 @@ export function uniqueStepId(definition: FormDefinition, base = 'step'): string 
 
 /** A new field of the given type with sensible defaults. */
 export function createField(definition: FormDefinition, type: FieldType): FormField {
-  const field: FormField = { key: uniqueFieldKey(definition, type), type }
+  return fieldDefaults(uniqueFieldKey(definition, type), type)
+}
+
+function fieldDefaults<T extends FieldType>(key: string, type: T): FormField & { type: T } {
+  const field: FormField & { type: T } = { key, type }
   if (type === 'markdown') field.content = 'Text'
   else if (type !== 'captcha') field.label = 'Untitled'
   if (type === 'select' || type === 'radio') {
@@ -105,7 +109,13 @@ export function createField(definition: FormDefinition, type: FieldType): FormFi
   if (type === 'email') field.autocomplete = 'email'
   if (type === 'tel') field.autocomplete = 'tel'
   if (type === 'captcha') field.captcha = { provider: 'turnstile' }
+  if (type === 'repeat') field.repeat = { fields: [createRepeatField([], 'text')] }
   return field
+}
+
+export function createRepeatField(fields: readonly RepeatField[], type: RepeatField['type']): RepeatField {
+  const key = uniqueName(new Set(fields.map(field => field.key)), type, '_')
+  return fieldDefaults(key, type)
 }
 
 export function createStep(definition: FormDefinition): FormStep {
@@ -299,7 +309,8 @@ export function setAccess(definition: FormDefinition, patch: Partial<FormAccess>
 export function storageWarnings(definition: FormDefinition): { files: boolean, lost: boolean } {
   if (definition.storage !== 'none') return { files: false, lost: false }
   return {
-    files: definition.steps.some(step => step.fields.some(field => field.type === 'file')),
+    files: definition.steps.some(step => step.fields.some(field =>
+      field.type === 'file' || (field.type === 'repeat' && field.repeat?.fields.some(child => child.type === 'file')))),
     lost: !definition.delivery?.email,
   }
 }
@@ -312,4 +323,40 @@ export function emailFieldKeys(definition: FormDefinition): string[] {
 /** Select / radio fields whose answer can route the email. */
 export function routableFields(definition: FormDefinition): FormField[] {
   return definition.steps.flatMap(step => step.fields.filter(field => (field.type === 'select' || field.type === 'radio') && field.options?.length))
+}
+
+/** A copy of a repeatable group's field, right below it, with a key not used in the group yet. */
+export function duplicateRepeatField(fields: readonly RepeatField[], index: number): RepeatField[] {
+  const field = fields[index]
+  if (!field) return [...fields]
+  const copy = { ...structuredClone(field), key: uniqueName(new Set(fields.map(entry => entry.key)), field.key, '_') }
+  return [...fields.slice(0, index + 1), copy, ...fields.slice(index + 1)]
+}
+
+/** Where a problem in a definition sits, resolved from a validation issue path. */
+export type IssueLocation = {
+  /** Zero-based step, when the problem is inside one. */
+  step?: number
+  /** The field, when the problem is on (or inside) a field. */
+  at?: FieldPosition
+  field?: FormField
+  /** A field of a repeatable group, when the problem is on one. */
+  child?: RepeatField
+  /** What is left of the path below the field (or step), e.g. `['repeat', 'fields']`. */
+  rest: PropertyKey[]
+}
+
+/** Resolves a validation issue path (`steps.0.fields.2.repeat.fields.1.key`) to the step, field and group field it names. */
+export function describeIssuePath(definition: FormDefinition, path: readonly PropertyKey[]): IssueLocation {
+  if (path[0] !== 'steps' || typeof path[1] !== 'number' || !definition.steps[path[1]]) return { rest: [...path] }
+  const step = path[1]
+  if (path[2] !== 'fields' || typeof path[3] !== 'number') return { step, rest: path.slice(2) }
+  const at = { step, index: path[3] }
+  const field = definition.steps[step]!.fields[at.index]
+  if (!field) return { step, rest: path.slice(2) }
+  if (path[4] === 'repeat' && path[5] === 'fields' && typeof path[6] === 'number') {
+    const child = field.repeat?.fields[path[6]]
+    if (child) return { step, at, field, child, rest: path.slice(7) }
+  }
+  return { step, at, field, rest: path.slice(4) }
 }

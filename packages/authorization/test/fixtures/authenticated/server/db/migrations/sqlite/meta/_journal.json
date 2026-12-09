@@ -71,6 +71,13 @@
       "when": 1795960235059,
       "tag": "0009_users_profile_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796661571328,
+      "tag": "0010_users_drop_profile_extras",
+      "breakpoints": true
     }
   ]
 }

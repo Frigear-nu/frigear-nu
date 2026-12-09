@@ -85,6 +85,13 @@
       "when": 1796271727910,
       "tag": "0011_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796660327679,
+      "tag": "0012_users_drop_profile_extras",
+      "breakpoints": true
     }
   ]
 }

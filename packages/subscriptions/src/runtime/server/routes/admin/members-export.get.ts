@@ -7,6 +7,8 @@ import { subscriptionsMembershipRowWhere } from '../../utils/subscriptions'
 export default defineEventHandler(async (event) => {
   await authorize(event, subscriptionsAccess.permissions.export)
   await authorizeUsersAdmin(event, 'list')
+  // The users list's query, unknown params included: the `users:admin:list` hooks (search and filters of other modules
+  // and the host) apply to the export through `usersAdminListQuery`, as they do to the list.
   const query = await getValidatedQuery(event, usersAdminListQuerySchema.parse)
   const status = query.membership ?? 'active'
   const canReadPii = await allows(event, USERS_PII_PERMISSION)
@@ -52,7 +54,6 @@ export default defineEventHandler(async (event) => {
       plan: query.membershipPlan,
       role: query.role,
       verified: query.verified,
-      mediaOptOut: query.mediaOptOut,
       searched: query.q ? true : undefined,
     }).filter(([, value]) => value !== undefined)),
     data: { contactColumns: canReadPii },

@@ -42,6 +42,7 @@ export const formsApi = {
     secret: (formId: string, key: string) => `${ADMIN_BASE}/${enc(formId)}/secrets/${enc(key)}`,
     /** `GET` one submission. */
     submission: (id: string) => `${ADMIN_BASE}/submissions/${enc(id)}`,
+    submissionExport: (id: string) => `${ADMIN_BASE}/submissions/${enc(id)}/export.csv`,
     /** `GET` (download) one uploaded file of a submission. */
     submissionFile: (id: string, fileId: string) => `${ADMIN_BASE}/submissions/${enc(id)}/files/${enc(fileId)}`,
     /** `POST` to run delivery of a stored submission again. */

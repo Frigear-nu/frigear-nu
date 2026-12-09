@@ -17,7 +17,7 @@ import { USERS_MAX_AVATAR_BYTES } from './runtime/utils/avatar'
 import type { ModuleRoute } from '@frigear-nu/module-kit/utils'
 import { resolve as resolvePath } from 'node:path'
 import { readTermsFiles } from './terms'
-import type { ModuleOptions, PublicModuleOptions, UserDeletedContext, UsersMembershipFilterContext, UsersTermsAcceptedContext, UsersTermsRuntimeConfig } from './types'
+import type { ModuleOptions, PublicModuleOptions, UserDeletedContext, UsersAdminListContext, UsersDtoContext, UsersMembershipFilterContext, UsersTermsAcceptedContext, UsersTermsRuntimeConfig } from './types'
 
 export type {
   AdminUserDto,
@@ -25,6 +25,12 @@ export type {
   ProfileDto,
   PublicModuleOptions,
   UserDeletedContext,
+  UserDtoExtensions,
+  UserRef,
+  UsersAdminListContext,
+  UsersDtoContext,
+  UsersDtoKind,
+  UsersDtoRow,
   UsersMembershipFilterContext,
   UserTermsAcceptanceDto,
   UserTermsStatusDto,
@@ -39,6 +45,13 @@ declare module 'nitropack' {
     'users:admin:membership-filter': (ctx: UsersMembershipFilterContext) => void | Promise<void>
     /** A user was deleted (after their row is gone): remove what you keep about them. */
     'users:deleted': (ctx: UserDeletedContext) => void | Promise<void>
+    /**
+     * The module built user DTOs (`kind`: the staff DTOs, the caller's profile, or refs for other modules): add your fields
+     * to `dtos[i]` from `rows[i]` (the full row, your columns included). Once per response; never query here.
+     */
+    'users:dto': (ctx: UsersDtoContext) => void | Promise<void>
+    /** The staff users list (and exports built on its query): push `search` (ORed with `q`) and `filters` (ANDed) conditions. Never query here. */
+    'users:admin:list': (ctx: UsersAdminListContext) => void | Promise<void>
     /** A user accepted the current terms (`users.terms`), on the registration form or at the prompt; the history row is written. */
     'users:terms:accepted': (ctx: UsersTermsAcceptedContext) => void | Promise<void>
   }

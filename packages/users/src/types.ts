@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import type { SQL } from 'drizzle-orm'
+import type { StatusBadgeItem } from '@frigear-nu/ui/types'
 
 export type UsersMembershipFilterContext = {
   event: H3Event
@@ -18,6 +19,57 @@ export type UsersMembershipFilterContext = {
 export type UserDeletedContext = {
   event: H3Event
   userId: number
+}
+
+/**
+ * Fields a host or another module adds to the `users` table and copies into the user DTOs (`AdminUserDto`, `ProfileDto`,
+ * `UserRef`) in `users:dto`. It types both the rows that hook receives and the DTOs. Any key is allowed (typed
+ * `unknown`); to type yours, augment the interface:
+ *
+ * ```ts
+ * declare module '@frigear-nu/users' {
+ *   interface UserDtoExtensions { externalId?: string | null }
+ * }
+ * ```
+ */
+export interface UserDtoExtensions {
+  [key: string]: unknown
+}
+
+/**
+ * A user row as `users:dto` receives it: every column of the merged `users` table except `password` and
+ * `sessionVersion`. The module's own columns are typed loosely (`unknown`, except `id`); extension columns take their
+ * type from `UserDtoExtensions`.
+ */
+export type UsersDtoRow = { id: number } & UserDtoExtensions
+
+/** Which DTOs `users:dto` is filling: the staff DTOs, the caller's own profile, or the refs other modules show. */
+export type UsersDtoKind = 'admin' | 'profile' | 'ref'
+
+/**
+ * Context of `users:dto`: called once per response with the whole batch, after the module built its DTOs. `rows[i]` is
+ * the full user row (every column of the merged `users` table, host columns included; never `password` or
+ * `sessionVersion`) that `dtos[i]` was built from. Copy what you need into the DTO (`Object.assign(dtos[i], ...)`);
+ * never query here. `event` is the request (absent for refs loaded outside one).
+ */
+export type UsersDtoContext = {
+  event?: H3Event
+  kind: UsersDtoKind
+  rows: UsersDtoRow[]
+  dtos: (AdminUserDto | ProfileDto | UserRef)[]
+}
+
+/**
+ * Context of `users:admin:list` (the staff users list and every export built on its query): `query` is the parsed query
+ * string, unknown params included. Push conditions on the users table: `search` ones are ORed with the module's own
+ * match of `q` (name, nickname, email; only used when `q` is set), `filters` are ANDed with the rest. They become part of the list's single query;
+ * never query here.
+ */
+export type UsersAdminListContext = {
+  event: H3Event
+  query: Record<string, unknown>
+  search: SQL[]
+  filters: SQL[]
 }
 
 // The subset of settings composables/pages need to read on the client, exposed through
@@ -123,16 +175,12 @@ export type AdminUserDto = {
   avatar: string | null
   /** Only in the detail and edit responses, and only for a caller with `users:pii`. */
   phone?: string | null
-  /** The person's id in an external system (not personal data: every staff member who sees the user sees it). */
-  peopleNumber: string | null
-  /** The user asked not to be photographed as the main subject (crowd shots can still include them). */
-  photoOptOut: boolean
-  /** The user asked not to be tagged in posts and photos online. */
-  tagOptOut: boolean
   emailVerifiedAt: string | null
   lastLoginAt: string | null
   createdAt: string
-}
+  /** Badges the admin list shows next to the name (`StatusBadge`), added in `users:dto`. */
+  badges?: StatusBadgeItem[]
+} & UserDtoExtensions
 
 /** The sign-up numbers of the admin dashboard (`GET /api/admin/users/stats`). */
 export type UsersAdminStatsDto = {
@@ -147,8 +195,8 @@ export type UsersAdminStatsDto = {
 
 /**
  * A user as other modules show them (`loadUserRefs`, `searchUserRefs`): never a DTO on its own. `email` and `phone`
- * are personal data: copy them into a response only behind the caller's `:pii` permission. The media opt-outs are for
- * the staff and leads who plan photos and posts.
+ * are personal data: copy them into a response only behind the caller's `:pii` permission. `users:dto` (`kind: 'ref'`)
+ * may add fields.
  */
 export type UserRef = {
   id: number
@@ -160,11 +208,7 @@ export type UserRef = {
   locale: string | null
   /** What the user likes to be called, or `null`. */
   nickname: string | null
-  /** No photos with the user as the main subject (their own choice). */
-  photoOptOut: boolean
-  /** No tagging of the user in posts and photos online (their own choice). */
-  tagOptOut: boolean
-}
+} & UserDtoExtensions
 
 /**
  * One person in `UserPicker`: what its search route answers (an array of these, or a page with `items`). `email` is
@@ -189,16 +233,10 @@ export type ProfileDto = {
   email: string
   avatar: string | null
   phone: string | null
-  /** The user's id in an external system (e.g. an event's volunteer system), or `null`. */
-  peopleNumber: string | null
-  /** No photos with the user as the main subject. Crowd shots where they are not the focus can still include them. */
-  photoOptOut: boolean
-  /** No tagging of the user in posts and photos online. */
-  tagOptOut: boolean
   /** The user's language (`da`, `en-GB`), or `null`. Filled from the app's language at sign-in when unset. */
   locale: string | null
   emailVerifiedAt: string | null
-}
+} & UserDtoExtensions
 
 /** The signed-in user's terms (`GET /api/users/me/terms`): the current version and what they accepted last. */
 export type UserTermsStatusDto = {

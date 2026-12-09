@@ -26,5 +26,5 @@ export default defineEventHandler(async (event) => {
   const [row] = await db.select().from(schema.users).where(own).limit(1)
   if (!row) throw notFound('User not found.')
   if (kind === 'session') await setUserSession(event, { user: mapUserToSession(row) })
-  return toProfileDto(row)
+  return toProfileDtoExtended(event, row)
 })

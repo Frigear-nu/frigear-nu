@@ -216,7 +216,7 @@
       "importTitleHint": "Tilføj eller erstat mange armbånd på én gang fra en CSV-fil",
       "importDescription": "Ét armbånd pr. linje. Tjek filen først: kun nye armbånd og erstatninger importeres.",
       "importCsv": "CSV",
-      "importCsvHelp": "En overskriftslinje med kolonnerne email, peopleNumber eller userId (én er nok), number og eventuelt nfcUid. Adskilt med komma, semikolon eller tabulator; højst {max} rækker.",
+      "importCsvHelp": "En overskriftslinje med kolonnerne email eller userId (én er nok, eller en kolonne, som siden finder personer ud fra), number og eventuelt nfcUid. Adskilt med komma, semikolon eller tabulator; højst {max} rækker.",
       "importUpload": "Upload CSV-fil",
       "importUploadHint": "Udfyld feltet fra en fil; intet importeres, før du har tjekket det",
       "importCheck": "Tjek armbånd",
@@ -245,9 +245,9 @@
         "number_too_long": "Nummeret er for langt",
         "nfc_invalid": "NFC UID'et er ikke 8, 14 eller 20 hex-tegn",
         "user_id_invalid": "Bruger-id'et er ikke et tal",
-        "identity_missing": "Ingen e-mail, personnummer eller bruger-id",
-        "user_not_found": "Ingen har denne e-mail, dette personnummer eller id",
-        "people_number_shared": "Flere personer har dette personnummer"
+        "identity_missing": "Ingen e-mail, bruger-id eller anden måde at finde personen på",
+        "user_not_found": "Ingen har denne e-mail, dette id eller denne værdi",
+        "identity_shared": "Flere personer har denne værdi"
       },
       "source": "Kilde",
       "allSources": "Alle kilder",

@@ -250,5 +250,55 @@
   "permissions": {
     "frigearIdRead": "Show your Frigear ID",
     "frigearIdVerify": "Scan Frigear IDs"
+  },
+  "volunteerProfile": {
+    "peopleNumber": {
+      "title": "People-ID",
+      "label": "People-ID",
+      "description": "Your number in the volunteer system we use, if you have one. Only staff who need it can see it.",
+      "adminDescription": "Their id in an external system, such as a volunteer system. Leave it empty to remove it.",
+      "tooLong": "Use at most {max} characters.",
+      "save": "Save People-ID",
+      "saved": "People-ID saved",
+      "adminSaved": "Saved the People-ID of {name}",
+      "saveFailed": "Could not save the People-ID."
+    },
+    "media": {
+      "title": "Photos and tagging",
+      "description": "Tell photographers and the people who post about us what you prefer. You can still appear in photos where you are not the main focus, such as crowd shots.",
+      "adminDescription": "The user's own choice, changed on their profile.",
+      "photo": {
+        "label": "No photos of me",
+        "description": "Do not take photos with me as the main subject."
+      },
+      "tag": {
+        "label": "No tagging",
+        "description": "Do not tag or name me in posts and photos online."
+      },
+      "saved": "Photo choices saved",
+      "saveFailed": "Could not save your photo choices.",
+      "filter": "Photo choices",
+      "all": "Any photo choice",
+      "noPhotos": "No photos",
+      "noTagging": "No tagging",
+      "photos": "Photos",
+      "photosOptOut": "Do not photograph as the main subject",
+      "tagging": "Tagging online",
+      "taggingOptOut": "Do not tag in posts or photos",
+      "allowed": "No objection"
+    },
+    "crew": {
+      "export": "Export photo opt-outs",
+      "exportHelp": "A spreadsheet of everyone taking part who does not want to be photographed or tagged."
+    }
+  },
+  "audit": {
+    "actions": {
+      "crew": {
+        "mediaOptOuts": {
+          "exported": "Exported photo opt-outs"
+        }
+      }
+    }
   }
 }

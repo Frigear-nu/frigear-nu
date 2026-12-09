@@ -120,6 +120,13 @@
       "when": 1796073036595,
       "tag": "0016_oauth_signed_in_at",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796661608006,
+      "tag": "0017_users_drop_profile_extras",
+      "breakpoints": true
     }
   ]
 }

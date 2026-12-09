@@ -72,25 +72,35 @@ export type OperationWristbandCsvRow = {
   /** The line in the file: the header is line 1. */
   line: number
   email: string
-  peopleNumber: string
   userId: string
   number: string
   nfcUid: string
+  /**
+   * Every column the reader does not know, by its folded header name (see {@link foldOperationWristbandCsvHeader}):
+   * the app's identity columns (`operations:wristbands:identities`) are matched on the server from these.
+   */
+  extra: Record<string, string>
 }
+
+/** The columns the reader knows. */
+export type OperationWristbandCsvColumn = keyof Omit<OperationWristbandCsvRow, 'line' | 'extra'>
 
 export type OperationWristbandCsv = {
   rows: OperationWristbandCsvRow[]
-  /** The columns the header names (by their canonical key). */
-  columns: Array<keyof Omit<OperationWristbandCsvRow, 'line'>>
+  /** The known columns the header names (by their canonical key). */
+  columns: OperationWristbandCsvColumn[]
+  /** The other columns the header names, folded, in file order: the keys of each row's `extra`. */
+  extraColumns: string[]
 }
 
-/** Header names, folded (lowercase, letters and digits only), to the column they mean. */
-const HEADER_ALIASES: Record<string, keyof Omit<OperationWristbandCsvRow, 'line'>> = {
+/** A header name as the reader compares it: lowercase, letters and digits only (`People_Number` is `peoplenumber`). */
+export const foldOperationWristbandCsvHeader = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** Header names, folded, to the column they mean. */
+const HEADER_ALIASES: Record<string, OperationWristbandCsvColumn> = {
   email: 'email',
   emailaddress: 'email',
   mail: 'email',
-  peoplenumber: 'peopleNumber',
-  personnumber: 'peopleNumber',
   userid: 'userId',
   user: 'userId',
   number: 'number',
@@ -161,9 +171,10 @@ export class OperationWristbandCsvError extends Error {
 }
 
 /**
- * Reads a wristband CSV: a header line naming the columns (`email`, `peopleNumber` or `userId`, at least one of them;
+ * Reads a wristband CSV: a header line naming the columns (`email` or `userId`, or a column the app matches people by;
  * `number`; `nfcUid` optional; case, spaces and underscores in the names do not matter), then one band per line.
- * Comma, semicolon or tab separated. Blank lines are skipped. Throws {@link OperationWristbandCsvError}.
+ * Columns it does not know go to each row's `extra`. Comma, semicolon or tab separated. Blank lines are skipped.
+ * Throws {@link OperationWristbandCsvError}; whether an unknown column identifies people is the server's to say.
  */
 export function parseOperationWristbandCsv(text: string, options: { maxRows?: number } = {}): OperationWristbandCsv {
   const body = text.replace(/^\uFEFF/, '')
@@ -181,22 +192,28 @@ export function parseOperationWristbandCsv(text: string, options: { maxRows?: nu
 
   const [header, ...data] = numbered
   if (!header) throw new OperationWristbandCsvError('empty', 'The file is empty.')
-  const keys = header.cells.map(cell => HEADER_ALIASES[cell.toLowerCase().replace(/[^a-z0-9]/g, '')])
+  const folded = header.cells.map(foldOperationWristbandCsvHeader)
+  const keys = folded.map(name => HEADER_ALIASES[name])
   const columns = [...new Set(keys.filter(key => key !== undefined))]
+  const extraColumns = [...new Set(folded.filter((name, index) => name && keys[index] === undefined))]
   if (!columns.includes('number')) throw new OperationWristbandCsvError('missing_number_column', 'The file has no "number" column.')
-  if (!columns.some(key => key === 'email' || key === 'peopleNumber' || key === 'userId')) {
-    throw new OperationWristbandCsvError('missing_identity_column', 'The file needs an "email", "peopleNumber" or "userId" column.')
+  if (!columns.some(key => key === 'email' || key === 'userId') && !extraColumns.length) {
+    throw new OperationWristbandCsvError('missing_identity_column', 'The file needs an "email" or "userId" column, or a column the app finds people by.')
   }
   const maxRows = options.maxRows ?? OPERATION_WRISTBAND_IMPORT_MAX_ROWS
   if (data.length > maxRows) throw new OperationWristbandCsvError('too_many_rows', `The file has more than ${maxRows} rows.`)
 
   const rows = data.map(({ line, cells }) => {
-    const row: OperationWristbandCsvRow = { line, email: '', peopleNumber: '', userId: '', number: '', nfcUid: '' }
+    const row: OperationWristbandCsvRow = { line, email: '', userId: '', number: '', nfcUid: '', extra: {} }
     keys.forEach((key, index) => {
+      const value = (cells[index] ?? '').trim()
       // The first column of a kind wins when the header names one twice.
-      if (key && !row[key]) row[key] = (cells[index] ?? '').trim()
+      if (key) {
+        if (!row[key]) row[key] = value
+      }
+      else if (folded[index] && !row.extra[folded[index]]) row.extra[folded[index]] = value
     })
     return row
   })
-  return { rows, columns }
+  return { rows, columns, extraColumns }
 }
