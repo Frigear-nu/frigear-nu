@@ -302,6 +302,7 @@
   },
   "@frigear-nu/payments": {
     "test/authenticated.test.ts": 54,
+    "test/dynamic.test.ts": 30,
     "test/schema-parity.test.ts": 1
   },
   "@frigear-nu/preferences": {

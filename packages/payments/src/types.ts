@@ -48,6 +48,11 @@ export type PaymentDto = {
 
 export type CreatePaymentInput = {
   userId: number
+  /**
+   * Dynamic Stripe accounts only: the id of the account to charge in. Defaults to the request's account (the `event`
+   * passed to `createPayment`). Ignored in static mode.
+   */
+  account?: string
   items: PaymentItem[]
   reference?: PaymentReference
   /** Absolute URL, or a path on the current origin. */
@@ -79,6 +84,8 @@ export type InvoicePaymentInput = {
   paymentIntentId: string | null
   paidAt: Date | null
   createdAt?: Date
+  /** Dynamic Stripe accounts only: the account the invoice lives in (`ctx.account.id` of the webhook). */
+  accountId?: string | null
 }
 
 export type PaymentHookContext = {
