@@ -209,4 +209,6 @@ export type InvoicePaymentEvent = {
   paymentIntentId: string | null
   paidAt: Date | null
   createdAt: Date
+  /** The Stripe account of the invoice (`ctx.account.id`; `default` in static mode). */
+  accountId: string
 }

@@ -18,16 +18,19 @@ export function sign(payload: string, secret = WEBHOOK_SECRET) {
   return Stripe.webhooks.generateTestHeaderString({ payload, secret })
 }
 
-export async function postWebhook(event: TestEvent, options: { path?: string, signature?: string | null, payload?: string } = {}) {
+export async function postWebhook(
+  event: TestEvent,
+  options: { path?: string, signature?: string | null, secret?: string, payload?: string, headers?: Record<string, string> } = {},
+) {
   const payload = options.payload ?? JSON.stringify(event)
-  const headers: Record<string, string> = { 'content-type': 'application/json' }
-  const signature = options.signature === undefined ? sign(payload) : options.signature
+  const headers: Record<string, string> = { 'content-type': 'application/json', ...options.headers }
+  const signature = options.signature === undefined ? sign(payload, options.secret) : options.signature
   if (signature) headers['stripe-signature'] = signature
 
   return fetch(options.path ?? '/api/stripe/webhook', { method: 'POST', headers, body: payload })
 }
 
-export async function getCalls(): Promise<Array<{ handler: string, type: string, id: string, userId: number | null }>> {
+export async function getCalls(): Promise<Array<{ handler: string, type: string, id: string, userId: number | null, account?: string }>> {
   const response = await fetch('/api/test/calls')
   return response.json()
 }

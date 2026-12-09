@@ -5,6 +5,25 @@ import { isoDate } from '@frigear-nu/module-kit/server'
 import type { MeResponse, SubscriptionDto } from '../../../types'
 import { DEFAULT_ENTITLED_STATUSES, isEntitledRow } from '../../utils/plans'
 
+/**
+ * The Stripe account a subscription lives in: the `account_id` column, which only exists with dynamic Stripe accounts
+ * (`stripe.settings.accounts: 'dynamic'`). `null` in static mode, for manual grants and for rows stored before it.
+ */
+export function subscriptionsAccountId(row: SubscriptionRow): string | null {
+  return (row as SubscriptionRow & { accountId?: string | null }).accountId ?? null
+}
+
+/** Whether a row may be changed through `accountId`: always in static mode, and for rows stored without an account. */
+export function subscriptionsRowInAccount(row: SubscriptionRow, accountId: string): boolean {
+  const own = subscriptionsAccountId(row)
+  return own === null || own === accountId
+}
+
+/** The `account_id` value to store for a subscription, or nothing in static mode (there is no column). */
+export function subscriptionsAccountValues(accountId: string | undefined): { accountId?: string | null } {
+  return getStripeAccountsMode() === 'dynamic' ? { accountId: accountId ?? null } : {}
+}
+
 export type HasActiveSubscriptionOptions = {
   /** Only count subscriptions on one of these plan keys. Omit for "any plan". */
   plans?: string[]

@@ -2,7 +2,7 @@ import { db, schema } from '@nuxthub/db'
 import { eq } from 'drizzle-orm'
 import { defineStripeEventHandler } from '@frigear-nu/stripe/utils'
 import type { PaymentStatus } from '../../../types'
-import { toPaymentDto } from '../utils/payments'
+import { getPaymentAccountId, toPaymentDto } from '../utils/payments'
 
 type PaymentEventType
   = | 'checkout.session.completed'
@@ -21,8 +21,13 @@ const hookFor = {
 // Stripe events (verified + deduplicated by @frigear-nu/stripe) are the only thing that changes a
 // payment. Every branch is a conditional, idempotent update: a redelivered event finds the row in
 // the target state already and emits nothing. The Nitro hooks tell other modules about transitions.
-export default defineStripeEventHandler<PaymentEventType>(async (event) => {
+export default defineStripeEventHandler<PaymentEventType>(async (event, ctx) => {
   const nitro = useNitroApp()
+  // With dynamic Stripe accounts a payment only follows events of its own account (rows without one follow any).
+  const ownAccount = (row: typeof schema.payments.$inferSelect) => {
+    const accountId = getPaymentAccountId(row)
+    return accountId === null || accountId === ctx.account.id
+  }
 
   async function transition(
     where: ReturnType<typeof eq>,
@@ -32,7 +37,7 @@ export default defineStripeEventHandler<PaymentEventType>(async (event) => {
     hook: keyof typeof hookFor,
   ) {
     const [row] = await db.select().from(schema.payments).where(where).limit(1)
-    if (!row) return // Not one of ours (e.g. a subscription checkout).
+    if (!row || !ownAccount(row)) return // Not one of ours (e.g. a subscription checkout, or another account's).
     if (row.status === next && hook !== 'refunded') return
     if (!allowedFrom.includes(row.status as PaymentStatus)) return
 
@@ -71,7 +76,7 @@ export default defineStripeEventHandler<PaymentEventType>(async (event) => {
       if (!intent) return
       const full = charge.amount_refunded >= charge.amount
       const [row] = await db.select().from(schema.payments).where(eq(schema.payments.paymentIntentId, intent)).limit(1)
-      if (!row || row.refundedAmount === charge.amount_refunded) return
+      if (!row || !ownAccount(row) || row.refundedAmount === charge.amount_refunded) return
       await transition(
         eq(schema.payments.paymentIntentId, intent),
         full ? 'refunded' : 'partially_refunded',

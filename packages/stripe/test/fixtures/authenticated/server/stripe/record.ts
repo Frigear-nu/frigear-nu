@@ -1,4 +1,4 @@
-export type RecordedCall = { handler: string, type: string, id: string, userId: number | null }
+export type RecordedCall = { handler: string, type: string, id: string, userId: number | null, account?: string }
 
 const calls: RecordedCall[] = []
 
