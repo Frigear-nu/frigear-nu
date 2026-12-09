@@ -45,12 +45,12 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
     >
       {{ t('dashboard.empty', 'Nothing here yet. Modules add their admin pages and widgets automatically.') }}
     </p>
-    <!-- Each group starts on a row of its own: a full-width heading, then its links in as many columns as the card's
-         width allows (a container query: the card, not the screen), so the rows of every group line up. -->
     <div
       v-else
       class="flex flex-col gap-4"
     >
+      <!-- Each group starts on a row of its own: a full-width heading, then its links in as many columns as the card's
+           width allows (a container query: the card, not the screen), so the rows of every group line up. -->
       <nav
         v-for="group in groups"
         :key="group.id"
