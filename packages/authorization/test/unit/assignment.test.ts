@@ -56,6 +56,30 @@ describe('role assignment escalation', () => {
     expect(canManageRole('admin', table, registry, held('admin'))).toBe(true)
   })
 
+  it('leaves device permissions and gated inherited roles out of the super-admin check', () => {
+    const withDevice = createPermissionRegistry([
+      ...Object.values(registry.permissions),
+      { name: 'phones:device', device: true },
+    ]).value
+    const compiled = compileRoles({
+      registry: withDevice,
+      defaultRoles: ['user'],
+      requirementNames: ['subscription'],
+      roles: {
+        admin: { grant: ['*', 'users:pii'], inherit: ['member'] },
+        member: { grant: ['member-area:view'], requirements: { subscription: '*' }, auto: true, inherit: ['user'] },
+        user: { grant: ['events:read'] },
+      },
+    })
+    expect(compiled.errors).toEqual([])
+    // An admin without a subscription does not hold `member`, and still may give out `admin`.
+    const admin = rolePermissions(['admin', 'user'], compiled.value, withDevice)
+    expect(isRoleBelowActor('admin', compiled.value, withDevice, admin)).toBe(true)
+    expect(canManageRole('admin', compiled.value, withDevice, admin)).toBe(true)
+    // Without a sensitive permission by name it is still not the top role.
+    expect(isRoleBelowActor('admin', compiled.value, withDevice, ['*'])).toBe(false)
+  })
+
   it('lists the assignable roles: never auto, default or `assignable: false`', () => {
     expect(assignableRoles(table, registry, held('admin'))).toEqual(['admin', 'eventmanager', 'manager'])
     expect(assignableRoles(table, registry, held('manager', 'eventmanager', 'user'))).toEqual(['eventmanager'])

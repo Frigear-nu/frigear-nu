@@ -9,7 +9,7 @@ const bodySchema = z.object({
 
 // `PUT /api/admin/authorization/users/:id/roles`: replaces the roles assigned by staff (`manual` and `migrated` rows;
 // single sign-on rows stay). `roles:assign` (session only); each role added or removed must be strictly below the caller:
-// they hold all of its permissions (403 `forbidden`) and at least one more, or every registered permission (403
+// they hold all of its permissions (403 `forbidden`) and at least one more, or every permission a user can hold (403
 // `role_not_below`). Default, `auto` and non-assignable roles are 409 `role_not_assignable`. The caller's roles are
 // resolved strictly: when they cannot be, nothing changes (403 `forbidden`).
 export default defineEventHandler(async (event): Promise<AuthorizationUserRolesDto> => {

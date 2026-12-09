@@ -326,8 +326,9 @@ export default defineNuxtConfig({
     //   with their `:pii` (`crew:pii` included), crew
     //   invites, shift broadcasts, and inbox assign/hide; inbox manage/channels/`:pii`/audit and push manage/send stay
     //   with `admin`;
-    // - admin `*` plus every sensitive permission by name (`*` never covers them), so admin holds every registered
-    //   permission and may assign admin. Add new sensitive permissions here when a module registers one.
+    // - admin `*` plus every sensitive permission by name (`*` never covers them), so admin holds every permission a user
+    //   can hold (device ones are never a user's) and may assign admin and give themselves a membership. Add new
+    //   sensitive permissions here when a module registers one: the build warns when one is missing.
     // Team leads (`ba` and up on the bar ladder) get lead rights through the teams policies, not through a role here.
     // NUXT_ACL_ADMINS adds `admin` (server/plugins/authorization-roles.ts). `defineRoles` types the grants and parents
     // against the registered permissions and roles (`.nuxt/types/auth-access.d.ts`). The `role` claim of single sign-on
