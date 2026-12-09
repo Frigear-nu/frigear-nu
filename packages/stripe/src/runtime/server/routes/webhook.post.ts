@@ -1,9 +1,11 @@
 import Stripe from 'stripe'
 import { kv } from '@nuxthub/kv'
 import { handlers as registeredHandlers } from '#stripe/handlers'
+import { mode as accountsMode } from '#stripe/accounts'
 import { getRuntimeStripeEventHandlers } from '../../utils/registry'
 import { apiError, badRequest, notConfigured } from '@frigear-nu/module-kit/server'
-import type { StripeEventHandler, StripeEventHandlerContext } from '../../../types'
+import type { H3Event } from 'h3'
+import type { StripeAccount, StripeEventHandler, StripeEventHandlerContext } from '../../../types'
 
 const PROCESSED_TTL_SECONDS = 60 * 60 * 24 * 7
 const DEFAULT_ORDER = 100
@@ -37,11 +39,30 @@ function getEventCustomerId(stripeEvent: Stripe.Event): string | null {
   return null
 }
 
-export default defineEventHandler(async (event) => {
-  const { webhookSecret } = useRuntimeConfig(event).stripe
-  if (!webhookSecret) {
-    throw notConfigured('Stripe webhook is not configured (missing NUXT_STRIPE_WEBHOOK_SECRET).')
+/**
+ * The account the webhook call is for and its signing secret. Static mode: the `default` account, secret from runtime
+ * config. Dynamic mode: the account named in the URL (`<webhookPath>/:account`), else the resolver's answer for the
+ * request.
+ */
+async function webhookAccount(event: H3Event): Promise<{ account: StripeAccount | null, id: string, webhookSecret: string }> {
+  if (accountsMode === 'static') {
+    const { webhookSecret } = useRuntimeConfig(event).stripe
+    if (!webhookSecret) {
+      throw notConfigured('Stripe webhook is not configured (missing NUXT_STRIPE_WEBHOOK_SECRET).')
+    }
+    return { account: null, id: 'default', webhookSecret }
   }
+
+  const param = getRouterParam(event, 'account', { decode: true })
+  const account = await resolveStripeAccount(param ? { event, accountId: param } : event)
+  if (!account.webhookSecret) {
+    throw notConfigured(`Stripe webhook is not configured for account "${account.id}" (no webhook secret).`)
+  }
+  return { account, id: account.id, webhookSecret: account.webhookSecret }
+}
+
+export default defineEventHandler(async (event) => {
+  const { account, id: accountId, webhookSecret } = await webhookAccount(event)
 
   const signature = getHeader(event, 'stripe-signature')
   if (!signature) {
@@ -68,15 +89,19 @@ export default defineEventHandler(async (event) => {
     throw badRequest('Invalid Stripe signature.')
   }
 
-  const processedKey = `stripe:event:${stripeEvent.id}`
+  // Event ids are unique per Stripe account, so dynamic mode keys them by account too. Static keys are unchanged.
+  const processedKey = account ? `stripe:event:${accountId}:${stripeEvent.id}` : `stripe:event:${stripeEvent.id}`
   if (await kv.has(processedKey)) {
     return { received: true, duplicate: true }
   }
 
+  // Handlers calling `useStripeAccount(ctx.event)` get the account that sent the event.
+  if (account) setStripeRequestAccount(event, account)
   const customerId = getEventCustomerId(stripeEvent)
-  const user = customerId ? await getStripeCustomerUser(customerId) : null
+  const user = customerId ? await getStripeCustomerUser(customerId, account ? { account } : {}) : null
   const context: StripeEventHandlerContext = {
-    stripe: useStripe(),
+    stripe: account ? (await useStripeAccount(account)).stripe : useStripe(),
+    account: { id: accountId },
     userId: user?.id ?? null,
     event,
   }

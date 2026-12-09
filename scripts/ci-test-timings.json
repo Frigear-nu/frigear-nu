@@ -350,6 +350,7 @@
     "test/authenticated.test.ts": 21,
     "test/basic.test.ts": 22,
     "test/custom-path.test.ts": 22,
+    "test/dynamic.test.ts": 22,
     "test/schema-parity.test.ts": 1
   },
   "@frigear-nu/subscriptions": {

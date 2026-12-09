@@ -89,6 +89,8 @@ describe('stripe webhook (basic)', () => {
 
     const calls = (await getCalls()).filter(call => call.id === eventId('ok'))
     expect(calls.map(call => call.handler)).toEqual(['registered', 'catch-all'])
+    // Static mode: every event comes from the `default` account.
+    expect(calls.find(call => call.handler === 'registered')?.account).toBe('default')
   })
 
   it('runs build-time handlers and runtime onStripeEvent handlers in order', async () => {
