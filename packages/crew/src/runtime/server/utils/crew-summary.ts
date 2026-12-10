@@ -17,10 +17,21 @@ export async function crewAdminSummary(): Promise<CrewAdminSummaryDto> {
   return crewAdminSummaryOf(rows)
 }
 
-/** `crewAdminSummary` once per request: the dashboard's two crew checks share it. */
+/**
+ * `crewAdminSummary` from the server cache (the `cache` storage mount, which the host app picks): the same for every
+ * caller, so one entry for everyone, kept 60 s. The caller checks `crew:manage` first.
+ */
+export const cachedCrewAdminSummary = defineCachedFunction(() => crewAdminSummary(), {
+  name: 'crew-admin-summary',
+  maxAge: 60,
+  swr: false,
+  getKey: () => 'all',
+})
+
+/** `cachedCrewAdminSummary` once per request: the dashboard's two crew checks share it. */
 export function crewAdminSummaryOnce(event: H3Event): Promise<CrewAdminSummaryDto> {
   const context = event.context as { crewAdminSummary?: Promise<CrewAdminSummaryDto> }
-  return context.crewAdminSummary ??= crewAdminSummary()
+  return context.crewAdminSummary ??= cachedCrewAdminSummary()
 }
 
 /** The link of a summary count: the operation's crew tab filtered to `status`, or the operations list. */

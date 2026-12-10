@@ -41,6 +41,8 @@ export default defineNuxtConfig({
       password: 'a-test-only-session-password-at-least-32-chars',
     },
   },
+  // The tests read the counts right after changing the data: no server cache (`defineCachedFunction` always misses).
+  nitro: { storage: { cache: { driver: 'null' } }, devStorage: { cache: { driver: 'null' } } },
   hub: {
     db: {
       dialect: 'sqlite',

@@ -5,5 +5,5 @@ import type { CrewAdminSummaryDto } from '../../../../types'
 // (no record policy, so every operation's crew counts).
 export default defineEventHandler(async (event): Promise<CrewAdminSummaryDto> => {
   await authorize(event, crewAccess.permissions.manage)
-  return crewAdminSummary()
+  return cachedCrewAdminSummary()
 })

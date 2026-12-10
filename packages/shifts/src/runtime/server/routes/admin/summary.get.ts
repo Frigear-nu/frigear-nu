@@ -5,5 +5,5 @@ import type { ShiftsAdminSummaryDto } from '../../../../types'
 // dashboard. `shifts:manage`, without a record: staff manage every operation's shifts.
 export default defineEventHandler(async (event): Promise<ShiftsAdminSummaryDto> => {
   await authorize(event, shiftsAccess.permissions.manage)
-  return shiftsAdminSummary()
+  return cachedShiftsAdminSummary()
 })

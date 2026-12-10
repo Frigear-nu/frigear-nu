@@ -36,10 +36,21 @@ export async function shiftsAdminSummary(now = new Date()): Promise<ShiftsAdminS
   return shiftsAdminSummaryOf(swaps, shifts)
 }
 
-/** `shiftsAdminSummary` once per request: the dashboard's three shifts checks share it. */
+/**
+ * `shiftsAdminSummary` from the server cache (the `cache` storage mount, which the host app picks): the same for every
+ * caller, so one entry for everyone, kept 60 s. The caller checks `shifts:manage` first.
+ */
+export const cachedShiftsAdminSummary = defineCachedFunction(() => shiftsAdminSummary(), {
+  name: 'shifts-admin-summary',
+  maxAge: 60,
+  swr: false,
+  getKey: () => 'all',
+})
+
+/** `cachedShiftsAdminSummary` once per request: the dashboard's three shifts checks share it. */
 export function shiftsAdminSummaryOnce(event: H3Event): Promise<ShiftsAdminSummaryDto> {
   const context = event.context as { shiftsAdminSummary?: Promise<ShiftsAdminSummaryDto> }
-  return context.shiftsAdminSummary ??= shiftsAdminSummary()
+  return context.shiftsAdminSummary ??= cachedShiftsAdminSummary()
 }
 
 /** The link of a summary count: the operation's Shifts tab, or the operations list. */
