@@ -21,7 +21,8 @@
       "description": "Administration"
     },
     "search": {
-      "goTo": "Go to"
+      "goTo": "Go to",
+      "actions": "Actions"
     },
     "permissions": {
       "access": "Access the admin area",
