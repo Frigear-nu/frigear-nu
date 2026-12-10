@@ -36,6 +36,8 @@ export const ADMIN_DASHBOARD = 'admin'
 
 export { adminAttentionTemplate, extendAdminAttention, getAdminAttention } from './attention'
 export type { AdminAttentionItem } from './attention'
+export { ADMIN_SEARCH_DEFAULT_ORDER, ADMIN_SEARCH_GROUP_ORDER, ADMIN_SEARCH_MENU, adminSearchTemplate, extendAdminSearch, getAdminSearch, registerAdminSearch } from './search'
+export type { AdminSearchContext, AdminSearchDefinition, AdminSearchItem, AdminSearchQueryContext, AdminSearchSource } from './search'
 
 export type AdminDashboardPosition = 'top' | 'main' | 'side'
 

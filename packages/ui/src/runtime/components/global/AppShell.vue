@@ -15,6 +15,9 @@ import { computed, resolveComponent, useHead, useNuxtApp, useRoute, useRuntimeCo
  */
 const props = defineProps<AppShellProps>()
 
+/** What is typed into the ⌘K palette, for groups that search as you type (`ignoreFilter` groups). */
+const searchTerm = defineModel<string>('searchTerm', { default: '' })
+
 defineSlots<{
   /** Replaces the brand link in the sidebar header. */
   'brand'?: (props: { collapsed: boolean }) => unknown
@@ -149,7 +152,9 @@ useHead({ title: () => section.value ?? props.title }, { tagPriority: 'low' })
 
     <UDashboardSearch
       v-if="searchGroups"
+      v-model:search-term="searchTerm"
       :groups="searchGroups"
+      :loading="searchLoading"
       :color-mode="false"
     />
 

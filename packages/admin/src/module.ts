@@ -1,4 +1,5 @@
 import {
+  addImports,
   addTypeTemplate,
   createResolver,
   defineNuxtModule,
@@ -11,7 +12,7 @@ import type { PermissionDefinition } from '@frigear-nu/auth/utils'
 import { adminAccess, searchAccess } from './runtime/access'
 import { extendMenu } from '@frigear-nu/menu/utils'
 import { extendWidgets } from '@frigear-nu/widget/utils'
-import { ADMIN_DASHBOARD, ADMIN_DASHBOARD_AREA, ADMIN_NAV_GROUPS, adminAttentionTemplate, extendAdminDashboard, getAdminAttention, toAdminDashboardItem } from './runtime/utils'
+import { ADMIN_DASHBOARD, ADMIN_DASHBOARD_AREA, ADMIN_NAV_GROUPS, adminAttentionTemplate, adminSearchTemplate, extendAdminDashboard, getAdminAttention, getAdminSearch, toAdminDashboardItem } from './runtime/utils'
 import type { AdminDashboardWidget } from './runtime/utils'
 import type { ModuleOptions, PublicModuleOptions } from './types'
 
@@ -229,6 +230,29 @@ export {}
         const { title: _title, titleKey: _titleKey, icon: _icon, ...widget } = attentionWidget
         extendWidgets(nuxt, ADMIN_DASHBOARD_AREA, widget)
       }
+    })
+
+    // The ⌘K palette: `defineAdminSearch` for the files of `registerAdminSearch`, `useAdminSearch` for pages and plugins,
+    // `useAdminSearchGroups` for the layout (and a layout of the app's own). The files are bundled into `#admin-search`
+    // once every module is set up, so the module order does not matter.
+    addImports([
+      { name: 'defineAdminSearch', from: resolver.resolve('./runtime/app/utils/defineAdminSearch') },
+      { name: 'useAdminSearch', from: resolver.resolve('./runtime/app/composables/useAdminSearch') },
+      { name: 'useAdminSearchGroups', from: resolver.resolve('./runtime/app/composables/useAdminSearch') },
+    ])
+    defineVirtualRegistry(nuxt, {
+      filename: 'admin/search.mjs',
+      alias: '#admin-search',
+      collect: () => getAdminSearch(nuxt),
+      contents: adminSearchTemplate,
+    })
+    addTypeTemplate({
+      filename: 'types/admin-search.d.ts',
+      getContents: () => `declare module '#admin-search' {
+  export const sources: Array<import('@frigear-nu/admin/utils').AdminSearchDefinition>
+}
+export {}
+`,
     })
 
     extendPages((pages) => {
