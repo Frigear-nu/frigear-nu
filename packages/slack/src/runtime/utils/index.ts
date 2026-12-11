@@ -1,6 +1,7 @@
 // The build-time API and the helpers that need no Nitro: safe in a module's `setup()`, handler files, Nitro plugins and
-// tests. Server helpers that call Slack (`useSlackClient`, `sendSlackMessage`, ...) are auto-imported in Nitro instead.
-export { registerSlackHandler, getRegisteredSlackHandlers, scanSlackHandlers, slackHandlersTemplate, slackKindFromPath } from './register'
+// tests. Nothing here may import `@nuxt/kit`: handler files import this entry and Nitro bundles them. Server helpers
+// that call Slack (`useSlackClient`, `sendSlackMessage`, ...) are auto-imported in Nitro instead.
+export { registerSlackHandler, getRegisteredSlackHandlers, slackHandlersTemplate, slackKindFromPath } from './register'
 export type { RegisterSlackHandlerOptions } from './register'
 export {
   defineSlackCommand,
@@ -9,6 +10,9 @@ export {
   defineSlackView,
   defineSlackShortcut,
   defineSlackMessage,
+  defineSlackOptions,
+  defineSlackMiddleware,
+  defineSlackAssistant,
   isSlackHandler,
   slackHandlerKey,
 } from './define'

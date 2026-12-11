@@ -121,3 +121,30 @@ export async function fakeSlackAction(input: FakeSlackActionInput, secret: strin
   }
   return signed(new URLSearchParams({ payload: JSON.stringify(payload) }).toString(), 'application/x-www-form-urlencoded', secret, options)
 }
+
+export type FakeSlackOptionsInput = {
+  actionId: string
+  /** What the user typed in the select. Defaults to `''`. */
+  value?: string
+  blockId?: string
+  userId?: string
+  teamId?: string
+}
+
+/** A signed `block_suggestion` payload (an external select asking for its options), form encoded as Slack sends it. */
+export async function fakeSlackOptions(input: FakeSlackOptionsInput, secret: string, options?: { timestamp?: number, headers?: Record<string, string> }): Promise<SlackFakeRequest> {
+  const teamId = input.teamId ?? 'T0000TEST'
+  const userId = input.userId ?? 'U0000TEST'
+  const payload = {
+    type: 'block_suggestion',
+    team: { id: teamId, domain: 'test' },
+    user: { id: userId, name: 'test', team_id: teamId },
+    api_app_id: 'A0000TEST',
+    token: 'deprecated',
+    action_id: input.actionId,
+    block_id: input.blockId ?? 'block',
+    value: input.value ?? '',
+    container: { type: 'message', message_ts: '1.000100', channel_id: 'C0000TEST', is_ephemeral: false },
+  }
+  return signed(new URLSearchParams({ payload: JSON.stringify(payload) }).toString(), 'application/x-www-form-urlencoded', secret, options)
+}

@@ -1,4 +1,7 @@
+import { Assistant } from 'slack-edge'
+import type { SlackAppEnv } from 'slack-edge'
 import type {
+  SlackAssistantHandler,
   SlackCommandHandler,
   SlackCommandRequest,
   SlackDefaultTexts,
@@ -22,6 +25,10 @@ export type SlackAppRegistrar = {
   view: (callbackId: string | RegExp, ack: EdgeHandler, lazy?: EdgeHandler) => unknown
   shortcut: (callbackId: string | RegExp, ack: EdgeHandler, lazy?: EdgeHandler) => unknown
   message: (pattern: string | RegExp | undefined, lazy: EdgeHandler) => unknown
+  options: (constraints: string | RegExp, ack: EdgeHandler) => unknown
+  beforeAuthorize: (middleware: EdgeHandler) => unknown
+  afterAuthorize: (middleware: EdgeHandler) => unknown
+  assistant: (assistant: Assistant<SlackAppEnv>) => unknown
 }
 
 /** The parts of a request's context the error report reads. */
@@ -63,16 +70,20 @@ export type SlackInstallOptions = {
   help?: boolean
 }
 
-const label = (handler: SlackHandler, source?: string) => {
-  const name = handler.kind === 'command'
-    ? handler.command
-    : handler.kind === 'event'
-      ? handler.event
-      : handler.kind === 'action'
-        ? String(handler.actionId)
-        : handler.kind === 'message' ? String(handler.pattern ?? '*') : String(handler.callbackId)
-  return `${handler.kind} ${name}${source ? ` (${source})` : ''}`
+function handlerName(handler: SlackHandler): string {
+  switch (handler.kind) {
+    case 'command': return handler.command
+    case 'event': return handler.event
+    case 'action':
+    case 'options': return String(handler.actionId)
+    case 'message': return String(handler.pattern ?? '*')
+    case 'middleware': return handler.stage ?? 'afterAuthorize'
+    case 'assistant': return 'threads'
+    default: return String(handler.callbackId)
+  }
 }
+
+const label = (handler: SlackHandler, source?: string) => `${handler.kind} ${handlerName(handler)}${source ? ` (${source})` : ''}`
 
 /** A lazy handler that logs a failure and tells the user, instead of failing silently. */
 function guarded<R>(handler: SlackHandler, source: string | undefined, text: string, run: (request: R) => unknown): (request: R) => Promise<void> {
@@ -136,6 +147,29 @@ function commandRunner(handler: SlackCommandHandler, options: SlackInstallOption
   }
 }
 
+/** A middleware that logs a failure and rethrows it: the request fails rather than skipping a check. */
+function guardedMiddleware<R>(handler: SlackHandler, source: string | undefined, run: (request: R) => unknown): (request: R) => Promise<unknown> {
+  return async (request) => {
+    try {
+      return (await run(request)) ?? undefined
+    }
+    catch (error) {
+      console.error(`[@frigear-nu/slack] The ${label(handler, source)} failed:`, error)
+      throw error
+    }
+  }
+}
+
+/** slack-edge's `Assistant` for a `defineSlackAssistant`, each part guarded. A missing `threadStarted` does nothing. */
+function assistantFor(handler: SlackAssistantHandler, source: string | undefined, errorText: string): Assistant<SlackAppEnv> {
+  const part = <R>(run: ((request: R) => unknown) | undefined) => run ? guarded(handler, source, errorText, run) : undefined
+  return new Assistant<SlackAppEnv>({
+    threadStarted: part(handler.threadStarted) ?? (async () => undefined),
+    threadContextChanged: part(handler.threadContextChanged),
+    userMessage: part(handler.userMessage),
+  })
+}
+
 /** Registers one handler on the app. */
 function install(app: SlackAppRegistrar, handler: SlackHandler, source: string | undefined, options: SlackInstallOptions): void {
   const errorText = options.text.error
@@ -160,6 +194,17 @@ function install(app: SlackAppRegistrar, handler: SlackHandler, source: string |
     case 'message':
       app.message(handler.pattern, guarded(handler, source, errorText, handler.handler))
       break
+    case 'options':
+      // Slack shows "no results" for an empty list; a failed ack would show an error in the select.
+      app.options(handler.actionId, guardedAck(handler, source, handler.ack, () => ({ options: [] })))
+      break
+    case 'middleware':
+      if (handler.stage === 'beforeAuthorize') app.beforeAuthorize(guardedMiddleware(handler, source, handler.handler))
+      else app.afterAuthorize(guardedMiddleware(handler, source, handler.handler))
+      break
+    case 'assistant':
+      app.assistant(assistantFor(handler, source, errorText))
+      break
   }
 }
 
@@ -182,7 +227,8 @@ export function resolveSlackRegistry(entries: readonly SlackRegistryEntry[]): Ar
 /**
  * Registers the app's handlers, then the built-in ones whose key (command, event, action id) no app handler claims.
  * Returns the handlers that were installed, in order. Two app handlers with one key: both are registered, and Slack's
- * first match wins for commands and actions (a warning says so); events run every handler.
+ * first match wins for commands, actions and options (a warning says so); events run every handler; only the first
+ * assistant is installed. Middleware runs in order, after slack-edge's own.
  */
 export function installSlackHandlers(
   app: SlackAppRegistrar,
@@ -196,6 +242,8 @@ export function installSlackHandlers(
     const key = slackHandlerKey(handler)
     if (key && claimed.has(key) && handler.kind !== 'event') {
       console.warn(`[@frigear-nu/slack] ${label(handler, source)} is also defined in ${claimed.get(key)}: the first one answers.`)
+      // Every registered assistant would answer each thread, so only the first one is installed.
+      if (handler.kind === 'assistant') continue
     }
     if (key && !claimed.has(key)) claimed.set(key, source ?? 'a module')
     install(app, handler, source, options)

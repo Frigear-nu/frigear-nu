@@ -1,6 +1,11 @@
 import type {
   AckResponse,
+  AssistantThreadContextChangedEvent,
+  AssistantThreadEventRequest,
+  AssistantThreadStartedEvent,
+  AssistantUserMessageEventRequest,
   BlockAction,
+  BlockSuggestion,
   BlockElementAction,
   EventRequest,
   GlobalShortcut,
@@ -9,8 +14,12 @@ import type {
   MessageEventRequest,
   MessageEventSubtypes,
   MessageShortcut,
+  OptionsAckResponse,
+  PreAuthorizeSlackMiddlewareRequest,
   SlackAppEnv,
+  SlackMiddlewareRequest,
   SlackRequest,
+  SlackResponse,
   SlackRequestWithOptionalRespond,
   SlackRequestWithRespond,
   SlashCommand,
@@ -222,12 +231,63 @@ export type SlackMessageDefinition = {
   handler: (request: SlackMessageRequest) => MaybePromise<unknown>
 }
 
+export type SlackOptionsRequest = SlackRequest<SlackAppEnv, BlockSuggestion>
+
+export type SlackOptionsDefinition = {
+  /** The `action_id` of the external select (or multi-select), or a pattern. */
+  actionId: string | RegExp
+  /**
+   * Answers within Slack's 3 seconds with the options to show: `{ options: [...] }` or `{ option_groups: [...] }`.
+   * `payload.value` is what the user typed. There is no `handler`: the answer is the ack.
+   */
+  ack: (request: SlackOptionsRequest) => MaybePromise<OptionsAckResponse>
+}
+
+export type SlackBeforeAuthorizeRequest = PreAuthorizeSlackMiddlewareRequest<SlackAppEnv>
+export type SlackAfterAuthorizeRequest = SlackMiddlewareRequest<SlackAppEnv>
+
+/**
+ * Middleware runs for every request, before the handler. Returning a response stops the request there and answers
+ * Slack with it; returning nothing lets it go on.
+ */
+export type SlackMiddlewareDefinition
+  = | {
+    /** `beforeAuthorize`: before the workspace's token is looked up (`context` has no `client` yet). */
+    stage: 'beforeAuthorize'
+    handler: (request: SlackBeforeAuthorizeRequest) => MaybePromise<SlackResponse | undefined>
+  }
+  | {
+    /** `afterAuthorize` (the default, slack-edge's `use`): with the signed-in `context.client`. */
+    stage?: 'afterAuthorize'
+    handler: (request: SlackAfterAuthorizeRequest) => MaybePromise<SlackResponse | undefined>
+  }
+
+export type SlackAssistantThreadStartedRequest = AssistantThreadEventRequest<SlackAppEnv, AssistantThreadStartedEvent>
+export type SlackAssistantThreadContextChangedRequest = AssistantThreadEventRequest<SlackAppEnv, AssistantThreadContextChangedEvent>
+export type SlackAssistantUserMessageRequest = AssistantUserMessageEventRequest<SlackAppEnv>
+
+export type SlackAssistantDefinition = {
+  /** Shown in the assistant's panel in Slack, for the manifest (`assistant_view`). Defaults to the manifest's `description`. */
+  description?: string
+  /** Prompts the panel suggests in every new thread, for the manifest. Set them per thread with `context.setSuggestedPrompts`. */
+  suggestedPrompts?: Array<{ title: string, message: string }>
+  /** A user opened a new assistant thread: greet them, `context.setSuggestedPrompts`. */
+  threadStarted?: (request: SlackAssistantThreadStartedRequest) => MaybePromise<unknown>
+  /** The user moved to another channel with the panel open. Default: the new context is saved for `context.threadContext`. */
+  threadContextChanged?: (request: SlackAssistantThreadContextChangedRequest) => MaybePromise<unknown>
+  /** The user wrote in an assistant thread: `context.setStatus`, then `context.say`. */
+  userMessage?: (request: SlackAssistantUserMessageRequest) => MaybePromise<unknown>
+}
+
 export type SlackCommandHandler = SlackCommandDefinition & { kind: 'command' }
 export type SlackEventHandler = SlackEventDefinition & { kind: 'event' }
 export type SlackActionHandler = SlackActionDefinition & { kind: 'action' }
 export type SlackViewHandler = SlackViewDefinition & { kind: 'view' }
 export type SlackShortcutHandler = SlackShortcutDefinition & { kind: 'shortcut' }
 export type SlackMessageHandler = SlackMessageDefinition & { kind: 'message' }
+export type SlackOptionsHandler = SlackOptionsDefinition & { kind: 'options' }
+export type SlackMiddlewareHandler = SlackMiddlewareDefinition & { kind: 'middleware' }
+export type SlackAssistantHandler = SlackAssistantDefinition & { kind: 'assistant' }
 
 /** What every `defineSlack*` returns: a definition tagged with its kind. */
 export type SlackHandler
@@ -237,6 +297,9 @@ export type SlackHandler
     | SlackViewHandler
     | SlackShortcutHandler
     | SlackMessageHandler
+    | SlackOptionsHandler
+    | SlackMiddlewareHandler
+    | SlackAssistantHandler
 
 export type SlackHandlerKind = SlackHandler['kind']
 
@@ -388,8 +451,13 @@ export type {
   SupportedEventType,
   EventRequest,
   MessageEventRequest,
+  BlockSuggestion,
+  AssistantThreadStartedEvent,
+  AssistantThreadContextChangedEvent,
   // Acks
   AckResponse,
+  OptionsAckResponse,
+  SlackResponse,
   MessageAckResponse,
   ViewAckResponse,
   // Blocks and views

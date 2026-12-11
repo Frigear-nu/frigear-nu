@@ -15,8 +15,11 @@ The package is `@frigear-nu/slack`. It is built on [slack-edge](https://github.c
 ## What you get
 
 - **Handler files** in `server/slack/`, written with `defineSlackCommand`, `defineSlackEvent`, `defineSlackAction`,
-  `defineSlackView`, `defineSlackShortcut` and `defineSlackMessage`. Modules add theirs with `registerSlackHandler`.
-  See [Handlers](/modules/communication/slack/handlers).
+  `defineSlackView`, `defineSlackShortcut`, `defineSlackMessage`, `defineSlackOptions` (external selects),
+  `defineSlackMiddleware` and `defineSlackAssistant` (Slack's AI assistant panel). See
+  [Handlers](/modules/communication/slack/handlers).
+- **From other modules**: a module ships its own handlers with `registerSlackHandler`, its scopes through
+  `moduleDependencies`, and works without Slack too. See [Use from a module](/modules/communication/slack/modules).
 - **One URL for Slack**: `POST /api/slack/events` takes events, slash commands, interactivity and options.
 - **Subcommands** with a generated `help`, and handler errors that tell the user, only them, that something went wrong.
 - **Modals** built with `slackBlocks`, read with `slackViewValues`, validated with `slackViewErrors`, with typed
@@ -138,6 +141,7 @@ The manifest asks for the scopes the module and the handlers need:
 | `users:read.email` | `slack.manifest.userEmails: true`. |
 | Each event's scope | A `defineSlackEvent` (`reaction_added` adds `reactions:read`). |
 | `channels:history`, `im:history`, ... | Each place a message handler listens. |
+| `assistant:write`, `im:history` | An assistant (`defineSlackAssistant`). |
 
 The module cannot see what a user resolver reads, so the profile email is opt-in: turn on `userEmails` for a resolver
 that matches by email, or for `findSlackUserByEmail`. Anything else your own code calls needs its scope too, under
@@ -261,9 +265,10 @@ two.
 development, or always with `slack.manifestRoute: true`. It holds no secrets.
 
 It is built from the handlers: every command (with its usage hint), shortcut and event, interactivity when there is an
-action, a view or a shortcut, and the scopes above. It always subscribes to `app_uninstalled` and `tokens_revoked`. The
+action, a view, a shortcut or an options handler (with the options load URL for the last), the assistant view and its
+events, and the scopes above. It always subscribes to `app_uninstalled` and `tokens_revoked`. The
 Home tab is on when there is an `app_home_opened` handler (the built-in one counts). The Messages tab is read-only
-unless there is a message handler. In OAuth mode it lists the redirect URL.
+unless there is a message handler or an assistant. In OAuth mode it lists the redirect URL.
 
 It fails with a 500 listing the problems when an event has no known scope (give `scopes` on its `defineSlackEvent`)
 or a command is defined twice.

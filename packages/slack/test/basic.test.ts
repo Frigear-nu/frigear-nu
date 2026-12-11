@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { rm } from 'node:fs/promises'
 import { afterAll, describe, expect, it } from 'vitest'
 import { $fetch, fetch, setup, url } from '@nuxt/test-utils/e2e'
-import { fakeSlackAction, fakeSlackCommand, fakeSlackEvent } from '../src/runtime/testing'
+import { fakeSlackAction, fakeSlackCommand, fakeSlackEvent, fakeSlackOptions } from '../src/runtime/testing'
 
 // The one e2e fixture: a bot-token workspace with Auth and a database (linking on), Slack faked by a Nitro plugin.
 const SECRET = 'test-signing-secret'
@@ -80,6 +80,28 @@ describe('slack events route', () => {
     expect(await response.text()).toContain('abc123')
   })
 
+  it('answers an external select from an options file', async () => {
+    const response = await post(await fakeSlackOptions({ actionId: 'pick_project', value: 'wa' }, SECRET))
+    expect(await response.json()).toEqual({ options: [{ text: { type: 'plain_text', text: 'Warehouse' }, value: 'warehouse' }] })
+  })
+
+  it('stops a request that a middleware file answers', async () => {
+    const hook = responseUrl('blocked')
+    const response = await post(await fakeSlackCommand({ command: '/ping', userId: 'UBLOCKED', responseUrl: hook }, SECRET))
+    expect(await response.json()).toEqual({ response_type: 'ephemeral', text: 'Blocked.' })
+    await new Promise(resolve => setTimeout(resolve, 300))
+    expect((await calls()).some(call => call.url === hook)).toBe(false)
+  })
+
+  it('runs the assistant a module registered for its threads', async () => {
+    const thread = { user_id: 'U0000TEST', channel_id: 'D0000TEST', thread_ts: '7.000100', context: {} }
+    expect((await post(await fakeSlackEvent('assistant_thread_started', { event: { assistant_thread: thread } }, SECRET))).status).toBe(200)
+    expect((await waitForCall(call => call.method === 'assistant.threads.setSuggestedPrompts' && call.params.thread_ts === '7.000100')).params)
+      .toMatchObject({ channel_id: 'D0000TEST', prompts: [{ title: 'Status', message: 'What is the status?' }] })
+    await post(await fakeSlackEvent('message', { event: { channel: 'D0000TEST', channel_type: 'im', text: 'hello', ts: '7.000200', thread_ts: '7.000100' } }, SECRET))
+    expect((await waitForCall(call => call.method === 'chat.postMessage' && call.params.thread_ts === '7.000100')).params).toMatchObject({ text: 'You said: hello' })
+  })
+
   it('fails closed with 501 on the OAuth routes when OAuth is not configured', async () => {
     expect((await fetch('/api/slack/install')).status).toBe(501)
     expect((await fetch('/api/slack/oauth_redirect?code=x&state=y')).status).toBe(501)
@@ -96,6 +118,11 @@ describe('slack manifest route', () => {
     // The built-in App Home and uninstall handlers add their events.
     expect(manifest.settings.event_subscriptions.bot_events).toEqual(expect.arrayContaining(['app_home_opened', 'app_mention', 'app_uninstalled', 'tokens_revoked']))
     expect(manifest.oauth_config.scopes.bot).toEqual(expect.arrayContaining(['app_mentions:read', 'chat:write', 'commands']))
+    // The options file and the module's assistant.
+    const settings = (manifest as unknown as { settings: { interactivity: Record<string, unknown> } }).settings
+    expect(settings.interactivity.message_menu_options_url).toBe(url('/api/slack/events'))
+    expect((manifest.features as { assistant_view?: unknown }).assistant_view).toEqual({ assistant_description: 'Answers questions about the fixture.' })
+    expect(manifest.oauth_config.scopes.bot).toEqual(expect.arrayContaining(['assistant:write', 'im:history', 'reactions:write']))
     const yaml = await $fetch<string>('/api/slack/manifest?format=yaml', { responseType: 'text' })
     expect(yaml).toContain('    - command: /ping\n')
   })

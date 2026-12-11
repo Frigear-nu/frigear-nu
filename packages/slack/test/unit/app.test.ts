@@ -1,8 +1,8 @@
 import { SlackApp } from 'slack-edge'
 import type { SlackEdgeAppEnv } from 'slack-edge'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fakeSlackAction, fakeSlackCommand, fakeSlackEvent, signSlackRequest } from '../../src/runtime/testing'
-import { defineSlackAction, defineSlackCommand, defineSlackEvent } from '../../src/runtime/utils/define'
+import { fakeSlackAction, fakeSlackCommand, fakeSlackEvent, fakeSlackOptions, signSlackRequest } from '../../src/runtime/testing'
+import { defineSlackAction, defineSlackAssistant, defineSlackCommand, defineSlackEvent, defineSlackMiddleware, defineSlackOptions } from '../../src/runtime/utils/define'
 import { SLACK_DEFAULT_TEXTS } from '../../src/runtime/utils/defaults'
 import { installSlackHandlers, resolveSlackRegistry } from '../../src/runtime/utils/install'
 import type { SlackAppRegistrar } from '../../src/runtime/utils/install'
@@ -185,5 +185,81 @@ describe('events, actions and built-in handlers', () => {
     ])
     expect(resolved.map(entry => entry.source)).toEqual(['a.ts', 'c.ts'])
     expect(console.warn).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('options, middleware and the assistant', () => {
+  it('answers an external select with the options of its handler, and with none when it throws', async () => {
+    const { run } = makeApp([
+      defineSlackOptions({ actionId: 'pick_project', ack: async ({ payload }) => ({
+        options: [{ text: { type: 'plain_text', text: `Found ${payload.value}` }, value: payload.value }],
+      }) }),
+      defineSlackOptions({ actionId: /^broken_/, ack: async () => {
+        throw new Error('db down')
+      } }),
+    ])
+    const found = await run(await fakeSlackOptions({ actionId: 'pick_project', value: 'web' }, SECRET))
+    expect(await found.json()).toEqual({ options: [{ text: { type: 'plain_text', text: 'Found web' }, value: 'web' }] })
+    const broken = await run(await fakeSlackOptions({ actionId: 'broken_select' }, SECRET))
+    expect(await broken.json()).toEqual({ options: [] })
+    expect(console.error).toHaveBeenCalled()
+  })
+
+  it('runs middleware before and after authorize, in order, and stops a request that one answers', async () => {
+    const seen: string[] = []
+    const { run } = makeApp([
+      defineSlackMiddleware({ stage: 'beforeAuthorize', handler: async ({ context }) => {
+        seen.push(`before:${context.userId}`)
+        if (context.userId === 'UBLOCKED') return { status: 200, body: { response_type: 'ephemeral', text: 'Not for you.' } }
+      } }),
+      defineSlackMiddleware({ handler: async ({ context }) => {
+        seen.push(`after:${typeof context.client.chat.postMessage}`)
+      } }),
+      defineSlackCommand({ command: '/ping', handler: async () => {
+        seen.push('command')
+      } }),
+    ])
+    await run(await fakeSlackCommand({ command: '/ping' }, SECRET))
+    expect(seen).toEqual(['before:U0000TEST', 'after:function', 'command'])
+    seen.length = 0
+    const blocked = await run(await fakeSlackCommand({ command: '/ping', userId: 'UBLOCKED' }, SECRET))
+    expect(await blocked.json()).toEqual({ response_type: 'ephemeral', text: 'Not for you.' })
+    expect(seen).toEqual(['before:UBLOCKED'])
+  })
+
+  it('fails the request when a middleware throws', async () => {
+    const { run } = makeApp([defineSlackMiddleware({ handler: async () => {
+      throw new Error('broken check')
+    } })])
+    await expect(run(await fakeSlackCommand({ command: '/ping' }, SECRET))).rejects.toThrow('broken check')
+    expect(console.error).toHaveBeenCalled()
+  })
+
+  it('runs the assistant for its thread events and DMs, and installs only the first assistant', async () => {
+    const seen: string[] = []
+    const assistant = defineSlackAssistant({
+      threadStarted: async ({ context, payload }) => {
+        seen.push(`started:${payload.assistant_thread.user_id}`)
+        await context.setSuggestedPrompts({ prompts: ['What is on today?'] })
+      },
+      userMessage: async ({ context, payload }) => {
+        seen.push(`message:${'text' in payload ? payload.text : ''}`)
+        await context.setStatus({ status: 'is thinking...' })
+        await context.say({ text: 'Here you go.' })
+      },
+    })
+    const second = defineSlackAssistant({ userMessage: async () => {
+      seen.push('second')
+    } })
+    const { run, installed } = makeApp([assistant, second])
+    expect(installed).toEqual([assistant])
+    const thread = { user_id: 'U0000TEST', channel_id: 'D1', thread_ts: '1.1', context: {} }
+    await run(await fakeSlackEvent('assistant_thread_started', { event: { assistant_thread: thread } }, SECRET))
+    await run(await fakeSlackEvent('message', { event: { channel: 'D1', channel_type: 'im', text: 'hi', ts: '1.2', thread_ts: '1.1' } }, SECRET))
+    expect(seen).toEqual(['started:U0000TEST', 'message:hi'])
+    const methods = fetchStub.calls.map(call => new URL(call.url).pathname.replace(/^\/api\//, ''))
+    expect(methods).toEqual(expect.arrayContaining(['assistant.threads.setSuggestedPrompts', 'assistant.threads.setStatus', 'chat.postMessage']))
+    const posted = fetchStub.calls.find(call => call.url.endsWith('/chat.postMessage'))
+    expect(posted && callParams(posted)).toMatchObject({ channel: 'D1', thread_ts: '1.1', text: 'Here you go.' })
   })
 })

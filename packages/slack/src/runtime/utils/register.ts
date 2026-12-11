@@ -1,5 +1,4 @@
 import { relative } from 'node:path'
-import { resolveFiles } from '@nuxt/kit'
 import type { Nuxt } from '@nuxt/schema'
 import type { RegisteredSlackHandler, SlackHandlerKind } from '../../types'
 
@@ -7,7 +6,20 @@ export type RegisterSlackHandlerOptions = RegisteredSlackHandler
 
 type SlackInNuxt = { _handlers?: RegisteredSlackHandler[] }
 
-const KINDS: readonly SlackHandlerKind[] = ['command', 'event', 'action', 'view', 'shortcut', 'message']
+const KINDS: readonly SlackHandlerKind[] = ['command', 'event', 'action', 'view', 'shortcut', 'message', 'options', 'middleware', 'assistant']
+
+/** The folder of each kind: `commands/`, ..., `options/`, `middleware/`, `assistant/`. */
+const FOLDERS: Record<string, SlackHandlerKind> = {
+  commands: 'command',
+  events: 'event',
+  actions: 'action',
+  views: 'view',
+  shortcuts: 'shortcut',
+  messages: 'message',
+  options: 'options',
+  middleware: 'middleware',
+  assistant: 'assistant',
+}
 
 /**
  * Build-time API for modules to add a Slack handler: a file whose default export is a `defineSlack*(...)` result. Call
@@ -32,27 +44,10 @@ export function getRegisteredSlackHandlers(nuxt: Nuxt): RegisteredSlackHandler[]
   return [...((nuxt.options as unknown as { slack?: SlackInNuxt }).slack?._handlers ?? [])]
 }
 
-/** The kind a file's folder names (`commands/ping.ts` is a command), if any. */
+/** The kind a file's folder names (`commands/ping.ts` is a command, `middleware/log.ts` middleware), if any. */
 export function slackKindFromPath(path: string): SlackHandlerKind | undefined {
   const folder = path.split(/[\\/]/)[0]
-  const kind = folder?.replace(/s$/, '') as SlackHandlerKind | undefined
-  return kind && KINDS.includes(kind) ? kind : undefined
-}
-
-/**
- * The handler files under `dirs` (every layer's `handlersDir`), recursively. Files and folders starting with `_` and
- * `.d.ts` files are skipped, so helpers can live next to handlers as `_shared.ts`.
- */
-export async function scanSlackHandlers(dirs: string[]): Promise<RegisteredSlackHandler[]> {
-  const found: RegisteredSlackHandler[] = []
-  for (const dir of dirs) {
-    const files = await resolveFiles(dir, '**/*.{ts,js,mts,mjs}', { ignore: ['**/*.d.ts', '**/_*', '**/_*/**'] })
-    for (const file of files.sort()) {
-      const kind = slackKindFromPath(relative(dir, file))
-      found.push({ file, ...(kind ? { kind } : {}) })
-    }
-  }
-  return found
+  return folder && Object.hasOwn(FOLDERS, folder) ? FOLDERS[folder] : undefined
 }
 
 /**

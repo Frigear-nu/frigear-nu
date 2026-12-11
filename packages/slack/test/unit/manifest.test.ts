@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSlackManifest, SlackManifestError, toSlackManifestYaml } from '../../src/runtime/utils/manifest'
-import { defineSlackAction, defineSlackCommand, defineSlackEvent, defineSlackMessage, defineSlackShortcut, defineSlackView } from '../../src/runtime/utils/define'
+import { defineSlackAction, defineSlackAssistant, defineSlackCommand, defineSlackEvent, defineSlackMessage, defineSlackMiddleware, defineSlackOptions, defineSlackShortcut, defineSlackView } from '../../src/runtime/utils/define'
 
 const noop = async () => undefined
 
@@ -52,6 +52,28 @@ describe('buildSlackManifest', () => {
     expect(manifest.settings.event_subscriptions.bot_events).toEqual(['app_uninstalled', 'message.im', 'message.mpim', 'tokens_revoked'])
     expect(manifest.oauth_config.scopes.bot).toEqual(['chat:write', 'im:history', 'im:write', 'mpim:history'])
     expect(manifest.features.app_home.messages_tab_read_only_enabled).toBe(false)
+  })
+
+  it('adds the options load URL for external selects, and nothing for middleware', () => {
+    const manifest = buildSlackManifest({ appUrl: 'https://x.test', handlers: [defineSlackOptions({ actionId: 'p', ack: async () => ({ options: [] }) })] })
+    expect(manifest.settings.interactivity).toEqual({ is_enabled: true, request_url: 'https://x.test/api/slack/events', message_menu_options_url: 'https://x.test/api/slack/events' })
+    const plain = buildSlackManifest({ appUrl: 'https://x.test', handlers: [defineSlackMiddleware({ handler: noop }), defineSlackAction({ actionId: 'a' })] })
+    expect(plain.settings.interactivity).toEqual({ is_enabled: true, request_url: 'https://x.test/api/slack/events' })
+    expect(plain.oauth_config.scopes.bot).toEqual(['chat:write', 'im:write'])
+  })
+
+  it('adds the assistant view, its events and scopes, and makes the messages tab writable', () => {
+    const manifest = buildSlackManifest({
+      appUrl: 'https://x.test',
+      options: { name: 'Crew bot', description: 'Shifts and tasks.' },
+      handlers: [defineSlackAssistant({ suggestedPrompts: [{ title: 'Today', message: 'What is on today?' }], userMessage: noop })],
+    })
+    expect(manifest.features.assistant_view).toEqual({ assistant_description: 'Shifts and tasks.', suggested_prompts: [{ title: 'Today', message: 'What is on today?' }] })
+    expect(manifest.settings.event_subscriptions.bot_events).toEqual(['app_uninstalled', 'assistant_thread_context_changed', 'assistant_thread_started', 'message.im', 'tokens_revoked'])
+    expect(manifest.oauth_config.scopes.bot).toEqual(['assistant:write', 'chat:write', 'im:history', 'im:write'])
+    expect(manifest.features.app_home.messages_tab_read_only_enabled).toBe(false)
+    const described = buildSlackManifest({ appUrl: 'https://x.test', handlers: [defineSlackAssistant({ description: 'Ask me' })] })
+    expect(described.features.assistant_view).toEqual({ assistant_description: 'Ask me' })
   })
 
   it('adds the OAuth redirect URL and user scopes in OAuth mode', () => {

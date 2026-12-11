@@ -24,7 +24,8 @@ import type {
   SlackRuntimeConfig,
   SlackUninstalledContext,
 } from './types'
-import { getRegisteredSlackHandlers, scanSlackHandlers, slackHandlersTemplate } from './runtime/utils/register'
+import { getRegisteredSlackHandlers, slackHandlersTemplate } from './runtime/utils/register'
+import { scanSlackHandlers } from './runtime/utils/scan'
 import { SLACK_DEFAULT_TEXTS } from './runtime/utils/defaults'
 
 export type * from './types'
@@ -182,7 +183,17 @@ export {}
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     const utils = (file: string, names: string[]) => names.map(name => ({ name, from: resolver.resolve(`./runtime/utils/${file}`) }))
     addServerImports([
-      ...utils('define', ['defineSlackCommand', 'defineSlackEvent', 'defineSlackAction', 'defineSlackView', 'defineSlackShortcut', 'defineSlackMessage']),
+      ...utils('define', [
+        'defineSlackCommand',
+        'defineSlackEvent',
+        'defineSlackAction',
+        'defineSlackView',
+        'defineSlackShortcut',
+        'defineSlackMessage',
+        'defineSlackOptions',
+        'defineSlackMiddleware',
+        'defineSlackAssistant',
+      ]),
       ...utils('registry', ['onSlackApp', 'defineSlackUserResolver']),
       ...utils('args', ['slackArgs']),
       ...utils('blocks', ['slackBlocks']),

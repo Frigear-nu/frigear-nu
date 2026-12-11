@@ -1,4 +1,4 @@
-import type { SlackHandler, SlackManifestOptions, SlackMessageChannelType } from '../../types'
+import type { SlackAssistantHandler, SlackHandler, SlackManifestOptions, SlackMessageChannelType } from '../../types'
 import { slackUsageHint } from './router'
 
 /**
@@ -11,6 +11,8 @@ export const SLACK_EVENT_SCOPES: Record<string, string[]> = {
   'app_uninstalled': [],
   'tokens_revoked': [],
   'app_rate_limited': [],
+  'assistant_thread_started': ['assistant:write'],
+  'assistant_thread_context_changed': ['assistant:write'],
   'channel_archive': ['channels:read'],
   'channel_created': ['channels:read'],
   'channel_deleted': ['channels:read'],
@@ -77,11 +79,12 @@ export type SlackManifest = {
     bot_user: { display_name: string, always_online: boolean }
     slash_commands?: Array<{ command: string, url: string, description: string, usage_hint?: string, should_escape: boolean }>
     shortcuts?: Array<{ name: string, type: 'global' | 'message', callback_id: string, description: string }>
+    assistant_view?: { assistant_description: string, suggested_prompts?: Array<{ title: string, message: string }> }
   }
   oauth_config: { redirect_urls?: string[], scopes: { bot: string[], user?: string[] } }
   settings: {
     event_subscriptions: { request_url: string, bot_events: string[] }
-    interactivity: { is_enabled: boolean, request_url?: string }
+    interactivity: { is_enabled: boolean, request_url?: string, message_menu_options_url?: string }
     org_deploy_enabled: boolean
     socket_mode_enabled: boolean
     token_rotation_enabled: boolean
@@ -99,7 +102,8 @@ const unique = (values: string[]) => [...new Set(values)].sort()
 
 /**
  * The Slack app manifest for the registered handlers: slash commands, bot events, shortcuts, interactivity (on when an
- * action, view or shortcut exists), the scopes they need and every URL pointing at `<appUrl><routeBase>/events`. The
+ * action, view, shortcut or options handler exists, with the options load URL for the last), the assistant view and
+ * its events, the scopes they need and every URL pointing at `<appUrl><routeBase>/events`. The
  * scopes are `chat:write` and `im:write` always, `users:read` with account linking or a user resolver, and
  * `users:read.email` with `options.userEmails`, on top of each handler's. Throws
  * `SlackManifestError` for an event with no known scope and no `scopes`, or a command registered twice.
@@ -118,7 +122,9 @@ export function buildSlackManifest(input: SlackManifestInput): SlackManifest {
   const commands = new Map<string, NonNullable<SlackManifest['features']['slash_commands']>[number]>()
   const shortcuts: NonNullable<SlackManifest['features']['shortcuts']> = []
   let interactive = false
+  let hasOptions = false
   let hasMessages = false
+  let assistant: SlackAssistantHandler | undefined
 
   for (const handler of input.handlers) {
     switch (handler.kind) {
@@ -165,6 +171,19 @@ export function buildSlackManifest(input: SlackManifestInput): SlackManifest {
       case 'view':
         interactive = true
         break
+      case 'options':
+        interactive = true
+        hasOptions = true
+        break
+      case 'assistant':
+        // The assistant's threads live in the bot's DMs: its user messages are `message.im` events.
+        assistant ??= handler
+        hasMessages = true
+        for (const event of ['assistant_thread_started', 'assistant_thread_context_changed', 'message.im']) events.add(event)
+        scopes.push('assistant:write', 'im:history')
+        break
+      case 'middleware':
+        break
     }
   }
   if (problems.length) throw new SlackManifestError(problems)
@@ -186,6 +205,14 @@ export function buildSlackManifest(input: SlackManifestInput): SlackManifest {
       bot_user: { display_name: options.displayName || name, always_online: true },
       ...(commands.size ? { slash_commands: [...commands.values()] } : {}),
       ...(shortcuts.length ? { shortcuts } : {}),
+      ...(assistant
+        ? {
+            assistant_view: {
+              assistant_description: assistant.description || options.description || name,
+              ...(assistant.suggestedPrompts?.length ? { suggested_prompts: assistant.suggestedPrompts } : {}),
+            },
+          }
+        : {}),
     },
     oauth_config: {
       ...(input.oauth ? { redirect_urls: [`${base}/oauth_redirect`] } : {}),
@@ -196,7 +223,9 @@ export function buildSlackManifest(input: SlackManifestInput): SlackManifest {
     },
     settings: {
       event_subscriptions: { request_url: eventsUrl, bot_events: unique([...events]) },
-      interactivity: interactive ? { is_enabled: true, request_url: eventsUrl } : { is_enabled: false },
+      interactivity: interactive
+        ? { is_enabled: true, request_url: eventsUrl, ...(hasOptions ? { message_menu_options_url: eventsUrl } : {}) }
+        : { is_enabled: false },
       org_deploy_enabled: false,
       socket_mode_enabled: false,
       token_rotation_enabled: false,

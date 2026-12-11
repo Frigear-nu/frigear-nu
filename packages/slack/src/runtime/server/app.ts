@@ -155,7 +155,11 @@ export function slackDefaultHandlers(config: SlackRuntimeConfig, origin: string)
 }
 
 /** A registrar that registers nothing: lists what would be installed, for the manifest. */
-const listing: SlackAppRegistrar = { command: () => undefined, event: () => undefined, action: () => undefined, view: () => undefined, shortcut: () => undefined, message: () => undefined }
+const none = () => undefined
+const listing: SlackAppRegistrar = {
+  command: none, event: none, action: none, view: none, shortcut: none, message: none,
+  options: none, beforeAuthorize: none, afterAuthorize: none, assistant: none,
+}
 
 /** Every handler the app answers with (registered, then the built-in ones not replaced). */
 export function listSlackHandlers(config: SlackRuntimeConfig = useSlackConfig()): SlackHandler[] {
