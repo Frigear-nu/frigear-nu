@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createSlackLinkToken, SLACK_LINK_TOKEN_TTL_SECONDS, verifySlackLinkToken } from '../../src/runtime/utils/link-token'
-import { buildSlackHomeBlocks, SLACK_DEFAULT_TEXTS, SLACK_LINK_CONNECT_ACTION, SLACK_LINK_DISCONNECT_ACTION, slackTemplate } from '../../src/runtime/utils/defaults'
+import { buildSlackHomeBlocks, buildSlackLinkBlocks, SLACK_DEFAULT_TEXTS, SLACK_LINK_CONNECT_ACTION, SLACK_LINK_DISCONNECT_ACTION, slackTemplate } from '../../src/runtime/utils/defaults'
 import { defineSlackCommand } from '../../src/runtime/utils/define'
 
 describe('link tokens', () => {
@@ -27,24 +27,36 @@ describe('link tokens', () => {
 describe('built-in App Home', () => {
   const commands = [defineSlackCommand({ command: '/ops', description: 'Ops <stuff>', subcommands: { ping: { handler: () => undefined } } })]
   const base = { userId: 'U1', appName: 'Crew & Co', text: SLACK_DEFAULT_TEXTS, commands }
+  const home = (input: typeof base & { link: Parameters<typeof buildSlackLinkBlocks>[0]['link'] }) =>
+    buildSlackHomeBlocks({ ...input, linkBlocks: buildSlackLinkBlocks(input) })
 
   it('shows the connect button when not linked', () => {
-    const blocks = buildSlackHomeBlocks({ ...base, link: { linked: false, connectUrl: 'https://app.test/api/slack/link?token=t' } })
+    const blocks = home({ ...base, link: { linked: false, connectUrl: 'https://app.test/api/slack/link?token=t' } })
     expect(blocks[0]).toMatchObject({ type: 'section', text: { text: 'Hi <@U1>, welcome to Crew &amp; Co.' } })
     expect(blocks[1]).toMatchObject({ accessory: { action_id: SLACK_LINK_CONNECT_ACTION, url: 'https://app.test/api/slack/link?token=t', style: 'primary' } })
     expect(blocks.at(-1)).toMatchObject({ text: { text: '`/ops [ping|help]` – Ops &lt;stuff&gt;' } })
   })
 
   it('shows the disconnect button when linked, and nothing about linking when it is off', () => {
-    const linked = buildSlackHomeBlocks({ ...base, link: { linked: true, connectUrl: null } })
+    const linked = home({ ...base, link: { linked: true, connectUrl: null } })
     expect(linked[1]).toMatchObject({ accessory: { action_id: SLACK_LINK_DISCONNECT_ACTION } })
-    const off = buildSlackHomeBlocks({ ...base, link: null })
+    const off = home({ ...base, link: null })
     expect(off.map(block => block.type)).toEqual(['section', 'divider', 'header', 'section'])
   })
 
   it('says when there are no commands, and fills templates', () => {
-    const blocks = buildSlackHomeBlocks({ ...base, commands: [], link: null })
+    const blocks = home({ ...base, commands: [], link: null })
     expect(blocks.at(-1)).toMatchObject({ type: 'context', elements: [{ text: SLACK_DEFAULT_TEXTS.noCommands }] })
     expect(slackTemplate('{a} {b} {a}', { a: '1' })).toBe('1 {b} 1')
+  })
+
+  it('builds the link section alone, for a Home of your own', () => {
+    expect(buildSlackLinkBlocks({ ...base, link: { linked: false, connectUrl: 'https://app.test/x' } })).toEqual([
+      expect.objectContaining({ accessory: expect.objectContaining({ action_id: SLACK_LINK_CONNECT_ACTION, url: 'https://app.test/x' }) }),
+    ])
+    expect(buildSlackLinkBlocks({ ...base, link: { linked: false, connectUrl: null } })).toEqual([])
+    expect(buildSlackLinkBlocks({ ...base, link: null })).toEqual([])
+    expect(buildSlackLinkBlocks({ ...base, text: { ...SLACK_DEFAULT_TEXTS, homeLinkingOff: 'Linking is off in {name}.' }, link: null }))
+      .toEqual([expect.objectContaining({ text: expect.objectContaining({ text: 'Linking is off in Crew &amp; Co.' }) })])
   })
 })

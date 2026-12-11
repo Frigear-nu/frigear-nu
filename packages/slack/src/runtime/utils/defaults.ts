@@ -34,38 +34,45 @@ export function slackTemplate(text: string, values: Record<string, string>): str
   return text.replace(/\{(\w+)\}/g, (match, key: string) => key in values ? values[key]! : match)
 }
 
+export type SlackLinkBlocksInput = {
+  userId: string
+  appName: string
+  text: Required<SlackDefaultTexts>
+  /** Account linking: `null` when it is off. */
+  link: { linked: boolean, connectUrl: string | null } | null
+}
+
+/** The account link section of the built-in App Home: the status with a Connect or Disconnect button. */
+export function buildSlackLinkBlocks(input: SlackLinkBlocksInput): AnyHomeTabBlock[] {
+  const values = { name: slackText.escape(input.appName), user: slackText.mention(input.userId) }
+  if (!input.link) return input.text.homeLinkingOff ? [slackBlocks.section(slackTemplate(input.text.homeLinkingOff, values))] : []
+  if (input.link.linked) {
+    return [slackBlocks.section({
+      text: slackTemplate(input.text.homeLinked, values),
+      accessory: slackBlocks.button({ text: input.text.disconnect, actionId: SLACK_LINK_DISCONNECT_ACTION }),
+    })]
+  }
+  if (!input.link.connectUrl) return []
+  return [slackBlocks.section({
+    text: slackTemplate(input.text.homeNotLinked, values),
+    accessory: slackBlocks.button({ text: input.text.connect, actionId: SLACK_LINK_CONNECT_ACTION, url: input.link.connectUrl, style: 'primary' }),
+  })]
+}
+
 export type SlackHomeInput = {
   userId: string
   appName: string
   text: Required<SlackDefaultTexts>
   commands: readonly SlackCommandDefinition[]
-  /** Account linking: `null` when it is off. */
-  link: { linked: boolean, connectUrl: string | null } | null
+  /** The account link section (`buildSlackLinkBlocks`). */
+  linkBlocks: readonly AnyHomeTabBlock[]
   help?: boolean
 }
 
-/** The blocks of the built-in App Home: a greeting, the account link status and the commands. */
+/** The blocks of the built-in App Home: a greeting, the account link section and the commands. */
 export function buildSlackHomeBlocks(input: SlackHomeInput): AnyHomeTabBlock[] {
   const values = { name: slackText.escape(input.appName), user: slackText.mention(input.userId) }
-  const blocks: AnyHomeTabBlock[] = [slackBlocks.section(slackTemplate(input.text.homeGreeting, values))]
-
-  if (input.link) {
-    if (input.link.linked) {
-      blocks.push(slackBlocks.section({
-        text: slackTemplate(input.text.homeLinked, values),
-        accessory: slackBlocks.button({ text: input.text.disconnect, actionId: SLACK_LINK_DISCONNECT_ACTION }),
-      }))
-    }
-    else if (input.link.connectUrl) {
-      blocks.push(slackBlocks.section({
-        text: slackTemplate(input.text.homeNotLinked, values),
-        accessory: slackBlocks.button({ text: input.text.connect, actionId: SLACK_LINK_CONNECT_ACTION, url: input.link.connectUrl, style: 'primary' }),
-      }))
-    }
-  }
-  else if (input.text.homeLinkingOff) {
-    blocks.push(slackBlocks.section(slackTemplate(input.text.homeLinkingOff, values)))
-  }
+  const blocks: AnyHomeTabBlock[] = [slackBlocks.section(slackTemplate(input.text.homeGreeting, values)), ...input.linkBlocks]
 
   blocks.push(slackBlocks.divider(), slackBlocks.header(input.text.commandsTitle))
   if (!input.commands.length) {

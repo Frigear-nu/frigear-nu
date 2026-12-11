@@ -64,6 +64,10 @@ export type SlackManifestInput = {
   oauth?: boolean
   /** The `help` subcommand is added to commands with subcommands (for the usage hints). */
   help?: boolean
+  /** Account linking is on: `resolveSlackActor` loads profiles (`users:read`). */
+  linking?: boolean
+  /** A user resolver is set (`defineSlackUserResolver`): it gets the Slack profile (`users:read`). */
+  userResolver?: boolean
 }
 
 export type SlackManifest = {
@@ -95,7 +99,9 @@ const unique = (values: string[]) => [...new Set(values)].sort()
 
 /**
  * The Slack app manifest for the registered handlers: slash commands, bot events, shortcuts, interactivity (on when an
- * action, view or shortcut exists), the scopes they need and every URL pointing at `<appUrl><routeBase>/events`. Throws
+ * action, view or shortcut exists), the scopes they need and every URL pointing at `<appUrl><routeBase>/events`. The
+ * scopes are `chat:write` and `im:write` always, `users:read` with account linking or a user resolver, and
+ * `users:read.email` with `options.userEmails`, on top of each handler's. Throws
  * `SlackManifestError` for an event with no known scope and no `scopes`, or a command registered twice.
  */
 export function buildSlackManifest(input: SlackManifestInput): SlackManifest {
@@ -103,7 +109,11 @@ export function buildSlackManifest(input: SlackManifestInput): SlackManifest {
   const base = `${input.appUrl.replace(/\/+$/, '')}${input.routeBase ?? '/api/slack'}`
   const eventsUrl = `${base}/events`
   const problems: string[] = []
-  const scopes = ['chat:write', ...(options.scopes ?? [])]
+  // `im:write` always: the DM helpers (`sendSlackMessage({ user })`, `sendSlackToUser`, the "connected" DM of account
+  // linking) open the DM with `conversations.open`, which needs it even for a bot that only answers commands.
+  const scopes = ['chat:write', 'im:write', ...(options.scopes ?? [])]
+  if (input.linking || input.userResolver || options.userEmails) scopes.push('users:read')
+  if (options.userEmails) scopes.push('users:read.email')
   const events = new Set<string>(ALWAYS_EVENTS)
   const commands = new Map<string, NonNullable<SlackManifest['features']['slash_commands']>[number]>()
   const shortcuts: NonNullable<SlackManifest['features']['shortcuts']> = []

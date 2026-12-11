@@ -154,6 +154,21 @@ declare module '#slack/auth' {
 }
 `,
     }, { nitro: true, nuxt: true })
+    // The runtime hooks again, generated: Nitro's server tsconfig does not load module types, so without this an app's
+    // `nitroApp.hooks.hook('slack:installed', ...)` does not typecheck.
+    addTypeTemplate({
+      filename: 'types/slack-hooks.d.ts',
+      getContents: () => `declare module 'nitropack/types' {
+  interface NitroRuntimeHooks {
+    'slack:installed': (context: import(${types}).SlackInstalledContext) => void | Promise<void>
+    'slack:uninstalled': (context: import(${types}).SlackUninstalledContext) => void | Promise<void>
+    'slack:linked': (context: import(${types}).SlackLinkedContext) => void | Promise<void>
+    'slack:unlinked': (context: import(${types}).SlackLinkedContext) => void | Promise<void>
+  }
+}
+export {}
+`,
+    }, { nitro: true, nuxt: true })
 
     // NuxtHub builds its schema once every module is done, so the table is registered now and skipped then if linking
     // turned out to be off.
@@ -173,6 +188,7 @@ declare module '#slack/auth' {
       ...utils('blocks', ['slackBlocks']),
       ...utils('text', ['slackText']),
       ...utils('views', ['slackViewValues', 'slackViewErrors', 'slackViewMetadata']),
+      ...utils('actions', ['slackActionValue', 'slackActionValues']),
       ...utils('messages', ['isSlackDirectMessage', 'isSlackThreadReply', 'isSlackBotMessage', 'isSlackPostedMessage']),
     ])
 

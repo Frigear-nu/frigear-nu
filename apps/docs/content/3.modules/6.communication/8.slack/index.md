@@ -127,16 +127,29 @@ Set `NUXT_SLACK_APP_URL` in production. Without it the module uses the address o
 
 ## Scopes
 
-The manifest asks for the scopes the handlers need: `chat:write` always, `commands` when there is a command or a
-shortcut, each event's scope, and the history scope of each place a message handler listens. Anything your own code
-calls needs its scope too. Add it under `slack.manifest.scopes`:
+The manifest asks for the scopes the module and the handlers need:
+
+| Scope | When |
+| --- | --- |
+| `chat:write` | Always. |
+| `im:write` | Always: DMs (`sendSlackMessage({ user })`, `sendSlackToUser`, the "connected" DM of account linking) are opened with `conversations.open`. |
+| `commands` | A command or a shortcut. |
+| `users:read` | Account linking, a user resolver (`defineSlackUserResolver`) or `userEmails`: `resolveSlackActor` loads the profile. |
+| `users:read.email` | `slack.manifest.userEmails: true`. |
+| Each event's scope | A `defineSlackEvent` (`reaction_added` adds `reactions:read`). |
+| `channels:history`, `im:history`, ... | Each place a message handler listens. |
+
+The module cannot see what a user resolver reads, so the profile email is opt-in: turn on `userEmails` for a resolver
+that matches by email, or for `findSlackUserByEmail`. Anything else your own code calls needs its scope too, under
+`slack.manifest.scopes`:
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
   slack: {
     manifest: {
       name: 'My app',
-      scopes: ['im:write', 'users:read', 'users:read.email'],
+      userEmails: true,
+      scopes: ['chat:write.public'],
     },
   },
 })
@@ -144,9 +157,8 @@ export default defineNuxtConfig({
 
 | You use | Add |
 | --- | --- |
-| A DM: `sendSlackMessage({ user })`, `sendSlackToUser`, the "connected" DM of account linking | `im:write` (the DM is opened with `conversations.open`) |
-| `getSlackUser`, `resolveSlackActor` (the profile) | `users:read` |
-| A profile's email, `findSlackUserByEmail`, an email-matching user resolver | `users:read` and `users:read.email` |
+| `getSlackUser` without linking or a resolver | `users:read` |
+| A profile's email, `findSlackUserByEmail`, an email-matching user resolver | `userEmails: true` |
 | Posting in a public channel the bot has not joined | `chat:write.public` |
 | Reading a thread or channel with `context.client.conversations.*` | `channels:history`, `groups:history` (private) |
 
@@ -262,7 +274,7 @@ or a command is defined twice.
 | --- | --- | --- |
 | `routeBase` | `'/api/slack'` | Where the routes live. |
 | `handlersDir` | `'server/slack'` | The handler folder in each layer. |
-| `manifest` | `{}` | `name`, `displayName`, `description`, `backgroundColor`, extra `scopes` and `userScopes`, `homeTab`, `messagesTab`, `messagesTabWritable`. |
+| `manifest` | `{}` | `name`, `displayName`, `description`, `backgroundColor`, extra `scopes` and `userScopes`, `userEmails` (asks for `users:read.email`), `homeTab`, `messagesTab`, `messagesTabWritable`. |
 | `manifestRoute` | in development | Serve `GET <routeBase>/manifest`. |
 | `storage` | `'slack'` | The Nitro storage base. |
 | `defaults` | all on | The built-in handlers and their `text` (see [Built-in handlers](#built-in-handlers)). |

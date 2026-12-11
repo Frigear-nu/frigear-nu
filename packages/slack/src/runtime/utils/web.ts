@@ -113,6 +113,16 @@ export function toSlackUserProfile(user: RawUser): SlackUserProfile {
   }
 }
 
+/**
+ * The scope(s) a failed Web API call lacked (`missing_scope`, with Slack's `needed`), or `null` for any other error.
+ * A call to `users.info` without `users:read` gives `'users:read'`.
+ */
+export function slackMissingScope(error: unknown): string | null {
+  if (!(error instanceof SlackAPIError) || error.error !== 'missing_scope') return null
+  const needed = (error.result as { needed?: unknown }).needed
+  return typeof needed === 'string' && needed ? needed : 'unknown'
+}
+
 export async function slackUserInfo(client: SlackAPIClient, userId: string): Promise<SlackUserProfile | null> {
   try {
     const response = await client.users.info({ user: userId })

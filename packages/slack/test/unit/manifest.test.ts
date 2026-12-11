@@ -24,7 +24,7 @@ describe('buildSlackManifest', () => {
     ])
     expect(manifest.features.app_home.home_tab_enabled).toBe(true)
     expect(manifest.features.app_home.messages_tab_read_only_enabled).toBe(true)
-    expect(manifest.oauth_config.scopes.bot).toEqual(['chat:write', 'commands', 'reactions:read', 'users:read'])
+    expect(manifest.oauth_config.scopes.bot).toEqual(['chat:write', 'commands', 'im:write', 'reactions:read', 'users:read'])
     expect(manifest.oauth_config.redirect_urls).toBeUndefined()
     expect(manifest.settings.event_subscriptions).toEqual({
       request_url: 'https://app.example/api/slack/events',
@@ -50,7 +50,7 @@ describe('buildSlackManifest', () => {
   it('adds message events and history scopes, and makes the messages tab writable', () => {
     const manifest = buildSlackManifest({ appUrl: 'https://x.test', handlers: [defineSlackMessage({ in: ['im', 'mpim'], handler: noop })] })
     expect(manifest.settings.event_subscriptions.bot_events).toEqual(['app_uninstalled', 'message.im', 'message.mpim', 'tokens_revoked'])
-    expect(manifest.oauth_config.scopes.bot).toEqual(['chat:write', 'im:history', 'mpim:history'])
+    expect(manifest.oauth_config.scopes.bot).toEqual(['chat:write', 'im:history', 'im:write', 'mpim:history'])
     expect(manifest.features.app_home.messages_tab_read_only_enabled).toBe(false)
   })
 
@@ -72,6 +72,21 @@ describe('buildSlackManifest', () => {
     catch (error) {
       expect((error as SlackManifestError).problems).toEqual(['The command /a is defined twice.'])
     }
+  })
+
+  it('asks for im:write always, so the DM helpers can open a DM', () => {
+    const manifest = buildSlackManifest({ appUrl: 'https://x.test', handlers: [] })
+    expect(manifest.oauth_config.scopes.bot).toEqual(['chat:write', 'im:write'])
+  })
+
+  it('asks for users:read with account linking or a user resolver, and the email with userEmails', () => {
+    const scopes = (input: Partial<Parameters<typeof buildSlackManifest>[0]>) =>
+      buildSlackManifest({ appUrl: 'https://x.test', handlers: [], ...input }).oauth_config.scopes.bot
+    expect(scopes({ linking: true })).toEqual(['chat:write', 'im:write', 'users:read'])
+    expect(scopes({ userResolver: true })).toEqual(['chat:write', 'im:write', 'users:read'])
+    expect(scopes({ options: { userEmails: true } })).toEqual(['chat:write', 'im:write', 'users:read', 'users:read.email'])
+    expect(scopes({ linking: true, userResolver: true, options: { userEmails: true, scopes: ['users:read'] } }))
+      .toEqual(['chat:write', 'im:write', 'users:read', 'users:read.email'])
   })
 
   it('renders YAML Slack accepts', () => {

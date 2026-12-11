@@ -19,6 +19,8 @@ export { matchSlackSubcommand, slackCommandHelp, slackUsageHint } from './router
 export { slackBlocks } from './blocks'
 export type { SlackOptionInput } from './blocks'
 export { slackText } from './text'
+export { slackActionValue, slackActionValues } from './actions'
+export type { SlackActionPayload } from './actions'
 export { slackViewValues, slackViewErrors, slackViewMetadata } from './views'
 export type { SlackViewValue } from './views'
 export { isSlackDirectMessage, isSlackThreadReply, isSlackBotMessage, isSlackPostedMessage } from './messages'

@@ -8,6 +8,7 @@ import { createSlackExecutionContext } from '../../utils/delivery'
 import { getSlackUserResolver } from '../../utils/registry'
 import {
   slackDeleteMessage,
+  slackMissingScope,
   slackOpenModal,
   slackPostEphemeral,
   slackPostMessage,
@@ -20,6 +21,10 @@ import {
   slackUserInfo,
 } from '../../utils/web'
 import type { SlackMessageInput } from '../../utils/web'
+
+// The account link section and URL for an App Home of your own (they live with the built-in Home).
+export { createSlackLinkUrl, slackLinkBlocks } from '../app'
+export type { SlackLinkUrlInput } from '../app'
 
 // Server helpers, auto-imported. Every one takes the workspace (`teamId`, and `enterpriseId` for org-wide installs):
 // optional with a bot token (single workspace), needed in OAuth mode.
@@ -181,7 +186,14 @@ export async function resolveSlackActor(context: ActorContext): Promise<SlackAct
   const teamId = context.actorTeamId ?? context.teamId
   const ref = { teamId, enterpriseId: context.enterpriseId }
   const profile = await getSlackUser(slackUserId, ref).catch((error: unknown) => {
-    console.warn('[@frigear-nu/slack] Could not load the Slack profile:', error instanceof Error ? error.message : error)
+    const scope = slackMissingScope(error)
+    if (scope) {
+      console.warn(`[@frigear-nu/slack] Could not load the Slack profile of ${slackUserId}: the bot token lacks the \`${scope}\` scope. `
+        + 'Add it under `slack.manifest.scopes` (or turn on `slack.manifest.userEmails` for `users:read.email`), paste the manifest into Slack again and reinstall the app.')
+    }
+    else {
+      console.warn(`[@frigear-nu/slack] Could not load the Slack profile of ${slackUserId}:`, error instanceof Error ? error.message : error)
+    }
     return null
   })
   const actor: SlackActor = {

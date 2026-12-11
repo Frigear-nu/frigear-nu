@@ -34,8 +34,16 @@ export type SlackManifestOptions = {
   description?: string
   /** A hex background colour for the app's tile, e.g. `'#1d1c1d'`. */
   backgroundColor?: string
-  /** Bot scopes on top of the derived ones (`chat:write`, `commands`, and each handled event's scope). */
+  /**
+   * Bot scopes on top of the derived ones: `chat:write` and `im:write` always, `commands`, each handled event's scope,
+   * and `users:read` with account linking or a user resolver.
+   */
   scopes?: string[]
+  /**
+   * Ask for the profile email (`users:read` and `users:read.email`): `getSlackUser`, `findSlackUserByEmail` and the
+   * `email` a user resolver gets. Turn it on for a resolver that matches by email. Defaults to off.
+   */
+  userEmails?: boolean
   /** User scopes, for apps that act as the user (OAuth mode only). */
   userScopes?: string[]
   /** The App Home tab. Defaults to on when an `app_home_opened` handler exists (the built-in one counts). */
@@ -341,3 +349,58 @@ export type SlackLinkedContext = SlackTeamRef & {
 }
 
 export type { Installation }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// slack-edge's types, so an app can type its own helpers without depending on slack-edge
+// ---------------------------------------------------------------------------------------------------------------------
+
+export type {
+  // Payloads
+  BlockAction,
+  MessageBlockAction,
+  ViewBlockAction,
+  BlockElementAction,
+  BlockElementActions,
+  ButtonAction,
+  StaticSelectAction,
+  MultiStaticSelectAction,
+  ExternalSelectAction,
+  MultiExternalSelectAction,
+  UsersSelectAction,
+  MultiUsersSelectAction,
+  ConversationsSelectAction,
+  MultiConversationsSelectAction,
+  ChannelsSelectAction,
+  MultiChannelsSelectAction,
+  OverflowAction,
+  DatepickerAction,
+  RadioButtonsAction,
+  CheckboxesAction,
+  PlainTextInputAction,
+  SlashCommand,
+  ViewSubmission,
+  ViewClosed,
+  GlobalShortcut,
+  MessageShortcut,
+  DataSubmissionView,
+  ViewStateValue,
+  SlackEvent,
+  SupportedEventType,
+  EventRequest,
+  MessageEventRequest,
+  // Acks
+  AckResponse,
+  MessageAckResponse,
+  ViewAckResponse,
+  // Blocks and views
+  AnyMessageBlock,
+  AnyHomeTabBlock,
+  AnyModalBlock,
+  AnyOption,
+  PlainTextField,
+  ModalView,
+  HomeTabView,
+  // The Web API client and the app's env
+  SlackAPIClient,
+  SlackAppEnv,
+} from 'slack-edge'

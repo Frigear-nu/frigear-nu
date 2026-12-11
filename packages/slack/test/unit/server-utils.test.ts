@@ -17,8 +17,10 @@ vi.mock('#slack/links', () => ({
   } satisfies SlackLinkStore,
 }))
 
-const { getSlackUserLink, linkSlackUser, resolveSlackActor, sendSlackToUser, unlinkSlackUser, useSlackClient } = await import('../../src/runtime/server/utils/slack')
-const { useSlackInstallationStore } = await import('../../src/runtime/server/app')
+const { createSlackLinkUrl, getSlackUserLink, linkSlackUser, resolveSlackActor, sendSlackToUser, slackLinkBlocks, unlinkSlackUser, useSlackClient } = await import('../../src/runtime/server/utils/slack')
+const { slackManifestFor, useSlackInstallationStore } = await import('../../src/runtime/server/app')
+const { verifySlackLinkToken } = await import('../../src/runtime/utils/link-token')
+const { SLACK_LINK_CONNECT_ACTION, SLACK_LINK_DISCONNECT_ACTION } = await import('../../src/runtime/utils/defaults')
 
 let config: SlackRuntimeConfig
 let fetchStub: ReturnType<typeof fakeFetch>
@@ -99,6 +101,41 @@ describe('links and actors', () => {
     expect(await resolveSlackActor({ userId: 'U1', teamId: 'T1' })).toMatchObject({ userId: 7, via: 'link' })
     defineSlackUserResolver(() => null)
     expect(await resolveSlackActor({ userId: 'U2', teamId: 'T1' })).toMatchObject({ userId: null, via: null })
+  })
+
+  it('names the missing scope when the profile cannot be loaded', async () => {
+    vi.stubGlobal('fetch', fakeFetch({ 'users.info': { ok: false, error: 'missing_scope', needed: 'users:read', provided: 'chat:write' } }).fn)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    expect(await resolveSlackActor({ userId: 'U-scope', teamId: 'T1' })).toMatchObject({ profile: null, userId: null })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the bot token lacks the `users:read` scope'))
+    warn.mockRestore()
+  })
+
+  it('asks for users:read in the manifest when linking is on or a resolver is set', () => {
+    defineSlackUserResolver(() => null)
+    expect(slackManifestFor('https://app.test').oauth_config.scopes.bot).toEqual(expect.arrayContaining(['im:write', 'users:read']))
+    config = { ...config, linking: false }
+    expect(slackManifestFor('https://app.test').oauth_config.scopes.bot).toContain('users:read')
+  })
+
+  it('creates a signed link URL for a custom App Home, and null when linking is off', async () => {
+    const url = await createSlackLinkUrl({ teamId: 'T1', slackUserId: 'U1', origin: 'https://app.test/' })
+    expect(url).toMatch(/^https:\/\/app\.test\/api\/slack\/link\?token=/)
+    const token = new URL(url!).searchParams.get('token')
+    expect(await verifySlackLinkToken('s', token)).toMatchObject({ teamId: 'T1', slackUserId: 'U1' })
+    config = { ...config, appUrl: 'https://configured.test' }
+    expect(await createSlackLinkUrl({ teamId: 'T1', slackUserId: 'U1' })).toMatch(/^https:\/\/configured\.test\/api\/slack\/link\?token=/)
+    config = { ...config, linking: false }
+    expect(await createSlackLinkUrl({ teamId: 'T1', slackUserId: 'U1', origin: 'https://app.test' })).toBeNull()
+  })
+
+  it('builds the link section of the built-in Home for a Home of your own', async () => {
+    const [connect] = await slackLinkBlocks({ userId: 'U1', teamId: 'T1', origin: 'https://app.test' })
+    expect(connect).toMatchObject({ accessory: { action_id: SLACK_LINK_CONNECT_ACTION, url: expect.stringContaining('https://app.test/api/slack/link?token=') } })
+    await linkSlackUser({ teamId: 'T1', slackUserId: 'U1', userId: 7 })
+    expect(await slackLinkBlocks({ userId: 'U1', teamId: 'T1' })).toEqual([expect.objectContaining({ accessory: expect.objectContaining({ action_id: SLACK_LINK_DISCONNECT_ACTION }) })])
+    config = { ...config, linking: false }
+    expect(await slackLinkBlocks({ userId: 'U1', teamId: 'T1' })).toEqual([])
   })
 
   it('DMs every linked account of a user, and nobody without a link', async () => {
