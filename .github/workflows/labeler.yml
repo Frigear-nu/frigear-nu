@@ -1,9 +1,10 @@
 # Labels pull requests by the areas they touch (.github/labeler.yml), so PRs and notifications can be filtered.
-# `pull_request_target` so PRs from forks get labels too; nothing from the PR is checked out or run.
+# `pull_request`, not `pull_request_target`: GitHub blocks the latter on public repositories by default. A fork PR's
+# token is read-only, so those are skipped and labelled by hand.
 name: Labeler
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -12,6 +13,7 @@ permissions:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
