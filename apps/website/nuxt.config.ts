@@ -58,6 +58,8 @@ export default defineNuxtConfig({
     // SMS: Twilio and paired phones (the Sysgear app), notify's SMS driver and the inbox `sms` channel; settings at
     // /admin/sms. After push (phones get pushes) and inbox (its channel).
     '@frigear-nu/sms',
+    // Slack: the bot's commands and events (`server/slack/**`), the App Home and account linking at /api/slack/*.
+    '@frigear-nu/slack',
     // Short counted links for emails and SMS (`/l/:code`), with the staff list at `/admin/short-links`.
     '@frigear-nu/short-links',
     // Campaigns: lists people sign up to with double opt-in, the signup component and the staff pages.
@@ -523,6 +525,14 @@ export default defineNuxtConfig({
   sms: {
     providers: {
       twilio: { type: 'twilio', name: 'Twilio', accountSid: '', authToken: '', messagingServiceSid: '', numbers: '' },
+    },
+  },
+  // Secrets come from NUXT_SLACK_SIGNING_SECRET and NUXT_SLACK_BOT_TOKEN (one workspace); set NUXT_SLACK_APP_URL to the
+  // public URL. The app's manifest is at /api/slack/manifest in dev.
+  slack: {
+    manifest: {
+      name: 'Frigear',
+      description: 'Shifts, crew and help from Slack.',
     },
   },
   // Secrets come from NUXT_STRIPE_SECRET_KEY, NUXT_STRIPE_WEBHOOK_SECRET and NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.
