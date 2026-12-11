@@ -1,4 +1,48 @@
 {
+  "assembly": {
+    "permissions": {
+      "read": "Read general assembly applications",
+      "readDescription": "Read published funding applications and board candidacies with an active membership."
+    },
+    "fundingTitle": "Funding applications for {year}",
+    "candidatesTitle": "Board candidates for {year}",
+    "signInTitle": "Sign in to see applications",
+    "signIn": "Sign in",
+    "membershipRequired": "These applications are available to active Frigear members.",
+    "membersOnly": "Members only",
+    "membership": "See membership options",
+    "loadError": "Applications could not be loaded",
+    "retry": "Try again",
+    "emptyFunding": "No funding applications have been published",
+    "emptyCandidates": "No candidates have been published",
+    "back": "General assembly",
+    "cvr": "CVR",
+    "requestedAmount": "Amount requested",
+    "projectDates": "Project dates",
+    "applicationImage": "Image submitted by {name}",
+    "downloadLogo": "Download logo (PDF)",
+    "publication": "General assembly publication",
+    "legacyDisclosure": "This form version did not tell applicants their application could be shown to members. Verify permission to share it before publishing.",
+    "hidden": "Hidden from members",
+    "published": "Shown to members for {year}",
+    "year": "Assembly year",
+    "yearHint": "Choose the year of the general assembly that will consider this application.",
+    "hide": "Hide application",
+    "hideHint": "Remove this application and its images from the member pages.",
+    "publish": "Show application to members",
+    "update": "Update assembly year",
+    "publishHint": "Show the application to members on the page for the selected year.",
+    "hiddenToast": "Application hidden from members",
+    "publishedToast": "Application shown to members",
+    "saveError": "Publication could not be updated",
+    "publicationLoadError": "Publication status could not be loaded"
+  },
+  "generalAssembly": {
+    "registration": "Meeting notice and registration",
+    "events": "Browse events for the next general assembly",
+    "applications": "Project funding applications for {year}",
+    "applicants": "Board candidates for {year}"
+  },
   "contact": {
     "title": "Contact",
     "form": {
