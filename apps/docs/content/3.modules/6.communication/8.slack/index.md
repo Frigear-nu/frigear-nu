@@ -5,36 +5,18 @@ navigation:
   title: Overview
 ---
 
-Slack turns the app into a Slack bot. Each handler is a file in `server/slack/`: a slash command, an event, a button,
-a modal, a shortcut or a message. The module checks Slack's signature on every request, answers within Slack's three
-seconds and runs the slow part afterwards, so it runs on Cloudflare Workers. It also builds the Slack app manifest from
-the handlers, ships an App Home, and lets people connect their Slack account to their account in the app.
+Slack turns the app into a Slack bot. Each handler is a file in `server/slack/`. The module checks Slack's signature on
+every request, answers within Slack's three seconds and runs the slow part afterwards, so it runs on Cloudflare
+Workers. It builds the Slack app manifest from the handlers, ships an App Home, and links Slack users to app users. The
+package is `@frigear-nu/slack`, built on [slack-edge](https://github.com/slack-edge/slack-edge) `1.3`.
 
-The package is `@frigear-nu/slack`. It is built on [slack-edge](https://github.com/slack-edge/slack-edge) `1.3`.
-
-## What you get
-
-- **Handler files** in `server/slack/`, written with `defineSlackCommand`, `defineSlackEvent`, `defineSlackAction`,
-  `defineSlackView`, `defineSlackShortcut`, `defineSlackMessage`, `defineSlackOptions` (external selects),
-  `defineSlackMiddleware` and `defineSlackAssistant` (Slack's AI assistant panel). See
-  [Handlers](/modules/communication/slack/handlers).
-- **From other modules**: a module ships its own handlers with `registerSlackHandler`, its scopes through
-  `moduleDependencies`, and works without Slack too. See [Use from a module](/modules/communication/slack/modules).
-- **One URL for Slack**: `POST /api/slack/events` takes events, slash commands, interactivity and options.
-- **Subcommands** with a generated `help`, and handler errors that tell the user, only them, that something went wrong.
-- **Modals** built with `slackBlocks`, read with `slackViewValues`, validated with `slackViewErrors`, with typed
-  `private_metadata` through `slackViewMetadata`. See [Modals and App Home](/modules/communication/slack/modals).
-- **Built-in handlers** (each one can be turned off): an App Home with the commands and a Connect button, `help`, and
-  clean-up when the app is uninstalled.
-- **Account linking** (with Auth and a database): a Slack user connects their account from the App Home, and
-  `resolveSlackActor` tells handlers who that user is in the app. See
-  [Accounts and workspaces](/modules/communication/slack/accounts).
-- **One workspace or many**: a bot token for one workspace, or OAuth with an install page for many.
-- **Manifest**: `GET /api/slack/manifest` (development) gives the Slack app manifest, with every command, event and
-  scope the handlers need.
-- **Server helpers** to send messages, open modals, publish the Home tab and find users, auto-imported. See
-  [Server API](/modules/communication/slack/server).
-- **Test helpers** in `@frigear-nu/slack/testing`. See [Testing](/modules/communication/slack/testing).
+- [Handlers](/modules/communication/slack/handlers): commands, events, actions, views, shortcuts, messages, options,
+  middleware and the assistant.
+- [Modals and App Home](/modules/communication/slack/modals) and a [Multi-step flow](/modules/communication/slack/multi-step-flow).
+- [Server API](/modules/communication/slack/server): send messages, open modals, find users, from any server code.
+- [Accounts and workspaces](/modules/communication/slack/accounts): linking, and one workspace or many.
+- [Recipes](/modules/communication/slack/recipes), [Testing](/modules/communication/slack/testing) and
+  [Use from a module](/modules/communication/slack/modules).
 
 :module-runtime{server}
 
@@ -78,13 +60,12 @@ export default defineSlackCommand({
 
 ### Create the Slack app
 
-Slack has to reach your app over HTTPS, so start a public tunnel to `pnpm dev` (for example `cloudflared tunnel --url
-http://localhost:3000`) and set `NUXT_SLACK_APP_URL` to its address. Open `/api/slack/manifest?format=yaml` and paste
-it into [api.slack.com/apps](https://api.slack.com/apps) under **Create New App**, **From a manifest**. The URLs in it
-point at `NUXT_SLACK_APP_URL`, or at the address you opened it on.
+Start a public HTTPS tunnel to `pnpm dev` (for example `cloudflared tunnel --url http://localhost:3000`) and set
+`NUXT_SLACK_APP_URL` to its address. Open `/api/slack/manifest?format=yaml` and paste it into
+[api.slack.com/apps](https://api.slack.com/apps) under **Create New App**, **From a manifest**.
 
-When you add a command, an event or a scope later, open the manifest again and paste it under **App Manifest** in the
-Slack app's settings. Slack then asks you to reinstall the app if the scopes changed.
+After adding a command, an event or a scope, paste the manifest again under **App Manifest** in the Slack app's
+settings, and reinstall if Slack asks (the scopes changed).
 
 ### Set the secrets
 
@@ -102,8 +83,8 @@ For many workspaces, set `NUXT_SLACK_CLIENT_ID` and `NUXT_SLACK_CLIENT_SECRET` i
 ### Mount the storage
 
 Installations, OAuth state, event retries and link tokens are kept in Nitro storage under `slack` (the `storage`
-option). Without a mount they live in memory and are gone on the next deploy, or on the next Worker isolate. Mount it
-on a lasting driver in production, for example Cloudflare KV:
+option). Unmounted, they live in memory and are lost on the next deploy or Worker isolate. In production, mount a
+lasting driver:
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
@@ -115,7 +96,7 @@ export default defineNuxtConfig({
 
 ### Generate the migration
 
-With Auth and `hub.db`, linking stores its links in the `slack_user_links` table:
+With Auth and `hub.db`, links are stored in the `slack_user_links` table:
 
 ```bash
 pnpm db:generate
@@ -124,8 +105,8 @@ pnpm db:generate
 ::
 
 ::warning
-Set `NUXT_SLACK_APP_URL` in production. Without it the module uses the address of each request, and it never trusts
-`X-Forwarded-*` headers, so behind a proxy the Connect links and the manifest URLs would point at the wrong host.
+Set `NUXT_SLACK_APP_URL` in production. Without it the module uses each request's address and never trusts
+`X-Forwarded-*`, so behind a proxy the Connect links and manifest URLs point at the wrong host.
 ::
 
 ## Scopes
@@ -135,101 +116,72 @@ The manifest asks for the scopes the module and the handlers need:
 | Scope | When |
 | --- | --- |
 | `chat:write` | Always. |
-| `im:write` | Always: DMs (`sendSlackMessage({ user })`, `sendSlackToUser`, the "connected" DM of account linking) are opened with `conversations.open`. |
+| `im:write` | Always: DMs (`sendSlackMessage({ user })`, `sendSlackToUser`, the linking DM) are opened with `conversations.open`. |
 | `commands` | A command or a shortcut. |
-| `users:read` | Account linking, a user resolver (`defineSlackUserResolver`) or `userEmails`: `resolveSlackActor` loads the profile. |
+| `users:read` | Account linking, a user resolver (`defineSlackUserResolver`) or `userEmails`. |
 | `users:read.email` | `slack.manifest.userEmails: true`. |
 | Each event's scope | A `defineSlackEvent` (`reaction_added` adds `reactions:read`). |
 | `channels:history`, `im:history`, ... | Each place a message handler listens. |
 | `assistant:write`, `im:history` | An assistant (`defineSlackAssistant`). |
 
-The module cannot see what a user resolver reads, so the profile email is opt-in: turn on `userEmails` for a resolver
-that matches by email, or for `findSlackUserByEmail`. Anything else your own code calls needs its scope too, under
-`slack.manifest.scopes`:
-
-```ts [nuxt.config.ts]
-export default defineNuxtConfig({
-  slack: {
-    manifest: {
-      name: 'My app',
-      userEmails: true,
-      scopes: ['chat:write.public'],
-    },
-  },
-})
-```
+Anything else your code calls needs its scope under `slack.manifest.scopes`
+(`manifest: { scopes: ['chat:write.public'], userEmails: true }`):
 
 | You use | Add |
 | --- | --- |
 | `getSlackUser` without linking or a resolver | `users:read` |
-| A profile's email, `findSlackUserByEmail`, an email-matching user resolver | `userEmails: true` |
+| A profile's email, `findSlackUserByEmail`, an email-matching resolver | `userEmails: true` |
 | Posting in a public channel the bot has not joined | `chat:write.public` |
-| Reading a thread or channel with `context.client.conversations.*` | `channels:history`, `groups:history` (private) |
+| `context.client.conversations.*` history or replies | `channels:history`, `groups:history` (private) |
 
 ## How a request flows
 
 Every request from Slack goes to `POST /api/slack/events`:
 
-1. Without `NUXT_SLACK_SIGNING_SECRET` (and a bot token or OAuth credentials) the route answers 501. A request Slack did
-   not sign, or signed more than five minutes ago, gets 401 and runs nothing.
-2. A retry of an event the app already took (`x-slack-retry-num`) is answered 200 and skipped, for an hour.
-3. The handler's **`ack`** runs and its return value is the HTTP response. Slack waits three seconds for it, then shows
-   the user an error.
-4. The handler's **`handler`** runs after the response is sent: in `waitUntil` on Cloudflare Workers (or Nitro's
+1. Without `NUXT_SLACK_SIGNING_SECRET` (and a bot token or OAuth credentials) the route answers 501. An unsigned
+   request, or one signed more than five minutes ago, gets 401 and runs nothing.
+2. A retry of an event already taken (`x-slack-retry-num`) is answered 200 and skipped, for an hour.
+3. The handler's **`ack`** runs and its return value is the HTTP response. Slack shows the user an error after three
+   seconds.
+4. The handler's **`handler`** runs after the response: in `waitUntil` on Cloudflare Workers (or Nitro's
    `event.waitUntil`), otherwise awaited before answering.
-5. An event no handler takes is still answered 200, so Slack does not retry it.
+5. An event no handler takes is answered 200, so Slack does not retry it.
 
 ### `ack` or `handler`
 
-Put the work in `handler` unless the answer has to be in the HTTP response. Without an `ack`, the request is acked
-with an empty 200.
+Put the work in `handler` unless the answer has to be in the HTTP response. Without an `ack`, the request gets an empty
+200. Events and messages have no `ack`.
 
 | Use `ack` to | Example |
 | --- | --- |
-| Show a slash command's first answer right away | `ack: () => ({ response_type: 'ephemeral', text: 'Working on it…' })` |
+| Show a command's first answer right away | `ack: () => ({ response_type: 'ephemeral', text: 'Working on it…' })` |
 | Keep a modal open with errors | `ack: ({ payload }) => slackViewErrors({ name: 'Enter a name' })` |
 | Change the modal on submit | `ack: () => ({ response_action: 'update', view })`, or `'push'`, or `{ response_action: 'clear' }` |
 
-An `ack` must be quick: no slow queries, no calls to other services. `handler` has no deadline from Slack, but work
-after the response is still bounded by the platform (Cloudflare Workers keeps `waitUntil` work going for 30 seconds).
-For longer jobs, hand the work to a queue.
-
-Events and messages have no `ack`: Slack only needs the 200.
+Keep `ack` quick: no slow queries or calls to other services. `handler` has no Slack deadline, but the platform still
+bounds it (Cloudflare Workers keeps `waitUntil` going for 30 seconds). Hand longer jobs to a queue.
 
 ### When a handler fails
 
-- A `handler` that throws is logged, and the user gets the `error` text (`slack.defaults.text.error`), only visible to
-  them: through the request's `response_url` when there is one, else as an ephemeral message in the channel.
+- A `handler` that throws is logged, and the user gets the `error` text (`slack.defaults.text.error`), visible only to
+  them: through the `response_url` when there is one, else as an ephemeral message.
 - A command's `ack` that throws answers with the same `error` text.
-- Any other `ack` that throws makes Slack show its own error (for a modal: "We had some trouble connecting").
+- Any other `ack` that throws makes Slack show its own error.
 
 ## Built-in handlers
 
 | Option (`slack.defaults`) | What it does | Replaced by |
 | --- | --- | --- |
-| `appHome` | The Home tab: a greeting, the link status with a Connect or Disconnect button, and the commands. | Your own `app_home_opened` handler. |
+| `appHome` | The Home tab: a greeting, the link status with Connect or Disconnect, and the commands. | Your own `app_home_opened` handler. |
 | `help` | A `help` subcommand on every command with subcommands, and `help` in its usage hint. | A `help` subcommand you define. |
 | `linking` | Account linking: the buttons and `/api/slack/link`. | Your own `slack_link_connect` / `slack_link_disconnect` actions. |
 | `uninstall` | Fires `slack:uninstalled` on `app_uninstalled` and on `tokens_revoked` (for the bot token). | Your own handler for the event. |
 
-Every option defaults to `true`; set it to `false` to turn it off. A handler of yours for the same command, event or
-`action_id` replaces the built-in one, so the replacement does the work instead (your own `app_uninstalled` handler
-means `slack:uninstalled` no longer fires for it).
+Every option defaults to `true`. A handler of yours for the same command, event or `action_id` replaces the built-in
+one (your own `app_uninstalled` handler means `slack:uninstalled` no longer fires for it).
 
-The texts come from `slack.defaults.text`, with English fallbacks:
-
-```ts [nuxt.config.ts]
-export default defineNuxtConfig({
-  slack: {
-    defaults: {
-      text: {
-        homeGreeting: 'Hi {user}, this is {name}.',
-        error: 'That did not work. Try again in a minute.',
-      },
-    },
-  },
-})
-```
+Override the English texts under `slack.defaults.text`, for example
+`text: { error: 'That did not work. Try again in a minute.' }`:
 
 | Key | Used in |
 | --- | --- |
@@ -261,14 +213,13 @@ two.
 
 ## Manifest
 
-`GET /api/slack/manifest` returns the Slack app manifest as JSON, and as YAML with `?format=yaml`. It is served in
-development, or always with `slack.manifestRoute: true`. It holds no secrets.
+`GET /api/slack/manifest` returns the manifest as JSON, or YAML with `?format=yaml`. It is served in development, or
+always with `slack.manifestRoute: true`, and holds no secrets.
 
-It is built from the handlers: every command (with its usage hint), shortcut and event, interactivity when there is an
-action, a view, a shortcut or an options handler (with the options load URL for the last), the assistant view and its
-events, and the scopes above. It always subscribes to `app_uninstalled` and `tokens_revoked`. The
-Home tab is on when there is an `app_home_opened` handler (the built-in one counts). The Messages tab is read-only
-unless there is a message handler or an assistant. In OAuth mode it lists the redirect URL.
+It holds every command, shortcut and event, interactivity (and the options load URL) when needed, the assistant, the
+scopes above, `app_uninstalled` and `tokens_revoked`, and in OAuth mode the redirect URL. The Home tab is on with an
+`app_home_opened` handler (the built-in counts); the Messages tab is writable only with a message handler or an
+assistant.
 
 It fails with a 500 listing the problems when an event has no known scope (give `scopes` on its `defineSlackEvent`)
 or a command is defined twice.
@@ -297,7 +248,7 @@ or a command is defined twice.
 | `POST <routeBase>/events` | Every request from Slack. |
 | `GET <routeBase>/install`, `GET <routeBase>/oauth_redirect` | OAuth mode: Add to Slack, and its return. |
 | `GET`, `POST <routeBase>/link` | Account linking: the confirm page. |
-| `GET <routeBase>/manifest` | The manifest (see above). |
+| `GET <routeBase>/manifest` | The manifest. |
 
-[Notify](/modules/communication/notify) has no channel other modules can add to, so Slack is not one of
-`notifyUser`'s channels. Use [`sendSlackToUser`](/modules/communication/slack/server#messages) next to it.
+Slack is not one of [Notify](/modules/communication/notify)'s `notifyUser` channels (Notify takes no channels from
+other modules). Call [`sendSlackToUser`](/modules/communication/slack/server#messages) next to it.
