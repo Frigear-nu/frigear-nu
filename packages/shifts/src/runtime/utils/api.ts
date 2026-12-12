@@ -110,6 +110,8 @@ export const shiftsApi = {
     swaps: `${ADMIN_BASE}/swaps`,
     /** `POST` to cancel a live swap, settling one stuck while being carried out. */
     cancelSwap: (swapId: string) => `${ADMIN_BASE}/swaps/${enc(swapId)}/cancel`,
+    /** `GET` or `PUT` the minimum and maximum shift duration for every schedule of this operation. */
+    lengthRule: (operationId: string) => `${ADMIN_BASE}/operations/${enc(operationId)}/length-rule`,
     /** `GET` an operation's teams with their kind's ladder. */
     teams: (operationId: string) => `${ADMIN_BASE}/operations/${enc(operationId)}/teams`,
     /** `GET` (`?operationId`) the broadcasts of an operation, `POST` `{ operationId, audience, channels, subject, message }` to send one (`shifts:broadcast`). */
