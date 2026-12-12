@@ -2,7 +2,7 @@ import { and, count, eq, gte, inArray, isNotNull, notInArray } from 'drizzle-orm
 import { badRequest, conflict, isoDate, notFound } from '@frigear-nu/module-kit/server'
 import { newId } from '@frigear-nu/module-kit/id'
 import type { SmsDeviceChannels, SmsDevicePlatform, SmsNumberDto, SmsNumberInput, SmsNumberRuntime, SmsSendNumberDto } from '../../../types'
-import { normalizeSmsNumber } from '../../utils/phone'
+import { normalizeSmsNumber, normalizeSmsSender } from '../../utils/phone'
 import type { SmsRouteNumber } from '../../utils/routing'
 import { SMS_ONE_OFF_SOURCES, smsIsBulkSource, smsNumberUsable } from '../../utils/routing'
 import { smsHasDatabase, useSmsDb } from './sms-db'
@@ -125,10 +125,10 @@ async function checkProvider(providerId: string) {
   if (!providers.some(provider => provider.id === providerId)) throw badRequest('Unknown SMS provider.', { field: 'providerId' })
 }
 
-function checkNumber(value: string | null | undefined): string | null {
+function checkNumber(value: string | null | undefined, phoneLine = false): string | null {
   if (value === null || value === undefined || value === '') return null
-  const number = normalizeSmsNumber(value)
-  if (!number) throw badRequest('The number must be in international format, e.g. +4512345678.', { field: 'number' })
+  const number = phoneLine ? normalizeSmsNumber(value) : normalizeSmsSender(value)
+  if (!number) throw badRequest('Enter an international phone number or a valid provider sender ID.', { field: 'number' })
   return number
 }
 
@@ -154,7 +154,7 @@ export async function smsCreateNumber(input: SmsNumberInput): Promise<SmsNumberD
     label: input.label ?? null,
     simSubscriptionId: null,
     canSend: input.canSend ?? true,
-    canReceive: input.canReceive ?? true,
+    canReceive: number.startsWith('+') && (input.canReceive ?? true),
     operationId: input.operationId ?? null,
     isDefault: input.isDefault ?? false,
     priority: input.priority ?? 100,
@@ -178,7 +178,7 @@ export async function smsUpdateNumber(id: string, patch: Partial<SmsNumberInput>
     changes.providerId = patch.providerId
   }
   if (patch.number !== undefined) {
-    const number = checkNumber(patch.number)
+    const number = checkNumber(patch.number, !!row.deviceId)
     if (!number && !row.deviceId) throw badRequest('A number is required.', { field: 'number' })
     await smsCheckNumberFree(number, id)
     changes.number = number
@@ -186,6 +186,8 @@ export async function smsUpdateNumber(id: string, patch: Partial<SmsNumberInput>
   if (patch.label !== undefined) changes.label = patch.label
   if (patch.canSend !== undefined) changes.canSend = patch.canSend
   if (patch.canReceive !== undefined) changes.canReceive = patch.canReceive
+  const sender = patch.number === undefined ? row.number : changes.number
+  if (sender && !sender.startsWith('+')) changes.canReceive = false
   if (patch.operationId !== undefined) changes.operationId = patch.operationId
   if (patch.isDefault !== undefined) changes.isDefault = patch.isDefault
   if (patch.priority !== undefined) changes.priority = patch.priority

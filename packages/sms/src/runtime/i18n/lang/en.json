@@ -81,7 +81,8 @@
       "statusHeader": "Status",
       "text": "Text",
       "to": "To",
-      "when": "When"
+      "when": "When",
+      "cost": "Provider price"
     },
     "numbers": {
       "created": "Number added",
@@ -124,7 +125,9 @@
         "providerRequired": "Pick a provider.",
         "rateLimit": "Bulk messages per 30 minutes",
         "rateLimitHint": "Android asks before an app sends more than 30 in 30 minutes. Raise the phone's limit with:",
-        "save": "Save number"
+        "save": "Save number",
+        "senderHint": "Enter an international number or a sender name of up to 11 letters, digits and spaces with at least one letter.",
+        "sender": "Number or sender ID"
       },
       "loadFailed": "The numbers could not be loaded",
       "new": "Add number",

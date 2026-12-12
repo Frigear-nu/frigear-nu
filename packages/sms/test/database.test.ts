@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { rm } from 'node:fs/promises'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup, url } from '@nuxt/test-utils/e2e'
 import { apiClient, expectApiError } from '@frigear-nu/module-kit/testing'
 import { inboxApi } from '@frigear-nu/inbox/api'
+import { twilioSignature } from '../src/runtime/utils/twilio'
 import { smsApi } from '../src/runtime/utils/api'
 import type {
   SendSmsResult,
@@ -98,6 +99,25 @@ describe('sms with its database', async () => {
       expect(stored.triedNumberIds[0]).toBe('twilio:+4520000001')
       expect(stored.triedNumberIds.length).toBe(2)
     })
+  })
+
+  it('sends from an admin sender name and records the provider price on the message log', async () => {
+    const sender = await admin.json<SmsNumberDto>('POST', smsApi.admin.numbers, { providerId: dbProvider.id, number: 'Crew 2026', canReceive: true, priority: 9999 })
+    expect(sender.canReceive).toBe(false)
+    const result = await send<SendSmsResult>({ to: '+4512345678', from: sender.number, body: 'Named sender test', failover: false })
+    expect((await twilioCalls())[0]?.form.From).toBe('Crew 2026')
+    const path = smsApi.webhooks.status(dbProvider.id)
+    const report = async (extra: Record<string, string>) => {
+      const fields = { MessageSid: result.externalId!, MessageStatus: 'delivered', ...extra }
+      return fetch(path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-twilio-signature': await twilioSignature('backup-auth-token', url(path), fields) }, body: new URLSearchParams(fields).toString() })
+    }
+    expect(await (await report({})).json()).toEqual({ applied: 1 })
+    expect(await row('smsOutbox', result.id)).toMatchObject({ price: '-0.00750', currency: 'USD', status: 'delivered' })
+    expect(await (await report({ Price: '0.00000', PriceUnit: 'EUR' })).json()).toEqual({ applied: 1 })
+    expect(await (await report({ Price: '0.00000', PriceUnit: 'EUR' })).json()).toEqual({ applied: 0 })
+    const log = await admin.json<Page<SmsMessageDto>>('GET', smsApi.admin.messages)
+    expect(log.items.find(item => item.id === result.id)).toMatchObject({ price: '0.00000', currency: 'EUR' })
+    await admin.json('DELETE', smsApi.admin.number(sender.id))
   })
 
   describe('phones', () => {

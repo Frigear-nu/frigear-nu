@@ -11,6 +11,15 @@ export function normalizeSmsNumber(value: unknown): string | null {
   return E164.test(cleaned) ? cleaned : null
 }
 
+/** An outbound sender is an international number or a 1–11 character alphanumeric sender ID. */
+export function normalizeSmsSender(value: unknown): string | null {
+  const number = normalizeSmsNumber(value)
+  if (number) return number
+  if (typeof value !== 'string') return null
+  const name = value.trim()
+  return /^(?=.*[a-z])[a-z0-9 ]{1,11}$/i.test(name) ? name : null
+}
+
 /** Whether a value is a number in E.164 once cleaned up. */
 export const isSmsNumber = (value: unknown): boolean => normalizeSmsNumber(value) !== null
 
