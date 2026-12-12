@@ -658,6 +658,17 @@
         "shifts": "My shifts",
         "swaps": "Swaps"
       }
+    },
+    "length": {
+      "title": "Shift length",
+      "hint": "New, copied and rescheduled shifts must meet these limits across all teams of this operation. Leave a limit empty to allow any duration.",
+      "loadError": "Could not load the shift length rule",
+      "min": "Minimum shift length (minutes)",
+      "max": "Maximum shift length (minutes)",
+      "save": "Save shift length rule",
+      "saveHint": "Apply these limits to future schedule changes.",
+      "saved": "Saved the operation’s shift length rule",
+      "failed": "Could not save the shift length rule"
     }
   }
 }

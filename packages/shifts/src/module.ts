@@ -9,6 +9,7 @@ import {
 } from '@nuxt/kit'
 import {
   registerDatabaseTable,
+  extendDatabaseTable,
   registerModule,
   registerLocales,
   registerTailwindSource,
@@ -198,6 +199,11 @@ export default defineNuxtModule<ModuleOptions>({
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
 
+    extendDatabaseTable(nuxt, {
+      resolver,
+      file: dialect => `./runtime/server/db/operation-length.${dialect}`,
+    })
+
     // --- API routes -----------------------------------------------------------------------
     // h3's router wants one parameter name per path segment: `:assignmentId`, `:swapId`, `:offerId`, `:teamId` and
     // `:operationId` each sit after their own static segment.
@@ -262,6 +268,8 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: 'summary', file: 'admin/summary.get' },
       { method: 'get', path: 'swaps', file: 'admin/swaps.get' },
       { method: 'post', path: 'swaps/:swapId/cancel', file: 'admin/swap-cancel.post' },
+      { method: 'get', path: 'operations/:operationId/length-rule', file: 'admin/operation-length.get' },
+      { method: 'put', path: 'operations/:operationId/length-rule', file: 'admin/operation-length.put' },
       { method: 'get', path: 'operations/:operationId/teams', file: 'admin/operation-teams.get' },
       { method: 'get', path: 'broadcasts', file: 'admin/broadcasts.get' },
       { method: 'post', path: 'broadcasts', file: 'admin/broadcasts.post' },

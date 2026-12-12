@@ -372,6 +372,13 @@
       "when": 1796318735204,
       "tag": "0052_forms_type",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1797058448450,
+      "tag": "0053_shift_length_rules",
+      "breakpoints": true
     }
   ]
 }

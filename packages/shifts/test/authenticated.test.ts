@@ -90,6 +90,30 @@ describe('shifts (authenticated, database-backed)', async () => {
     return { op, team, schedule: created, shifts }
   }
 
+  it('enforces operation length limits on new shifts and rescheduling', async () => {
+    const { op, team, schedule, shifts } = await newSetup({}, { publish: false })
+    const url = shiftsApi.admin.lengthRule(op.id)
+    expect(await ok(await json(staff.cookie, 'GET', url))).toEqual({ minShiftMinutes: null, maxShiftMinutes: null })
+    const rule = { minShiftMinutes: 480, maxShiftMinutes: 720 }
+    expect((await json((await user('RuleReader')).cookie, 'PUT', url, rule)).status).toBe(403)
+    expect((await json(staff.cookie, 'PUT', url, { ...rule, maxShiftMinutes: 60 })).status).toBe(400)
+    expect(await ok(await json(staff.cookie, 'PUT', url, rule))).toEqual(rule)
+    const body = { teamId: team.id, days: ['2027-06-29'], slots: [{ start: '08:00', end: '16:00' }] }
+    const invalid = await json(staff.cookie, 'POST', shiftsApi.admin.bulk(schedule.id), { ...body, slots: [...body.slots, { start: '19:00', end: '20:00' }] })
+    await expectApiError(Promise.resolve(invalid), 409, 'shift_length_out_of_range')
+    expect(await ok(await json(staff.cookie, 'GET', shiftsApi.admin.shifts(schedule.id)))).toHaveLength(2)
+    const target = await createSchedule(op.id)
+    await ok(await json(staff.cookie, 'POST', shiftsApi.admin.roles(schedule.id), { teamId: team.id, teamRole: 'lead', name: { en: 'Lead' } }))
+    await expectApiError(json(staff.cookie, 'POST', shiftsApi.admin.copyFrom(target.id), { scheduleId: schedule.id, offsetDays: 7 }), 409, 'shift_length_out_of_range')
+    expect(await ok(await json(staff.cookie, 'GET', shiftsApi.admin.roles(target.id)))).toHaveLength(0)
+    expect(await bulk(schedule.id, body)).toHaveLength(1)
+    expect((await json(staff.cookie, 'PATCH', shiftsApi.admin.shift(shifts[0]!.id), {
+      endsAt: new Date(new Date(shifts[0]!.startsAt).getTime() + 13 * HOUR).toISOString(),
+    })).status).toBe(409)
+    await ok(await json(staff.cookie, 'PUT', url, { minShiftMinutes: null, maxShiftMinutes: null }))
+    expect(await bulk(schedule.id, { ...body, slots: [{ start: '09:00', end: '10:00' }] })).toHaveLength(1)
+  })
+
   describe('who takes part (crew\'s one rule)', () => {
     // A member added in Teams and an approved crew member (added in Crew) both take part; a membership that does not grant
     // (pending in Teams) does not. Every shifts surface follows the same rule.
