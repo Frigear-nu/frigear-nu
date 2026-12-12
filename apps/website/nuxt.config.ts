@@ -112,6 +112,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   // Only the production custom domain is indexable: PR previews and *.workers.dev hosts are `noindex`/Disallow: /.
+  schemaOrg: { identity: { type: 'Organization', name: 'Frigear.nu', logo: '/logo.png' } },
   site: {
     name: 'Frigear.nu',
     ...(knownSiteUrl && { url: knownSiteUrl }),

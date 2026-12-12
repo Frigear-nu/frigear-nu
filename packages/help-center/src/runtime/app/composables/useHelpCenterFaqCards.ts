@@ -1,3 +1,5 @@
+import type { ComputedRef } from 'vue'
+import { inject } from 'vue'
 import type { FaqCardProps, HelpFaqDto } from '../../../types'
 import { faqCardsProps, faqJsonLdQuestions, faqPageFromQuestions } from '../../utils/faq'
 import { useHelpCenterFaqs } from './useHelpCenterFaqs'
@@ -58,9 +60,14 @@ export function useHelpCenterFaqCards(source: () => FaqCardsSource, options: { j
     const uid = getCurrentInstance()?.uid ?? -1
     registry.set(uid, computed(() => faqJsonLdQuestions(faqs.value, locale.value, fallback.value)))
     onScopeDispose(() => registry.delete(uid))
-    useHead({
+    const schema = computed(() => faqPageFromQuestions([...registry.values()].flatMap(entry => entry.value)))
+    const registerSchema = inject<((nodes: ComputedRef<Record<string, unknown>[]>) => void) | null>('frigear:publicSchema', null)
+    if (registerSchema) {
+      registerSchema(computed(() => schema.value ? [{ '@id': '#webpage', '@type': 'FAQPage', 'mainEntity': schema.value.mainEntity }] : []))
+    }
+    else useHead({
       script: computed(() => {
-        const page = faqPageFromQuestions([...registry.values()].flatMap(entry => entry.value))
+        const page = schema.value
         // `<` is escaped so a text containing `</script>` cannot end the tag.
         return page ? [{ key: 'help-center-faq-jsonld', type: 'application/ld+json', innerHTML: JSON.stringify(page).replace(/</g, '\\u003c') }] : []
       }),
