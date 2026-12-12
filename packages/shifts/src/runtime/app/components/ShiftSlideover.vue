@@ -6,7 +6,7 @@ import { toZonedInput, warningColor, zonedInputToIso } from '../utils/admin-shif
 import { shiftsApi } from '../../utils/api'
 import { SHIFT_ASSIGNMENT_STATUS_LABELS } from '../../utils/status'
 import type { ShiftAssigneeDto, ShiftAssignResultDto, ShiftCandidateDto, ShiftRoleDto, ShiftWarning, ShiftWithAssigneesDto } from '../../../types'
-import { $fetch, computed, errorMessage, reactive, ref, SHIFTS_NO_FEATURE, useAction, useConfirmDialog, useLazyFetch, useModuleT, useShiftsFormat, useShiftsTranslate, useShiftsVenueFeatures, useToast } from '#imports'
+import { $fetch, computed, errorMessage, reactive, ref, SHIFTS_NO_FEATURE, useAction, useConfirmDialog, useLazyFetch, useModuleT, useShiftsActions, useShiftsFormat, useShiftsTranslate, useShiftsVenueFeatures, useToast } from '#imports'
 
 defineOptions({ name: 'ShiftSlideover' })
 
@@ -16,6 +16,7 @@ const props = defineProps<{ shift: ShiftWithAssigneesDto, roles: ShiftRoleDto[],
 const emit = defineEmits<{ close: [changed: boolean] }>()
 
 const t = useModuleT('shifts')
+const actions = useShiftsActions()
 const tr = useShiftsTranslate()
 const format = useShiftsFormat()
 const toast = useToast()
@@ -111,7 +112,7 @@ async function cancelAssignment(assignee: ShiftAssigneeDto) {
 }
 
 function assigneeMenu(assignee: ShiftAssigneeDto): DropdownMenuItem[][] {
-  const marks: DropdownMenuItem[] = []
+  const marks: DropdownMenuItem[] = [{ label: t('note.label', 'Private assignment note'), icon: 'i-lucide-notebook-pen', onSelect: () => actions.assignmentNote(assignee) }]
   if (assignee.status !== 'attended') marks.push({ label: t('admin.markAttended', 'Mark attended'), icon: 'i-lucide-check', onSelect: () => mark(assignee, 'attended') })
   if (assignee.status !== 'no_show') marks.push({ label: t('admin.markNoShow', 'Mark no-show'), icon: 'i-lucide-user-x', onSelect: () => mark(assignee, 'no_show') })
   const destructive: DropdownMenuItem[] = assignee.status !== 'attended'

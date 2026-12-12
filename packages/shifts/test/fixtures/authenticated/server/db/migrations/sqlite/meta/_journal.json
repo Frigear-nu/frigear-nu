@@ -92,6 +92,13 @@
       "when": 1796661625969,
       "tag": "0012_users_drop_profile_extras",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797058067882,
+      "tag": "0013_shift_assignment_notes",
+      "breakpoints": true
     }
   ]
 }

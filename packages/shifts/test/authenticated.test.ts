@@ -813,6 +813,17 @@ describe('shifts (authenticated, database-backed)', async () => {
       // The code is never shown outside the window, so staff read it from nowhere: a lead marks the no-show instead.
       const marked = await ok(await json(lead.cookie, 'POST', shiftsApi.noShow(late.assignment.id)))
       expect(marked).toMatchObject({ status: 'no_show' })
+      const noteUrl = shiftsApi.assignmentNote(late.assignment.id)
+      const details = { userId: ann.id, note: 'Agreed to cover a later shift' }
+      expect(await ok(await json(lead.cookie, 'PUT', noteUrl, details))).toEqual(details)
+      expect(await ok(await json(staff.cookie, 'GET', noteUrl))).toEqual(details)
+      expect(JSON.stringify(await ok(await json(ann.cookie, 'GET', shiftsApi.me.shift(late.assignment.id))))).not.toContain(details.note)
+      for (const denied of [otherLead, ann]) {
+        expect((await json(denied.cookie, 'GET', noteUrl)).status).toBe(403)
+        expect((await json(denied.cookie, 'PUT', noteUrl, details)).status).toBe(403)
+      }
+      expect((await json(lead.cookie, 'PUT', noteUrl, { ...details, userId: lead.id })).status).toBe(409)
+      expect(await ok(await json(lead.cookie, 'PUT', noteUrl, { ...details, note: '' }))).toEqual({ userId: ann.id, note: '' })
       expect((await ok(await json(lead.cookie, 'POST', shiftsApi.attended(late.assignment.id))))).toMatchObject({ status: 'attended' })
       expect((await json(ann.cookie, 'POST', shiftsApi.noShow(late.assignment.id))).status).toBe(403)
     })
