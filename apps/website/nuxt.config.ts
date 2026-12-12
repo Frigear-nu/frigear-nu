@@ -151,6 +151,8 @@ export default defineNuxtConfig({
   routeRules: {
     // A prerendered page has no request to take its URL from, so only prerender when the site URL is known.
     '/': { prerender: !!knownSiteUrl },
+    '/donations': { redirect: { to: '/?donations=1', statusCode: 302 } },
+    '/en/donations': { redirect: { to: '/en?donations=1', statusCode: 302 } },
   },
 
   compatibilityDate: '2026-06-30',
