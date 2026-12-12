@@ -21,7 +21,10 @@ navigation:
     to: /en/projects
 
 footer:
-  copyright: "&copy; 2023 - {fullYear} ★ **[FRIGEAR]{.text-primary}** ★ CVR-nr: 44353261"
+  copyright: |-
+    &copy; 2023 - {fullYear} ★ **[FRIGEAR]{.text-primary}** ★ CVR-nr: 44353261
+
+    :donations-total
   sections:
     - label: NAVIGATION
       children:
