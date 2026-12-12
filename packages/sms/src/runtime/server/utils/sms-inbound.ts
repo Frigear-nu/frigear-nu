@@ -1,8 +1,8 @@
 import type { H3Event } from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { isoDate } from '@frigear-nu/module-kit/server'
 import { newId } from '@frigear-nu/module-kit/id'
-import type { SmsInboundDto, SmsReceivedContext } from '../../../types'
+import type { SmsCost, SmsInboundDto, SmsReceivedContext } from '../../../types'
 import { normalizeSmsNumber } from '../../utils/phone'
 import { smsHasDatabase, useSmsDb } from './sms-db'
 import { smsListNumbers } from './sms-numbers'
@@ -11,6 +11,7 @@ import { smsListNumbers } from './sms-numbers'
 const DEDUPE_TTL_MS = 24 * 60 * 60_000
 
 export type SmsReceiveInput = {
+  cost?: SmsCost
   providerId: string
   externalId: string
   from: string
@@ -24,12 +25,14 @@ export type SmsReceiveInput = {
 
 export type SmsReceiveResult = { status: 'received', id: string } | { status: 'duplicate', id: string | null }
 
-type InboundRow = { id: string, numberId: string | null, to: string, from: string, body: string, providerId: string, externalId: string, receivedAt: Date }
+type InboundRow = { price: string | null, currency: string | null, id: string, numberId: string | null, to: string, from: string, body: string, providerId: string, externalId: string, receivedAt: Date }
 
 export function toSmsInboundDto(row: InboundRow): SmsInboundDto {
   return {
     id: row.id,
     direction: 'in',
+    price: row.price,
+    currency: row.currency,
     to: row.to,
     from: row.from,
     numberId: row.numberId,
@@ -66,13 +69,19 @@ export async function smsReceive(event: H3Event | undefined, input: SmsReceiveIn
       to: number?.number ?? to,
       from,
       body: input.body,
+      ...input.cost,
       providerId: input.providerId,
       externalId: input.externalId,
       deviceId: input.deviceId ?? null,
       receivedAt: Number.isNaN(receivedAt.getTime()) ? new Date() : receivedAt,
       createdAt: new Date(),
     }).onConflictDoNothing().returning({ id: schema.smsInbound.id })
-    if (!row) return { status: 'duplicate', id: null }
+    if (!row) {
+      if (input.cost) {
+        await db.update(schema.smsInbound).set(input.cost).where(and(eq(schema.smsInbound.providerId, input.providerId), eq(schema.smsInbound.externalId, input.externalId)))
+      }
+      return { status: 'duplicate', id: null }
+    }
     if (!operationId && input.deviceId) {
       const [device] = await db.select({ operationId: schema.smsDevices.operationId }).from(schema.smsDevices).where(eq(schema.smsDevices.id, input.deviceId)).limit(1)
       operationId = device?.operationId ?? null

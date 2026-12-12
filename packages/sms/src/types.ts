@@ -59,7 +59,7 @@ export type SmsNumberRuntime = {
   id: string
   providerId: string
   deviceId: string | null
-  /** E.164 (`+4512345678`); `null` for a phone line whose number is not known yet. */
+  /** E.164 or an outbound alphanumeric sender ID; `null` for a phone line whose number is not known yet. */
   number: string | null
   label: string | null
   /** The SIM line on a paired phone (Android subscription id). */
@@ -85,11 +85,15 @@ export type SmsSendContext = {
   statusUrl?: string
 }
 
-/** What `send` answers: the provider's id, or `queued` for a provider that reports the result later (a phone). */
-export type SmsSendResult = { externalId?: string | null } | { queued: true }
+/** Provider-reported decimal in major units, preserving its sign and sub-cent precision. */
+export type SmsCost = { price: string, currency: string }
+
+/** The provider's message ID and optional price, or a queued result for a phone. */
+export type SmsSendResult = { externalId?: string | null, cost?: SmsCost } | { queued: true }
 
 /** An inbound message a provider's webhook carried. */
 export type SmsInbound = {
+  cost?: SmsCost
   externalId: string
   from: string
   to: string
@@ -98,6 +102,7 @@ export type SmsInbound = {
 }
 
 export type SmsStatusUpdate = {
+  cost?: SmsCost
   externalId: string
   status: 'sent' | 'delivered' | 'failed'
   error?: string
@@ -140,7 +145,7 @@ export type SendSmsInput = {
   /** E.164 (`+4512345678`); `00` is read as `+`. */
   to: string
   body: string
-  /** The number (E.164) or number id to send from. Without it, routing picks one. */
+  /** The international number, alphanumeric sender ID or number record ID to send from. Without it, routing picks one. */
   from?: string | null
   /** Prefer the operation's default send number. */
   operationId?: string | null
@@ -271,7 +276,7 @@ export type SmsNumberDto = {
 export type SmsSendNumberDto = {
   /** What `from` takes (`sendSms`, notify's `meta.from`). */
   id: string
-  /** E.164. */
+  /** E.164 or an alphanumeric sender ID. */
   number: string
   label: string | null
   operationId: string | null
@@ -359,6 +364,8 @@ export type SmsDeviceOutboxItemDto = {
 }
 
 export type SmsOutboxDto = {
+  price: string | null
+  currency: string | null
   id: string
   direction: 'out'
   to: string
@@ -382,6 +389,8 @@ export type SmsOutboxDto = {
 }
 
 export type SmsInboundDto = {
+  price: string | null
+  currency: string | null
   id: string
   direction: 'in'
   to: string
@@ -414,7 +423,7 @@ export type SmsBroadcastAudience = {
 export type SmsBroadcastInput = {
   audience: SmsBroadcastAudience
   body: string
-  /** A number (E.164) or number id; empty for automatic. */
+  /** A number, sender name or number record ID; empty for automatic. */
   from?: string | null
 }
 
@@ -457,7 +466,7 @@ export type SmsConfigProvider = {
   name?: string
   priority?: number | string
   enabled?: boolean | string
-  /** Its numbers, E.164, as a list or comma separated (env). */
+  /** Its E.164 numbers and alphanumeric sender IDs, as a list or comma separated (env). */
   numbers?: string[] | string
 } & Record<string, unknown>
 

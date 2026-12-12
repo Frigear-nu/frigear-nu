@@ -131,6 +131,8 @@ export const smsOutbox = sqliteTable('sms_outbox', {
   status: text().notNull(),
   providerId: text(),
   externalId: text(),
+  price: text(),
+  currency: text(),
   attempts: integer().notNull().default(0),
   /** The numbers tried so far, in order (failover). */
   triedNumberIds: text({ mode: 'json' }).$type<string[]>().notNull(),
@@ -163,6 +165,8 @@ export const smsInbound = sqliteTable('sms_inbound', {
   body: text().notNull(),
   providerId: text().notNull(),
   externalId: text().notNull(),
+  price: text(),
+  currency: text(),
   deviceId: text(),
   receivedAt: integer({ mode: 'timestamp' }).notNull(),
   createdAt: integer({ mode: 'timestamp' }).notNull().$defaultFn(() => new Date()),
