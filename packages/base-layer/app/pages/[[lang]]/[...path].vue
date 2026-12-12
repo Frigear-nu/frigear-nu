@@ -8,7 +8,7 @@ if (!data.value) {
 }
 const site = useSiteConfig()
 const route = useRoute()
-const { localize } = useLocaleLink()
+const localize = useLocalePath()
 const home = computed(() => localize('/'))
 useSchemaOrg(computed(() => route.path.replace(/\/$/, '') === home.value.replace(/\/$/, '')
   ? []
