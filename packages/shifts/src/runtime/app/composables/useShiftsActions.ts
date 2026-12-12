@@ -1,4 +1,6 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
+import type { ShiftAssigneeDto, ShiftBroadcastResultDto, ShiftCopyResultDto, ShiftDto, ShiftPerkDto, ShiftRoleDto, ShiftScheduleDto, ShiftScheduleSettings, ShiftStationDto, ShiftSwapDto, ShiftWithAssigneesDto } from '../../../types'
+import ShiftAssignmentNote from '../components/ShiftAssignmentNote.vue'
 import ShiftBroadcastSlideover from '../components/ShiftBroadcastSlideover.vue'
 import ShiftBulkSlideover from '../components/ShiftBulkSlideover.vue'
 import ShiftCopySlideover from '../components/ShiftCopySlideover.vue'
@@ -11,7 +13,6 @@ import ShiftStationSlideover from '../components/ShiftStationSlideover.vue'
 import type { ShiftsLadder, ShiftsTeamOption } from '../utils/admin-shifts'
 import { shiftsApi } from '../../utils/api'
 import { allowsSwapKind, offerKind } from '../../utils/settings'
-import type { ShiftBroadcastResultDto, ShiftCopyResultDto, ShiftDto, ShiftPerkDto, ShiftRoleDto, ShiftScheduleDto, ShiftScheduleSettings, ShiftStationDto, ShiftSwapDto, ShiftWithAssigneesDto } from '../../../types'
 import { $fetch, navigateTo, useAction, useConfirmDialog, useModuleT, useOverlay, useShiftsFormat, useShiftsLinks, useShiftsTranslate } from '#imports'
 
 /** What the schedule forms need to know about the operation. */
@@ -262,7 +263,12 @@ export function useShiftsActions() {
     ]
   }
 
+  async function assignmentNote(assignee: ShiftAssigneeDto) {
+    await overlay.create(ShiftAssignmentNote, { destroyOnClose: true }).open({ assignee })
+  }
+
   return {
+    assignmentNote,
     createSchedule,
     editSchedule,
     saveScheduleSettings,

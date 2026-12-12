@@ -658,6 +658,16 @@
         "shifts": "Mine vagter",
         "swaps": "Bytter"
       }
+    },
+    "note": {
+      "title": "Vagtnote for {name}",
+      "save": "Gem vagtnote",
+      "saved": "Gemte vagtnoten for {name}",
+      "failed": "Vagtnoten kunne ikke gemmes",
+      "loadError": "Noten for denne vagt kunne ikke indlæses",
+      "label": "Privat vagtnote",
+      "hint": "Skriv årsagen til fravær eller en aftalt kompensation. Kun teamledere og personale kan læse noten.",
+      "openHint": "Læs eller opdater noten til teamlederne og personalet."
     }
   }
 }

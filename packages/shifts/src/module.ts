@@ -235,6 +235,8 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: 'teams/:teamId/stations', file: 'lead/stations.get' },
       { method: 'get', path: 'stations/:stationId/token', file: 'stations/token.get' },
       { method: 'post', path: 'assignments/:assignmentId/attended', file: 'lead/attended.post' },
+      { method: 'get', path: 'assignments/:assignmentId/note', file: 'lead/assignment-note.get' },
+      { method: 'put', path: 'assignments/:assignmentId/note', file: 'lead/assignment-note.put' },
       { method: 'post', path: 'assignments/:assignmentId/no-show', file: 'lead/no-show.post' },
       { method: 'get', path: 'operations/:operationId/now', file: 'lead/now.get' },
       { method: 'get', path: 'operations/:operationId/on-duty', file: 'lead/on-duty.get' },

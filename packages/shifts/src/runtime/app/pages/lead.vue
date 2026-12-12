@@ -223,6 +223,15 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
                       :label="exceptionLabel(item)"
                     />
                     <TooltipButton
+                      color="neutral"
+                      variant="ghost"
+                      size="xs"
+                      icon="i-lucide-notebook-pen"
+                      :label="t('note.label', 'Private assignment note')"
+                      :tooltip="t('note.openHint', 'Read or update the note for the team leads and staff.')"
+                      @click="actions.assignmentNote(item.assignment)"
+                    />
+                    <TooltipButton
                       v-if="item.assignment.status !== 'attended'"
                       size="xs"
                       color="neutral"
@@ -290,6 +299,15 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
                         :status="assignee.status"
                         :label="statusLabel(assignee.status)"
                         :colors="{ assigned: 'info', attended: 'success', no_show: 'error' }"
+                      />
+                      <TooltipButton
+                        color="neutral"
+                        variant="ghost"
+                        size="xs"
+                        icon="i-lucide-notebook-pen"
+                        :label="t('note.label', 'Private assignment note')"
+                        :tooltip="t('note.openHint', 'Read or update the note for the team leads and staff.')"
+                        @click="actions.assignmentNote(assignee)"
                       />
                       <TooltipButton
                         v-if="assignee.status !== 'attended'"
