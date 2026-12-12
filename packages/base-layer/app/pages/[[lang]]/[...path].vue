@@ -10,6 +10,13 @@ if (!data.value) {
 
 <template>
   <UPage>
+    <PageSocialPreview
+      v-if="data?.seo?.title || data?.title"
+      :key="data.path"
+      :title="data.seo?.title || data.title || ''"
+      :section="data.seo?.section"
+      :image="data.seo?.image"
+    />
     <UContainer v-if="data && data.pageHeader">
       <UPageHeader
         v-bind="data.pageHeader"

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { eventsApi } from '../../utils/api'
-import { $fetch, computed, createError, onMounted, ref, resolveComponent, useAction, useEvent, useEventLinks, useEventsTranslate, useFormat, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useToast, useUserSession } from '#imports'
+import { $fetch, computed, createError, getCurrentInstance, onMounted, ref, resolveComponent, useAction, useEvent, useEventLinks, useEventsTranslate, useFormat, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useToast, useUserSession } from '#imports'
 
 // MDC comes from the host app (Nuxt Content); resolves to a plain string name when absent.
+// The base layer registers this global component. Standalone events apps can supply their own or omit it.
+const socialPreview = getCurrentInstance()?.appContext.components.PageSocialPreview
 const hasMdc = typeof resolveComponent('MDC') !== 'string'
 const t = useModuleT('events')
 const route = useRoute()
@@ -51,6 +53,15 @@ defineOptions({ name: 'EventDetailPage' })
 <template>
   <UContainer>
     <UPage v-if="event">
+      <component
+        :is="socialPreview"
+        v-if="socialPreview"
+        :key="event.slug"
+        :title="tr(event.name)"
+        :section="t('title', 'Events')"
+        :date="format.dateRange(event.startsAt, event.endsAt, { dateStyle: 'full', timeStyle: 'short' })"
+        :place="event.location ? tr(event.location) : undefined"
+      />
       <UPageHeader
         :title="tr(event.name)"
         :description="event.description ? tr(event.description) : undefined"
