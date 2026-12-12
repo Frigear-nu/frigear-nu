@@ -6,6 +6,8 @@ export const WebsiteSeoSchema = z.object({
   description: z.string().optional(),
   /** Social/OG image, absolute or site-relative. */
   image: z.string().optional(),
+  /** Optional section label on the generated social card. */
+  section: z.string().optional(),
   /** Ask search engines not to index this page. */
   noindex: z.boolean().optional(),
 })

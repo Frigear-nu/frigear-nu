@@ -1,4 +1,7 @@
 export default defineAppConfig({
+  seo: {
+    socialPreview: { background: '#faf5ff', foreground: '#211431', accent: '#65299a' },
+  },
   users: {
     authLogo: {
       light: '/images/branding/logos/full/frigear-logo-purple-512-275.png',

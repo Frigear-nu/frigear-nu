@@ -6,6 +6,7 @@ export default defineAppConfig({
     },
   },
   seo: {
+    socialPreview: { background: '#ffffff', foreground: '#17202a', accent: '#475569' },
     // Emits hreflang and og:locale:alternate tags on multi-locale sites. Turn off when the app writes its own.
     localeAlternates: true,
   },
