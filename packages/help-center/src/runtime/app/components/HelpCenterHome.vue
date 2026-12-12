@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HelpArticleSummaryDto, HelpCategoryDto } from '../../../types'
+import { useHelpCenterFaqSchema } from '../composables/useHelpCenterFaqCards'
 import { computed, errorMessage, navigateTo, nextTick, onMounted, useHelpCenterArticles, useHelpCenterCategories, useHelpCenterChecklists, useHelpCenterFaqs, useHelpCenterPaths, useHelpCenterSearch, useHelpCenterTranslate, useModuleT, useRoute, useSeoMeta, watch } from '#imports'
 
 defineOptions({ name: 'HelpCenterHome' })
@@ -23,6 +24,7 @@ const { articles } = await useHelpCenterArticles(undefined, { public: isPublic }
 // Every `faq` category the viewer may read, with its questions' text.
 const { faqs } = await useHelpCenterFaqs(undefined, { public: isPublic })
 const faqSections = computed(() => faqs.value.filter(faq => faq.articles.length))
+if (isPublic) useHelpCenterFaqSchema(faqSections)
 // The checklists belong to the person, so only the signed-in area asks for them.
 const checklists = isPublic ? computed(() => []) : (await useHelpCenterChecklists()).checklists
 const { q, results, status: searching } = useHelpCenterSearch({ public: isPublic })

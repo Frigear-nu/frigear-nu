@@ -55,24 +55,7 @@ export function useHelpCenterFaqCards(source: () => FaqCardsSource, options: { j
     return [...mapped, ...items]
   })
 
-  if (options.jsonLd !== false && useRuntimeConfig().public.helpCenter?.schema !== false) {
-    const registry = jsonLdRegistry()
-    const uid = getCurrentInstance()?.uid ?? -1
-    registry.set(uid, computed(() => faqJsonLdQuestions(faqs.value, locale.value, fallback.value)))
-    onScopeDispose(() => registry.delete(uid))
-    const schema = computed(() => faqPageFromQuestions([...registry.values()].flatMap(entry => entry.value)))
-    const registerSchema = inject<((nodes: ComputedRef<Record<string, unknown>[]>) => void) | null>('frigear:publicSchema', null)
-    if (registerSchema) {
-      registerSchema(computed(() => schema.value ? [{ '@id': '#webpage', '@type': 'FAQPage', 'mainEntity': schema.value.mainEntity }] : []))
-    }
-    else useHead({
-      script: computed(() => {
-        const page = schema.value
-        // `<` is escaped so a text containing `</script>` cannot end the tag.
-        return page ? [{ key: 'help-center-faq-jsonld', type: 'application/ld+json', innerHTML: JSON.stringify(page).replace(/</g, '\\u003c') }] : []
-      }),
-    })
-  }
+  if (options.jsonLd !== false) useHelpCenterFaqSchema(faqs)
 
   const result = {
     cards,
@@ -84,4 +67,27 @@ export function useHelpCenterFaqCards(source: () => FaqCardsSource, options: { j
   }
   // Awaitable (it waits for the first response, see `lazy: false`) and destructurable without `await`.
   return Object.assign(fetched.then(() => result), result)
+}
+
+/** Register the questions visible on the public page, including its help-center landing section. */
+export function useHelpCenterFaqSchema(faqs: ComputedRef<HelpFaqDto[]>) {
+  if (useRuntimeConfig().public.helpCenter?.schema === false) return
+  const locale = useHelpCenterLocale()
+  const fallback = useHelpCenterFallbackLocale()
+  const registry = jsonLdRegistry()
+  const uid = getCurrentInstance()?.uid ?? -1
+  registry.set(uid, computed(() => faqJsonLdQuestions(faqs.value, locale.value, fallback.value)))
+  onScopeDispose(() => registry.delete(uid))
+  const schema = computed(() => faqPageFromQuestions([...registry.values()].flatMap(entry => entry.value)))
+  const registerSchema = inject<((nodes: ComputedRef<Record<string, unknown>[]>) => void) | null>('frigear:publicSchema', null)
+  if (registerSchema) {
+    registerSchema(computed(() => schema.value ? [{ '@id': '#webpage', '@type': 'FAQPage', 'mainEntity': schema.value.mainEntity }] : []))
+  }
+  else useHead({
+    script: computed(() => {
+      const page = schema.value
+      // `<` is escaped so a text containing `</script>` cannot end the tag.
+      return page ? [{ key: 'help-center-faq-jsonld', type: 'application/ld+json', innerHTML: JSON.stringify(page).replace(/</g, '\\u003c') }] : []
+    }),
+  })
 }
