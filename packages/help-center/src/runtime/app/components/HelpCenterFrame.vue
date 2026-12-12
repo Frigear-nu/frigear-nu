@@ -1,17 +1,34 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
+import type { ComputedRef } from 'vue'
+import { computed, inject } from 'vue'
+import { useRoute } from '#imports'
 
 defineOptions({ name: 'HelpCenterFrame' })
 
 // The page frame of the two areas. The public area is a page of the site (`UContainer > UPage > UPageHeader`, inside the
 // host's layout); the signed-in area is an app page (`PageHeading`, the dashboard or account layout supplies the container). The
 // `links` slot holds the buttons next to the title.
-defineProps<{
+const props = defineProps<{
   area: 'public' | 'signedIn'
   title?: string
   description?: string
   breadcrumb?: BreadcrumbItem[]
 }>()
+
+const route = useRoute()
+const registerSchema = inject<((nodes: ComputedRef<Record<string, unknown>[]>) => void) | null>('frigear:publicSchema', null)
+registerSchema?.(computed(() => props.area === 'public' && props.breadcrumb?.length
+  ? [{
+      '@type': 'BreadcrumbList',
+      'itemListElement': props.breadcrumb.map((item, index) => ({
+        '@type': 'ListItem',
+        'position': index + 1,
+        'name': item.label,
+        'item': typeof item.to === 'string' ? item.to : route.path,
+      })),
+    }]
+  : []))
 
 defineSlots<{
   default?: () => unknown

@@ -1191,6 +1191,11 @@ describe('help center (authenticated, database-backed)', async () => {
       expect(slugsOf(all)).toContain(faqKind.category.slug)
       expect(slugsOf(all)).not.toContain(category.slug)
       expect(all.every(entry => entry.kind === 'faq')).toBe(true)
+      const home = await page('/help')
+      const faqSchema = home.html.match(/<script[^>]*application\/ld\+json[^>]*>(.*?)<\/script>/)?.[1]
+      expect(faqSchema).toContain('"@type":"FAQPage"')
+      expect(faqSchema).toContain(faqKind.article.title.en)
+      expect(faqSchema).not.toContain(`Bar question ${suffix}`)
       // A category nobody may read is left out, like one that does not exist.
       const hidden = await createCategory({ grants: [], display: 'accordion' })
       expect(await ok(await json(bar.cookie, 'GET', `${helpCenterApi.faqs}?categories=${hidden.slug},missing-${suffix}`))).toEqual([])
