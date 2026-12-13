@@ -18,6 +18,7 @@ export default defineNuxtConfig({
     '@nuxtjs/robots',
     'nuxt-og-image',
     'nuxt-seo-utils',
+    'nuxt-schema-org',
     '@nuxt/content',
     '@nuxtjs/i18n',
     '@frigear-nu/menu',

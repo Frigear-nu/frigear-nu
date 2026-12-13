@@ -6,6 +6,15 @@ const { data } = await useCurrentPage()
 if (!data.value) {
   throw createError({ status: 404, message: 'Page not found' })
 }
+const site = useSiteConfig()
+const route = useRoute()
+const localize = useLocalePath()
+const home = computed(() => localize('/'))
+useSchemaOrg(computed(() => route.path.replace(/\/$/, '') === home.value.replace(/\/$/, '')
+  ? []
+  : [defineBreadcrumb({
+      itemListElement: [{ name: site.name, item: home.value }, { name: data.value?.title, item: route.path }],
+    })]))
 </script>
 
 <template>

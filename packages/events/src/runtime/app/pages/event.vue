@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ComputedRef } from 'vue'
+import { inject } from 'vue'
 import { eventsApi } from '../../utils/api'
 import { $fetch, computed, createError, onMounted, ref, resolveComponent, useAction, useEvent, useEventLinks, useEventsTranslate, useFormat, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useToast, useUserSession } from '#imports'
 
@@ -43,6 +45,25 @@ onMounted(async () => {
   paidState.value = 'timeout'
 })
 
+const breadcrumb = computed(() => [{ label: t('title', 'Events'), to: links.events() }, { label: event.value ? tr(event.value.name) : '' }])
+const registerSchema = inject<((nodes: ComputedRef<Record<string, unknown>[]>) => void) | null>('frigear:publicSchema', null)
+registerSchema?.(computed(() => event.value
+  ? [
+      {
+        '@type': 'Event',
+        'name': tr(event.value.name),
+        'description': event.value.description ? tr(event.value.description) : undefined,
+        'startDate': event.value.startsAt,
+        'endDate': event.value.endsAt,
+        'location': event.value.location ? { '@type': 'Place', 'name': tr(event.value.location), 'url': event.value.locationUrl || undefined } : undefined,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        'itemListElement': breadcrumb.value.map((item, index) => ({ '@type': 'ListItem', 'position': index + 1, 'name': item.label, 'item': item.to ?? route.path })),
+      },
+    ]
+  : []))
+
 const hasTicketsPage = !!useRuntimeConfig().public.events?.pages?.tickets
 useSeoMeta({ title: () => (event.value ? tr(event.value.name) : 'Event') })
 defineOptions({ name: 'EventDetailPage' })
@@ -56,7 +77,7 @@ defineOptions({ name: 'EventDetailPage' })
         :description="event.description ? tr(event.description) : undefined"
       >
         <template #headline>
-          <UBreadcrumb :items="[{ label: t('title', 'Events'), to: links.events() }, { label: tr(event.name) }]" />
+          <UBreadcrumb :items="breadcrumb" />
         </template>
         <div
           v-if="event.requiresMembership"
