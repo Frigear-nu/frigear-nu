@@ -42,7 +42,7 @@
     "@frigear-nu/mobile": "workspace:*",
     "@frigear-nu/sms": "workspace:*",
     "@frigear-nu/ui": "workspace:*",
-    "@iconify-json/lucide": "^1.2.155",
+    "@iconify-json/lucide": "^1.2.165",
     "@nuxt/ui": "catalog:",
     "@nuxtjs/i18n": "catalog:",
     "nuxt": "catalog:",
@@ -54,7 +54,7 @@
     "@nuxt/eslint": "catalog:",
     "@nuxt/kit": "catalog:",
     "eslint": "catalog:",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vue-tsc": "catalog:"
