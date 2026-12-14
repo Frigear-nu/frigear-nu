@@ -99,12 +99,18 @@ function setRaw(value: string) {
           :class="['w-full', prop.type === 'json' && 'font-mono']"
           @update:model-value="set(prop, String($event))"
         />
+        <IconInput
+          v-else-if="prop.type === 'icon'"
+          :model-value="stringValue(prop)"
+          :placeholder="placeholderOf(prop)"
+          :disabled="disabled"
+          @update:model-value="set(prop, $event || undefined)"
+        />
         <UInput
           v-else
           :model-value="stringValue(prop)"
           :placeholder="placeholderOf(prop)"
           :disabled="disabled"
-          :icon="prop.type === 'icon' && stringValue(prop) ? stringValue(prop) : undefined"
           class="w-full"
           @update:model-value="set(prop, String($event))"
         />

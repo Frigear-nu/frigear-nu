@@ -2,6 +2,9 @@
 const tags = ref<string[]>(['example', 'tag'])
 const url = ref('')
 const toggle = ref(false)
+const iconEmpty = ref('')
+const iconSet = ref('i-lucide:tent')
+const iconLucide = ref('')
 const interval = ref(3600)
 const tab = ref('details')
 const format = useFormat()
@@ -37,6 +40,33 @@ const menu = [[{ label: 'Open', icon: 'i-lucide-arrow-right' }, { label: 'Edit',
         Toggle
       </h2>
       <SwitchToggle v-model="toggle" />
+    </div>
+
+    <div class="flex flex-col gap-2 max-w-sm">
+      <h2 class="text-lg font-semibold">
+        IconInput
+      </h2>
+      <UFormField label="Empty">
+        <IconInput v-model="iconEmpty" />
+      </UFormField>
+      <UFormField label="Chosen">
+        <IconInput v-model="iconSet" />
+      </UFormField>
+      <UFormField
+        label="Lucide only"
+        description="libraries: ['lucide']"
+      >
+        <IconInput
+          v-model="iconLucide"
+          :libraries="['lucide']"
+        />
+      </UFormField>
+      <UFormField label="Disabled">
+        <IconInput
+          model-value="i-lucide:star"
+          disabled
+        />
+      </UFormField>
     </div>
 
     <div class="flex flex-col gap-2">

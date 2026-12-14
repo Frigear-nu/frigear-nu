@@ -112,5 +112,25 @@
     "attributes": "Attributes as written",
     "attributesHint": "The attributes in braces, as in Markdown: title=\"Hello\" and .classes",
     "attributesInvalid": "Start with a brace (attributes) or a square bracket (a label)"
+  },
+  "icon": {
+    "choose": "Choose an icon",
+    "chooseLabel": "Choose an icon",
+    "changeLabel": "Icon: {name}. Choose another icon",
+    "search": "Search icons",
+    "searchPlaceholder": "Search icons, e.g. calendar, user, heart",
+    "suggested": "Suggested",
+    "results": "{count} icons",
+    "manyResults": "First {count} icons, type more to narrow it down",
+    "useTyped": "Use {name}",
+    "error": "Couldn’t load icons. Check your connection.",
+    "retry": "Try again",
+    "noResults": "No icons match “{query}”. Try another English word.",
+    "current": "Chosen: {name}",
+    "hint": "Click an icon to choose it",
+    "libraries": "From {list}",
+    "remove": "Remove icon",
+    "removeHint": "Removes the icon from this field",
+    "typeToSearch": "Type a word to search, e.g. calendar"
   }
 }
