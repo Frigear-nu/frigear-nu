@@ -112,7 +112,7 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
           />
         </template>
       </UPageHeader>
-      <UPageBody class="max-w-3xl">
+      <UPageBody>
         <UEmpty
           v-if="error && error.statusCode !== 401"
           icon="i-lucide-circle-alert"

@@ -60,7 +60,7 @@ const greeting = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-4">
     <PageHeading
       :breadcrumb="date"
       :title="greeting"
