@@ -53,8 +53,9 @@ useHead({ title: () => t('invite.title', 'Join the crew') })
       <UPageHeader
         :title="t('invite.title', 'Join the crew')"
         :description="t('invite.description', 'You were invited to join a crew.')"
+        class="mx-auto w-full max-w-2xl"
       />
-      <UPageBody class="max-w-2xl">
+      <UPageBody class="mx-auto w-full max-w-2xl">
         <UAlert
           v-if="joined"
           icon="i-lucide-circle-check"
