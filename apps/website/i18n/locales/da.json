@@ -1,4 +1,17 @@
 {
+  "donations": {
+    "public": {
+      "title": "Donationer fra Frigear",
+      "totalLink": "{amount} doneret til andre organisationer",
+      "detailsLink": "Se donationer fra Frigear",
+      "total": "Doneret i alt",
+      "byYear": "Pr. år",
+      "recipients": "Modtagere",
+      "empty": "Der er endnu ikke offentliggjort nogen donationer.",
+      "error": "Donationerne kunne ikke indlæses.",
+      "retry": "Prøv at indlæse donationerne igen"
+    }
+  },
   "contact": {
     "title": "Kontakt",
     "form": {
@@ -298,6 +311,56 @@
         "mediaOptOuts": {
           "exported": "Eksporterede fravalg af fotos"
         }
+      }
+    }
+  },
+  "donationsAdmin": {
+    "title": "Donationer",
+    "description": "Administrer donationer til andre organisationer.",
+    "recipient": "Modtagerorganisation",
+    "amountDkk": "Beløb (DKK)",
+    "date": "Donationsdato",
+    "operation": "Operation",
+    "visibility": "Synlighed",
+    "public": "Offentlig",
+    "hidden": "Skjult",
+    "import": "Importér donationer",
+    "importTooltip": "Tilføj historiske donationer fra et CSV-regneark.",
+    "add": "Tilføj donation",
+    "addTooltip": "Registrér en donation til en anden organisation.",
+    "loadError": "Donationerne kunne ikke indlæses",
+    "retry": "Prøv igen",
+    "search": "Søg efter modtager",
+    "noMatches": "Ingen donationer matcher søgningen",
+    "empty": "Ingen donationer registreret endnu",
+    "clearSearch": "Ryd søgning",
+    "loadRecordError": "Donationen kunne ikke indlæses",
+    "deleteTitle": "Slet donationen til {name}?",
+    "deleteDescription": "Dette sletter registreringen permanent. En offentlig donation fjernes fra hjemmesidens oversigt og samlede beløb.",
+    "delete": "Slet donation",
+    "deleted": "Donation til {name} slettet",
+    "deleteError": "Donationen kunne ikke slettes",
+    "edit": "Redigér donation",
+    "invalidAmount": "Indtast et positivt beløb med højst to decimaler.",
+    "noOperation": "Ingen operation",
+    "saved": "Donation til {name} gemt",
+    "saveError": "Donationen kunne ikke gemmes",
+    "save": "Gem donation",
+    "website": "Modtagerens hjemmeside",
+    "logo": "URL til modtagerens logo",
+    "note": "Intern note",
+    "noteHint": "Kun medarbejdere kan se denne note.",
+    "publicHint": "Medtag donationen i de offentlige beløb og på modtagerlisten.",
+    "fileTooLarge": "Vælg en CSV-fil under 500 KB.",
+    "importError": "Donationerne kunne ikke importeres",
+    "imported": "Importerede {imported} donationer. Sprang {skipped} tidligere importerede rækker over.",
+    "importHint": "Brug skabelonen, og eksportér som UTF-8-CSV. Skriv datoer som ÅÅÅÅ-MM-DD, beløb i DKK og public som true eller false. Lad feltet stå tomt for at skjule donationen.",
+    "template": "Download CSV-skabelon",
+    "csv": "CSV-fil",
+    "permissions": {
+      "manage": {
+        "label": "Administrer donationsregistreringer",
+        "description": "Registrér donationer til andre organisationer, og vælg, hvilke der skal vises på hjemmesiden."
       }
     }
   }

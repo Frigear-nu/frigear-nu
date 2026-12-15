@@ -1,4 +1,17 @@
 {
+  "donations": {
+    "public": {
+      "title": "Donations by Frigear",
+      "totalLink": "{amount} donated to other organisations",
+      "detailsLink": "See donations by Frigear",
+      "total": "Total donated",
+      "byYear": "By year",
+      "recipients": "Recipients",
+      "empty": "No donations have been published yet.",
+      "error": "Donations could not be loaded.",
+      "retry": "Retry loading donations"
+    }
+  },
   "contact": {
     "title": "Contact",
     "form": {
@@ -298,6 +311,56 @@
         "mediaOptOuts": {
           "exported": "Exported photo opt-outs"
         }
+      }
+    }
+  },
+  "donationsAdmin": {
+    "recipient": "Recipient organisation",
+    "amountDkk": "Amount (DKK)",
+    "date": "Donation date",
+    "operation": "Operation",
+    "visibility": "Visibility",
+    "public": "Public",
+    "hidden": "Hidden",
+    "title": "Donations",
+    "description": "Manage donations to other organisations.",
+    "import": "Import donations",
+    "importTooltip": "Add historical donations from a CSV spreadsheet.",
+    "add": "Add donation",
+    "addTooltip": "Record a donation to another organisation.",
+    "loadError": "Could not load donations",
+    "retry": "Try again",
+    "search": "Search by recipient",
+    "noMatches": "No matching donations",
+    "empty": "No donations recorded yet",
+    "clearSearch": "Clear search",
+    "loadRecordError": "Could not load the donation",
+    "deleteTitle": "Delete the donation to {name}?",
+    "deleteDescription": "This permanently removes the record. A public donation will disappear from the website totals and recipient list.",
+    "delete": "Delete donation",
+    "deleted": "Deleted the donation to {name}",
+    "deleteError": "Could not delete the donation",
+    "edit": "Edit donation",
+    "invalidAmount": "Enter a positive amount with up to two decimals.",
+    "noOperation": "No operation",
+    "saved": "Saved the donation to {name}",
+    "saveError": "Could not save the donation",
+    "save": "Save donation",
+    "website": "Recipient website",
+    "logo": "Recipient logo URL",
+    "note": "Staff note",
+    "noteHint": "Only staff can see this note.",
+    "publicHint": "Include this donation in the public totals and recipient list.",
+    "fileTooLarge": "Choose a CSV file under 500 KB.",
+    "importError": "Could not import donations",
+    "imported": "Imported {imported} donations. Skipped {skipped} previously imported rows.",
+    "importHint": "Use the template and export as UTF-8 CSV. Enter dates as YYYY-MM-DD, amounts in DKK and public as true or false. Blank visibility keeps the donation hidden.",
+    "template": "Download CSV template",
+    "csv": "CSV file",
+    "permissions": {
+      "manage": {
+        "label": "Manage donation records",
+        "description": "Record donations to other organisations and choose which ones appear on the website."
       }
     }
   }

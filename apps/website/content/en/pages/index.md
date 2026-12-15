@@ -100,6 +100,12 @@ images:
   :::
 ::
 
+::u-container{.py-6}
+:donations-total
+::
+
+:donations-dialog
+
 ::u-container{#contact .scroll-mt-20 .py-12 .sm:py-16 .px-4 .sm:px-6 .lg:px-8}
   :::div{.grid .items-start .gap-8 .lg:grid-cols-2 .lg:gap-16}
     ::::div{.space-y-4}
