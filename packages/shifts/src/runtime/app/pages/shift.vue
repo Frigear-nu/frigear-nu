@@ -4,6 +4,7 @@ import { allowedSwapKinds, allowsSwapKind, offerKind } from '../../utils/setting
 import { SHIFT_ASSIGNMENT_STATUS_LABELS, SHIFT_SWAP_OFFER_STATUS_LABELS, SHIFT_SWAP_STATUS_LABELS } from '../../utils/status'
 import { dayKey } from '@frigear-nu/module-kit/time'
 import { countdownParts } from '../../utils/time'
+import { isBelowHub } from '../../utils/links'
 import type { MyShiftDetailDto, ShiftPassDto, ShiftPassPerkDto, ShiftSelfCheckInDto, ShiftSwapKind, ShiftSwapOfferDto } from '../../../types'
 import { $fetch, computed, errorMessage, navigateTo, onBeforeUnmount, onMounted, ref, useAction, useAuthPages, useConfirmDialog, useFetch, useHead, useLazyFetch, useModuleT, useRoute, useRuntimeConfig, useShiftsFormat, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
 import { UContainer } from '#components'
@@ -196,11 +197,7 @@ const facts = computed(() => data.value
 // Below the signed-in hub (`/dashboard/crew/shifts/:assignmentId`) an app page in the hub's layout; elsewhere a page of
 // the site, in its own container.
 const config = useRuntimeConfig().public
-const inHub = computed(() => {
-  const hub = (config.dashboard as { pages?: { home?: string } } | undefined)?.pages?.home
-  const page = config.shifts?.pages?.shift
-  return !!(hub && page && (hub === '/' || page.startsWith(`${hub}/`)))
-})
+const inHub = computed(() => isBelowHub((config.dashboard as { pages?: { home?: string } } | undefined)?.pages?.home, config.shifts?.pages?.shift))
 const heading = computed(() => data.value ? `${tr(data.value.teamName)} · ${format.time(data.value.shift.startsAt)}–${format.time(data.value.shift.endsAt)}` : t('shift.title', 'My shift'))
 
 useHead({ title: () => t('shift.title', 'My shift') })

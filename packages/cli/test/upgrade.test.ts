@@ -390,6 +390,24 @@ describe('upgradeWorkspace', () => {
     expect(await read('apps/web/app/components/AppsLink.vue')).toContain('/account/applications')
   })
 
+  it('lists links to /shifts/lead/ and a lead page that moves into the dashboard hub', async () => {
+    await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/shifts": "0.2.2" } }\n')
+    await write('apps/web/nuxt.config.ts', 'export default defineNuxtConfig({ modules: [\'@frigear-nu/shifts\', \'@frigear-nu/dashboard\'] })\n')
+    await write('apps/web/app/components/LeadLink.vue', '<template><ULink to="/shifts/lead/team_1">Team</ULink></template>\n')
+    await write('apps/site/package.json', '{ "dependencies": { "@frigear-nu/shifts": "0.2.2" } }\n')
+    await write('apps/site/nuxt.config.ts', 'export default defineNuxtConfig({ modules: [\'@frigear-nu/shifts\'] })\n')
+    await write('apps/kept/package.json', '{ "dependencies": { "@frigear-nu/shifts": "0.2.2" } }\n')
+    await write('apps/kept/nuxt.config.ts', 'export default defineNuxtConfig({ modules: [\'@frigear-nu/shifts\', \'@frigear-nu/dashboard\'], shifts: { settings: { pages: { lead: \'/team/:teamId\' } } } })\n')
+    const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: async name => ({ ...latest, '@frigear-nu/shifts': '0.3.0' })[name], dryRun: true })
+    expect(report).toContain('The team lead page moved to /dashboard/crew/lead/:teamId')
+    expect(report).toContain('apps/web/app/components/LeadLink.vue:1')
+    expect(report).toContain('apps/web/nuxt.config.ts: a team lead\'s page is `/dashboard/crew/lead/:teamId` now')
+    // Without the dashboard, or with a path of its own, the page stays where it is.
+    expect(report).not.toContain('apps/site/nuxt.config.ts')
+    expect(report).not.toContain('apps/kept/nuxt.config.ts')
+    expect(await read('apps/web/app/components/LeadLink.vue')).toContain('/shifts/lead/team_1')
+  })
+
   it('lists the removed project kind, contribution routes and composables when teams moves projects to their own records', async () => {
     await write('apps/web/package.json', '{ "dependencies": { "@frigear-nu/teams": "0.1.5" } }\n')
     await write('apps/web/nuxt.config.ts', [

@@ -25,6 +25,11 @@ export const SHIFTS_DEFAULT_PAGES = {
 
 /** Where one shift goes below the crew home when that home is in the signed-in hub (`/dashboard/crew/shifts/:assignmentId`). */
 export const SHIFTS_HUB_SHIFT_SEGMENT = 'shifts/:assignmentId'
+/** Where a team lead's page goes below the crew home when that home is in the signed-in hub (`/dashboard/crew/lead/:teamId`). */
+export const SHIFTS_HUB_LEAD_SEGMENT = 'lead/:teamId'
+
+/** Whether a page's path sits below the signed-in hub of `@frigear-nu/dashboard` (`hub`: the hub's home path). */
+export const isBelowHub = (hub: string | undefined, page: string | undefined) => !!(hub && page && (hub === '/' || page.startsWith(`${hub}/`)))
 
 /**
  * Builds every link to a shifts page through `localize` (the active locale's prefix, see `useLocaleLink` of

@@ -27,7 +27,7 @@ import { defineMapLayer, extendMaps } from '@frigear-nu/maps/utils'
 import { OPERATIONS_VENUE_SURFACE } from '@frigear-nu/operations/utils'
 import { addPolicies, registerAccess } from '@frigear-nu/auth/utils'
 import { perksAccess, shiftsAccess } from './runtime/access'
-import { SHIFTS_DEFAULT_PAGES, SHIFTS_HOME_TAB, SHIFTS_HUB_SHIFT_SEGMENT, shiftsMinePath, shiftsSwapsPath } from './runtime/utils/links'
+import { SHIFTS_DEFAULT_PAGES, SHIFTS_HOME_TAB, SHIFTS_HUB_LEAD_SEGMENT, SHIFTS_HUB_SHIFT_SEGMENT, shiftsMinePath, shiftsSwapsPath } from './runtime/utils/links'
 import { resolveCrewHomePath } from '@frigear-nu/crew/utils'
 import type { ModuleOptions as CrewModuleOptions } from '@frigear-nu/crew/utils'
 import { isValidTimeZone } from '@frigear-nu/module-kit/time'
@@ -173,8 +173,12 @@ export default defineNuxtModule<ModuleOptions>({
     const shiftInHub = tabsOnly && !!crewHome && shiftSetting === true
     const shiftPath = resolvePagePath(shiftSetting, shiftInHub ? joinPagePath(crewHome!, SHIFTS_HUB_SHIFT_SEGMENT) : SHIFTS_DEFAULT_PAGES.shift)
     const swapsPath = tabsOnly && typeof swapsSetting !== 'string' ? undefined : resolvePagePath(swapsSetting, SHIFTS_DEFAULT_PAGES.swaps)
+    // The check-in scanner stays a page of its own (a screen-centred card, used at the gate). A team lead's page goes with
+    // My shifts (`/dashboard/crew/lead/:teamId`), its old path redirecting there; a page set to a path stays.
     const checkInPath = resolvePagePath(settings.pages?.checkIn ?? true, SHIFTS_DEFAULT_PAGES.checkIn)
-    const leadPath = resolvePagePath(settings.pages?.lead ?? true, SHIFTS_DEFAULT_PAGES.lead)
+    const leadSetting = settings.pages?.lead ?? true
+    const leadInHub = tabsOnly && !!crewHome && leadSetting === true
+    const leadPath = resolvePagePath(leadSetting, leadInHub ? joinPagePath(crewHome!, SHIFTS_HUB_LEAD_SEGMENT) : SHIFTS_DEFAULT_PAGES.lead)
     const stationPath = resolvePagePath(settings.pages?.station ?? true, SHIFTS_DEFAULT_PAGES.station)
     nuxt.options.runtimeConfig.public.shifts = {
       pages: { shifts: shiftsPath, shift: shiftPath, swaps: swapsPath, checkIn: checkInPath, lead: leadPath, station: stationPath, home: crewHome },
@@ -353,6 +357,7 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'shifts-shift', path: shiftPath, file: './runtime/app/pages/shift.vue' },
       // The detail page moved into the hub: its old path (links in sent emails, bookmarks) sends on to it.
       { name: 'shifts-shift-legacy', path: shiftInHub ? SHIFTS_DEFAULT_PAGES.shift : undefined, file: './runtime/app/pages/shift-redirect.vue' },
+      { name: 'shifts-lead-legacy', path: leadInHub ? SHIFTS_DEFAULT_PAGES.lead : undefined, file: './runtime/app/pages/lead-redirect.vue' },
     ])
 
     // The `shifts.on-duty` live layer of `@frigear-nu/maps`: a point per shift location on the venue layout of an

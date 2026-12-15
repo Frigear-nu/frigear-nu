@@ -143,7 +143,7 @@ export type ModuleOptions = {
       swaps?: string | boolean
       /** The check-in scanner of a team's leads; must contain a `:teamId` param. On by default (`/shifts/check-in/:teamId`). */
       checkIn?: string | boolean
-      /** A team lead's page: the team's shifts, attendance and the swaps waiting for approval; must contain a `:teamId` param. On by default (`/shifts/lead/:teamId`). */
+      /** A team lead's page: the team's shifts, attendance and the swaps waiting for approval; must contain a `:teamId` param. On by default: below the crew home when `shifts` became its tab (`/dashboard/crew/lead/:teamId`, the old `/shifts/lead/:teamId` redirecting there), else `/shifts/lead/:teamId`. */
       lead?: string | boolean
       /** The full-screen rotating QR code of a check-in station; must contain a `:stationId` param. On by default (`/shifts/station/:stationId`). */
       station?: string | boolean

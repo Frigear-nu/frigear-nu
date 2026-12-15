@@ -3,7 +3,9 @@ import { shiftsApi } from '../../utils/api'
 import { SHIFT_ASSIGNMENT_STATUS_LABELS } from '../../utils/status'
 import { dayKey } from '@frigear-nu/module-kit/time'
 import type { ShiftAssigneeDto, ShiftExceptionDto, ShiftExceptionKind, ShiftsLedTeamDto, ShiftStationDto, ShiftSwapDto, ShiftWithAssigneesDto } from '../../../types'
-import { $fetch, computed, errorMessage, navigateTo, ref, useAction, useAuthPages, useCachedFetch, useFetch, useHead, useModuleT, useRoute, useShiftsActions, useShiftsFormat, useShiftsLinks, useShiftsTranslate } from '#imports'
+import { $fetch, computed, errorMessage, navigateTo, ref, useAction, useAuthPages, useCachedFetch, useFetch, useHead, useModuleT, useRoute, useShiftsActions, useShiftsFormat, useRuntimeConfig, useShiftsLinks, useShiftsTranslate } from '#imports'
+import { UContainer } from '#components'
+import { isBelowHub } from '../../utils/links'
 
 defineOptions({ name: 'ShiftsLeadPage' })
 
@@ -59,6 +61,11 @@ const exceptionColor = (kind: ShiftExceptionKind) => kind === 'late' ? 'warning'
 const { data: led } = await useCachedFetch<ShiftsLedTeamDto[]>(shiftsApi.me.leads, { key: 'shifts:leads', ttl: 0 })
 const team = computed(() => (led.value ?? []).find(item => item.teamId === teamId.value))
 
+// Below the signed-in hub (`/dashboard/crew/lead/:teamId`) an app page in the hub's layout; elsewhere a page of the
+// site, in its own container.
+const config = useRuntimeConfig().public
+const inHub = computed(() => isBelowHub((config.dashboard as { pages?: { home?: string } } | undefined)?.pages?.home, config.shifts?.pages?.lead))
+
 const days = computed(() => {
   const byDay = new Map<string, ShiftWithAssigneesDto[]>()
   for (const shift of shifts.value) {
@@ -90,233 +97,234 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
 </script>
 
 <template>
-  <UContainer>
-    <UPage>
-      <UPageHeader
-        :title="team ? tr(team.teamName) : t('lead.titleFallback', 'Your team')"
-        :description="team ? tr(team.operationName) : t('lead.description', 'Your team\'s shifts, attendance and swaps.')"
+  <component
+    :is="inHub ? 'div' : UContainer"
+    class="flex flex-col gap-4"
+    :class="inHub ? undefined : 'py-8'"
+  >
+    <PageHeading
+      :title="team ? tr(team.teamName) : t('lead.titleFallback', 'Your team')"
+      :description="team ? tr(team.operationName) : t('lead.description', 'Your team\'s shifts, attendance and swaps.')"
+      :breadcrumb="[{ label: t('shift.back', 'My shifts'), to: links.shifts() }, { label: team ? tr(team.teamName) : t('lead.titleFallback', 'Your team') }]"
+    >
+      <template #actions>
+        <TooltipButton
+          icon="i-lucide-megaphone"
+          color="neutral"
+          variant="outline"
+          :label="t('broadcast.leadAction', 'Message team')"
+          :tooltip="t('broadcast.leadActionHint', 'Send a message to everyone on this team')"
+          @click="actions.broadcastToTeam(teamId, team ? tr(team.teamName) : '')"
+        />
+        <UButton
+          :to="links.checkIn(teamId)"
+          icon="i-lucide-scan-line"
+          :label="t('lead.scanner', 'Open the check-in scanner')"
+        />
+      </template>
+    </PageHeading>
+    <UEmpty
+      v-if="error && error.statusCode !== 401"
+      icon="i-lucide-circle-alert"
+      :title="error.statusCode === 403 ? t('lead.forbidden', 'You do not lead this team') : t('lead.loadFailed', 'The team could not be loaded')"
+      :description="error.statusCode === 403 ? undefined : errorMessage(error, '')"
+      :actions="[{ label: t('shift.back', 'My shifts'), to: links.shifts(), color: 'neutral', variant: 'outline' }]"
+    />
+    <div
+      v-else
+      class="flex flex-col gap-4"
+    >
+      <SectionCard
+        v-if="swaps.length"
+        :title="t('admin.viewSwapsTitle', 'Swaps to approve')"
+        icon="i-lucide-arrow-left-right"
       >
-        <template #links>
-          <TooltipButton
-            icon="i-lucide-megaphone"
+        <ul class="divide-default divide-y">
+          <li
+            v-for="swap in swaps"
+            :key="swap.id"
+            class="flex flex-wrap items-center justify-between gap-2 py-2"
+          >
+            <div class="flex flex-col text-sm">
+              <span class="text-highlighted font-medium">{{ tr(swap.shift.teamName) }} · {{ format.range(swap.shift.startsAt, swap.shift.endsAt) }}</span>
+              <span class="text-muted">
+                {{ actions.swapSummary(swap) }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                v-if="!actions.swapAllowed(swap)"
+                class="text-muted text-sm"
+              >
+                {{ t('swaps.noLongerAllowed', 'No longer allowed by the schedule\'s settings: reject it.') }}
+              </span>
+              <TooltipButton
+                color="neutral"
+                variant="outline"
+                :label="t('swaps.rejectAction', 'Reject swap')"
+                :tooltip="t('swaps.rejectActionHint', 'Both keep their shifts; the shift is open for offers again')"
+                @click="reject(swap)"
+              />
+              <TooltipButton
+                v-if="actions.swapAllowed(swap)"
+                :label="t('swaps.approveAction', 'Approve swap')"
+                :tooltip="t('swaps.approveActionHint', 'The shifts change hands as the two agreed')"
+                @click="approve(swap)"
+              />
+            </div>
+          </li>
+        </ul>
+      </SectionCard>
+
+      <SectionCard
+        v-if="stations.length"
+        :title="t('lead.stations', 'Check-in stations')"
+        icon="i-lucide-qr-code"
+      >
+        <div class="flex flex-wrap gap-2">
+          <UButton
+            v-for="station in stations"
+            :key="station.id"
+            :to="links.station(station.id)"
+            icon="i-lucide-monitor"
             color="neutral"
             variant="outline"
-            :label="t('broadcast.leadAction', 'Message team')"
-            :tooltip="t('broadcast.leadActionHint', 'Send a message to everyone on this team')"
-            @click="actions.broadcastToTeam(teamId, team ? tr(team.teamName) : '')"
+            :label="t('lead.openStation', 'Open {name}', { name: tr(station.name) })"
           />
-          <UButton
-            :to="links.checkIn(teamId)"
-            icon="i-lucide-scan-line"
-            :label="t('lead.scanner', 'Open the check-in scanner')"
-          />
-        </template>
-      </UPageHeader>
-      <UPageBody>
+        </div>
+      </SectionCard>
+
+      <UTabs
+        v-model="view"
+        :items="viewItems"
+        :content="false"
+        variant="link"
+      />
+
+      <template v-if="view === 'exceptions'">
         <UEmpty
-          v-if="error && error.statusCode !== 401"
-          icon="i-lucide-circle-alert"
-          :title="error.statusCode === 403 ? t('lead.forbidden', 'You do not lead this team') : t('lead.loadFailed', 'The team could not be loaded')"
-          :description="error.statusCode === 403 ? undefined : errorMessage(error, '')"
-          :actions="[{ label: t('shift.back', 'My shifts'), to: links.shifts(), color: 'neutral', variant: 'outline' }]"
+          v-if="!exceptions.length"
+          icon="i-lucide-check-circle"
+          :title="t('lead.noExceptions', 'Nothing to look at')"
+          :description="t('lead.noExceptionsDescription', 'Everybody on the team\'s shifts of the last day checked in on time.')"
         />
-        <div
+        <SectionCard
           v-else
-          class="flex flex-col gap-4"
+          :title="t('lead.exceptionsTitle', 'Exceptions')"
+          :description="t('lead.exceptionsDescription', 'No-shows, late check-ins and people not checked in on the shifts of the last day.')"
         >
-          <SectionCard
-            v-if="swaps.length"
-            :title="t('admin.viewSwapsTitle', 'Swaps to approve')"
-            icon="i-lucide-arrow-left-right"
+          <ul class="divide-default divide-y">
+            <li
+              v-for="item in exceptions"
+              :key="`${item.kind}:${item.assignment.id}`"
+              class="flex flex-wrap items-center justify-between gap-2 py-1.5"
+            >
+              <div class="flex flex-col gap-0.5">
+                <TableIdentity
+                  :title="nameOf(item.assignment.person)"
+                  :description="`${format.day(dayKey(item.shift.startsAt, format.timeZone))} · ${format.time(item.shift.startsAt)}–${format.time(item.shift.endsAt)}`"
+                  :avatar="{ src: item.assignment.person.avatar ?? undefined, alt: nameOf(item.assignment.person) }"
+                />
+              </div>
+              <div class="flex items-center gap-2">
+                <UBadge
+                  :color="exceptionColor(item.kind)"
+                  variant="subtle"
+                  :label="exceptionLabel(item)"
+                />
+                <TooltipButton
+                  v-if="item.assignment.status !== 'attended'"
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  :label="t('admin.markAttended', 'Mark attended')"
+                  :tooltip="t('admin.markAttendedHint', 'Record that they worked this shift')"
+                  @click="mark(item.assignment, 'attended')"
+                />
+                <TooltipButton
+                  v-if="item.assignment.status === 'assigned'"
+                  size="xs"
+                  color="neutral"
+                  variant="ghost"
+                  :label="t('admin.markNoShow', 'Mark no-show')"
+                  :tooltip="t('admin.markNoShowHint', 'Record that they did not turn up for this shift')"
+                  @click="mark(item.assignment, 'no_show')"
+                />
+              </div>
+            </li>
+          </ul>
+        </SectionCard>
+      </template>
+
+      <UEmpty
+        v-if="view === 'shifts' && !days.length"
+        icon="i-lucide-calendar-clock"
+        :title="t('lead.empty', 'No upcoming shifts for the team')"
+      />
+      <SectionCard
+        v-for="group in (view === 'shifts' ? days : [])"
+        :key="group.day"
+        :title="format.day(group.day)"
+      >
+        <div class="flex flex-col gap-4">
+          <div
+            v-for="shift in group.items"
+            :key="shift.id"
+            class="flex flex-col gap-1"
           >
-            <ul class="divide-default divide-y">
+            <span class="text-highlighted text-sm font-semibold tabular-nums">
+              {{ format.time(shift.startsAt) }}–{{ format.time(shift.endsAt) }}
+              <span class="text-muted font-normal">· {{ shift.effectiveCapacity === null ? shift.filled : `${shift.filled}/${shift.effectiveCapacity}` }}</span>
+            </span>
+            <p
+              v-if="!shift.assignees.length"
+              class="text-muted text-sm"
+            >
+              {{ t('admin.nobodyYet', 'Nobody yet.') }}
+            </p>
+            <ul
+              v-else
+              class="divide-default divide-y"
+            >
               <li
-                v-for="swap in swaps"
-                :key="swap.id"
-                class="flex flex-wrap items-center justify-between gap-2 py-2"
+                v-for="assignee in shift.assignees"
+                :key="assignee.id"
+                class="flex flex-wrap items-center justify-between gap-2 py-1.5"
               >
-                <div class="flex flex-col text-sm">
-                  <span class="text-highlighted font-medium">{{ tr(swap.shift.teamName) }} · {{ format.range(swap.shift.startsAt, swap.shift.endsAt) }}</span>
-                  <span class="text-muted">
-                    {{ actions.swapSummary(swap) }}
-                  </span>
-                </div>
+                <TableIdentity
+                  :title="nameOf(assignee.person)"
+                  :avatar="{ src: assignee.person.avatar ?? undefined, alt: nameOf(assignee.person) }"
+                />
                 <div class="flex items-center gap-2">
-                  <span
-                    v-if="!actions.swapAllowed(swap)"
-                    class="text-muted text-sm"
-                  >
-                    {{ t('swaps.noLongerAllowed', 'No longer allowed by the schedule\'s settings: reject it.') }}
-                  </span>
-                  <TooltipButton
-                    color="neutral"
-                    variant="outline"
-                    :label="t('swaps.rejectAction', 'Reject swap')"
-                    :tooltip="t('swaps.rejectActionHint', 'Both keep their shifts; the shift is open for offers again')"
-                    @click="reject(swap)"
+                  <StatusBadge
+                    :status="assignee.status"
+                    :label="statusLabel(assignee.status)"
+                    :colors="{ assigned: 'info', attended: 'success', no_show: 'error' }"
                   />
                   <TooltipButton
-                    v-if="actions.swapAllowed(swap)"
-                    :label="t('swaps.approveAction', 'Approve swap')"
-                    :tooltip="t('swaps.approveActionHint', 'The shifts change hands as the two agreed')"
-                    @click="approve(swap)"
+                    v-if="assignee.status !== 'attended'"
+                    size="xs"
+                    color="neutral"
+                    variant="outline"
+                    :label="t('admin.markAttended', 'Mark attended')"
+                    :tooltip="t('admin.markAttendedHint', 'Record that they worked this shift')"
+                    @click="mark(assignee, 'attended')"
+                  />
+                  <TooltipButton
+                    v-if="assignee.status !== 'no_show'"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    :label="t('admin.markNoShow', 'Mark no-show')"
+                    :tooltip="t('admin.markNoShowHint', 'Record that they did not turn up for this shift')"
+                    @click="mark(assignee, 'no_show')"
                   />
                 </div>
               </li>
             </ul>
-          </SectionCard>
-
-          <SectionCard
-            v-if="stations.length"
-            :title="t('lead.stations', 'Check-in stations')"
-            icon="i-lucide-qr-code"
-          >
-            <div class="flex flex-wrap gap-2">
-              <UButton
-                v-for="station in stations"
-                :key="station.id"
-                :to="links.station(station.id)"
-                icon="i-lucide-monitor"
-                color="neutral"
-                variant="outline"
-                :label="t('lead.openStation', 'Open {name}', { name: tr(station.name) })"
-              />
-            </div>
-          </SectionCard>
-
-          <UTabs
-            v-model="view"
-            :items="viewItems"
-            :content="false"
-            variant="link"
-          />
-
-          <template v-if="view === 'exceptions'">
-            <UEmpty
-              v-if="!exceptions.length"
-              icon="i-lucide-check-circle"
-              :title="t('lead.noExceptions', 'Nothing to look at')"
-              :description="t('lead.noExceptionsDescription', 'Everybody on the team\'s shifts of the last day checked in on time.')"
-            />
-            <SectionCard
-              v-else
-              :title="t('lead.exceptionsTitle', 'Exceptions')"
-              :description="t('lead.exceptionsDescription', 'No-shows, late check-ins and people not checked in on the shifts of the last day.')"
-            >
-              <ul class="divide-default divide-y">
-                <li
-                  v-for="item in exceptions"
-                  :key="`${item.kind}:${item.assignment.id}`"
-                  class="flex flex-wrap items-center justify-between gap-2 py-1.5"
-                >
-                  <div class="flex flex-col gap-0.5">
-                    <TableIdentity
-                      :title="nameOf(item.assignment.person)"
-                      :description="`${format.day(dayKey(item.shift.startsAt, format.timeZone))} · ${format.time(item.shift.startsAt)}–${format.time(item.shift.endsAt)}`"
-                      :avatar="{ src: item.assignment.person.avatar ?? undefined, alt: nameOf(item.assignment.person) }"
-                    />
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <UBadge
-                      :color="exceptionColor(item.kind)"
-                      variant="subtle"
-                      :label="exceptionLabel(item)"
-                    />
-                    <TooltipButton
-                      v-if="item.assignment.status !== 'attended'"
-                      size="xs"
-                      color="neutral"
-                      variant="outline"
-                      :label="t('admin.markAttended', 'Mark attended')"
-                      :tooltip="t('admin.markAttendedHint', 'Record that they worked this shift')"
-                      @click="mark(item.assignment, 'attended')"
-                    />
-                    <TooltipButton
-                      v-if="item.assignment.status === 'assigned'"
-                      size="xs"
-                      color="neutral"
-                      variant="ghost"
-                      :label="t('admin.markNoShow', 'Mark no-show')"
-                      :tooltip="t('admin.markNoShowHint', 'Record that they did not turn up for this shift')"
-                      @click="mark(item.assignment, 'no_show')"
-                    />
-                  </div>
-                </li>
-              </ul>
-            </SectionCard>
-          </template>
-
-          <UEmpty
-            v-if="view === 'shifts' && !days.length"
-            icon="i-lucide-calendar-clock"
-            :title="t('lead.empty', 'No upcoming shifts for the team')"
-          />
-          <SectionCard
-            v-for="group in (view === 'shifts' ? days : [])"
-            :key="group.day"
-            :title="format.day(group.day)"
-          >
-            <div class="flex flex-col gap-4">
-              <div
-                v-for="shift in group.items"
-                :key="shift.id"
-                class="flex flex-col gap-1"
-              >
-                <span class="text-highlighted text-sm font-semibold tabular-nums">
-                  {{ format.time(shift.startsAt) }}–{{ format.time(shift.endsAt) }}
-                  <span class="text-muted font-normal">· {{ shift.effectiveCapacity === null ? shift.filled : `${shift.filled}/${shift.effectiveCapacity}` }}</span>
-                </span>
-                <p
-                  v-if="!shift.assignees.length"
-                  class="text-muted text-sm"
-                >
-                  {{ t('admin.nobodyYet', 'Nobody yet.') }}
-                </p>
-                <ul
-                  v-else
-                  class="divide-default divide-y"
-                >
-                  <li
-                    v-for="assignee in shift.assignees"
-                    :key="assignee.id"
-                    class="flex flex-wrap items-center justify-between gap-2 py-1.5"
-                  >
-                    <TableIdentity
-                      :title="nameOf(assignee.person)"
-                      :avatar="{ src: assignee.person.avatar ?? undefined, alt: nameOf(assignee.person) }"
-                    />
-                    <div class="flex items-center gap-2">
-                      <StatusBadge
-                        :status="assignee.status"
-                        :label="statusLabel(assignee.status)"
-                        :colors="{ assigned: 'info', attended: 'success', no_show: 'error' }"
-                      />
-                      <TooltipButton
-                        v-if="assignee.status !== 'attended'"
-                        size="xs"
-                        color="neutral"
-                        variant="outline"
-                        :label="t('admin.markAttended', 'Mark attended')"
-                        :tooltip="t('admin.markAttendedHint', 'Record that they worked this shift')"
-                        @click="mark(assignee, 'attended')"
-                      />
-                      <TooltipButton
-                        v-if="assignee.status !== 'no_show'"
-                        size="xs"
-                        color="neutral"
-                        variant="ghost"
-                        :label="t('admin.markNoShow', 'Mark no-show')"
-                        :tooltip="t('admin.markNoShowHint', 'Record that they did not turn up for this shift')"
-                        @click="mark(assignee, 'no_show')"
-                      />
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </SectionCard>
+          </div>
         </div>
-      </UPageBody>
-    </UPage>
-  </UContainer>
+      </SectionCard>
+    </div>
+  </component>
 </template>
