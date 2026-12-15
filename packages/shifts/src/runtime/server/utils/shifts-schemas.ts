@@ -245,7 +245,7 @@ export const shiftsStationPatch = z.object({
 })
 
 /** The body of `POST /api/shifts/me/:assignmentId/check-in`: a station's QR token, or the device's position. */
-export const shiftsSelfCheckInInput = z.discriminatedUnion('mode', [
+const shiftsSelfCheckInInput = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('station'), token: z.string().trim().min(1).max(300) }),
   z.object({
     mode: z.literal('location'),
@@ -255,6 +255,9 @@ export const shiftsSelfCheckInInput = z.discriminatedUnion('mode', [
     accuracy: z.number().min(0).max(100_000),
   }),
 ])
+
+// An explicit export keeps Nitro’s auto-import scanner from reading the second union member as an export.
+export { shiftsSelfCheckInInput }
 
 /** The query of `GET /api/shifts/teams/:teamId/swaps`. */
 export const shiftsTeamSwapsQuery = z.object({ status: z.enum(SHIFT_SWAP_STATUSES).optional() })

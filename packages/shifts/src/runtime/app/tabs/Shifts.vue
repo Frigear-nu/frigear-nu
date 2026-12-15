@@ -509,6 +509,11 @@ async function reject(swap: ShiftSwapDto) {
         v-if="hasOperation"
         :operation-id="operationId"
       />
+      <ShiftLengthRuleCard
+        v-if="hasOperation"
+        :key="operationId"
+        :operation-id="operationId"
+      />
       <ShiftPerksCard
         v-if="hasOperation"
         :operation-id="operationId"

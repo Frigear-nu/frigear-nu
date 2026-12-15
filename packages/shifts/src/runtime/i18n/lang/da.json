@@ -658,6 +658,17 @@
         "shifts": "Mine vagter",
         "swaps": "Bytter"
       }
+    },
+    "length": {
+      "title": "Vagtlængde",
+      "hint": "Nye, kopierede og flyttede vagter skal overholde disse grænser på tværs af operationens teams. Lad en grænse stå tom for at tillade enhver varighed.",
+      "loadError": "Reglen for vagtlængde kunne ikke indlæses",
+      "min": "Korteste vagt (minutter)",
+      "max": "Længste vagt (minutter)",
+      "save": "Gem regel for vagtlængde",
+      "saveHint": "Anvend grænserne ved fremtidige ændringer af vagtplanen.",
+      "saved": "Gemte operationens regel for vagtlængde",
+      "failed": "Reglen for vagtlængde kunne ikke gemmes"
     }
   }
 }

@@ -240,6 +240,7 @@ export async function shiftsBulkCreate(event: H3Event, schedule: ShiftScheduleRo
       notes: input.notes && (typeof input.notes !== 'string' || input.notes) ? input.notes : null,
     }
   }))
+  await shiftsCheckLengths(schedule.operationId, values)
   const rows: ShiftRow[] = []
   for (const part of chunkParams(values, SHIFT_INSERT_ROWS)) rows.push(...await db.insert(schema.shifts).values(part).returning())
   rows.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
@@ -274,6 +275,9 @@ export async function shiftsPatchShift(event: H3Event, entry: ShiftEntry, patch:
   const startsAt = patch.startsAt ?? shift.startsAt
   const endsAt = patch.endsAt ?? shift.endsAt
   if (endsAt.getTime() <= startsAt.getTime()) throw validationError([{ path: ['endsAt'], message: 'A shift must end after it starts.' }])
+  if (startsAt.getTime() !== shift.startsAt.getTime() || endsAt.getTime() !== shift.endsAt.getTime()) {
+    await shiftsCheckLengths(schedule.operationId, [{ startsAt, endsAt }])
+  }
   if (patch.startsAt) values.startsAt = patch.startsAt
   if (patch.endsAt) values.endsAt = patch.endsAt
   if (patch.capacity !== undefined) values.capacity = patch.capacity
@@ -368,6 +372,13 @@ export async function shiftsCopyFrom(event: H3Event, target: ShiftScheduleRow, s
   }
   const skippedTeamIds = sourceTeamIds.filter(id => !teamMap.has(id))
 
+  // Check all copied times against the target operation before inserting even the first role.
+  const { timeZone } = shiftsConfig(event)
+  const copies = shifts.flatMap((shift) => {
+    const teamId = teamMap.get(shift.teamId)
+    return teamId ? [{ shift, teamId, startsAt: shiftByDays(shift.startsAt, offsetDays, timeZone), endsAt: shiftByDays(shift.endsAt, offsetDays, timeZone) }] : []
+  })
+  await shiftsCheckLengths(target.operationId, copies)
   const roleMap = new Map<string, string>()
   const changedRoleIds: string[] = []
   const targetTeams = await shiftsTeamsById([...teamMap.values()])
@@ -387,22 +398,17 @@ export async function shiftsCopyFrom(event: H3Event, target: ShiftScheduleRow, s
     await db.insert(schema.shiftRoles).values({ id, scheduleId: target.id, teamId, teamRole, name: role.name })
   }
 
-  const { timeZone } = shiftsConfig(event)
-  const values = shifts.flatMap((shift) => {
-    const teamId = teamMap.get(shift.teamId)
-    if (!teamId) return []
-    return [{
-      id: newId('shf'),
-      scheduleId: target.id,
-      teamId,
-      shiftRoleId: shift.shiftRoleId ? roleMap.get(shift.shiftRoleId) ?? null : null,
-      startsAt: shiftByDays(shift.startsAt, offsetDays, timeZone),
-      endsAt: shiftByDays(shift.endsAt, offsetDays, timeZone),
-      capacity: shift.capacity,
-      location: shift.location,
-      notes: shift.notes,
-    }]
-  })
+  const values = copies.map(({ shift, teamId, startsAt, endsAt }) => ({
+    id: newId('shf'),
+    scheduleId: target.id,
+    teamId,
+    shiftRoleId: shift.shiftRoleId ? roleMap.get(shift.shiftRoleId) ?? null : null,
+    startsAt,
+    endsAt,
+    capacity: shift.capacity,
+    location: shift.location,
+    notes: shift.notes,
+  }))
   const created: ShiftRow[] = []
   for (const part of chunkParams(values, SHIFT_INSERT_ROWS)) created.push(...await db.insert(schema.shifts).values(part).returning())
   // The source's coverage, handover and approval come along (they are valid together already).
