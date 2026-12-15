@@ -1,5 +1,5 @@
 import type { SmsDevicePlatform, SmsNumberRuntime } from '../../types'
-import { normalizeSmsNumber } from './phone'
+import { normalizeSmsSender } from './phone'
 
 // Which number a message goes out from. Pure, so the rules are unit tested; `sendSms` feeds it the numbers and
 // providers of the moment.
@@ -54,7 +54,7 @@ export type SmsRoute = {
 /** Whether `from` names this number: its id or its number. */
 export function smsNumberMatches(number: Pick<SmsNumberRuntime, 'id' | 'number'>, from: string): boolean {
   if (number.id === from) return true
-  const normalized = normalizeSmsNumber(from)
+  const normalized = normalizeSmsSender(from)
   return !!normalized && number.number === normalized
 }
 

@@ -18,6 +18,7 @@ export default defineNitroPlugin(() => {
     const form = Object.fromEntries(new URLSearchParams(typeof init?.body === 'string' ? init.body : ''))
     state.calls.push({ url, method: init?.method ?? 'GET', account: account ?? '', token: token ?? '', form })
     if (!account || TOKENS[account] !== token) return json(401, { code: 20003, message: 'Authenticate' })
+    if (url.includes('/Messages/')) return json(200, { price: '-0.00750', price_unit: 'usd' })
     if (!url.endsWith('/Messages.json')) return json(200, { sid: account })
     if (form.From === '+4520000001' && form.To?.startsWith('+4599')) return json(500, { code: 30001, message: 'Queue overflow' })
     return json(201, { sid: `SM${String(++state.count).padStart(6, '0')}` })

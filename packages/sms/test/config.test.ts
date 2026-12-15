@@ -44,6 +44,11 @@ describe('sms without its database', async () => {
     expect((await hooks()).some(entry => entry.hook === 'sms:failed')).toBe(true)
   })
 
+  it('routes a configured sender name without treating it as a phone number', async () => {
+    expect(await send<SendSmsResult>({ to: '+4512345678', body: 'Hello', from: 'Info Desk', failover: false })).toMatchObject({ status: 'sent', providerId: 'backup' })
+    expect((await twilioCalls())[0]?.form.From).toBe('Info Desk')
+  })
+
   it('refuses a recipient without a country code', async () => {
     await expectApiError($fetch('/api/test/send', { method: 'POST', body: { to: '12345678', body: 'x' } }), 400, 'invalid_number')
   })

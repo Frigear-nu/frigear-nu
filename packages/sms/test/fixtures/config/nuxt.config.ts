@@ -33,7 +33,7 @@ export default defineNuxtConfig({
     providers: {
       // Test credentials only (the fake Twilio accepts them).
       twilio: { type: 'twilio', name: 'Twilio', accountSid: 'ACtest', authToken: 'test-auth-token', numbers: '+4520000001', priority: 10 },
-      backup: { type: 'twilio', name: 'Backup', accountSid: 'ACbackup', authToken: 'backup-auth-token', numbers: ['+4520000002'], priority: 20 },
+      backup: { type: 'twilio', name: 'Backup', accountSid: 'ACbackup', authToken: 'backup-auth-token', numbers: ['+4520000002', 'Info Desk'], priority: 20 },
       incomplete: { type: 'twilio', name: 'Incomplete', accountSid: 'ACnone', numbers: '+4520000003' },
     },
   },

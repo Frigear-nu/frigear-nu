@@ -76,6 +76,7 @@ const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
   { accessorKey: 'body', header: t('messages.text', 'Text') },
   ...(filters.direction === 'in' ? [] : [{ id: 'sentBy', header: t('messages.sentBy', 'Sent by') }]),
   { id: 'status', header: t('messages.statusHeader', 'Status') },
+  { id: 'cost', header: t('messages.cost', 'Provider price') },
   { id: 'when', header: t('messages.when', 'When') },
 ])
 </script>
@@ -204,6 +205,10 @@ const columns = computed<TableColumn<SmsMessageDto>[]>(() => [
               v-if="row.original.direction === 'out' && row.original.error"
               class="mt-1 block max-w-48 truncate text-xs text-muted"
             >{{ row.original.error }}</span>
+          </template>
+          <template #cost-cell="{ row }">
+            <span v-if="row.original.price && row.original.currency">{{ row.original.price }} {{ row.original.currency }}</span>
+            <span v-else>—</span>
           </template>
           <template #when-cell="{ row }">
             <span class="text-sm text-muted">{{ format.dateTime(row.original.direction === 'in' ? row.original.receivedAt : row.original.createdAt) }}</span>

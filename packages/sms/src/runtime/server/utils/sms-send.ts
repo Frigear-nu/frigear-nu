@@ -3,7 +3,7 @@ import { getRequestURL } from 'h3'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { apiError, badRequest, isoDate } from '@frigear-nu/module-kit/server'
 import { newId } from '@frigear-nu/module-kit/id'
-import type { SendSmsInput, SendSmsResult, SmsMessageContext, SmsOutboxDto, SmsOutboxStatus, SmsProviderRuntime } from '../../../types'
+import type { SendSmsInput, SendSmsResult, SmsMessageContext, SmsOutboxDto, SmsOutboxStatus, SmsProviderRuntime, SmsStatusUpdate } from '../../../types'
 import { normalizeSmsNumber } from '../../utils/phone'
 import type { SmsRouteNumber } from '../../utils/routing'
 import { smsRoute } from '../../utils/routing'
@@ -34,6 +34,8 @@ type Pending = {
 }
 
 type OutboxRow = {
+  price: string | null
+  currency: string | null
   id: string
   numberId: string | null
   fromNumber: string | null
@@ -60,6 +62,8 @@ export function toSmsOutboxDto(row: OutboxRow): SmsOutboxDto {
   return {
     id: row.id,
     direction: 'out',
+    price: row.price,
+    currency: row.currency,
     to: row.to,
     from: row.fromNumber,
     numberId: row.numberId,
@@ -153,7 +157,7 @@ async function dispatch(pending: Pending, event?: H3Event): Promise<SendSmsResul
         return resultOf(pending, 'queued', number)
       }
       const externalId = 'externalId' in sent ? sent.externalId ?? null : null
-      await updateOutbox(pending.id, { numberId: number.id, fromNumber: number.number, providerId: provider.id, status: 'sent', externalId, queuedAt: now, attempts: pending.attempts, triedNumberIds: pending.triedNumberIds, error: null })
+      await updateOutbox(pending.id, { numberId: number.id, fromNumber: number.number, providerId: provider.id, status: 'sent', externalId, ...('cost' in sent ? sent.cost : {}), queuedAt: now, attempts: pending.attempts, triedNumberIds: pending.triedNumberIds, error: null })
       await smsFireMessageHook('sms:sent', { id: pending.id, to: pending.to, from: number.number, source: pending.source, topic: pending.topic, ref: pending.ref, providerId: provider.id })
       return resultOf(pending, 'sent', number, { externalId })
     }
@@ -295,15 +299,22 @@ export async function smsDeliverPending(options: { limit?: number, event?: H3Eve
  * Applies delivery reports of a provider (its status webhook, or a phone's result): `sent`, `delivered` or `failed`,
  * matched by the provider's message id. A delivered message never goes back to sent. Fires the matching hook.
  */
-export async function smsApplyStatus(providerId: string, updates: Array<{ externalId: string, status: 'sent' | 'delivered' | 'failed', error?: string }>): Promise<number> {
+export async function smsApplyStatus(providerId: string, updates: SmsStatusUpdate[]): Promise<number> {
   if (!smsHasDatabase() || !updates.length) return 0
   const { db, schema } = useSmsDb()
   let applied = 0
   for (const update of updates) {
     const [row] = await db.select().from(schema.smsOutbox)
       .where(and(eq(schema.smsOutbox.providerId, providerId), eq(schema.smsOutbox.externalId, update.externalId))).limit(1)
-    if (!row || row.status === update.status || row.status === 'delivered' || (row.status === 'failed' && update.status !== 'delivered')) continue
-    await updateOutbox(row.id, { status: update.status, ...(update.error ? { error: update.error.slice(0, 500) } : {}) })
+    if (!row) continue
+    if (row.status === update.status || row.status === 'delivered' || (row.status === 'failed' && update.status !== 'delivered')) {
+      if (update.cost && (row.price !== update.cost.price || row.currency !== update.cost.currency)) {
+        await updateOutbox(row.id, update.cost)
+        applied++
+      }
+      continue
+    }
+    await updateOutbox(row.id, { status: update.status, ...update.cost, ...(update.error ? { error: update.error.slice(0, 500) } : {}) })
     applied++
     const ctx: SmsMessageContext = { id: row.id, to: row.to, from: row.fromNumber, source: row.source, topic: row.topic, ref: row.ref, providerId, ...(update.error ? { error: update.error } : {}) }
     await smsFireMessageHook(update.status === 'sent' ? 'sms:sent' : update.status === 'delivered' ? 'sms:delivered' : 'sms:failed', ctx)

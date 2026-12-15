@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { badRequest, isoDate, notFound } from '@frigear-nu/module-kit/server'
 import { newId } from '@frigear-nu/module-kit/id'
 import type { SmsConfigProvider, SmsNumberRuntime, SmsProviderAdapter, SmsProviderDto, SmsProviderInput, SmsProviderRuntime, SmsRuntimeConfig } from '../../../types'
-import { normalizeSmsNumber } from '../../utils/phone'
+import { normalizeSmsSender } from '../../utils/phone'
 import { smsHasDatabase, useSmsDb } from './sms-db'
 import { smsOpenSecrets, smsSealSecrets } from './sms-secrets'
 
@@ -52,7 +52,7 @@ function splitSettings(type: string, values: Record<string, unknown>) {
 /** The numbers of a config provider: a list, or comma separated (env). */
 function configNumbers(value: SmsConfigProvider['numbers']): string[] {
   const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : []
-  return list.map(normalizeSmsNumber).filter((number): number is string => !!number)
+  return list.map(normalizeSmsSender).filter((number): number is string => !!number)
 }
 
 /** Providers of `nuxt.config` / env, read-only. A provider of an unregistered type is left out (and logged once). */
@@ -98,7 +98,7 @@ export function smsConfigNumbers(): SmsNumberRuntime[] {
     label: null,
     simSubscriptionId: null,
     canSend: true,
-    canReceive: true,
+    canReceive: number.startsWith('+'),
     operationId: null,
     isDefault: false,
     priority: provider.priority,

@@ -2,7 +2,7 @@
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { SmsNumberDto, SmsNumberInput } from '../../../types'
-import { smsAndroidRateLimitCommand } from '../../utils/phone'
+import { normalizeSmsSender, smsAndroidRateLimitCommand } from '../../utils/phone'
 import { useSmsProviders } from '../composables/useSmsAdmin'
 import { computed, reactive, useAction, useModuleT } from '#imports'
 
@@ -35,7 +35,7 @@ const schema = z.object({
   providerId: z.string().min(1, t('numbers.form.providerRequired', 'Pick a provider.')),
   number: line.value
     ? z.string().trim().regex(/^$|^(\+|00)[1-9][\d\s-]{6,18}$/, t('numbers.form.numberInvalid', 'A number in international format, e.g. +4512345678.'))
-    : z.string().trim().regex(/^(\+|00)[1-9][\d\s-]{6,18}$/, t('numbers.form.numberInvalid', 'A number in international format, e.g. +4512345678.')),
+    : z.string().trim().refine(value => !!normalizeSmsSender(value), t('numbers.form.senderHint', 'Enter an international number or a sender name of up to 11 letters, digits and spaces with at least one letter.')),
   label: z.string().trim().max(120),
   operationId: z.string().trim().max(120),
   canSend: z.boolean(),
@@ -60,6 +60,10 @@ const state = reactive<State>({
   enabled: props.number?.enabled ?? true,
 })
 
+const namedSender = computed(() => {
+  const sender = normalizeSmsSender(state.number)
+  return !!sender && !sender.startsWith('+')
+})
 const formId = 'sms-number-form'
 const adbCommand = computed(() => smsAndroidRateLimitCommand(Math.max(state.rateLimit ?? 30, 30)))
 
@@ -72,7 +76,7 @@ async function onSubmit(event: FormSubmitEvent<State>) {
     label: value.label || null,
     operationId: value.operationId || null,
     canSend: value.canSend,
-    canReceive: value.canReceive,
+    canReceive: !!value.canReceive && !namedSender.value,
     isDefault: value.isDefault,
     priority: value.priority,
     rateLimit: value.rateLimit,
@@ -124,8 +128,8 @@ async function onSubmit(event: FormSubmitEvent<State>) {
       </UFormField>
       <UFormField
         name="number"
-        :label="t('numbers.form.number', 'Number')"
-        :description="line ? t('numbers.form.lineNumberHint', 'Fill it in when the SIM does not know its own number.') : undefined"
+        :label="line ? t('numbers.form.number', 'Number') : t('numbers.form.sender', 'Number or sender ID')"
+        :description="line ? t('numbers.form.lineNumberHint', 'Fill it in when the SIM does not know its own number.') : t('numbers.form.senderHint', 'Enter an international number or a sender name of up to 11 letters, digits and spaces with at least one letter.')"
         :required="!line"
       >
         <UInput
@@ -162,8 +166,10 @@ async function onSubmit(event: FormSubmitEvent<State>) {
       </UFormField>
       <UFormField name="canReceive">
         <USwitch
-          v-model="state.canReceive"
+          :model-value="state.canReceive && !namedSender"
+          :disabled="namedSender"
           :label="t('numbers.form.canReceive', 'Receives messages')"
+          @update:model-value="state.canReceive = $event"
         />
       </UFormField>
       <UFormField

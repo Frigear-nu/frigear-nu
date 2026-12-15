@@ -81,7 +81,8 @@
       "statusHeader": "Status",
       "text": "Tekst",
       "to": "Til",
-      "when": "Hvornår"
+      "when": "Hvornår",
+      "cost": "Udbyderpris"
     },
     "numbers": {
       "created": "Nummer tilføjet",
@@ -124,7 +125,9 @@
         "providerRequired": "Vælg en udbyder.",
         "rateLimit": "Massebeskeder pr. 30 minutter",
         "rateLimitHint": "Android spørger, før en app sender mere end 30 på 30 minutter. Hæv telefonens grænse med:",
-        "save": "Gem nummer"
+        "save": "Gem nummer",
+        "senderHint": "Indtast et internationalt nummer eller et afsendernavn med op til 11 bogstaver, cifre og mellemrum og mindst ét bogstav.",
+        "sender": "Nummer eller afsender-id"
       },
       "loadFailed": "Numrene kunne ikke hentes",
       "new": "Tilføj nummer",

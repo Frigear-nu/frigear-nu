@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { buildSmsRegistry } from '../../src/runtime/utils/registry'
-import { maskSmsNumber, normalizeSmsNumber } from '../../src/runtime/utils/phone'
+import { maskSmsNumber, normalizeSmsNumber, normalizeSmsSender } from '../../src/runtime/utils/phone'
 import { parseTwilioForm, twilioSignature, twilioStatus, verifyTwilioSignature } from '../../src/runtime/utils/twilio'
 import { resolveSmsDatabase } from '../../src/build'
 import { smsApi } from '../../src/runtime/utils/api'
@@ -18,6 +18,15 @@ describe('normalizeSmsNumber', () => {
     expect(normalizeSmsNumber('+0123456789')).toBeNull()
     expect(normalizeSmsNumber('hello')).toBeNull()
     expect(normalizeSmsNumber(42)).toBeNull()
+  })
+
+  it('accepts sender names only for outbound sender selection', () => {
+    expect(normalizeSmsSender(' Help Desk 2 ')).toBe('Help Desk 2')
+    expect(normalizeSmsSender('0123456789A')).toBe('0123456789A')
+    expect(normalizeSmsSender('0123456789AB')).toBeNull()
+    expect(normalizeSmsSender('1234567')).toBeNull()
+    expect(normalizeSmsSender('Info!')).toBeNull()
+    expect(normalizeSmsNumber('Help Desk 2')).toBeNull()
   })
 
   it('masks a number for logs', () => {
