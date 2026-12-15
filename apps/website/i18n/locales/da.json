@@ -1,4 +1,48 @@
 {
+  "assembly": {
+    "permissions": {
+      "read": "Læs ansøgninger til generalforsamlingen",
+      "readDescription": "Læs offentliggjorte støtteansøgninger og kandidaturer til bestyrelsen med et aktivt medlemskab."
+    },
+    "fundingTitle": "Støtteansøgninger for {year}",
+    "candidatesTitle": "Bestyrelseskandidater for {year}",
+    "signInTitle": "Log ind for at se ansøgninger",
+    "signIn": "Log ind",
+    "membershipRequired": "Disse ansøgninger er tilgængelige for aktive Frigear-medlemmer.",
+    "membersOnly": "Kun for medlemmer",
+    "membership": "Se medlemskaber",
+    "loadError": "Ansøgningerne kunne ikke indlæses",
+    "retry": "Prøv igen",
+    "emptyFunding": "Der er endnu ingen offentliggjorte støtteansøgninger",
+    "emptyCandidates": "Der er endnu ingen offentliggjorte kandidater",
+    "back": "Generalforsamling",
+    "cvr": "CVR",
+    "requestedAmount": "Ansøgt beløb",
+    "projectDates": "Projektperiode",
+    "applicationImage": "Billede indsendt af {name}",
+    "downloadLogo": "Hent logo (PDF)",
+    "publication": "Visning til generalforsamlingen",
+    "legacyDisclosure": "Denne formularversion oplyste ikke ansøgeren om, at ansøgningen kunne vises til medlemmer. Kontrollér, at den må deles, før du viser den.",
+    "hidden": "Skjult for medlemmer",
+    "published": "Vises til medlemmer for {year}",
+    "year": "Generalforsamlingsår",
+    "yearHint": "Vælg året for den generalforsamling, der skal behandle ansøgningen.",
+    "hide": "Skjul ansøgningen",
+    "hideHint": "Fjern ansøgningen og dens billeder fra medlemssiderne.",
+    "publish": "Vis ansøgningen til medlemmer",
+    "update": "Opdatér generalforsamlingsåret",
+    "publishHint": "Vis ansøgningen til medlemmer på siden for det valgte år.",
+    "hiddenToast": "Ansøgningen er skjult for medlemmer",
+    "publishedToast": "Ansøgningen vises til medlemmer",
+    "saveError": "Visningen kunne ikke opdateres",
+    "publicationLoadError": "Visningens status kunne ikke indlæses"
+  },
+  "generalAssembly": {
+    "registration": "Indkaldelse og tilmelding",
+    "events": "Find næste generalforsamling under arrangementer",
+    "applications": "Ansøgninger om projektstøtte for {year}",
+    "applicants": "Bestyrelseskandidater for {year}"
+  },
   "contact": {
     "title": "Kontakt",
     "form": {

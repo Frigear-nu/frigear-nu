@@ -11,14 +11,15 @@ pageHeader:
 
 Generalforsamlingen holdes i årets første kvartal. Datoen offentliggøres mindst tre uger før mødet. Medlemmer stemmer ved personligt fremmøde.
 
-Find indkaldelse og tilmelding under [arrangementer](/events), når mødet er offentliggjort.
-
 ## Forslag til generalforsamlingen
 
 Send dit forslag via [kontaktformularen](/contact), og vælg **Bestyrelse** som emne. Se indkaldelsen for årets frist for forslag.
 
 [Ansøgninger om projektstøtte](/funding) skal være bestyrelsen i hænde senest ti dage før generalforsamlingen. Modtagerne offentliggøres inden 1. juni.
 
-## Dokumenter og kandidater
+## Tilmelding og mødedokumenter
 
 Log ind på [Dokumenter](/dashboard/documents) for at læse de mødedokumenter, der er gjort tilgængelige for medlemmer. Se [bestyrelsessiden](/board), hvis du vil stille op.
+
+::general-assembly-links
+::

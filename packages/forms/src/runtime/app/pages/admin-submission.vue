@@ -75,6 +75,12 @@ const notFound = computed(() => error.value?.statusCode === 404)
       <SectionCard :title="t('admin.answers', 'Answers')">
         <FormSubmissionView :submission="submission" />
       </SectionCard>
+
+      <WidgetArea
+        name="forms.admin.submission"
+        :context="{ submissionId: submission.id, formSlug: submission.formSlug }"
+        grid-class="flex flex-col gap-4"
+      />
     </template>
 
     <UEmpty

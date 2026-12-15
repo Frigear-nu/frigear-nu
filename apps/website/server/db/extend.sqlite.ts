@@ -13,3 +13,8 @@ export const users = sqliteTable('users', {
 }, t => [
   index('users_people_number_idx').on(t.peopleNumber),
 ])
+
+export const formSubmissions = sqliteTable('form_submissions', {
+  // The assembly year is an explicit staff decision. Null keeps the submission private.
+  assemblyYear: integer(),
+}, t => [index('form_submission_assembly_year_idx').on(t.assemblyYear)])
