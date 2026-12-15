@@ -546,12 +546,14 @@ export async function grantedScopePermissions(event: H3Event, scopes: readonly s
 export async function getAccess(event: H3Event): Promise<AccessDto | null> {
   const principal = await getAuth(event)
   if (!principal) return null
+  // An incomplete role lookup would make the client cache a permission list that can wrongly deny navigation.
+  const roles = principal.foreign ? undefined : await getEffectiveRoles(event, principal.user, { strict: true })
   const permissions: string[] = []
   for (const name of Object.keys(registry.permissions).sort()) {
     if (await allows(event, name as Permission)) permissions.push(name)
   }
   const dto: AccessDto = { kind: principal.kind, scopes: principal.kind === 'session' ? [] : [...principal.scopes], permissions }
-  if (!principal.foreign && (principal.kind === 'session' || principal.scopes.includes('profile'))) dto.roles = await getEffectiveRoles(event, principal.user)
+  if (roles && (principal.kind === 'session' || principal.scopes.includes('profile'))) dto.roles = roles
   return dto
 }
 

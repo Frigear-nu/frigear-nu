@@ -1,5 +1,6 @@
 {
   "authorization": {
+    "accessUnavailable": "Access could not be checked. Try again.",
     "permissions": {
       "rolesRead": "See roles",
       "rolesAssign": "Assign roles"

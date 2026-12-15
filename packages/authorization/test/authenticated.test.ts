@@ -91,6 +91,13 @@ describe('authorization (authenticated)', async () => {
       expect(await ok.text()).toContain('admin-area')
     })
 
+    it('reports a failed role lookup as unavailable and recovers for the same session', async () => {
+      const request = { headers: { 'cookie': grace.cookie, 'x-test-role-lookup': 'fail' } }
+      await expectError(await fetch(authApi.me.access, request), 503, 'access_unavailable')
+      expect((await fetch('/admin', request)).status).toBe(503)
+      expect((await page('/admin', grace.cookie)).status).toBe(200)
+    })
+
     it('lets a more specific `authenticated: false` rule open a sub-route', async () => {
       const response = await page('/admin/public')
       expect(response.status).toBe(200)

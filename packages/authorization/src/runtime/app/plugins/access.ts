@@ -9,7 +9,8 @@ export default defineNuxtPlugin({
     const authorization = useAuthorization()
     const session = useUserSession()
     if (import.meta.server) {
-      await authorization.ensure()
+      // Keep public pages available. The route guard handles lookup errors on protected pages.
+      await authorization.ensure().catch(() => {})
       return
     }
     // Client mode: the tokens only exist in the browser, and Auth restored the session before this plugin ran, so the

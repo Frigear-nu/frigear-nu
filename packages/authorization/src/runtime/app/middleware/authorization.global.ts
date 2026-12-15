@@ -1,6 +1,6 @@
 import { evaluateRule, loginRedirect, normalizeAuthorizeMeta, resolveRule } from '../../utils'
 import { useAuthorization } from '../composables/useAuthorization'
-import { abortNavigation, createError, defineNuxtRouteMiddleware, navigateTo, useRuntimeConfig } from '#imports'
+import { abortNavigation, createError, defineNuxtRouteMiddleware, navigateTo, useModuleT, useRuntimeConfig } from '#imports'
 
 // Runs for every navigation (SSR included). `definePageMeta({ authorize })` replaces the rule from `routeRules`;
 // `authorize: false` opens the page. A `guest` rule is for signed-out visitors only; otherwise a signed-in visitor needs its `permission`.
@@ -11,7 +11,19 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!rule) return
 
   const authorization = useAuthorization()
-  const access = await authorization.ensure()
+  const t = useModuleT('authorization')
+  let access
+  try {
+    access = await authorization.ensure()
+  }
+  catch (cause) {
+    return abortNavigation(createError({
+      statusCode: 503,
+      statusMessage: 'Service Unavailable',
+      message: t('accessUnavailable', 'Access could not be checked. Try again.'),
+      cause,
+    }))
+  }
   const response = evaluateRule(rule, !!access, permission => authorization.can(permission))
   if (response.authorized) return
 

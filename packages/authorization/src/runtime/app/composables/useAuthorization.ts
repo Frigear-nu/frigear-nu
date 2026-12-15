@@ -19,7 +19,8 @@ type AuthClientAccess = () => Promise<AccessDto | null>
  *   (`shared/policies.ts`) for the permission, which can only deny. `cannot` is its opposite.
  * - `authorize(permission, record?)`: throws a Nuxt error (401 for guests, 403 otherwise) when `can` is false.
  * - `refresh()`: fetches `access` again (and bumps `useState('access:version')`, so menus, widgets and tabs filter
- *   again); `ensure()` fetches it only when it was never loaded.
+ *   again); `ensure()` fetches it until there is a successful result. `ensure()` rejects on a failed lookup so route
+ *   guards can report an outage. `refresh()` returns `null` on failure and the next lookup can retry.
  *
  * In client mode (`authentication.mode: 'client'`, such as `@frigear-nu/mobile`) `access` comes from the issuer's
  * `GET /api/auth/me/access` with the bearer access token, or, when the issuer has no such endpoint (a 404, offline),
@@ -39,32 +40,52 @@ export function useAuthorization() {
   // Forwards the request's cookies during SSR; plain `$fetch` in the browser.
   const fetcher = useRequestFetch()
 
-  function refresh(): AccessLoad {
-    nuxtApp._authorizationAccess = (async () => {
-      try {
-        if (client) {
-          const load = (nuxtApp as unknown as { $authAccess?: AuthClientAccess }).$authAccess
-          access.value = session.loggedIn.value && load ? await load() : null
-        }
-        else {
-          access.value = await fetcher<AccessDto>(authApi.me.access)
-        }
+  async function fetchAccess(): AccessLoad {
+    try {
+      if (client) {
+        const load = (nuxtApp as unknown as { $authAccess?: AuthClientAccess }).$authAccess
+        return session.loggedIn.value && load ? await load() : null
       }
-      catch {
-        access.value = null
-      }
+      return await fetcher<AccessDto>(authApi.me.access)
+    }
+    catch (error) {
+      if ((error as { statusCode?: number } | null)?.statusCode === 401) return null
+      throw error
+    }
+  }
+
+  function loadAccess(): AccessLoad {
+    const pending = fetchAccess().then((result) => {
+      // When the session changed during a load, the latest request owns the access state.
+      if (nuxtApp._authorizationAccess !== pending) return ensure()
+      access.value = result
       loaded.value = true
       version.value++
-      return access.value
-    })()
-    return nuxtApp._authorizationAccess
+      return result
+    }, (error: unknown) => {
+      if (nuxtApp._authorizationAccess !== pending) return ensure()
+      throw error
+    }).finally(() => {
+      if (nuxtApp._authorizationAccess === pending) nuxtApp._authorizationAccess = undefined
+    })
+    nuxtApp._authorizationAccess = pending
+    loaded.value = false
+    if (access.value) {
+      access.value = null
+      version.value++
+    }
+    return pending
   }
 
   function ensure(): AccessLoad {
     // The latest load (also one still running, such as client mode's first load after hydration), else the state.
     if (nuxtApp._authorizationAccess) return nuxtApp._authorizationAccess
     if (loaded.value) return Promise.resolve(access.value)
-    return refresh()
+    return loadAccess()
+  }
+
+  function refresh(): AccessLoad {
+    return loadAccess().catch(() => null)
   }
 
   function can<R = unknown>(permission: Permission, record?: R): boolean {
