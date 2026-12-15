@@ -658,6 +658,16 @@
         "shifts": "My shifts",
         "swaps": "Swaps"
       }
+    },
+    "note": {
+      "title": "Assignment note for {name}",
+      "save": "Save assignment note",
+      "saved": "Saved the assignment note for {name}",
+      "failed": "Could not save the assignment note",
+      "loadError": "Could not load the note for this assignment",
+      "label": "Private assignment note",
+      "hint": "Record the reason for an absence or any agreed compensation. Only team leads and staff can read it.",
+      "openHint": "Read or update the note for the team leads and staff."
     }
   }
 }

@@ -107,6 +107,15 @@ export const shiftAssignments = sqliteTable('shift_assignments', {
   index('shift_assignment_user_idx').on(t.userId),
 ])
 
+// A swap can change the holder of an existing assignment. Scope its private note to the holder it describes.
+export const shiftAssignmentNotes = sqliteTable('shift_assignment_notes', {
+  assignmentId: text().notNull().references(() => shiftAssignments.id, { onDelete: 'cascade' }),
+  userId: integer().notNull(),
+  note: text().notNull(),
+}, t => [
+  uniqueIndex('shift_assignment_note_holder_unique').on(t.assignmentId, t.userId),
+])
+
 /** A swap a person opened on one of their assignments. */
 export const shiftSwaps = sqliteTable('shift_swaps', {
   /** `shw_` + random id. */

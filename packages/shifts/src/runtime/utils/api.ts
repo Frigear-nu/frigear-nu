@@ -69,6 +69,8 @@ export const shiftsApi = {
   stationToken: (stationId: string) => `${BASE}/stations/${enc(stationId)}/token`,
   /** `POST` to mark an assignment attended (a lead of the team, or staff). */
   attended: (assignmentId: string) => `${BASE}/assignments/${enc(assignmentId)}/attended`,
+  /** `GET` or `PUT` the private note about this assignment's current holder (team leads and staff). */
+  assignmentNote: (assignmentId: string) => `${BASE}/assignments/${enc(assignmentId)}/note`,
   /** `POST` to mark an assignment a no-show (a lead of the team, or staff). */
   noShow: (assignmentId: string) => `${BASE}/assignments/${enc(assignmentId)}/no-show`,
   /** `GET` who is on shift now in an operation, and the leads on duty per team. */
