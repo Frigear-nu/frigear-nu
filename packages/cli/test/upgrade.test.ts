@@ -335,7 +335,7 @@ describe('upgradeWorkspace', () => {
     ].join('\n'))
     await write('apps/web/app/middleware/area.ts', 'export default defineNuxtRouteMiddleware(() => loadBootstrap(\'account\'))\n')
     await write('apps/web/app/utils/raw.ts', 'export const raw = () => $fetch(\'/api/auth/bootstrap?scope=account\')\n')
-    const versions: Record<string, string> = { ...latest, '@frigear-nu/auth': '0.7.0', '@frigear-nu/ui': '0.3.0', '@frigear-nu/module-kit': '1.4.0' }
+    const versions: Record<string, string> = { ...latest, '@frigear-nu/auth': '0.7.2', '@frigear-nu/ui': '0.3.3', '@frigear-nu/module-kit': '1.3.15' }
     const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: async name => versions[name] })
     const module = await read('apps/web/modules/news.ts')
     expect(module).toContain('import { registerPreloadProvider } from')
@@ -487,7 +487,7 @@ describe('upgradeWorkspace', () => {
     await write('apps/site/nuxt.config.ts', 'export default defineNuxtConfig({})\n')
     await write('apps/site/server/db/migrations/sqlite/0001_users.sql', 'CREATE TABLE `users` (`id` integer PRIMARY KEY NOT NULL);\n')
     await write('apps/site/server/db/extend.sqlite.ts', 'export const users = defineTableColumns({ locale: text() })\n')
-    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/users': '4.0.0', '@frigear-nu/crew': '0.2.0', '@frigear-nu/operations': '0.3.0' })[name]
+    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/users': '3.2.3', '@frigear-nu/crew': '0.1.7', '@frigear-nu/operations': '0.2.3' })[name]
 
     const dry = await upgradeWorkspace({ cwd: root, resolveLatest: resolve, dryRun: true })
     expect(dry.report).toContain('The people number and media opt-outs moved into the app')
@@ -525,7 +525,7 @@ describe('upgradeWorkspace', () => {
     await write('apps/web/server/db/migrations/sqlite/0002_profile.sql', 'ALTER TABLE `users` ADD `people_number` text;\n')
     const own = 'import { text } from \'drizzle-orm/sqlite-core\'\n\nexport const users = sqliteTable(\'users\', { locale: text() })\n'
     await write('apps/web/server/db/extend.sqlite.ts', own)
-    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/users': '4.0.0' })[name]
+    const resolve = async (name: string) => ({ ...latest, '@frigear-nu/users': '3.2.3' })[name]
     const { report } = await upgradeWorkspace({ cwd: root, resolveLatest: resolve })
     expect(await read('apps/web/server/db/extend.sqlite.ts')).toBe(own)
     expect(report).toContain('apps/web/server/db/extend.sqlite.ts: add these columns')
