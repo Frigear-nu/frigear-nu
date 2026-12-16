@@ -3,13 +3,13 @@ import { DOCS, type Migration } from '../upgrade/migrate.ts'
 const PRELOAD_DOCS = `${DOCS}/modules/platform/module-kit/registries-and-menus#preload-providers`
 
 /**
- * module-kit 1.4.0: bootstrap providers are preload providers, keyed by `area`, and the area's owner serves the route
+ * module-kit 1.3.13: bootstrap providers are preload providers, keyed by `area`, and the area's owner serves the route
  * (`servePreloadArea`) instead of Auth.
  */
 export const moduleKitPreload: Migration = {
   id: 'module-kit-preload',
   package: '@frigear-nu/module-kit',
-  since: '1.4.0',
+  since: '1.3.13',
   title: 'Bootstrap providers are preload providers',
   docs: PRELOAD_DOCS,
   rules: [
@@ -35,11 +35,11 @@ export const moduleKitPreload: Migration = {
   ],
 }
 
-/** ui 0.3.0: `loadBootstrap` is `loadPreload`, and it fetches the area's own route. */
+/** ui 0.2.12: `loadBootstrap` is `loadPreload`, and it fetches the area's own route. */
 export const uiPreload: Migration = {
   id: 'ui-preload',
   package: '@frigear-nu/ui',
-  since: '0.3.0',
+  since: '0.2.12',
   title: 'loadBootstrap is loadPreload',
   docs: `${DOCS}/modules/interface/ui/composables#one-request-for-an-area-loadpreload`,
   rules: [
@@ -54,11 +54,11 @@ export const uiPreload: Migration = {
   ],
 }
 
-/** auth 0.7.0 no longer serves `/api/auth/bootstrap`: each area serves its own preload. */
+/** auth 0.6.9 no longer serves `/api/auth/bootstrap`: each area serves its own preload. */
 export const authBootstrapRoute: Migration = {
   id: 'auth-bootstrap-route',
   package: '@frigear-nu/auth',
-  since: '0.7.0',
+  since: '0.6.9',
   title: '/api/auth/bootstrap moved to the area owners',
   docs: PRELOAD_DOCS,
   rules: [
