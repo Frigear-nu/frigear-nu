@@ -93,7 +93,7 @@
   "dependencies": {
     "@frigear-nu/module-kit": "workspace:^",
     "@frigear-nu/ui": "workspace:^",
-    "@geoman-io/leaflet-geoman-free": "^2.20.8",
+    "@geoman-io/leaflet-geoman-free": "^2.20.9",
     "@nuxt/kit": "catalog:",
     "h3": "catalog:",
     "leaflet": "^1.9.4",
@@ -116,7 +116,7 @@
     "@nuxt/test-utils": "catalog:",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:",
-    "@types/leaflet": "^1.9.22",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "nuxt": "catalog:",
