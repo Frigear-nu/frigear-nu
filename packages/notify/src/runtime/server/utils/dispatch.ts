@@ -1,3 +1,4 @@
+import { useNitroApp } from 'nitropack/runtime'
 import smsDriver from '#notify/sms-driver'
 import simpleDriver from '#notify/simple-driver'
 import pushDriver from '#notify/push-driver'
