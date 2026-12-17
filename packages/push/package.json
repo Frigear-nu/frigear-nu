@@ -1,10 +1,15 @@
 {
   "name": "@frigear-nu/push",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Push notifications for the frigear ecosystem: device registration, FCM and APNs delivery (iOS through FCM too), as the push driver of @frigear-nu/notify. Runs in server and client mode.",
   "keywords": [
     "frigear-module",
-    "nuxt-module"
+    "nuxt-module",
+    "push-notifications",
+    "fcm",
+    "apns",
+    "capacitor",
+    "nuxt"
   ],
   "homepage": "https://docs.frigear.dev/modules/communication/push",
   "repository": {
@@ -89,7 +94,7 @@
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",
-    "jose": "^6.2.17",
+    "jose": "^6.3.1",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

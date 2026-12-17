@@ -4,6 +4,7 @@ import { allowedSwapKinds, allowsSwapKind, offerKind } from '../../utils/setting
 import { SHIFT_ASSIGNMENT_STATUS_LABELS, SHIFT_SWAP_OFFER_STATUS_LABELS, SHIFT_SWAP_STATUS_LABELS } from '../../utils/status'
 import { dayKey } from '@frigear-nu/module-kit/time'
 import { countdownParts } from '../../utils/time'
+import { isBelowHub } from '../../utils/links'
 import type { MyShiftDetailDto, ShiftPassDto, ShiftPassPerkDto, ShiftSelfCheckInDto, ShiftSwapKind, ShiftSwapOfferDto } from '../../../types'
 import { $fetch, computed, errorMessage, navigateTo, onBeforeUnmount, onMounted, ref, useAction, useAuthPages, useConfirmDialog, useFetch, useHead, useLazyFetch, useModuleT, useRoute, useRuntimeConfig, useShiftsFormat, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
 import { UContainer } from '#components'
@@ -196,11 +197,7 @@ const facts = computed(() => data.value
 // Below the signed-in hub (`/dashboard/crew/shifts/:assignmentId`) an app page in the hub's layout; elsewhere a page of
 // the site, in its own container.
 const config = useRuntimeConfig().public
-const inHub = computed(() => {
-  const hub = (config.dashboard as { pages?: { home?: string } } | undefined)?.pages?.home
-  const page = config.shifts?.pages?.shift
-  return !!(hub && page && (hub === '/' || page.startsWith(`${hub}/`)))
-})
+const inHub = computed(() => isBelowHub((config.dashboard as { pages?: { home?: string } } | undefined)?.pages?.home, config.shifts?.pages?.shift))
 const heading = computed(() => data.value ? `${tr(data.value.teamName)} · ${format.time(data.value.shift.startsAt)}–${format.time(data.value.shift.endsAt)}` : t('shift.title', 'My shift'))
 
 useHead({ title: () => t('shift.title', 'My shift') })
@@ -217,7 +214,7 @@ useHead({ title: () => t('shift.title', 'My shift') })
       :description="data ? format.day(dayKey(data.shift.startsAt, format.timeZone)) : undefined"
       :breadcrumb="[{ label: t('shift.back', 'My shifts'), to: links.shifts() }, { label: heading }]"
     />
-    <div class="flex max-w-2xl flex-col gap-4">
+    <div class="flex flex-col gap-4">
       <UEmpty
         v-if="error && error.statusCode !== 401"
         icon="i-lucide-circle-alert"
@@ -227,10 +224,13 @@ useHead({ title: () => t('shift.title', 'My shift') })
       />
       <div
         v-else-if="data"
-        class="flex flex-col gap-4"
+        class="grid gap-4 lg:items-start"
+        :class="holdsPlace ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : undefined"
       >
+        <!-- The pass comes first on a phone (it is what you need at the gate), in the side column from lg. -->
         <SectionCard
           v-if="holdsPlace"
+          class="lg:col-start-2 lg:row-start-1 lg:h-auto"
           :title="t('shift.pass', 'Check-in pass')"
           icon="i-lucide-qr-code"
         >
@@ -357,172 +357,174 @@ useHead({ title: () => t('shift.title', 'My shift') })
           </div>
         </SectionCard>
 
-        <SectionCard :title="t('shift.details', 'Shift')">
-          <DescriptionList :items="facts" />
-        </SectionCard>
+        <div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+          <SectionCard :title="t('shift.details', 'Shift')">
+            <DescriptionList :items="facts" />
+          </SectionCard>
 
-        <SectionCard
-          :title="t('shift.leadOnDuty', 'Lead on duty')"
-          icon="i-lucide-shield-check"
-        >
-          <p
-            v-if="!data.leadsOnDuty.length"
-            class="text-muted text-sm"
-          >
-            {{ t('shift.noLead', 'No lead of your team is on shift with you yet.') }}
-          </p>
-          <div
-            v-else
-            class="flex flex-wrap gap-3"
-          >
-            <TableIdentity
-              v-for="lead in data.leadsOnDuty"
-              :key="lead.userId"
-              :title="lead.name ?? `#${lead.userId}`"
-              :avatar="{ src: lead.avatar ?? undefined, alt: lead.name ?? '' }"
-            />
-          </div>
-        </SectionCard>
-
-        <SectionCard
-          :title="t('shift.swap', 'Swap')"
-          icon="i-lucide-arrow-left-right"
-          :description="data.settings.approval === 'lead' ? t('shift.swapApprovalHelp', 'A lead of the team approves a swap you accept.') : t('shift.swapPeerHelp', 'A swap is done as soon as you accept an offer.')"
-        >
-          <template
-            v-if="swap"
-            #actions
-          >
-            <div class="flex items-center gap-2">
-              <UBadge
-                color="neutral"
-                variant="subtle"
-                :label="swap.kind === 'trade' ? t('swapKinds.trade', 'Trade') : t('swapKinds.release', 'Give away')"
-              />
-              <StatusBadge
-                :status="swap.status"
-                :label="t(`swapStatuses.${swap.status}`, SHIFT_SWAP_STATUS_LABELS[swap.status])"
-              />
-            </div>
-          </template>
-          <UAlert
-            v-if="mustWorkAll"
-            class="mb-3"
-            color="info"
-            variant="subtle"
-            icon="i-lucide-info"
-            :title="t('shift.tradeOnly', 'Trade only: you must work all your shifts.')"
-          />
-          <UAlert
-            v-if="swap && !allowsSwapKind(data.settings, swap.kind)"
-            class="mb-3"
-            color="warning"
-            variant="subtle"
-            icon="i-lucide-triangle-alert"
-            :title="t('shift.swapNoLongerAllowed', 'The schedule no longer allows this kind of swap: withdraw it and open a new one.')"
-          />
-          <div
-            v-if="swap"
-            class="flex flex-col gap-3"
+          <SectionCard
+            :title="t('shift.leadOnDuty', 'Lead on duty')"
+            icon="i-lucide-shield-check"
           >
             <p
-              v-if="!waitingOffers.length"
+              v-if="!data.leadsOnDuty.length"
               class="text-muted text-sm"
             >
-              {{ swap.kind === 'trade'
-                ? t('shift.noTradeOffers', 'No offers yet. People who can take your shift see it in the open swaps and offer one of theirs.')
-                : t('shift.noOffers', 'No offers yet. People who can take your shift see it in the open swaps.') }}
+              {{ t('shift.noLead', 'No lead of your team is on shift with you yet.') }}
             </p>
-            <ul
+            <div
               v-else
-              class="divide-default divide-y"
+              class="flex flex-wrap gap-3"
             >
-              <li
-                v-for="offer in waitingOffers"
-                :key="offer.id"
-                class="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <div class="flex flex-col text-sm">
-                  <span class="text-highlighted font-medium">{{ offer.person?.name ?? `#${offer.userId}` }}</span>
-                  <span class="text-muted">
-                    {{ offer.offeredShift
-                      ? t('shift.offerBack', 'Gives you {team}, {when}', { team: tr(offer.offeredShift.teamName), when: format.range(offer.offeredShift.startsAt, offer.offeredShift.endsAt) })
-                      : t('shift.offerTake', 'Takes your shift over') }}
-                  </span>
-                </div>
-                <div
-                  v-if="offer.status === 'offered' && swap.status === 'offered' && canAccept(offer)"
-                  class="flex gap-2"
-                >
-                  <TooltipButton
-                    color="neutral"
-                    variant="outline"
-                    size="sm"
-                    :loading="busy"
-                    :label="t('shift.rejectOffer', 'Turn down offer')"
-                    :tooltip="t('shift.rejectOfferHint', 'You keep the shift; other offers stay open')"
-                    @click="decide(offer, false)"
-                  />
-                  <TooltipButton
-                    size="sm"
-                    :loading="busy"
-                    :label="t('shift.acceptOffer', 'Accept offer')"
-                    :tooltip="t('shift.acceptOfferHint', 'The shift goes to them, after a lead approves if needed')"
-                    @click="decide(offer, true)"
-                  />
-                </div>
+              <TableIdentity
+                v-for="lead in data.leadsOnDuty"
+                :key="lead.userId"
+                :title="lead.name ?? `#${lead.userId}`"
+                :avatar="{ src: lead.avatar ?? undefined, alt: lead.name ?? '' }"
+              />
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            :title="t('shift.swap', 'Swap')"
+            icon="i-lucide-arrow-left-right"
+            :description="data.settings.approval === 'lead' ? t('shift.swapApprovalHelp', 'A lead of the team approves a swap you accept.') : t('shift.swapPeerHelp', 'A swap is done as soon as you accept an offer.')"
+          >
+            <template
+              v-if="swap"
+              #actions
+            >
+              <div class="flex items-center gap-2">
                 <UBadge
-                  v-else
                   color="neutral"
                   variant="subtle"
-                  :label="t(`offerStatuses.${offer.status}`, SHIFT_SWAP_OFFER_STATUS_LABELS[offer.status])"
+                  :label="swap.kind === 'trade' ? t('swapKinds.trade', 'Trade') : t('swapKinds.release', 'Give away')"
                 />
-              </li>
-            </ul>
-          </div>
-          <p
-            v-else-if="!canOpenSwap"
-            class="text-muted text-sm"
-          >
-            {{ t('shift.cannotSwap', 'This shift cannot be swapped now.') }}
-          </p>
-          <template
-            v-if="(swap && swap.status !== 'accepted') || (canOpenSwap && kinds.length)"
-            #footer
-          >
-            <div class="flex flex-wrap justify-end gap-2">
-              <TooltipButton
-                v-if="swap && swap.status !== 'accepted'"
-                color="neutral"
-                variant="outline"
-                :loading="busy"
-                :label="t('shift.withdrawSwap', 'Withdraw swap')"
-                :tooltip="t('shift.withdrawSwapHint', 'You keep the shift and the offers you got are turned down')"
-                @click="withdrawSwap"
-              />
-              <template v-else-if="canOpenSwap">
-                <TooltipButton
-                  v-if="kinds.includes('release')"
-                  :color="kinds.includes('trade') ? 'neutral' : 'primary'"
-                  :variant="kinds.includes('trade') ? 'outline' : 'solid'"
-                  icon="i-lucide-hand"
-                  :loading="busy"
-                  :label="t('shift.openRelease', 'Give shift away')"
-                  :tooltip="t('shift.openReleaseHint', 'Others on your team can offer to take it over')"
-                  @click="openSwap('release')"
+                <StatusBadge
+                  :status="swap.status"
+                  :label="t(`swapStatuses.${swap.status}`, SHIFT_SWAP_STATUS_LABELS[swap.status])"
                 />
-                <TooltipButton
-                  v-if="kinds.includes('trade')"
-                  icon="i-lucide-arrow-left-right"
-                  :loading="busy"
-                  :label="t('shift.openTrade', 'Offer shift for a trade')"
-                  :tooltip="t('shift.openTradeHint', 'Others on your team can offer one of their shifts for it')"
-                  @click="openSwap('trade')"
-                />
-              </template>
+              </div>
+            </template>
+            <UAlert
+              v-if="mustWorkAll"
+              class="mb-3"
+              color="info"
+              variant="subtle"
+              icon="i-lucide-info"
+              :title="t('shift.tradeOnly', 'Trade only: you must work all your shifts.')"
+            />
+            <UAlert
+              v-if="swap && !allowsSwapKind(data.settings, swap.kind)"
+              class="mb-3"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-triangle-alert"
+              :title="t('shift.swapNoLongerAllowed', 'The schedule no longer allows this kind of swap: withdraw it and open a new one.')"
+            />
+            <div
+              v-if="swap"
+              class="flex flex-col gap-3"
+            >
+              <p
+                v-if="!waitingOffers.length"
+                class="text-muted text-sm"
+              >
+                {{ swap.kind === 'trade'
+                  ? t('shift.noTradeOffers', 'No offers yet. People who can take your shift see it in the open swaps and offer one of theirs.')
+                  : t('shift.noOffers', 'No offers yet. People who can take your shift see it in the open swaps.') }}
+              </p>
+              <ul
+                v-else
+                class="divide-default divide-y"
+              >
+                <li
+                  v-for="offer in waitingOffers"
+                  :key="offer.id"
+                  class="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <div class="flex flex-col text-sm">
+                    <span class="text-highlighted font-medium">{{ offer.person?.name ?? `#${offer.userId}` }}</span>
+                    <span class="text-muted">
+                      {{ offer.offeredShift
+                        ? t('shift.offerBack', 'Gives you {team}, {when}', { team: tr(offer.offeredShift.teamName), when: format.range(offer.offeredShift.startsAt, offer.offeredShift.endsAt) })
+                        : t('shift.offerTake', 'Takes your shift over') }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="offer.status === 'offered' && swap.status === 'offered' && canAccept(offer)"
+                    class="flex gap-2"
+                  >
+                    <TooltipButton
+                      color="neutral"
+                      variant="outline"
+                      size="sm"
+                      :loading="busy"
+                      :label="t('shift.rejectOffer', 'Turn down offer')"
+                      :tooltip="t('shift.rejectOfferHint', 'You keep the shift; other offers stay open')"
+                      @click="decide(offer, false)"
+                    />
+                    <TooltipButton
+                      size="sm"
+                      :loading="busy"
+                      :label="t('shift.acceptOffer', 'Accept offer')"
+                      :tooltip="t('shift.acceptOfferHint', 'The shift goes to them, after a lead approves if needed')"
+                      @click="decide(offer, true)"
+                    />
+                  </div>
+                  <UBadge
+                    v-else
+                    color="neutral"
+                    variant="subtle"
+                    :label="t(`offerStatuses.${offer.status}`, SHIFT_SWAP_OFFER_STATUS_LABELS[offer.status])"
+                  />
+                </li>
+              </ul>
             </div>
-          </template>
-        </SectionCard>
+            <p
+              v-else-if="!canOpenSwap"
+              class="text-muted text-sm"
+            >
+              {{ t('shift.cannotSwap', 'This shift cannot be swapped now.') }}
+            </p>
+            <template
+              v-if="(swap && swap.status !== 'accepted') || (canOpenSwap && kinds.length)"
+              #footer
+            >
+              <div class="flex flex-wrap justify-end gap-2">
+                <TooltipButton
+                  v-if="swap && swap.status !== 'accepted'"
+                  color="neutral"
+                  variant="outline"
+                  :loading="busy"
+                  :label="t('shift.withdrawSwap', 'Withdraw swap')"
+                  :tooltip="t('shift.withdrawSwapHint', 'You keep the shift and the offers you got are turned down')"
+                  @click="withdrawSwap"
+                />
+                <template v-else-if="canOpenSwap">
+                  <TooltipButton
+                    v-if="kinds.includes('release')"
+                    :color="kinds.includes('trade') ? 'neutral' : 'primary'"
+                    :variant="kinds.includes('trade') ? 'outline' : 'solid'"
+                    icon="i-lucide-hand"
+                    :loading="busy"
+                    :label="t('shift.openRelease', 'Give shift away')"
+                    :tooltip="t('shift.openReleaseHint', 'Others on your team can offer to take it over')"
+                    @click="openSwap('release')"
+                  />
+                  <TooltipButton
+                    v-if="kinds.includes('trade')"
+                    icon="i-lucide-arrow-left-right"
+                    :loading="busy"
+                    :label="t('shift.openTrade', 'Offer shift for a trade')"
+                    :tooltip="t('shift.openTradeHint', 'Others on your team can offer one of their shifts for it')"
+                    @click="openSwap('trade')"
+                  />
+                </template>
+              </div>
+            </template>
+          </SectionCard>
+        </div>
       </div>
     </div>
     <ShiftPassFullscreen

@@ -29,6 +29,12 @@ export type ModuleOptions = {
      * `NUXT_PUBLIC_ADMIN_BACK_TO`.
      */
     backTo?: string | false
+    /**
+     * Text of the sidebar's back link, for any `backTo` target, the dashboard hub included. English by default; with
+     * `@nuxtjs/i18n` the key `admin.backLabel` translates it per locale. Unset, the link reads "Back to your dashboard"
+     * (hub) or "Back to the site". Can be set per deploy with `NUXT_PUBLIC_ADMIN_BACK_LABEL`.
+     */
+    backLabel?: string
   }
 }
 
@@ -38,6 +44,8 @@ export type PublicModuleOptions = {
   backTo?: string | false
   /** `backTo` was not set: the layout links to the dashboard hub when there is one. */
   backToDefault?: boolean
+  /** `settings.backLabel`: the back link's text, overriding the default labels. */
+  backLabel?: string
   /**
    * The permission that guards the admin area (`settings.permission`), set only when `@frigear-nu/authorization`
    * enforces it. Unset, nothing guards the pages. Other modules check it before linking a user into the area.

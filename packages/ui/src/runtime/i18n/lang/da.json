@@ -112,5 +112,25 @@
     "attributes": "Attributter som skrevet",
     "attributesHint": "Attributterne i krøllede parenteser, som i Markdown: title=\"Hej\" og .klasser",
     "attributesInvalid": "Start med en krøllet parentes (attributter) eller en kantet parentes (en etiket)"
+  },
+  "icon": {
+    "choose": "Vælg et ikon",
+    "chooseLabel": "Vælg et ikon",
+    "changeLabel": "Ikon: {name}. Vælg et andet ikon",
+    "search": "Søg efter ikoner",
+    "searchPlaceholder": "Søg på engelsk, fx calendar, user, heart",
+    "suggested": "Forslag",
+    "results": "{count} ikoner",
+    "manyResults": "De første {count} ikoner, skriv mere for at indsnævre",
+    "useTyped": "Brug {name}",
+    "error": "Ikonerne kunne ikke hentes. Tjek din forbindelse.",
+    "retry": "Prøv igen",
+    "noResults": "Ingen ikoner matcher “{query}”. Prøv et andet engelsk ord.",
+    "current": "Valgt: {name}",
+    "hint": "Klik på et ikon for at vælge det",
+    "libraries": "Fra {list}",
+    "remove": "Fjern ikon",
+    "removeHint": "Fjerner ikonet fra feltet",
+    "typeToSearch": "Skriv et ord for at søge, fx calendar"
   }
 }

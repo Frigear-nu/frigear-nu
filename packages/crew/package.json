@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/crew",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Crew for the frigear ecosystem: applications, approvals and invites that turn people into an operation's crew, built on teams.",
   "keywords": [
     "frigear-module",
@@ -92,7 +92,7 @@
     "@frigear-nu/users": "workspace:^",
     "@libsql/client": "^0.18.0",
     "@nuxt/kit": "catalog:",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",

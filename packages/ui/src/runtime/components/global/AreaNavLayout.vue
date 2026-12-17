@@ -3,8 +3,9 @@ import type { AvatarProps, NavigationMenuItem } from '@nuxt/ui'
 import { computed, useUiT } from '#imports'
 
 /**
- * The body of a signed-in area inside the public site (the account area, the dashboard hub): a centred grid with a
- * sticky left column (an optional user block and the area's vertical navigation) on wide screens, and a
+ * The body of a signed-in area inside the public site (the account area, the dashboard hub): a grid at the site's
+ * container width, so its edges line up with the header and footer (no second, narrower box inside the container), with
+ * a sticky left column (an optional user block and the area's vertical navigation) on wide screens, and a
  * `PageSectionSwitcher` above the content on narrow screens. A layout wraps it in the host's `default` layout and passes
  * `links` ready for `UNavigationMenu` (`useNavLinks`). Pages render their own heading.
  */
@@ -27,7 +28,7 @@ const navLabel = computed(() => props.label ?? t('sections', 'Sections'))
 
 <template>
   <UContainer>
-    <div class="mx-auto w-full max-w-5xl py-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
+    <div class="py-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
       <aside class="hidden lg:block">
         <div class="sticky top-[calc(var(--ui-header-height,4rem)+2.5rem)] flex flex-col gap-4">
           <slot name="aside-top">

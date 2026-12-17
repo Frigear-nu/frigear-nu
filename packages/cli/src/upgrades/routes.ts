@@ -118,6 +118,35 @@ export const oauthServerApplicationsPage: Migration = {
 }
 
 /**
+ * shifts 0.3.0: with the crew home in the signed-in hub of `@frigear-nu/dashboard`, `pages.lead: true` is
+ * `/dashboard/crew/lead/:teamId` (in the hub's layout and `dashboard` menu) instead of `/shifts/lead/:teamId`, which
+ * redirects there. The check-in scanner stays at `/shifts/check-in/:teamId`.
+ */
+export const shiftsLeadPage: Migration = {
+  id: 'shifts-lead-page',
+  package: '@frigear-nu/shifts',
+  since: '0.3.0',
+  title: 'The team lead page moved to /dashboard/crew/lead/:teamId',
+  docs: `${DOCS}/modules/volunteering/shifts`,
+  rules: [
+    {
+      pattern: /(['"`])\/shifts\/lead\//g,
+      message: 'With `@frigear-nu/dashboard` installed (its hub on), a team lead\'s page is `/dashboard/crew/lead/:teamId`; `/shifts/lead/:teamId` only redirects there. Link with `useShiftsLinks().lead(teamId)` instead of the path, which follows `shifts.settings.pages.lead`.',
+    },
+  ],
+  async project({ root, files }) {
+    const manual: string[] = []
+    for (const { file, options } of await readNuxtConfigs(files)) {
+      if ((option(options, 'shifts.settings.pages.lead') ?? true) !== true) continue
+      const modules = items(option(options, 'modules'))
+      if (!modules.includes('@frigear-nu/shifts') || !modules.includes('@frigear-nu/dashboard')) continue
+      manual.push(`${relative(root, file)}: a team lead's page is \`/dashboard/crew/lead/:teamId\` now, in the hub's layout, and \`/shifts/lead/:teamId\` redirects there. Set \`shifts.settings.pages.lead: '/shifts/lead/:teamId'\` to keep it on the site.`)
+    }
+    return { manual }
+  },
+}
+
+/**
  * teams 0.2.0: projects are records of their own (`projects`, `project_members`, `project_teams`), not teams of the
  * shipped `project` kind. The `project` ladder, the team-to-team links (`team_contributions`, the `contributions`
  * routes) and the `contributors` / `workingOn` fields of the public team DTO are removed; the app's migration moves

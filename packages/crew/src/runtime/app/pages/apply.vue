@@ -46,8 +46,9 @@ useHead({ title: computed(() => data.value ? t('apply.title', 'Apply to {operati
         v-if="data"
         :title="t('apply.title', 'Apply to {operation}', { operation: tr(data.operationName) })"
         :description="t('apply.description', 'Tell us a little about yourself to join the crew.')"
+        class="mx-auto w-full max-w-2xl"
       />
-      <UPageBody class="max-w-2xl">
+      <UPageBody class="mx-auto w-full max-w-2xl">
         <UEmpty
           v-if="error && !data && error.statusCode !== 401"
           icon="i-lucide-circle-alert"
@@ -57,11 +58,13 @@ useHead({ title: computed(() => data.value ? t('apply.title', 'Apply to {operati
         />
 
         <template v-else-if="data">
-          <FormRenderer
-            v-if="data.state === 'open' && data.formSlug && !submitted"
-            :slug="data.formSlug"
-            @submitted="onSubmitted"
-          />
+          <SectionCard v-if="data.state === 'open' && data.formSlug && !submitted">
+            <FormRenderer
+              :slug="data.formSlug"
+              framed
+              @submitted="onSubmitted"
+            />
+          </SectionCard>
 
           <UAlert
             v-else-if="data.state === 'applied' && notice"

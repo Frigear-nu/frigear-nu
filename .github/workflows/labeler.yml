@@ -1,6 +1,7 @@
 # Labels pull requests by the areas they touch (.github/labeler.yml), so PRs and notifications can be filtered.
-# `pull_request`, not `pull_request_target`: GitHub blocks the latter on public repositories by default. A fork PR's
-# token is read-only, so those are skipped and labelled by hand.
+# `pull_request`, not `pull_request_target`: GitHub blocks `pull_request_target` in public repositories by default, and
+# labelling needs no secrets. A `pull_request` run gets a read-only token for PRs from forks and from Dependabot, so
+# those are skipped rather than failing.
 name: Labeler
 
 on:
@@ -13,10 +14,10 @@ permissions:
 
 jobs:
   label:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - uses: actions/labeler@v6
+      - uses: actions/labeler@v7
         with:
           sync-labels: true

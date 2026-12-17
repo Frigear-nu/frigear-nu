@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/help-center",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Help articles and onboarding checklists for the frigear ecosystem: bilingual articles in categories shown as lists or FAQ accordions, visible per role or public, read tracking, and articles from the database or Nuxt Content.",
   "keywords": [
     "frigear-module",
@@ -107,7 +107,7 @@
     "@frigear-nu/users": "workspace:^",
     "@libsql/client": "^0.18.0",
     "@nuxt/kit": "catalog:",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",
@@ -178,7 +178,7 @@
     "@nuxt/test-utils": "catalog:",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:",
-    "@nuxtjs/mdc": "^0.23.2",
+    "@nuxtjs/mdc": "^0.23.5",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "nuxt": "catalog:",

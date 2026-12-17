@@ -150,6 +150,9 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
   `AccountHeader`, or `PageHeading` with the menu item's i18n keys); neither layout renders a heading (the admin navbar eyebrow is not one), so a
   page has exactly one `<h1>`. Public pages use `UContainer > UPage > UPageHeader`. The page root is
   `<div class="flex flex-col gap-4">`. Do not use the deprecated `Admin*` components in new code.
+- **Width.** A heading and its content share both edges: no `max-w-*` on a page body (a side panel is a grid column).
+  Public forms are a centred `mx-auto w-full max-w-2xl` header and body with the form in a `SectionCard`
+  (`forms/form.vue`); a single step reached from a link (sign-in, check-in scanner) is a screen-centred `max-w-md` card.
 - **Lists** are `PageHeading` + primary action, `PageToolbar` past ~8 rows, `UTable :ui="tableUi()"` inside
   `TableCard`, clickable rows and a `RowMenu` in the last column. Status badges are `StatusBadge`. A table in a tab or on
   a detail page is `TableCard :title`, never a `flush` `SectionCard`. Empty states are `UEmpty` with exactly one action.

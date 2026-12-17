@@ -29,7 +29,7 @@ useHead({ title: () => t('swaps.title', 'Open swaps') })
           />
         </template>
       </UPageHeader>
-      <UPageBody class="max-w-3xl">
+      <UPageBody>
         <HomeSwaps />
       </UPageBody>
     </UPage>

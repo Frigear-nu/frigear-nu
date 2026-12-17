@@ -47,6 +47,12 @@ describe('admin area', async () => {
     expect(active).toContain('aria-current')
   })
 
+  it('labels the back link with `settings.backLabel`', async () => {
+    const html = await $fetch<string>('/admin/things')
+    expect(html).toMatch(/<a[^>]*href="\/app"[^>]*>[\s\S]*?Back to the app/)
+    expect(html).not.toContain('Back to the site')
+  })
+
   it('keeps the colour-mode toggle out of the navbar', async () => {
     const html = await $fetch<string>('/admin/things')
     expect(html).not.toContain('Switch to dark mode')

@@ -26,10 +26,10 @@
     "sidecar": "frigear-desktop sidecar"
   },
   "dependencies": {
-    "@frigear-nu/auth": "^0.7.1",
+    "@frigear-nu/auth": "^0.7.2",
     "@frigear-nu/authorization": "^0.6.9",
-    "@frigear-nu/desktop": "^0.0.6",
-    "@frigear-nu/users": "^3.2.2",
+    "@frigear-nu/desktop": "^0.0.7",
+    "@frigear-nu/users": "^3.2.3",
     "@iconify-json/lucide": "^1.2.150",
     "@libsql/client": "^0.18.0",
     "@nuxt/ui": "^4.12.0",

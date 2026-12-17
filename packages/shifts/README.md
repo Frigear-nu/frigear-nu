@@ -30,7 +30,7 @@ operation comes from Operations' participation hooks, which crew answers.
 - Permissions `shifts:read`, `shifts:swap`, `shifts:attend`, `shifts:lead`, `perks:read`, `perks:claim` (implicit, with
   policies), `shifts:feed` (implicit, session only), `shifts:broadcast`, `shifts:checkin`, `shifts:manage` and `shifts:pii`; the `shifts`
   and `perks` scopes.
-- Pages `/shifts`, `/shifts/:assignmentId`, `/shifts/swaps`, `/shifts/lead/:teamId` and `/shifts/check-in/:teamId`, and a Shifts tab on the
+- Pages `/shifts`, `/shifts/:assignmentId`, `/shifts/swaps`, `/shifts/lead/:teamId` (below the crew home with the dashboard hub: `/dashboard/crew/shifts/:assignmentId`, `/dashboard/crew/lead/:teamId`) and `/shifts/check-in/:teamId`, and a Shifts tab on the
   operation page.
 
 ## Quick Setup
