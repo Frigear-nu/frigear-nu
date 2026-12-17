@@ -27,13 +27,25 @@ Environment variables:
 
 ## Database
 
-Extends the `users` table with a nullable `stripe_customer_id` column. Generate and commit migrations in the host app.
+Extends the `users` table with a nullable `stripe_customer_id` column; dynamic accounts mode also adds a
+`stripe_customers` table (`account_id`, `user_id`, `customer_id`, `created_at`). Generate and commit migrations in the
+host app.
 
 ## Server utils (auto-imported in Nitro)
 
-- `useStripe()` - the Stripe SDK, using the fetch HTTP client (Cloudflare Workers compatible).
-- `ensureStripeCustomer(userId)` - returns the user's Stripe customer id: stored id, else a Stripe search by email, else a new customer (persisted).
-- `getStripeCustomerUser(customerId)` - the local user row for a Stripe customer id, or `null`.
+- `useStripe()` - the Stripe SDK, using the fetch HTTP client (Cloudflare Workers compatible). Static mode only.
+- `useStripeAccount(eventOrAccountId?)` - `{ account, stripe }` for a request, an account id or an account (both modes).
+- `ensureStripeCustomer(userId, { account?, event? })` - returns the user's Stripe customer id: stored id, else a Stripe search by email, else a new customer (persisted).
+- `getStripeCustomerUser(customerId, { account?, event? })` - the local user row for a Stripe customer id, or `null`.
+- `getStripePublishableKey(event?)`, `getStripeAccountsMode()`, `listStripeAccountIds()`.
+
+## Dynamic accounts (multi-tenant)
+
+`stripe: { settings: { accounts: 'dynamic' } }` resolves the Stripe account per request instead of reading the keys
+from runtime config. Register a resolver with `registerStripeAccountResolver(nuxt, { file })` (build time) or
+`defineStripeAccountResolver({ resolve, list? })` (a Nitro plugin). Each account gets its own webhook endpoint at
+`<webhookPath>/<account id>`, and `GET /api/stripe/publishable-key` serves the request's publishable key. See the docs
+page for the details.
 
 ## Webhook
 

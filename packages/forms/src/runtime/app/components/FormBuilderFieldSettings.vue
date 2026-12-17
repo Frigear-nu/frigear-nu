@@ -17,6 +17,8 @@ const props = defineProps<{
   steps?: FormStep[]
   /** The fields the field's condition may look at. */
   conditionFields: FormField[]
+  /** The fields a company lookup on the field may fill; no lookup settings without it (fields in a repeatable group). */
+  lookupFields?: FormField[]
   /** The saved form; enables per-form secrets (captcha secret key). */
   formId?: string
   secrets: CaptchaSecrets
@@ -124,6 +126,12 @@ function patchCaptcha(patch: Partial<NonNullable<FormField['captcha']>>) {
             @update:model-value="emit('patch', { suggestedValue: $event || undefined })"
           />
         </UFormField>
+        <FormBuilderLookupSettings
+          v-if="lookupFields"
+          :field="field"
+          :fill-fields="lookupFields"
+          @patch="emit('patch', $event)"
+        />
       </template>
       <FormBuilderPhoneSettings
         v-if="field.type === 'tel'"

@@ -16,6 +16,7 @@ export default defineEventHandler(async (event): Promise<AttendeeDto> => {
   // Policies of `events:refund` see the ticket's event, not the ticket.
   await authorizeEventsRecord(event, ticket.eventId, eventsAccess.permissions.refund)
   if (ticket.status !== 'paid' || !ticket.paymentId) throw conflict('Only paid tickets with a payment can be refunded.', { status: ticket.status })
-  await refundPayment(ticket.paymentId)
+  // The payment's own Stripe account; the request's account only for payments stored without one (dynamic accounts).
+  await refundPayment(ticket.paymentId, { event })
   return toAttendeeDto(ticket, await ticketHolder(ticket.userId))
 })

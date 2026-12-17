@@ -74,10 +74,12 @@ packages/forms/test/fixtures/authenticated/.data
 packages/oauth-server/test/fixtures/authenticated/.data
 packages/operations/test/fixtures/authenticated/.data
 packages/payments/test/fixtures/authenticated/.data
+packages/payments/test/fixtures/dynamic/.data
 packages/push/test/fixtures/authenticated/.data
 packages/short-links/test/fixtures/authenticated/.data
 packages/stripe/test/fixtures/authenticated/.data
 packages/stripe/test/fixtures/custom-path/.data
+packages/stripe/test/fixtures/dynamic/.data
 packages/subscriptions/test/fixtures/authenticated/.data
 packages/users/test/fixtures/pages-enabled/.data
 packages/users/test/fixtures/password-disabled/.data

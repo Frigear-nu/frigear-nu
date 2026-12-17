@@ -2001,6 +2001,19 @@ describe('shifts (authenticated, database-backed)', async () => {
       expect(response.status).toBe(301)
       expect(response.headers.get('location')).toBe('/dashboard/crew/shifts/sha_missing')
     }, 180_000)
+
+    it('shows a team lead\'s page below the crew home in the hub, and sends the old /shifts/lead/:teamId there', async () => {
+      const volunteer = await user('Leadpagevol')
+      const page = await (await fetch('/dashboard/crew/lead/team_missing', { headers: { cookie: volunteer.cookie } })).text()
+      expect(page).toContain('You do not lead this team')
+      expect(page).toContain('aria-label="Dashboard navigation"')
+      const response = await fetch('/shifts/lead/team_missing', { redirect: 'manual', headers: { cookie: volunteer.cookie } })
+      expect(response.status).toBe(301)
+      expect(response.headers.get('location')).toBe('/dashboard/crew/lead/team_missing')
+      // The check-in scanner stays a page of its own.
+      const scanner = await fetch('/shifts/check-in/team_missing', { redirect: 'manual', headers: { cookie: volunteer.cookie } })
+      expect(scanner.status).toBe(200)
+    }, 180_000)
   })
 
   describe('notifyUser (notify, with preferences and push installed in this fixture)', () => {

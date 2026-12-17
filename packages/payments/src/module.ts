@@ -8,6 +8,7 @@ import {
 } from '@nuxt/kit'
 import {
   addModuleRoutes,
+  extendDatabaseTable,
   registerDatabaseTable,
   registerLocales,
   registerModule,
@@ -18,7 +19,7 @@ import { registerAccess } from '@frigear-nu/auth/utils'
 import { paymentsAccess } from './runtime/access'
 import { extendUsersAdmin } from '@frigear-nu/users/utils'
 import { addMcpDefinitions } from '@frigear-nu/mcp/utils'
-import { registerStripeEventHandler } from '@frigear-nu/stripe/utils'
+import { getStripeAccountsModeOf, registerStripeEventHandler } from '@frigear-nu/stripe/utils'
 import type {
   CheckoutBeforeContext,
   ModuleOptions,
@@ -106,6 +107,15 @@ export default defineNuxtModule<ModuleOptions>({
       resolver,
       schema: dialect => `./runtime/server/db/schema.${dialect}`,
     })
+    // Dynamic Stripe accounts (`stripe.settings.accounts`): each payment remembers its account. Static apps get no
+    // column, so they need no migration.
+    if (getStripeAccountsModeOf(nuxt) === 'dynamic') {
+      extendDatabaseTable(nuxt, {
+        resolver,
+        name: 'payments',
+        file: dialect => `./runtime/server/db/accounts.${dialect}`,
+      })
+    }
 
     // --- Stripe events --------------------------------------------------------------------
     // No webhook route of our own: @frigear-nu/stripe verifies, dedupes and dispatches events.

@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/oauth-server",
-  "version": "0.11.0",
+  "version": "0.11.2",
   "description": "OAuth 2.0 / OpenID Connect server for the frigear ecosystem: register applications that users with certain roles may sign in to.",
   "keywords": [
     "frigear-module",
@@ -100,7 +100,7 @@
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",
-    "jose": "^6.2.17",
+    "jose": "^6.3.1",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

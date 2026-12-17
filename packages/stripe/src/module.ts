@@ -6,8 +6,22 @@ import {
   defineNuxtModule,
 } from '@nuxt/kit'
 import type Stripe from 'stripe'
-import { addModuleRoutes, defineVirtualRegistry, registerModule, extendDatabaseTable, inlineModuleRuntime } from '@frigear-nu/module-kit/utils'
-import type { ModuleOptions, RegisteredStripeEventHandler, StripeEventHandlerContext, StripePublicRuntimeConfig, StripeRuntimeConfig } from './types'
+import {
+  addModuleRoutes,
+  defineVirtualRegistry,
+  registerModule,
+  extendDatabaseTable,
+  inlineModuleRuntime,
+  registerDatabaseTable,
+} from '@frigear-nu/module-kit/utils'
+import type {
+  ModuleOptions,
+  RegisteredStripeAccountResolver,
+  RegisteredStripeEventHandler,
+  StripeEventHandlerContext,
+  StripePublicRuntimeConfig,
+  StripeRuntimeConfig,
+} from './types'
 
 export type {
   ModuleOptions,
@@ -16,8 +30,15 @@ export type {
   StripeEventHandler,
   StripeEventHandlerContext,
   RegisteredStripeEventHandler,
+  RegisteredStripeAccountResolver,
   StripeRuntimeConfig,
   StripePublicRuntimeConfig,
+  StripeAccount,
+  StripeAccountsMode,
+  StripeAccountResolveInput,
+  StripeAccountResolver,
+  StripeAccountClient,
+  StripeAccountOptions,
 } from './types'
 
 declare module '@nuxt/schema' {
@@ -28,6 +49,7 @@ declare module '@nuxt/schema' {
   interface NuxtOptions {
     stripe?: ModuleOptions & {
       _handlers?: RegisteredStripeEventHandler[]
+      _accountResolver?: RegisteredStripeAccountResolver
     }
   }
 
@@ -52,12 +74,15 @@ export const STRIPE_API_VERSION = '2026-09-30.endive'
 
 export const DEFAULT_WEBHOOK_PATH = '/api/stripe/webhook'
 
+/** The account id of static mode, where the keys come from runtime config. */
+export const STRIPE_DEFAULT_ACCOUNT_ID = 'default'
+
 const DEFAULT_HANDLER_ORDER = 100
 
 export default defineNuxtModule<ModuleOptions>({
   meta: { name: '@frigear-nu/stripe', configKey: 'stripe' },
   defaults: {
-    settings: { webhookPath: DEFAULT_WEBHOOK_PATH },
+    settings: { webhookPath: DEFAULT_WEBHOOK_PATH, accounts: 'static' },
   },
   moduleDependencies: {
     '@nuxthub/core': {
@@ -77,6 +102,11 @@ export default defineNuxtModule<ModuleOptions>({
     const resolver = createResolver(import.meta.url)
     const configuredPath = options.settings?.webhookPath || DEFAULT_WEBHOOK_PATH
     const webhookPath = configuredPath.startsWith('/') ? configuredPath : `/${configuredPath}`
+    const accounts = options.settings?.accounts ?? 'static'
+    if (accounts !== 'static' && accounts !== 'dynamic') {
+      throw new Error(`[@frigear-nu/stripe] \`stripe.settings.accounts\` must be 'static' or 'dynamic', got ${JSON.stringify(accounts)}.`)
+    }
+    const dynamic = accounts === 'dynamic'
 
     if (!nuxt.options.hub?.kv) {
       throw new Error('[@frigear-nu/stripe] NuxtHub KV is required for webhook idempotency. Set `hub: { kv: true }` in your Nuxt config.')
@@ -96,12 +126,22 @@ export default defineNuxtModule<ModuleOptions>({
 
     // `webhookPath` is registered at a Stripe endpoint, so it is configurable and ignores the `/api/stripe` base.
     addModuleRoutes(resolver, [{ method: 'post', path: webhookPath, file: 'webhook.post' }], { base: '/api/stripe' })
+    if (dynamic) {
+      // One webhook endpoint per account in Stripe (`<webhookPath>/<account id>`), so the account is known before the
+      // signature is checked. The plain path stays, for resolvers that find the account from the request itself.
+      addModuleRoutes(resolver, [
+        { method: 'post', path: `${webhookPath.replace(/\/+$/, '')}/:account`, file: 'webhook.post' },
+        // The publishable key of the request's account, for Stripe.js (static mode has it in public runtime config).
+        { method: 'get', path: 'publishable-key', file: 'publishable-key.get' },
+      ], { base: '/api/stripe' })
+    }
 
     addServerImportsDir(resolver.resolve('./runtime/server/utils'))
     inlineModuleRuntime(nuxt, resolver)
     addServerImports([
       { name: 'onStripeEvent', from: resolver.resolve('./runtime/utils/registry') },
       { name: 'defineStripeEventHandler', from: resolver.resolve('./runtime/utils/handlers') },
+      { name: 'defineStripeAccountResolver', from: resolver.resolve('./runtime/utils/accounts') },
     ])
 
     addTypeTemplate({
@@ -128,9 +168,37 @@ export const handlers = [${registered.map((entry, index) =>
 `,
     })
 
+    addTypeTemplate({
+      filename: 'types/stripe-accounts.d.ts',
+      getContents: () => `declare module '#stripe/accounts' {
+  import type { StripeAccountResolver, StripeAccountsMode } from ${JSON.stringify(resolver.resolve('./types'))}
+  export const mode: StripeAccountsMode
+  export const resolver: StripeAccountResolver | undefined
+}
+`,
+    }, { nuxt: true, nitro: true })
+
+    // The accounts mode and the resolver registered through `registerStripeAccountResolver` (dynamic mode), bundled
+    // once every module is done, like the handlers.
+    defineVirtualRegistry(nuxt, {
+      filename: '#stripe/accounts',
+      target: 'server',
+      collect: () => (dynamic ? nuxt.options.stripe?._accountResolver : undefined),
+      contents: registered => registered
+        ? `import resolver from ${JSON.stringify(registered.file)}\nexport const mode = 'dynamic'\nexport { resolver }\n`
+        : `export const mode = ${JSON.stringify(accounts)}\nexport const resolver = undefined\n`,
+    })
+
     extendDatabaseTable(nuxt, {
       resolver,
       file: dialect => `./runtime/server/db/schema.${dialect}`,
     })
+    if (dynamic) {
+      // A customer per (account, user). Static mode adds no table, so existing apps need no migration.
+      registerDatabaseTable(nuxt, {
+        resolver,
+        schema: dialect => `./runtime/server/db/customers.${dialect}`,
+      })
+    }
   },
 })

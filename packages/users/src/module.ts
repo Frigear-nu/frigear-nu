@@ -377,6 +377,9 @@ export default defineNuxtModule<ModuleOptions>({
 
     if (adminPagePath) {
       addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/admin-menus'), menu: 'admin' })
+      // ⌘K: "Add user" under Actions, and a Users group that finds people as you type.
+      const { registerAdminSearch } = await import('@frigear-nu/admin/utils')
+      registerAdminSearch(nuxt, resolver.resolve('./runtime/app/admin-search'))
     }
 
     nuxt.options.runtimeConfig.public.users = {

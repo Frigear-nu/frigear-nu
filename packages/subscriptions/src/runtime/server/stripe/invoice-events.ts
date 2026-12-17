@@ -29,7 +29,7 @@ export default defineStripeEventHandler<InvoiceEventType>(async (event, ctx) => 
   if (invoice.total === 0 && invoice.amount_paid === 0) return // Free trial / fully discounted: nothing was charged.
 
   const status = statusFor[event.type]
-  const paymentIntentId = await findPaymentIntent(invoice)
+  const paymentIntentId = await findPaymentIntent(ctx.stripe, invoice)
   const line = invoice.lines?.data?.[0]
 
   const payload: InvoicePaymentEvent = {
@@ -44,15 +44,16 @@ export default defineStripeEventHandler<InvoiceEventType>(async (event, ctx) => 
     paymentIntentId,
     paidAt: invoice.status_transitions?.paid_at ? new Date(invoice.status_transitions.paid_at * 1000) : null,
     createdAt: new Date(invoice.created * 1000),
+    accountId: ctx.account.id,
   }
   await useNitroApp().hooks.callHook('subscriptions:invoice', { invoice: payload })
 })
 
 // Invoice events carry no payment intent; look it up so a later refund (matched by payment intent) finds the payment.
-async function findPaymentIntent(invoice: Stripe.Invoice): Promise<string | null> {
+async function findPaymentIntent(stripe: Stripe, invoice: Stripe.Invoice): Promise<string | null> {
   if (invoice.status !== 'paid') return null
   try {
-    const { data } = await useStripe().invoicePayments.list({ invoice: invoice.id!, limit: 1 })
+    const { data } = await stripe.invoicePayments.list({ invoice: invoice.id!, limit: 1 })
     return idOf(data[0]?.payment?.payment_intent)
   }
   catch (error) {

@@ -1,4 +1,4 @@
-import type { FieldType, FormAccess, FormDefinition, FormDelivery, FormStorage, FormField, FormStep, RepeatField } from '../../types'
+import type { CompanyLookupCountry, FieldLookup, FieldType, FormAccess, FormDefinition, FormDelivery, FormStorage, FormField, FormStep, RepeatField } from '../../types'
 
 /** Where a field sits in a definition. */
 export type FieldPosition = { step: number, index: number }
@@ -75,6 +75,26 @@ export function updateStep(definition: FormDefinition, index: number, patch: Par
 /** Every field key of the definition (markdown blocks included). */
 export function allFieldKeys(definition: FormDefinition): Set<string> {
   return new Set(definition.steps.flatMap(step => step.fields.map(field => field.key)))
+}
+
+/** Fields a company lookup on the field `key` may fill: the other top-level `text` and `textarea` fields of the form. */
+export function lookupFillFields(definition: FormDefinition, key: string): FormField[] {
+  return definition.steps.flatMap(step => step.fields.filter(field => field.key !== key && (field.type === 'text' || field.type === 'textarea')))
+}
+
+/**
+ * The next `lookup` of a field: `country: null` turns it off, a country turns it on (keeping the fills), and `fill`
+ * sets or clears (`undefined`) one fill target. Empty fills are dropped.
+ */
+export function setLookup(
+  current: FieldLookup | undefined,
+  patch: { country: CompanyLookupCountry | null } | { fill: keyof NonNullable<FieldLookup['fill']>, key: string | undefined },
+): FieldLookup | undefined {
+  if ('country' in patch) return patch.country ? { ...current, type: 'company', country: patch.country } : undefined
+  if (!current) return undefined
+  const fill = Object.fromEntries(Object.entries({ ...current.fill, [patch.fill]: patch.key }).filter(([, key]) => key))
+  const { fill: _old, ...rest } = current
+  return Object.keys(fill).length ? { ...rest, fill } : rest
 }
 
 function uniqueName(taken: Set<string>, base: string, separator: string): string {

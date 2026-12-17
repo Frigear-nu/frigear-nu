@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/teams",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Teams for the frigear ecosystem: teams owned by an operation or the platform, members, role ladders per team kind and role mapping rules.",
   "keywords": [
     "frigear-module",
@@ -87,7 +87,7 @@
     "@frigear-nu/users": "workspace:^",
     "@libsql/client": "^0.18.0",
     "@nuxt/kit": "catalog:",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",

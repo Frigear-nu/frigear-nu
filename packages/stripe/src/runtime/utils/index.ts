@@ -3,6 +3,8 @@
 export { registerStripeEventHandler, defineStripeEventHandler } from './handlers'
 export type { RegisterStripeEventHandlerOptions } from './handlers'
 export { onStripeEvent } from './registry'
+export { registerStripeAccountResolver, defineStripeAccountResolver, getStripeAccountsModeOf } from './accounts'
+export type { RegisterStripeAccountResolverOptions } from './accounts'
 export type {
   ModuleOptions,
   StripeEventType,
@@ -10,6 +12,13 @@ export type {
   StripeEventHandler,
   StripeEventHandlerContext,
   RegisteredStripeEventHandler,
+  RegisteredStripeAccountResolver,
   StripeRuntimeConfig,
   StripePublicRuntimeConfig,
+  StripeAccount,
+  StripeAccountsMode,
+  StripeAccountResolveInput,
+  StripeAccountResolver,
+  StripeAccountClient,
+  StripeAccountOptions,
 } from '../../types'

@@ -19,7 +19,8 @@ export default defineEventHandler(async (event): Promise<CheckoutResponse> => {
   const config = useRuntimeConfig()
   const pages = config.public.subscriptions?.pages ?? {}
   const configuredPlans = config.subscriptions?.plans ?? {}
-  const stripe = useStripe()
+  // The request's Stripe account (the one account in static mode).
+  const { account, stripe } = await useStripeAccount(event)
 
   const successUrl = resolveSameOriginUrl(event, body.successUrl, { fallback: pages.success ?? pages.membership, name: 'successUrl' })
   const cancelUrl = resolveSameOriginUrl(event, body.cancelUrl, { fallback: pages.cancel ?? pages.membership, name: 'cancelUrl' })
@@ -31,7 +32,9 @@ export default defineEventHandler(async (event): Promise<CheckoutResponse> => {
   const rows = await db.select().from(schema.subscriptions)
     .where(eq(schema.subscriptions.userId, user.id))
     .orderBy(desc(schema.subscriptions.createdAt))
-  const existing = rows.find(row => row.source !== 'manual' && LIVE_STATUSES.includes(row.status) && !row.endedAt)
+  // With dynamic Stripe accounts only a subscription in the request's account can be changed here.
+  const existing = rows.find(row => row.source !== 'manual' && LIVE_STATUSES.includes(row.status) && !row.endedAt
+    && subscriptionsRowInAccount(row, account.id))
 
   // A subscription that is set to end can be resumed by picking its own price again.
   if (existing?.priceId === priceId && existing.cancelAtPeriodEnd) {
@@ -76,7 +79,7 @@ export default defineEventHandler(async (event): Promise<CheckoutResponse> => {
     return { updated: true, kind: change }
   }
 
-  const customer = await ensureStripeCustomer(user.id)
+  const customer = await ensureStripeCustomer(user.id, { account })
   const session = await stripe.checkout.sessions.create({ ...hookContext.params, customer })
   if (!session.url) throw apiError(502, 'bad_gateway', 'Stripe did not return a checkout URL.')
   return { url: session.url }

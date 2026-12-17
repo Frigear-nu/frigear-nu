@@ -10,8 +10,8 @@ A module for the account area (profile, security, API tokens pages) in the main 
 - 🔒 Change your password.
 - 🔑 Manage passkeys (via `@frigear-nu/auth`'s `usePasskeys`, when WebAuthn is enabled there).
 - 🧩 Overridable composable (`useAccount`) and opt-in profile/security pages (built with [`@nuxt/ui`](https://ui.nuxt.com)).
-- 🗂️ An `account` layout: a settings page inside the public site (the site header and footer stay), with a centred
-  `max-w-5xl` content column. Wide screens get a left section list with the signed-in user, narrow screens a
+- 🗂️ An `account` layout: a settings page inside the public site (the site header and footer stay), with the content at
+  the site's container width. Wide screens get a left section list with the signed-in user, narrow screens a
   `PageSectionSwitcher`, both built from the `account` menu of `@frigear-nu/menu` (when installed). Plus an overview
   page listing the same entries, and an `account.overview` widget area (when `@frigear-nu/widget` is installed).
 

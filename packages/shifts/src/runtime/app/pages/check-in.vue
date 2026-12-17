@@ -71,43 +71,50 @@ useHead({ title: () => t('scanner.title', 'Check in') })
 </script>
 
 <template>
-  <UContainer>
-    <UPage>
-      <UPageHeader
-        :title="t('scanner.title', 'Check in')"
-        :description="t('scanner.description', 'Scan the QR pass of a person on your team, or type the code under it.')"
+  <!-- Centred on the screen like the sign-in pages: one task, done at the gate. -->
+  <UContainer class="flex min-h-[calc(100dvh-var(--ui-header-height,4rem))] flex-col items-center justify-center py-12 sm:py-16">
+    <div class="flex w-full max-w-md flex-col gap-6">
+      <div class="flex flex-col items-center gap-1.5 text-center">
+        <h1 class="text-xl font-semibold text-highlighted">
+          {{ t('scanner.title', 'Check in') }}
+        </h1>
+        <p class="text-sm text-muted">
+          {{ t('scanner.description', 'Scan the QR pass of a person on your team, or type the code under it.') }}
+        </p>
+      </div>
+      <UAlert
+        v-if="result"
+        :color="result.tone"
+        variant="subtle"
+        :icon="result.tone === 'success' ? 'i-lucide-check-circle' : result.tone === 'warning' ? 'i-lucide-info' : 'i-lucide-circle-alert'"
+        :title="result.title"
+        :description="result.description"
       />
-      <UPageBody class="mx-auto flex w-full max-w-md flex-col gap-4">
-        <UAlert
-          v-if="result"
-          :color="result.tone"
-          variant="subtle"
-          :icon="result.tone === 'success' ? 'i-lucide-check-circle' : result.tone === 'warning' ? 'i-lucide-info' : 'i-lucide-circle-alert'"
-          :title="result.title"
-          :description="result.description"
-        />
-        <ShiftQrScanner
-          :paused="busy"
-          @detect="scan"
-        />
-        <form
-          class="flex gap-2"
-          @submit.prevent="scan(code)"
-        >
-          <UInput
-            v-model="code"
-            :placeholder="t('scanner.codePlaceholder', 'Code')"
-            :aria-label="t('scanner.code', 'Check-in code')"
-            autocomplete="off"
-            class="flex-1"
+      <SectionCard>
+        <div class="flex flex-col gap-4">
+          <ShiftQrScanner
+            :paused="busy"
+            @detect="scan"
           />
-          <UButton
-            type="submit"
-            :loading="busy"
-            :label="t('scanner.checkInAction', 'Check in person')"
-          />
-        </form>
-      </UPageBody>
-    </UPage>
+          <form
+            class="flex gap-2"
+            @submit.prevent="scan(code)"
+          >
+            <UInput
+              v-model="code"
+              :placeholder="t('scanner.codePlaceholder', 'Code')"
+              :aria-label="t('scanner.code', 'Check-in code')"
+              autocomplete="off"
+              class="flex-1"
+            />
+            <UButton
+              type="submit"
+              :loading="busy"
+              :label="t('scanner.checkInAction', 'Check in person')"
+            />
+          </form>
+        </div>
+      </SectionCard>
+    </div>
   </UContainer>
 </template>

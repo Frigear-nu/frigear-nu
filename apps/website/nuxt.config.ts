@@ -528,6 +528,8 @@ export default defineNuxtConfig({
   // Without credentials pushes only go to the server log. FCM and APNs credentials come from NUXT_PUSH_* (see
   // .env.example). Users choose their notification channels at /account/notifications (@frigear-nu/preferences).
   push: {},
+
+  schemaOrg: { identity: { type: 'Organization', name: 'Frigear.nu', logo: '/logo.png' } },
   shifts: {
     // Shift times follow the app's time zone (`frigearUi.timeZone` in app.config.ts).
     // Station codes are signed with a key derived from NUXT_APP_SECRET, or NUXT_SHIFTS_STATION_KEY (see .env.example).

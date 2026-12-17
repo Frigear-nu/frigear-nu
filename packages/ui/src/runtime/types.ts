@@ -83,6 +83,8 @@ export interface AppShellProps {
   searchGroups?: CommandPaletteGroup[]
   /** Label of the search button. */
   searchLabel?: string
+  /** Shows the palette's loading icon, e.g. while groups that search on the server are waiting for results. */
+  searchLoading?: boolean
   /** A link in the sidebar footer, above `#sidebar-footer`. */
   backTo?: AppShellBackTo
   /** Full-width body instead of `max-w-7xl`; pages can also ask with `definePageMeta({ wide: true })`. */

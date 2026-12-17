@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/payments",
-  "version": "0.6.0",
+  "version": "0.6.3",
   "description": "One-time payments (Stripe Checkout, refunds and payment lifecycle hooks) for the frigear ecosystem, built on @frigear-nu/stripe.",
   "keywords": [
     "frigear-module",
@@ -91,7 +91,7 @@
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",
-    "stripe": "^23.1.0",
+    "stripe": "^23.3.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

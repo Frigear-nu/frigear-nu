@@ -46,18 +46,23 @@ async function fetchPrices(stripe: Stripe, refs: PlanPriceRef[]): Promise<Map<st
   return byRef
 }
 
-/** The configured plans with their live prices from Stripe, cached in KV for ~5 minutes. Unfiltered. */
-export async function getResolvedPlans(): Promise<ResolvedPlan[]> {
+/**
+ * The configured plans with their live prices from Stripe, cached in KV for ~5 minutes. Unfiltered. With dynamic Stripe
+ * accounts the prices come from the request's account (`event`), cached per account.
+ */
+export async function getResolvedPlans(event?: H3Event): Promise<ResolvedPlan[]> {
   const config = useRuntimeConfig().subscriptions?.plans ?? {}
   const entries = Object.entries(config)
   if (!entries.length) return []
 
+  // Prices differ per account with dynamic Stripe accounts, so they are cached per account. Static keys are unchanged.
+  const account = getStripeAccountsMode() === 'dynamic' ? await resolveStripeAccount(event) : undefined
   // The cache key changes with the plan config so editing the config never serves stale plans.
-  const cacheKey = `subscriptions:plans:${JSON.stringify(config)}`
+  const cacheKey = `subscriptions:plans:${account ? `${account.id}:` : ''}${JSON.stringify(config)}`
   const cached = await kv.get<ResolvedPlan[]>(cacheKey).catch(() => null)
   if (cached) return cached
 
-  const stripe = useStripe()
+  const { stripe } = await useStripeAccount(account ?? event)
   const prices = await fetchPrices(stripe, entries.flatMap(([, plan]) => plan.prices))
 
   const plans: ResolvedPlan[] = entries
@@ -85,7 +90,7 @@ export async function getResolvedPlans(): Promise<ResolvedPlan[]> {
 /** Resolved plans passed through the `subscriptions:plans:filter` policy hook. */
 export async function getAvailablePlans(event?: H3Event): Promise<ResolvedPlan[]> {
   const config = useRuntimeConfig().subscriptions?.plans ?? {}
-  let plans = structuredClone(await getResolvedPlans())
+  let plans = structuredClone(await getResolvedPlans(event))
 
   // Seasonal plans: hidden for new subscribers inside a disabled range; subscribers keep seeing everything.
   if (Object.values(config).some(plan => plan.availability?.disabledRanges?.length)) {

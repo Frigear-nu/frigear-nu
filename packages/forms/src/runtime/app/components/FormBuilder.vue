@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormDefinition } from '../../../types'
-import { fieldTypes } from '../../utils'
+import { fieldTypes, lookupFillFields } from '../../utils'
 import type { FieldPosition } from '../../utils'
 import { useCaptchaSecrets } from '../composables/useCaptchaSecrets'
 import { useFormBuilderEditor } from '../composables/useFormBuilderEditor'
@@ -165,6 +165,7 @@ const insertItems = (at: FieldPosition) => [typeItems(at)]
                       :at="selection.at"
                       :steps="stepped ? definition.steps : undefined"
                       :condition-fields="conditionFields(selection.at.step, selection.at.index)"
+                      :lookup-fields="lookupFillFields(definition, selectedField.key)"
                       :form-id="formId"
                       :secrets="secrets"
                       :drafts="definition.submit?.drafts !== false"

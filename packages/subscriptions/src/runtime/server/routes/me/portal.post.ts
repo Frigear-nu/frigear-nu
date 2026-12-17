@@ -13,7 +13,9 @@ export default defineEventHandler(async (event) => {
     name: 'returnUrl',
   })
 
-  const customer = await ensureStripeCustomer(user.id)
-  const session = await useStripe().billingPortal.sessions.create({ customer, return_url: returnTo })
+  // The customer of the request's Stripe account (the one account in static mode).
+  const { account, stripe } = await useStripeAccount(event)
+  const customer = await ensureStripeCustomer(user.id, { account })
+  const session = await stripe.billingPortal.sessions.create({ customer, return_url: returnTo })
   return { url: session.url }
 })

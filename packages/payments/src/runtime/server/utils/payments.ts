@@ -8,6 +8,19 @@ import { newId } from '@frigear-nu/module-kit/id'
 
 type PaymentRow = typeof schema.payments.$inferSelect
 
+/**
+ * The Stripe account a payment lives in: the `account_id` column, which only exists with dynamic Stripe accounts
+ * (`stripe.settings.accounts: 'dynamic'`). `null` in static mode and for rows stored before the column existed.
+ */
+export function getPaymentAccountId(row: PaymentRow): string | null {
+  return (row as PaymentRow & { accountId?: string | null }).accountId ?? null
+}
+
+/** The `account_id` value to store for a payment in `accountId`, or nothing in static mode (there is no column). */
+function paymentAccountValues(accountId: string | null | undefined): { accountId?: string | null } {
+  return getStripeAccountsMode() === 'dynamic' ? { accountId: accountId ?? null } : {}
+}
+
 export function toPaymentDto(row: PaymentRow): PaymentDto {
   return {
     id: row.id,
@@ -106,8 +119,9 @@ export async function createPayment(input: CreatePaymentInput, event?: H3Event):
   if (amount <= 0) throw badRequest('The payment amount must be greater than zero.')
 
   const config = useRuntimeConfig().payments
-  const stripe = useStripe()
-  const customer = await ensureStripeCustomer(input.userId)
+  // Static mode: the one account. Dynamic mode: the given account, else the request's.
+  const { account, stripe } = await useStripeAccount(input.account ?? event)
+  const customer = await ensureStripeCustomer(input.userId, { account })
   const id = newPaymentId()
   const params = await buildCheckoutParams({
     paymentId: id,
@@ -138,6 +152,7 @@ export async function createPayment(input: CreatePaymentInput, event?: H3Event):
       checkoutSessionId: session.id,
       metadata: input.metadata ?? null,
       items: input.items,
+      ...paymentAccountValues(account.id),
     }).returning()
     return { payment: toPaymentDto(row!), url: session.url }
   }
@@ -185,8 +200,9 @@ export async function resumePayment(paymentId: string, userId: number, event?: H
     throw conflict('This payment is already paid.')
   }
 
-  const stripe = useStripe()
   if (!row.checkoutSessionId) throw conflict('This payment cannot be resumed.')
+  // The session lives in the payment's own account, whatever account the request is for.
+  const { account, stripe } = await useStripeAccount(getPaymentAccountId(row) ?? event)
   const session = await stripe.checkout.sessions.retrieve(row.checkoutSessionId)
   if (session.status === 'open' && session.url) return { url: session.url }
   if (session.status === 'complete') throw conflict('This payment is already paid.')
@@ -200,7 +216,7 @@ export async function resumePayment(paymentId: string, userId: number, event?: H
   const items: PaymentItem[] = row.items?.length
     ? row.items
     : [{ name: row.description ?? 'Payment', amount: row.amount, currency: row.currency }]
-  const customer = await ensureStripeCustomer(userId)
+  const customer = await ensureStripeCustomer(userId, { account })
   const params = await buildCheckoutParams({
     paymentId: row.id,
     userId,
@@ -226,8 +242,11 @@ export async function resumePayment(paymentId: string, userId: number, event?: H
 /**
  * Refunds a paid payment (fully, or `amount` minor units). The status change is applied by the
  * `charge.refunded` Stripe event, so the `payments:refunded` hook fires once from one place.
+ *
+ * With dynamic Stripe accounts the refund goes to the payment's own account; `event` (the request's account) is only
+ * used for payments stored without one.
  */
-export async function refundPayment(paymentId: string, options: { amount?: number } = {}): Promise<void> {
+export async function refundPayment(paymentId: string, options: { amount?: number, event?: H3Event } = {}): Promise<void> {
   const [row] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)).limit(1)
   if (!row) throw notFound('Payment not found.')
   if (!row.paymentIntentId || (row.status !== 'paid' && row.status !== 'partially_refunded')) {
@@ -237,7 +256,8 @@ export async function refundPayment(paymentId: string, options: { amount?: numbe
     throw badRequest('Invalid refund amount.')
   }
 
-  await useStripe().refunds.create({
+  const { stripe } = await useStripeAccount(getPaymentAccountId(row) ?? options.event)
+  await stripe.refunds.create({
     payment_intent: row.paymentIntentId,
     ...(options.amount !== undefined ? { amount: options.amount } : {}),
   })
@@ -272,6 +292,7 @@ export async function recordInvoicePayment(input: InvoicePaymentInput): Promise<
     invoiceId: input.invoiceId,
     paymentIntentId: input.paymentIntentId,
     paidAt: input.status === 'paid' ? input.paidAt ?? new Date() : null,
+    ...(input.accountId ? paymentAccountValues(input.accountId) : {}),
   }
   const [row] = existing
     ? await db.update(schema.payments).set(values).where(eq(schema.payments.id, existing.id)).returning()

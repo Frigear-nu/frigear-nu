@@ -47,6 +47,12 @@ describe('admin area', async () => {
     expect(active).toContain('aria-current')
   })
 
+  it('labels the back link with `settings.backLabel`', async () => {
+    const html = await $fetch<string>('/admin/things')
+    expect(html).toMatch(/<a[^>]*href="\/app"[^>]*>[\s\S]*?Back to the app/)
+    expect(html).not.toContain('Back to the site')
+  })
+
   it('keeps the colour-mode toggle out of the navbar', async () => {
     const html = await $fetch<string>('/admin/things')
     expect(html).not.toContain('Switch to dark mode')
@@ -83,6 +89,20 @@ describe('admin area', async () => {
   it('renders exactly one h1: the page heading, not the shell navbar', async () => {
     const html = await $fetch<string>('/admin/things')
     expect(html.match(/<h1/g)).toHaveLength(1)
+  })
+
+  it('merges every ⌘K source into the palette groups, ordered, without copying the layout', async () => {
+    const html = await $fetch<string>('/admin/search-probe')
+    const json = /<pre id="search-probe">([^<]*)<\/pre>/.exec(html)?.[1]?.replaceAll('&quot;', '"')
+    expect(JSON.parse(json ?? 'null')).toEqual([
+      // `order: 0` and no label: first, without a heading; the fallback of a missing translation key.
+      { id: 'admin-search-top', label: null, items: ['Top item'] },
+      { id: 'admin-search-manage', label: 'Manage', items: ['Things'] },
+      // `extendAdminSearch` (default group) first, then the definer that targets `actions`.
+      { id: 'admin-search-actions', label: 'Actions', items: ['Static entry', 'Definer action'] },
+      // `useAdminSearch` from the page. The `records` source only searches, so with nothing typed it draws nothing.
+      { id: 'admin-search-page-actions', label: 'This page', items: ['Probe action'] },
+    ])
   })
 
   it('leaves pages outside the base alone', async () => {

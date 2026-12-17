@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  changeMode, collapseTranslated, emailFieldKeys, patchEmailDelivery, routableFields, setEmailRecipients, setRoute, setRouteField, setStorage, setDrafts, storageWarnings, createField, pruneReferences, createStep, insertField, insertStep, dropIndex, expandTranslated, duplicateField, formDefinitionSchema, resolveAccess, setAccess, moveField, moveStep, removeField, removeStep, renameFieldKey, uniqueFieldKey, writeTranslated,
+  changeMode, collapseTranslated, emailFieldKeys, patchEmailDelivery, routableFields, setEmailRecipients, setRoute, setRouteField, setStorage, setDrafts, storageWarnings, createField, pruneReferences, createStep, insertField, insertStep, dropIndex, expandTranslated, duplicateField, formDefinitionSchema, resolveAccess, setAccess, moveField, moveStep, removeField, removeStep, renameFieldKey, uniqueFieldKey, writeTranslated, lookupFillFields, setLookup,
 } from '../../src/runtime/utils'
 import { describeIssuePath, duplicateRepeatField } from '../../src/runtime/utils/builder'
 import type { FormDefinition } from '../../src/types'
@@ -279,5 +279,34 @@ describe('repeatable group helpers', () => {
     })
     expect(describeIssuePath(form, ['steps', 0, 'fields', 9, 'key'])).toEqual({ step: 0, rest: ['fields', 9, 'key'] })
     expect(describeIssuePath(form, ['steps', 3, 'id'])).toEqual({ rest: ['steps', 3, 'id'] })
+  })
+})
+
+describe('company lookup', () => {
+  it('offers the other top-level text and textarea fields as fill targets', () => {
+    const form: FormDefinition = {
+      mode: 'stepped',
+      storage: 'db',
+      steps: [
+        { id: 'a', fields: [{ key: 'cvr', type: 'text' }, { key: 'name', type: 'text' }, { key: 'mail', type: 'email' }] },
+        { id: 'b', fields: [{ key: 'notes', type: 'textarea' }, { key: 'group', type: 'repeat', repeat: { fields: [{ key: 'inner', type: 'text' }] } }] },
+      ],
+    }
+    expect(lookupFillFields(form, 'cvr').map(field => field.key)).toEqual(['name', 'notes'])
+  })
+
+  it('turns a lookup on and off and keeps the fills when the country changes', () => {
+    const on = setLookup(undefined, { country: 'DK' })
+    expect(on).toEqual({ type: 'company', country: 'DK' })
+    const filled = setLookup(on, { fill: 'name', key: 'company' })
+    expect(setLookup(filled, { country: 'NO' })).toEqual({ type: 'company', country: 'NO', fill: { name: 'company' } })
+    expect(setLookup(filled, { country: null })).toBeUndefined()
+  })
+
+  it('drops cleared fills and an empty fill object', () => {
+    const lookup = { type: 'company' as const, country: 'DK' as const, fill: { name: 'company', city: 'city' } }
+    expect(setLookup(lookup, { fill: 'city', key: undefined })).toEqual({ type: 'company', country: 'DK', fill: { name: 'company' } })
+    expect(setLookup({ ...lookup, fill: { name: 'company' } }, { fill: 'name', key: undefined })).toEqual({ type: 'company', country: 'DK' })
+    expect(setLookup(undefined, { fill: 'name', key: 'company' })).toBeUndefined()
   })
 })

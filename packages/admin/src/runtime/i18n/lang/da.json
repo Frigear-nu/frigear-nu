@@ -21,7 +21,8 @@
       "description": "Administration"
     },
     "search": {
-      "goTo": "Gå til"
+      "goTo": "Gå til",
+      "actions": "Handlinger"
     },
     "permissions": {
       "access": "Adgang til administrationen",

@@ -18,7 +18,7 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+  <UContainer>
     <NuxtImg
       :src="desktop"
       :alt="alt"
@@ -37,5 +37,5 @@ withDefaults(defineProps<{
       class="block w-full rounded-xl object-cover md:hidden"
       :style="{ aspectRatio: `${mobileWidth} / ${mobileHeight}` }"
     />
-  </div>
+  </UContainer>
 </template>

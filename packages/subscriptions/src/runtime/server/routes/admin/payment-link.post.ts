@@ -17,7 +17,8 @@ export default defineEventHandler(async (event): Promise<PaymentLinkResponse> =>
   const body = await readValidatedBody(event, bodySchema.parse)
   const origin = getRequestURL(event).origin
   const pages = useRuntimeConfig().public.subscriptions?.pages ?? {}
-  const stripe = useStripe()
+  // The request's Stripe account (the one account in static mode).
+  const { account, stripe } = await useStripeAccount(event)
 
   const current = currentEntitledRow(await listUserSubscriptionRows(target.id))
   if (current && current.source !== 'manual') {
@@ -25,11 +26,11 @@ export default defineEventHandler(async (event): Promise<PaymentLinkResponse> =>
   }
 
   // Staff may pick any configured plan, so the per-request plan filter hook is not applied here.
-  const { priceId, planKey } = await resolveCheckoutTarget(stripe, await getResolvedPlans(), body)
+  const { priceId, planKey } = await resolveCheckoutTarget(stripe, await getResolvedPlans(event), body)
   // Paying the link confers the plan's roles: never to oneself, never more than the staff member holds (403 `forbidden`).
   await assertSubscriptionsGrantAllowed(event, actor, target.id, planKey)
 
-  const customer = await ensureStripeCustomer(target.id)
+  const customer = await ensureStripeCustomer(target.id, { account })
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
     customer,

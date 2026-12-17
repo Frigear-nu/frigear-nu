@@ -1,6 +1,6 @@
 {
   "name": "@frigear-nu/auth",
-  "version": "0.7.0",
+  "version": "0.7.2",
   "description": "Authentication for the frigear ecosystem: server-side sign-in flows (password, magic link, OAuth, passkeys), user API tokens and a shared requireAuth with scopes, or a public PKCE client mode for SPAs, Capacitor and Tauri apps.",
   "keywords": [
     "frigear-module",
@@ -187,8 +187,8 @@
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "h3": "catalog:",
-    "jose": "^6.2.17",
-    "nuxt-auth-utils": "^0.6.2",
+    "jose": "^6.3.1",
+    "nuxt-auth-utils": "^0.6.4",
     "scule": "^1.3.0",
     "zod": "^4.6.7"
   },

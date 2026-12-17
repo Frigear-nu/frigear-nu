@@ -1,225 +1,349 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
-import { $fetch } from '#imports'
+import { $fetch, useUiT } from '#imports'
+import { normalizeIconName, parseIconId, suggestedIcons, toStoredIcon } from '../../shared/icon'
 
 type FormItem = {
+  /** Iconify collections to search. Kept for older callers; prefer `libraries`. */
   options?: string[]
 }
 
 const props = withDefaults(defineProps<{
+  /** Iconify collections to search, e.g. `['lucide']`. Every collection when empty. */
+  libraries?: string[]
   formItem?: FormItem
+  /** Shown on the field while no icon is chosen. Defaults to "Choose an icon". */
+  placeholder?: string
+  disabled?: boolean
+  /** Shows a button that removes the icon. */
+  clearable?: boolean
 }>(), {
   formItem: () => ({}),
+  clearable: true,
 })
 
+/** The chosen icon as `i-<collection>:<name>`, e.g. `i-lucide:star`; `''` without one. */
 const model = defineModel<string>({ default: '' })
 
-// Ensure ${collection}:${name} is preserved when collection is hyphenated
-const HYPHENATED_COLLECTION_PREFIXES = [
-  'material-symbols-light',
-  'material-symbols',
-  'fluent-emoji-high-contrast',
-  'fluent-emoji-flat',
-  'fluent-emoji',
-  'simple-icons',
-  'flat-color-icons',
-  'line-md',
-  'svg-spinners',
-  'vscode-icons',
-  'game-icons',
-  'file-icons',
-  'flag-icons',
-  'circle-flags',
-  'fa6-brands',
-  'fa6-regular',
-  'fa6-solid',
-  'fa-brands',
-  'fa-regular',
-  'fa-solid',
-  'skill-icons',
-  'token-branded',
-] as const
+const t = useUiT('icon')
+const COLUMNS = 8
+const LIMIT = 96
 
-function normalizeIconName(stored: string): string {
-  if (!stored.startsWith('i-')) {
-    return stored
-  }
-
-  const body = stored.slice(2)
-
-  if (body.includes(':')) {
-    return stored
-  }
-
-  for (const prefix of HYPHENATED_COLLECTION_PREFIXES) {
-    const lead = `${prefix}-`
-
-    if (body.startsWith(lead) && body.length > lead.length) {
-      return `i-${prefix}:${body.slice(lead.length)}`
-    }
-  }
-
-  return stored
-}
-
-const resolvedIconName = computed(() => normalizeIconName(model.value))
-
-const search = ref('')
-const icons = ref<string[]>([])
-const isLoading = ref(false)
-const popoverOpen = ref(false)
-
-function resolveIconLibraries(
-  fieldOptions: string[] | undefined,
-  globalLibraries: string[] | undefined,
-): 'all' | string[] {
-  if (Array.isArray(fieldOptions) && fieldOptions.length > 0) {
-    return fieldOptions
-  }
-  if (Array.isArray(globalLibraries) && globalLibraries.length > 0) {
-    return globalLibraries
-  }
+const libraries = computed<'all' | string[]>(() => {
+  if (props.libraries?.length) return props.libraries
+  if (props.formItem?.options?.length) return props.formItem.options
   return 'all'
-}
-
-const iconLibraries = computed(() => {
-  return resolveIconLibraries(
-    props.formItem?.options as string[] | undefined,
-    [],
-  )
 })
 
-// Fetch icons from Iconify API
-async function fetchIcons(query: string) {
-  if (!query || query.length < 2) {
-    icons.value = []
-    return
-  }
+const current = computed(() => parseIconId(model.value))
+const currentId = computed(() => current.value ? `${current.value.prefix}:${current.value.name}` : '')
 
-  isLoading.value = true
+const open = ref(false)
+const search = ref('')
+const query = computed(() => search.value.trim())
+const results = ref<string[]>([])
+const status = ref<'idle' | 'loading' | 'done' | 'error'>('idle')
+const active = ref(0)
+const cells = ref<HTMLButtonElement[]>([])
+const searchInput = ref<{ inputRef?: HTMLInputElement } | null>(null)
+
+/** An icon id typed or pasted into the search (`lucide:star`, `i-mdi-home`), offered as is. */
+const typedId = computed(() => {
+  const id = parseIconId(query.value)
+  return id ? `${id.prefix}:${id.name}` : ''
+})
+
+const searching = computed(() => query.value.length >= 2)
+
+const items = computed(() => {
+  const list = searching.value ? results.value : suggestedIcons(libraries.value)
+  // The chosen icon comes first, so it is easy to spot and keep.
+  if (currentId.value && list.includes(currentId.value)) return [currentId.value, ...list.filter(id => id !== currentId.value)]
+  return list
+})
+
+let request = 0
+async function fetchIcons(text: string) {
+  const mine = ++request
   try {
-    const prefixes = iconLibraries.value === 'all' ? '' : iconLibraries.value.join(',')
-    const data = await $fetch<{ icons?: string[] }>(
-      `https://api.iconify.design/search?query=${encodeURIComponent(query)}&limit=30` + (prefixes ? `&prefixes=${prefixes}` : ''),
-    )
-    icons.value = data.icons || []
+    const params = new URLSearchParams({ query: text, limit: String(LIMIT) })
+    if (libraries.value !== 'all') params.set('prefixes', libraries.value.join(','))
+    const data = await $fetch<{ icons?: string[] }>(`https://api.iconify.design/search?${params}`)
+    if (mine !== request) return
+    results.value = data.icons ?? []
+    status.value = 'done'
   }
   catch {
-    icons.value = []
-  }
-  finally {
-    isLoading.value = false
+    if (mine !== request) return
+    results.value = []
+    status.value = 'error'
   }
 }
 
-const debouncedFetch = useDebounceFn(fetchIcons, 300)
+const debouncedFetch = useDebounceFn(fetchIcons, 250)
 
-watch(search, (value) => {
-  debouncedFetch(value)
+watch(query, (text) => {
+  active.value = 0
+  // A typed id is offered as is; searching for it would only add a confusing "no icons match".
+  if (text.length < 2 || parseIconId(text)) {
+    request++
+    results.value = []
+    status.value = 'idle'
+    return
+  }
+  status.value = 'loading'
+  debouncedFetch(text)
 })
 
-function selectIcon(icon: string) {
-  model.value = `i-${icon}`
-  popoverOpen.value = false
-  search.value = ''
-  icons.value = []
+function retry() {
+  status.value = 'loading'
+  fetchIcons(query.value)
 }
+
+// Start each opening fresh; clearing on close would swap the grid while the popover fades out.
+watch(open, (value) => {
+  if (value) search.value = ''
+})
+
+const trigger = ref<{ $el?: HTMLElement } | null>(null)
+
+function pick(id: string) {
+  model.value = toStoredIcon(id)
+  open.value = false
+  // The focused cell goes away with the popover; hand focus back to the field.
+  nextTick(() => trigger.value?.$el?.focus())
+}
+
+function clear() {
+  model.value = ''
+}
+
+// Roving focus over the grid: arrows move, Enter/Space pick (native button click), Home/End jump.
+
+function focusCell(index: number) {
+  if (!items.value.length) return
+  active.value = Math.max(0, Math.min(items.value.length - 1, index))
+  nextTick(() => cells.value[active.value]?.focus())
+}
+
+function onGridKey(event: KeyboardEvent) {
+  const moves: Record<string, number> = {
+    ArrowRight: 1,
+    ArrowLeft: -1,
+    ArrowDown: COLUMNS,
+    ArrowUp: -COLUMNS,
+  }
+  if (event.key === 'Home') focusCell(0)
+  else if (event.key === 'End') focusCell(items.value.length - 1)
+  else if (event.key === 'ArrowUp' && active.value < COLUMNS) searchInput.value?.inputRef?.focus()
+  else if (event.key in moves) focusCell(active.value + moves[event.key]!)
+  else return
+  event.preventDefault()
+}
+
+function onSearchEnter() {
+  if (typedId.value) pick(typedId.value)
+  else if (items.value.length && (searching.value ? status.value === 'done' : true)) pick(items.value[0]!)
+}
+
+const triggerLabel = computed(() => currentId.value
+  ? t('changeLabel', 'Icon: {name}. Choose another icon', { name: currentId.value })
+  : t('chooseLabel', 'Choose an icon'))
+
+const heading = computed(() => {
+  if (!searching.value) return items.value.length ? t('suggested', 'Suggested') : ''
+  if (status.value === 'done' && results.value.length) {
+    return results.value.length >= LIMIT
+      ? t('manyResults', 'First {count} icons, type more to narrow it down', { count: LIMIT })
+      : t('results', '{count} icons', { count: results.value.length })
+  }
+  return ''
+})
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
-    <div class="flex items-center justify-center size-8 bg-muted border border-muted rounded-md shrink-0">
-      <UIcon
-        v-if="model"
-        :name="resolvedIconName"
-        class="size-5"
-      />
-      <UIcon
-        v-else
-        name="i-lucide-shapes"
-        class="size-5 text-dimmed"
-      />
-    </div>
-
-    <UInput
-      v-model="model"
-      placeholder="Select icon..."
-      class="flex-1"
+  <div class="flex items-center gap-1 w-full min-w-0">
+    <UPopover
+      v-model:open="open"
+      :content="{ side: 'bottom', align: 'start', sideOffset: 4 }"
+      :ui="{ content: 'z-auto' }"
+      :disabled="disabled"
     >
-      <template #trailing>
-        <UPopover
-          v-model:open="popoverOpen"
-          :content="{ side: 'left' }"
-          :ui="{ content: 'z-auto' }"
+      <UButton
+        ref="trigger"
+        color="neutral"
+        variant="outline"
+        :disabled="disabled"
+        :aria-label="triggerLabel"
+        class="flex-1 min-w-0 justify-start gap-2 ps-1.5"
+      >
+        <span
+          class="flex items-center justify-center size-6 rounded bg-elevated shrink-0"
+          :class="model ? 'text-default' : 'text-dimmed'"
         >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            icon="i-lucide-search"
-            class="cursor-pointer"
+          <UIcon
+            :name="model ? normalizeIconName(model) : 'i-lucide-shapes'"
+            class="size-4"
           />
+        </span>
+        <span
+          v-if="current"
+          class="truncate font-normal"
+        >
+          {{ current.name }}
+          <span class="text-dimmed">· {{ current.prefix }}</span>
+        </span>
+        <span
+          v-else-if="model"
+          class="truncate font-normal"
+        >{{ model }}</span>
+        <span
+          v-else
+          class="truncate font-normal text-dimmed"
+        >{{ placeholder ?? t('choose', 'Choose an icon') }}</span>
+        <UIcon
+          name="i-lucide-chevron-down"
+          class="ms-auto size-4 shrink-0 text-dimmed transition-transform"
+          :class="open && 'rotate-180'"
+        />
+      </UButton>
 
-          <template #content>
-            <div class="p-3 w-80">
-              <UInput
-                v-model="search"
-                placeholder="Find icons..."
-                icon="i-lucide-search"
-                autofocus
-                class="mb-3 w-full"
+      <template #content>
+        <div class="flex flex-col w-[min(22rem,calc(100vw-2rem))]">
+          <div class="p-2 border-b border-default">
+            <UInput
+              ref="searchInput"
+              v-model="search"
+              icon="i-lucide-search"
+              :placeholder="t('searchPlaceholder', 'Search icons, e.g. calendar, user, heart')"
+              :aria-label="t('search', 'Search icons')"
+              :loading="status === 'loading'"
+              autofocus
+              class="w-full"
+              @keydown.down.prevent="focusCell(0)"
+              @keydown.enter.prevent="onSearchEnter"
+            />
+          </div>
+
+          <div class="p-2 max-h-72 overflow-y-auto flex flex-col gap-2">
+            <button
+              v-if="typedId"
+              type="button"
+              class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-start hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+              @click="pick(typedId)"
+            >
+              <UIcon
+                :name="toStoredIcon(typedId)"
+                class="size-5 shrink-0"
               />
+              <span class="truncate">{{ t('useTyped', 'Use {name}', { name: typedId }) }}</span>
+            </button>
 
-              <div
-                v-if="isLoading"
-                class="flex items-center justify-center py-4"
-              >
-                <UIcon
-                  name="i-lucide-loader-2"
-                  class="size-5 animate-spin text-muted"
-                />
-              </div>
+            <p
+              v-if="heading"
+              class="px-1 text-xs text-muted"
+            >
+              {{ heading }}
+            </p>
 
-              <div
-                v-else-if="icons.length > 0"
-                style="display: grid; grid-template-columns: repeat(6, 1fr);"
-                class="gap-1.5 max-h-48 overflow-y-auto"
-              >
-                <div
-                  v-for="icon in icons"
-                  :key="icon"
-                  class="flex items-center justify-center"
-                >
-                  <TooltipButton
-                    color="neutral"
-                    variant="soft"
-                    :icon="`i-${icon}`"
-                    :tooltip="icon"
-                    @click="selectIcon(icon)"
-                  />
-                </div>
-              </div>
-              <p
-                v-else-if="search.length >= 2"
-                class="text-xs text-muted text-center py-4"
-              >
-                No icons found...
-              </p>
-
-              <p
-                v-else
-                class="text-sm text-muted text-center py-4"
-              >
-                e.g Lamp, Book or Dashboard
-              </p>
-
-              <p class="text-xs text-dimmed mt-2">
-                Libraries: {{ iconLibraries === 'all' ? 'All' : iconLibraries.join(', ') }}
-              </p>
+            <div
+              v-if="status === 'loading'"
+              class="grid grid-cols-8 gap-1"
+            >
+              <USkeleton
+                v-for="n in 16"
+                :key="n"
+                class="aspect-square rounded-md"
+              />
             </div>
-          </template>
-        </UPopover>
+
+            <div
+              v-else-if="status === 'error'"
+              class="flex flex-col items-center gap-2 py-4 text-center"
+            >
+              <p class="text-sm text-muted">
+                {{ t('error', 'Couldn’t load icons. Check your connection.') }}
+              </p>
+              <UButton
+                size="xs"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-refresh-cw"
+                :label="t('retry', 'Try again')"
+                @click="retry"
+              />
+            </div>
+
+            <div
+              v-else-if="items.length"
+              role="listbox"
+              :aria-label="heading || t('search', 'Search icons')"
+              class="grid grid-cols-8 gap-1"
+              @keydown="onGridKey"
+            >
+              <UTooltip
+                v-for="(id, index) in items"
+                :key="id"
+                :text="id"
+                :delay-duration="250"
+              >
+                <button
+                  :ref="(el) => { if (el) cells[index] = el as HTMLButtonElement }"
+                  type="button"
+                  role="option"
+                  :aria-selected="id === currentId"
+                  :aria-label="id"
+                  :tabindex="index === active ? 0 : -1"
+                  class="flex aspect-square items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+                  :class="id === currentId ? 'bg-primary/10 text-primary ring-1 ring-primary' : 'text-default hover:bg-elevated'"
+                  @click="pick(id)"
+                  @focus="active = index"
+                >
+                  <UIcon
+                    :name="toStoredIcon(id)"
+                    class="size-5"
+                  />
+                </button>
+              </UTooltip>
+            </div>
+
+            <p
+              v-else-if="!searching && !typedId"
+              class="py-4 text-center text-sm text-muted"
+            >
+              {{ t('typeToSearch', 'Type a word to search, e.g. calendar') }}
+            </p>
+
+            <p
+              v-else-if="searching && status === 'done'"
+              class="py-4 text-center text-sm text-muted"
+            >
+              {{ t('noResults', 'No icons match “{query}”. Try another English word.', { query }) }}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 border-t border-default px-3 py-2 text-xs text-dimmed">
+            <span class="truncate">
+              {{ model ? t('current', 'Chosen: {name}', { name: currentId || model }) : t('hint', 'Click an icon to choose it') }}
+            </span>
+            <span
+              v-if="libraries !== 'all'"
+              class="ms-auto shrink-0 truncate"
+            >{{ t('libraries', 'From {list}', { list: libraries.join(', ') }) }}</span>
+          </div>
+        </div>
       </template>
-    </UInput>
+    </UPopover>
+
+    <TooltipButton
+      v-if="clearable && model && !disabled"
+      color="neutral"
+      variant="ghost"
+      icon="i-lucide-x"
+      :aria-label="t('remove', 'Remove icon')"
+      :tooltip="t('removeHint', 'Removes the icon from this field')"
+      @click="clear"
+    />
   </div>
 </template>
