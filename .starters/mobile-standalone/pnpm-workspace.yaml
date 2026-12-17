@@ -14,7 +14,7 @@ minimumReleaseAgeExclude:
   # The latest @frigear-nu releases the starters use (directly or through other modules); drop these once they are
   # older than the release-age window.
   - '@frigear-nu/account@0.7.2'
-  - '@frigear-nu/admin@0.6.3'
+  - '@frigear-nu/admin@0.6.4'
   - '@frigear-nu/auth@0.7.2'
   - '@frigear-nu/authorization@0.6.9'
   - '@frigear-nu/cli@0.3.2'
