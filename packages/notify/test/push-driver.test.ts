@@ -7,6 +7,7 @@ const registered = vi.hoisted(() => vi.fn())
 vi.mock('#notify/push-driver', () => ({ default: registered }))
 vi.mock('#notify/sms-driver', () => ({ default: vi.fn() }))
 vi.mock('#notify/simple-driver', () => ({ default: vi.fn() }))
+vi.mock('nitropack/runtime', () => ({ useNitroApp: vi.fn() }))
 
 const push: PushNotification = { userIds: [1, 2], title: { da: 'Hej', en: 'Hi' }, body: 'Body', url: '/shifts/1', data: { kind: 'test' } }
 
