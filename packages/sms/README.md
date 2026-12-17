@@ -1,7 +1,7 @@
 # @frigear-nu/sms
 
-SMS for Nuxt apps: send and receive text messages through Twilio, shared Android or iOS phones paired through a
-the Sysgear phone app, or your own provider. It has numbers per provider, routing that picks a number and fails over to the
+SMS for Nuxt apps: send and receive text messages through Twilio, shared Android or iOS phones paired through the
+Sysgear phone app, or your own provider. It has numbers per provider, routing that picks a number and fails over to the
 next, an outbox and inbound log, light group sends from the admin, and `sms:*` hooks. It is the SMS driver of
 `@frigear-nu/notify` and, with `@frigear-nu/inbox`, its `sms` channel. Twilio is called with `fetch` and its webhooks
 are checked with Web Crypto, so it runs on Cloudflare Workers.
