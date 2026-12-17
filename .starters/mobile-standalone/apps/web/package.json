@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@frigear-nu/account": "^0.7.2",
-    "@frigear-nu/admin": "^0.6.3",
+    "@frigear-nu/admin": "^0.6.4",
     "@frigear-nu/auth": "^0.7.2",
     "@frigear-nu/authorization": "^0.6.9",
     "@frigear-nu/dashboard": "^0.2.2",
