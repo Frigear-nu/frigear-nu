@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colors, fonts, SITE_HOST } from '../brand'
+import { CONTENT_HEIGHT, WINDOW_WIDTH } from '../manifest'
 
-/** The window is laid out at this size; smaller windows scale it with a transform. */
-export const WINDOW_WIDTH = 1560
+/** The window is laid out at this size (manifest.ts, shared with the recorder); smaller windows scale it with a transform. */
+export { CONTENT_HEIGHT, WINDOW_WIDTH }
 export const CHROME_HEIGHT = 56
-export const CONTENT_HEIGHT = Math.round(WINDOW_WIDTH * 9 / 16)
 export const WINDOW_HEIGHT = CHROME_HEIGHT + CONTENT_HEIGHT
 export const WINDOW_LEFT = (1920 - WINDOW_WIDTH) / 2
 export const WINDOW_TOP = (1080 - WINDOW_HEIGHT) / 2

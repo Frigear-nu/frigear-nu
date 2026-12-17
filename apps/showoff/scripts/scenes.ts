@@ -3,7 +3,7 @@ import type { Page } from 'playwright'
 export type Role = 'anon' | 'admin' | 'volunteer' | 'applicant'
 
 export interface Scene {
-  /** Clip id, as the composition knows it (`public/clips/<id>.webm`). */
+  /** Clip id, as the composition knows it (`public/clips/<id>.mp4`). */
   id: string
   role: Role
   /** Path without the locale prefix; the recorder adds `/en`. `{name}` is filled from `.auth/ids.json` (seed). */
@@ -22,7 +22,8 @@ export interface Actions {
   scroll: (dy: number, ms: number) => Promise<void>
   /** `note` is a short feature label shown by the cursor for `hold` ms; every point should show off a feature. */
   /** Eases the cursor onto the element (by text or selector), the camera zooming in with it, and optionally clicks. */
-  point: (target: string, options?: { click?: boolean, ms?: number, zoom?: number, note?: string, hold?: number }) => Promise<boolean>
+  /** `loads`: the click loads part of the page (a tab, a day); the loading is edited out of the clip. */
+  point: (target: string, options?: { click?: boolean, loads?: boolean, ms?: number, zoom?: number, note?: string, hold?: number }) => Promise<boolean>
   /** Points at a link or button, clicks it and waits for the next page; the camera pulls back out on the way. */
   navigate: (target: string, options?: { ms?: number, zoom?: number, note?: string }) => Promise<boolean>
   /** Sets the camera zoom, onto `target` when given (1 = the whole page). */
@@ -162,7 +163,7 @@ export const scenes: Scene[] = [
       }
       await a.wait(700)
       // Over to the Shifts tab of the same operation: who is on now, then a festival day full of shifts.
-      await a.point(':is([role="tab"], a, button):text-is("Shifts")', { click: true, ms: 900 })
+      await a.point(':is([role="tab"], a, button):text-is("Shifts")', { click: true, loads: true, ms: 900 })
       await shown('Working now')
       await a.wait(300)
       await a.point('text=Working now', { ms: 800 })
@@ -171,7 +172,7 @@ export const scenes: Scene[] = [
       await a.wait(500)
       await a.point('text=/5\\/8/')
       await a.wait(800)
-      await a.point('button:has-text("Jan 24")', { click: true, ms: 900 })
+      await a.point('button:has-text("Jan 24")', { click: true, loads: true, ms: 900 })
       await a.wait(500)
       await a.point('text=/^Main bar$/ >> nth=-1', { ms: 1100 })
       await a.wait(1500)

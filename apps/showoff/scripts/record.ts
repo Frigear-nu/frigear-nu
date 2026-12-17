@@ -1,5 +1,5 @@
 /**
- * Records one clip per scene (`scenes.ts`) from the running demo site into `public/clips/<id>.webm`, and writes
+ * Records one clip per scene (`scenes.ts`) from the running demo site into `public/clips/<id>.mp4`, and writes
  * `public/clips/manifest.json` for the composition.
  *
  *   pnpm showoff:record                 every scene
@@ -7,19 +7,18 @@
  *   pnpm showoff:record --shots         a screenshot per scene instead of a clip (to check pages)
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
-import { BASE_URL } from './config'
+import { FPS, NOTE_PLACES, noteOffset, noteWidth, NOTE, RECORD_SIZE as SIZE, WINDOW_WIDTH } from '../src/manifest'
+import type { NotePlace, Track } from '../src/manifest'
+import { AUTH_DIR as AUTH, BASE_URL, readIds } from './config'
 import { scenes, type Actions, type Role, type Scene } from './scenes'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const CLIPS = resolve(here, '../public/clips')
-const AUTH = resolve(here, '../.auth')
-const SIZE = { width: 1920, height: 1080 }
-const FPS = 30
 
 const args = process.argv.slice(2)
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined
@@ -28,6 +27,8 @@ const shots = args.includes('--shots')
 /** Hides dev chrome and draws a cursor that follows the (real) mouse events Playwright sends. */
 const PAGE_SETUP = `
 (() => {
+  // tsx keeps function names with an \`__name\` helper that the page does not have.
+  window.__name = window.__name || (fn => fn)
   const css = '#nuxt-devtools-container, nuxt-devtools-frame, vite-error-overlay, nuxt-error-overlay, nuxt-error-overlay-badge, #vue-tracer-overlay, devframes-dock-embedded, nuxt-devtools-inspect-panel, .nuxt-loading-indicator { display: none !important; } html { scroll-behavior: auto !important; }'
   const install = () => {
     if (document.getElementById('showoff-cursor')) return
@@ -53,36 +54,33 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 /** Default zoom when the cursor points at something. */
 const POINT_ZOOM = 1
 
-export interface Track {
-  /** Camera keyframes: the camera arrives at (x, y, z) at clip frame `t`. */
-  camera: Array<{ t: number, x: number, y: number, z: number }>
-  /** URL bar changes at clip frame `t`. */
-  paths: Array<{ t: number, path: string }>
-  /** Feature labels shown next to the cursor from `t` to `until`, at (x, y) of the page. */
-  notes: Array<{ t: number, until: number, x: number, y: number, text: string, place?: Place }>
-  /** Where an element was at clip frame `t` (0..1 of the page): the composition draws the check-in phone over it. */
-  spots: Array<{ t: number, x: number, y: number, w: number, h: number }>
+/** Waits until the page has finished loading: network quiet, no skeletons on screen, every visible image drawn, fonts ready. */
+const READY = `(() => {
+  const onScreen = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight }
+  const skeletons = [...document.querySelectorAll('.animate-pulse, [data-slot="skeleton"]')].some(onScreen)
+  const images = [...document.images].filter(onScreen).every(img => img.complete && img.naturalWidth > 0)
+  return !skeletons && images
+})()`
+async function ready(page: Page) {
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+  await page.waitForFunction(READY, undefined, { timeout: 12_000 }).catch(() => console.warn('  ! skeletons still on screen'))
+  await page.evaluate('document.fonts.ready')
+  await page.waitForTimeout(200)
 }
 
-/** Where a label sits around the cursor: right or left, below, above or level with it. */
-type Place = 'rb' | 'lb' | 'ra' | 'la' | 'rm' | 'lm'
-const PLACES: Place[] = ['rb', 'ra', 'lb', 'la', 'rm', 'lm']
-
-/** The video draws the page CONTENT_WIDTH (1560) wide; label offsets below are in those pixels, as in ClipView's Note. */
-const VIDEO_SCALE = 1560 / SIZE.width
+/** The video draws the page WINDOW_WIDTH wide; label sizes and offsets (manifest.ts) are in those pixels. */
+const VIDEO_SCALE = WINDOW_WIDTH / SIZE.width
 
 /**
  * Picks the place where the label hides the least of the page: open menus, dialogs and the element being pointed at
  * count most, then other controls, then text. Run after any click, so a menu it opens is kept clear.
  */
-async function placeNote(page: Page, at: { x: number, y: number }, text: string, cam: { x: number, y: number, z: number }): Promise<Place> {
+async function placeNote(page: Page, at: { x: number, y: number }, text: string, cam: { x: number, y: number, z: number }): Promise<NotePlace> {
   const k = VIDEO_SCALE * cam.z
-  const width = (64 + text.length * 15) / k
-  const height = 62 / k
-  const rects = PLACES.map((place) => {
-    const left = place[0] === 'r' ? at.x + 34 / k : at.x - 20 / k - width
-    const top = place[1] === 'b' ? at.y + 22 / k : place[1] === 'a' ? at.y - 86 / k : at.y - 31 / k
-    return { place, left, top, width, height }
+  const label = noteWidth(text)
+  const rects = NOTE_PLACES.map((place) => {
+    const offset = noteOffset(place, label)
+    return { place, left: at.x + offset.x / k, top: at.y + offset.y / k, width: label / k, height: NOTE.height / k }
   })
   // The part of the page the camera shows when it is zoomed onto (cam.x, cam.y).
   const viewWidth = SIZE.width / cam.z
@@ -93,8 +91,6 @@ async function placeNote(page: Page, at: { x: number, y: number }, text: string,
     width: viewWidth,
     height: viewHeight,
   }
-  // tsx keeps function names with an `__name` helper that the page does not have.
-  await page.evaluate('window.__name = window.__name || (fn => fn)')
   const scores = await page.evaluate(({ rects, at, view }) => {
     type Box = { left: number, top: number, width: number, height: number }
     const overlap = (a: Box, b: Box) =>
@@ -128,6 +124,21 @@ async function placeNote(page: Page, at: { x: number, y: number }, text: string,
 }
 
 /** `clock()` gives the current clip frame (0 = the first frame after the trimmed page load). */
+/**
+ * Runs `step` with the eased progress (0..1) as often as the page allows for `ms` of wall time, ending exactly at 1.
+ * Time-based, not a fixed number of steps: each step costs more than planned while the screencast runs, so counted
+ * steps made every move two to three times slower than written.
+ */
+async function glide(ms: number, step: (k: number) => Promise<void>) {
+  const start = Date.now()
+  for (;;) {
+    const p = Math.min(1, (Date.now() - start) / ms)
+    await step(ease(p))
+    if (p >= 1) return
+    await new Promise(done => setTimeout(done, 4))
+  }
+}
+
 function actions(page: Page, clock: () => number, track: Track): Actions {
   let mouse = { x: SIZE.width * 0.62, y: SIZE.height * 0.55 }
   let cam = { x: 0.5, y: 0.5, z: 1 }
@@ -156,14 +167,11 @@ function actions(page: Page, clock: () => number, track: Track): Actions {
     const box = await el.boundingBox()
     if (!box) return false
     const to = { x: box.x + Math.min(box.width / 2, 80), y: box.y + box.height / 2 }
-    const steps = Math.max(10, Math.round(ms / (1000 / 60)))
     const from = mouse
     const startFrame = clock()
-    for (let i = 1; i <= steps; i++) {
-      const k = ease(i / steps)
+    await glide(ms, async (k) => {
       await page.mouse.move(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k)
-      await wait(1000 / 60)
-    }
+    })
     mouse = to
     const z = zoom ?? POINT_ZOOM
     // The camera eases in while the cursor travels, and lands with it.
@@ -186,22 +194,31 @@ function actions(page: Page, clock: () => number, track: Track): Actions {
         await wait(150)
         camera(0.5, 0.5, 1, clock() + 20)
       }
-      const steps = Math.max(1, Math.round(ms / (1000 / 60)))
-      let done = 0
-      for (let i = 1; i <= steps; i++) {
-        const target = Math.round(dy * ease(i / steps))
-        await page.evaluate(d => window.scrollBy(0, d), target - done)
-        done = target
-        await wait(1000 / 60)
-      }
+      // Animated in the page, one step per painted frame: a round trip per step is too slow and scrolls in lurches.
+      await page.evaluate(`new Promise(done => {
+        const start = performance.now(), from = scrollY
+        const tick = (now) => {
+          const p = Math.min(1, (now - start) / ${ms})
+          scrollTo(0, from + ${dy} * (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2))
+          if (p < 1) requestAnimationFrame(tick)
+          else done()
+        }
+        requestAnimationFrame(tick)
+      })`)
     },
     point: async (target, options = {}) => {
       const ok = await moveTo(target, options.ms ?? 1000, options.zoom)
       const entry = ok ? note(options.note, options.hold ?? 2600) : undefined
       if (ok && options.click) {
         await click()
+        if (options.loads) {
+          // The click loads part of the page (a tab): edit the loading out, from just after the press to the finished view.
+          const from = Math.round(clock()) + 3
+          await ready(page)
+          track.cuts.push({ from, to: Math.max(from, Math.round(clock())) })
+        }
         // Place the label once whatever the click opens (a menu, a dialog) is on screen.
-        await wait(250)
+        else await wait(250)
       }
       await place(entry)
       return ok
@@ -213,12 +230,16 @@ function actions(page: Page, clock: () => number, track: Track): Actions {
       await place(note(options.note, 1700))
       await wait(options.note ? 1200 : 300)
       await click()
+      // The page load is edited out: playback cross-fades from just after the press to the finished next page, and
+      // the camera pulls back out over the new page.
+      const from = Math.round(clock()) + 3
+      camera(cam.x, cam.y, cam.z, from)
       await page.waitForURL(url => url.toString() !== before, { timeout: 15_000 }).catch(() => console.warn(`  ! ${target} did not navigate`))
-      // Pull back out while the next page comes in.
-      camera(cam.x, cam.y, cam.z)
-      camera(0.5, 0.5, 1, clock() + 30)
-      track.paths.push({ t: Math.round(clock()), path: new URL(page.url()).pathname })
-      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await ready(page)
+      const to = Math.max(from, Math.round(clock()))
+      track.cuts.push({ from, to })
+      track.paths.push({ t: to, path: new URL(page.url()).pathname })
+      camera(0.5, 0.5, 1, to + 30)
       return true
     },
     zoom: async (z, target) => {
@@ -277,8 +298,8 @@ const PASS_CARD = resolve(CLIPS, 'pass-qr.png')
 
 /**
  * The fake camera of the check-in scanner: the volunteer's real pass QR (from the API) on a white card, out of view for
- * two seconds, then sliding up into the middle of a dim, slightly noisy frame and held there, the way a phone is held up
- * to the lead. Also saves the card as `pass-qr.png`, which the composition shows on the lead's phone.
+ * three seconds, then sliding up into the middle of a dim, slightly noisy frame, held while the scanner reads it and
+ * lowered again, the way a phone is held up to the lead. Also saves the card as `pass-qr.png`, which the composition shows on the lead's phone.
  */
 async function cameraFeed(browser: Browser) {
   const context = await newContext(browser, storageFor('volunteer'))
@@ -291,7 +312,7 @@ async function cameraFeed(browser: Browser) {
   await context.close()
 
   const feed = join(tmpdir(), 'showoff-camera.y4m')
-  const y = 'if(lt(t,2),H,max((H-h)/2+5*sin(t*2.1),H-(t-2)*650))'
+  const y = 'if(lt(t,3),H,if(lt(t,5.6),max((H-h)/2+5*sin(t*2.1),H-(t-3)*650),(H-h)/2+5*sin(t*2.1)+(t-5.6)*(t-5.6)*1400))'
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error',
     '-f', 'lavfi', '-i', 'color=c=0x2a2c35:s=640x480:r=30:d=8',
     '-loop', '1', '-i', PASS_CARD,
@@ -300,13 +321,21 @@ async function cameraFeed(browser: Browser) {
   return feed
 }
 
+const SHARED_CAMERA = `(() => {
+  const media = navigator.mediaDevices
+  const open = media.getUserMedia.bind(media)
+  let source
+  // One stream that is never stopped keeps the device (and the feed) running; each caller gets a copy it may stop.
+  media.getUserMedia = async constraints => (source ??= await open(constraints)).clone()
+})()`
+
 async function settle(page: Page, url: string) {
   await page.goto(url, { waitUntil: 'networkidle', timeout: 120_000 })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
 }
 
-const ids: Record<string, string> = existsSync(resolve(AUTH, 'ids.json')) ? JSON.parse(readFileSync(resolve(AUTH, 'ids.json'), 'utf8')) : {}
+const ids = readIds()
 const localPath = (path: string) => `/en${path === '/' ? '' : path.replace(/\{(\w+)\}/g, (_, key: string) => ids[key] ?? key)}`
 
 async function recordScene(browser: Browser, scene: Scene, state: State) {
@@ -330,24 +359,51 @@ async function recordScene(browser: Browser, scene: Scene, state: State) {
 
   const tmp = resolve(CLIPS, `.tmp-${scene.id}`)
   rmSync(tmp, { recursive: true, force: true })
-  const context = await newContext(browser, state, tmp)
+  mkdirSync(tmp, { recursive: true })
+  const context = await newContext(browser, state)
+  // Chrome replays the fake camera file from the start each time a page opens the camera, and the scanner reopens it
+  // after every scan: the page hands out copies of its first stream instead, so the feed plays once.
+  if (scene.camera) await context.addInitScript(SHARED_CAMERA)
   const page = await context.newPage()
-  const started = Date.now()
   await settle(page, url)
-  const loadMs = Date.now() - started
-  const track: Track = { camera: [], paths: [], notes: [], spots: [] }
-  const clock = () => ((Date.now() - started - loadMs) / 1000) * FPS
-  await scene.play(page, actions(page, clock, track))
-  const video = page.video()
-  await context.close()
-  const raw = await video!.path()
+  await ready(page)
 
-  // Trim the page load off the start so the clip opens on a finished page.
-  const out = resolve(CLIPS, `${scene.id}.webm`)
-  const trimmed = resolve(tmp, 'trimmed.webm')
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(loadMs / 1000), '-i', raw, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-row-mt', '1', '-an', trimmed])
-  renameSync(trimmed, out)
+  // Chrome's own screencast, every frame the compositor paints, with its timestamp; encoded to a steady 30 fps below.
+  // (Playwright's recordVideo is a fixed 25 fps at a low bitrate: it judders at 30 fps and blurs text.)
+  const cdp = await context.newCDPSession(page)
+  const frames: Array<{ file: string, at: number }> = []
+  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    const file = join(tmp, `${String(frames.length).padStart(6, '0')}.jpg`)
+    writeFileSync(file, Buffer.from(data, 'base64'))
+    frames.push({ file, at: metadata.timestamp ?? Date.now() / 1000 })
+    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+  })
+  const started = Date.now()
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: SIZE.width, maxHeight: SIZE.height, everyNthFrame: 1 })
+  const track: Track = { camera: [], paths: [], notes: [], spots: [], cuts: [] }
+  const clock = () => ((Date.now() - started) / 1000) * FPS
+  await scene.play(page, actions(page, clock, track))
+  const stopped = Date.now()
+  if (process.env.SHOWOFF_DEBUG) console.log(`\n  play ${((stopped - started) / 1000).toFixed(2)} s, frames ${frames.length}, first +${(frames[0]!.at - started / 1000).toFixed(2)} s, last +${(frames.at(-1)!.at - started / 1000).toFixed(2)} s, spots ${JSON.stringify(track.spots.map(x => x.t))}`)
+  await cdp.send('Page.stopScreencast')
+  await context.close()
+  if (!frames.length) throw new Error(`${scene.id}: no frames captured`)
+
+  // A steady 30 fps: output frame n shows the screencast frame that was on screen at n / 30 s (hard links, no copies).
+  const sequence = join(tmp, 'seq')
+  mkdirSync(sequence)
+  const count = Math.max(1, Math.round(((stopped - started) / 1000) * FPS))
+  let shown = 0
+  for (let n = 0; n < count; n++) {
+    const at = started / 1000 + n / FPS
+    while (shown + 1 < frames.length && frames[shown + 1]!.at <= at) shown++
+    linkSync(frames[shown]!.file, join(sequence, `${String(n).padStart(6, '0')}.jpg`))
+  }
+  const out = resolve(CLIPS, `${scene.id}.mp4`)
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(sequence, '%06d.jpg'),
+    '-vf', `scale=${SIZE.width}:${SIZE.height},format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-movflags', '+faststart', '-an', out])
   rmSync(tmp, { recursive: true, force: true })
+  rmSync(resolve(CLIPS, `${scene.id}.webm`), { force: true })
   const seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).toString().trim())
   return { durationInFrames: Math.round(seconds * FPS), path: localPath(scene.path).replace(/\?.*$/, ''), ...track }
 }

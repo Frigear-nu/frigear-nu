@@ -37,6 +37,7 @@
     "showoff:seed": "pnpm --filter @frigear-nu/showoff seed",
     "showoff:record": "pnpm --filter @frigear-nu/showoff record",
     "showoff:music": "pnpm --filter @frigear-nu/showoff music",
+    "showoff:slots": "pnpm --filter @frigear-nu/showoff slots",
     "showoff:studio": "pnpm --filter @frigear-nu/showoff studio",
     "showoff:render": "pnpm --filter @frigear-nu/showoff render",
     "dev:sysgear": "pnpm --filter ./apps/sysgear dev",

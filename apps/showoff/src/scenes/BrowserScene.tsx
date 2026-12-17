@@ -23,7 +23,7 @@ const FadeIn = ({ children, skip }: { children: ReactNode, skip: boolean }) => {
  * back a little and comes forward again, like a camera stepping out and in.
  * The last clip runs on to the end of the scene, so the scene's exit transition never shows an empty window.
  */
-export const BrowserScene = ({ clips, caption, enter = true }: { clips: ClipSlot[], caption?: string, enter?: boolean }) => {
+export const BrowserScene = ({ clips, caption, enter = false }: { clips: ClipSlot[], caption?: string, enter?: boolean }) => {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
   const pathAt = usePathAt()

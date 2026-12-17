@@ -1,4 +1,6 @@
-export const FPS = 30
+import { FPS } from './manifest'
+
+export { FPS }
 export const WIDTH = 1920
 export const HEIGHT = 1080
 
@@ -52,32 +54,32 @@ const s = (seconds: number) => Math.round(seconds * FPS)
  * Slot lengths follow the recorded clips (scripts/scenes.ts), which play at real speed: each ends about three seconds
  * after its last label appears, so it can be read before the camera pulls back. Re-recording a scene can change them.
  */
-export const PUBLIC_CLIPS: ClipSlot[] = [{ id: 'public-journey', frames: 325 }]
+export const PUBLIC_CLIPS: ClipSlot[] = [{ id: 'public-journey', frames: 262 }]
 
 /** The member side in one window: your ID, joining a crew, shifts, the pass and its check-in, the crew's documents. */
 export const MEMBER_CLIPS: ClipSlot[] = [
-  { id: 'frigear-id', frames: 154, caption: 'Your Frigear ID in your pocket' },
-  { id: 'crew-apply', frames: 271, caption: 'Join a crew in a minute' },
-  { id: 'shifts', frames: 193, caption: 'Pick and swap shifts' },
-  { id: 'dashboard-pass', frames: 330, caption: 'Your shift pass, checked in at a glance' },
-  { id: 'checkin-scan', frames: 210, caption: 'The lead scans it. Done.' },
-  { id: 'documents', frames: 181, caption: 'Handbooks and documents for the crew' },
+  { id: 'frigear-id', frames: 111, caption: 'Your Frigear ID in your pocket' },
+  { id: 'crew-apply', frames: 217, caption: 'Join a crew in a minute' },
+  { id: 'shifts', frames: 182, caption: 'Pick and swap shifts' },
+  { id: 'dashboard-pass', frames: 300, caption: 'Your shift pass, checked in at a glance' },
+  { id: 'checkin-scan', frames: 131, caption: 'The lead scans it. Done.' },
+  { id: 'documents', frames: 175, caption: 'Handbooks and documents for the crew' },
 ]
 
 /** The admin side as one story: review applications, remind the crew, check guests in at the gate. */
 export const ADMIN_CLIPS: ClipSlot[] = [
-  { id: 'admin-crew', frames: 90, caption: 'Review crew applications' },
-  { id: 'admin-campaign', frames: 182, caption: 'Remind the crew, see who got it' },
-  { id: 'admin-checkin', frames: 210, caption: 'Check guests in at the gate' },
+  { id: 'admin-crew', frames: 95, caption: 'Review crew applications' },
+  { id: 'admin-campaign', frames: 186, caption: 'Remind the crew, see who got it' },
+  { id: 'admin-checkin', frames: 170, caption: 'Check guests in at the gate' },
 ]
 
 /** Board cut (board members and coordinators): a shorter member part, then a coordinator's day in the admin. */
 export const BOARD_MEMBER_CLIPS: ClipSlot[] = [MEMBER_CLIPS[1]!, MEMBER_CLIPS[3]!, MEMBER_CLIPS[4]!]
 
 export const BOARD_ADMIN_CLIPS: ClipSlot[] = [
-  { id: 'admin-review', frames: 703, caption: 'What needs you today, one click away', then: { at: 330, caption: 'Plan shifts, see who is on now' } },
-  { id: 'admin-reply', frames: 458, caption: 'One inbox for every message' },
-  { id: 'admin-access', frames: 241, caption: 'Documents only the right people see' },
+  { id: 'admin-review', frames: 538, caption: 'What needs you today, one click away', then: { at: 228, caption: 'Plan shifts, see who is on now' } },
+  { id: 'admin-reply', frames: 408, caption: 'One inbox for every message' },
+  { id: 'admin-access', frames: 247, caption: 'Documents only the right people see' },
   ADMIN_CLIPS[1]!,
   ADMIN_CLIPS[2]!,
 ]

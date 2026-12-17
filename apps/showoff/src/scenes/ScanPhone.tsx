@@ -1,6 +1,6 @@
 import { Img, interpolate, spring, staticFile } from 'remotion'
 import { colors, fonts } from '../brand'
-import { CONTENT_HEIGHT } from './BrowserWindow'
+import { CONTENT_HEIGHT } from '../manifest'
 
 /** How long the phone is on screen, in frames: in, scan, checked in, out. */
 export const SCAN_FRAMES = 118

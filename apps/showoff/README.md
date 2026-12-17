@@ -45,10 +45,15 @@ recorder saves the card as `public/clips/pass-qr.png`, which the phone shows.
   off one feature; give it a `note` only when the label says something the page and the caption do not. The camera stays wide unless a scene passes `zoom` of 1.35 or more for a
   real close-up (smaller zooms and short out-and-in moves are dropped on playback). The recorder writes the camera, URL and label
   tracks into the manifest; `src/scenes/ClipView.tsx` plays them back.
+- Recording: Chrome's own screencast (every painted frame, with its time), encoded to a steady 30 fps H.264
+  `public/clips/<id>.mp4`. Page loads are edited out: `navigate`, and `point` with `loads: true` (a tab, a day),
+  mark the stretch from the click to the finished page (network quiet, no skeletons), and playback cross-fades over it.
 - `scripts/seed.ts`, `scripts/config.ts`: the demo data and accounts (all invented, `@showoff.test`).
-- `src/timeline.ts`: scene lengths, captions, module names; `src/scenes/*`: the scenes. Clips play at real speed, so
-  after re-recording a scene set its slot to about three seconds past its last label (the manifest's last `notes[].t`
-  plus 84 frames), or it is cut short or freezes on its last frame.
+- `src/manifest.ts`: what the recorder writes and the composition reads (tracks, label sizes, the window size, the
+  page-load edit), shared by both sides so they cannot drift apart.
+- `src/timeline.ts`: scene lengths, captions, module names; `src/scenes/*`: the scenes. Clips play at real speed, page loads
+  cut out, so after re-recording set each slot to its edited length (`pnpm showoff:slots` prints them), or it is cut
+  short or freezes on its last frame.
 - Music: `pnpm showoff:music` generates a calm background track per cut, timed to its scenes, into
   `public/music.mp3` (Showoff) and `public/music-board.mp3` (ShowoffBoard); run it again after changing a slot. To use
   a licensed track instead, put it at the same path. It plays at 60% and fades out at the end.

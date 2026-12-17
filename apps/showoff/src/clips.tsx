@@ -1,40 +1,20 @@
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { getStaticFiles, staticFile } from 'remotion'
+import { editClip } from './manifest'
+import type { CameraKey, CutKey, ManifestEntry, NoteKey, PathKey, Segment, SpotKey } from './manifest'
 import { CLIP_IDS, CLIP_PATHS } from './timeline'
 import type { ClipId } from './timeline'
 
-/** The camera arrives at (x, y) (0..1 of the page) with zoom `z` at clip frame `t`. */
-export type CameraKey = { t: number, x: number, y: number, z: number }
-/** The URL bar shows `path` from clip frame `t`. */
-export type PathKey = { t: number, path: string }
-
-/** A feature label shown next to the cursor at (x, y) from clip frame `t` to `until`. */
-/** Where the label sits around the cursor (right/left, below/above/level), chosen while recording. */
-export type NotePlace = 'rb' | 'lb' | 'ra' | 'la' | 'rm' | 'lm'
-
-export type NoteKey = { t: number, until: number, x: number, y: number, text: string, place?: NotePlace }
-
-/** Where an element was at clip frame `t` (0..1 of the page); the check-in phone is drawn over it. */
-export type SpotKey = { t: number, x: number, y: number, w: number, h: number }
-
-export type ManifestEntry = {
-  durationInFrames: number
-  /** Optional URL bar path, overriding the default in timeline.ts. */
-  path?: string
-  camera: CameraKey[]
-  paths: PathKey[]
-  notes: NoteKey[]
-  spots: SpotKey[]
-}
+export type { CameraKey, NoteKey, NotePlace, PathKey, Segment, SpotKey } from './manifest'
 
 export type Manifest = Partial<Record<string, ManifestEntry>>
 
 export type ClipInfo = {
   id: ClipId
   path: string
-  /** Set when the clip file exists and the manifest lists it. */
-  video?: { src: string, durationInFrames: number, camera: CameraKey[], paths: PathKey[], notes: NoteKey[], spots: SpotKey[] }
+  /** Set when the clip file exists and the manifest lists it. Times are frames of the edited clip (page loads cut out); `segments` say which recorded frames play when. */
+  video?: { src: string, durationInFrames: number, camera: CameraKey[], paths: PathKey[], notes: NoteKey[], spots: SpotKey[], segments: Segment[] }
 }
 
 export type ShowoffProps = {
@@ -58,6 +38,12 @@ const isSpotKey = (value: unknown): value is SpotKey => {
   if (!value || typeof value !== 'object') return false
   const f = value as Record<string, unknown>
   return ['t', 'x', 'y', 'w', 'h'].every(key => typeof f[key] === 'number')
+}
+
+const isCutKey = (value: unknown): value is CutKey => {
+  if (!value || typeof value !== 'object') return false
+  const f = value as Record<string, unknown>
+  return typeof f.from === 'number' && typeof f.to === 'number' && f.to >= f.from
 }
 
 const isPathKey = (value: unknown): value is PathKey => {
@@ -98,13 +84,30 @@ const parseManifest = (raw: unknown): Manifest => {
     manifest[id] = {
       durationInFrames: entry.durationInFrames,
       path: typeof entry.path === 'string' ? entry.path : undefined,
-      camera: Array.isArray(entry.camera) ? calmCamera(entry.camera.filter(isCameraKey)) : [],
+      camera: Array.isArray(entry.camera) ? entry.camera.filter(isCameraKey) : [],
       paths: Array.isArray(entry.paths) ? entry.paths.filter(isPathKey) : [],
       notes: Array.isArray(entry.notes) ? entry.notes.filter(isNoteKey) : [],
       spots: Array.isArray(entry.spots) ? entry.spots.filter(isSpotKey) : [],
+      cuts: Array.isArray(entry.cuts) ? entry.cuts.filter(isCutKey) : [],
     }
   }
   return manifest
+}
+
+/**
+ * Edits the page loads out of a clip: the kept pieces, and every track moved onto the edited timeline (a time inside a
+ * cut lands on the cut point).
+ */
+const edit = (entry: ManifestEntry) => {
+  const { segments, durationInFrames, toEdited } = editClip(entry.durationInFrames, entry.cuts)
+  return {
+    segments,
+    durationInFrames,
+    camera: calmCamera(entry.camera.map(key => ({ ...key, t: toEdited(key.t) }))),
+    paths: entry.paths.map(key => ({ ...key, t: toEdited(key.t) })),
+    notes: entry.notes.map(key => ({ ...key, t: toEdited(key.t), until: toEdited(key.until) })),
+    spots: entry.spots.map(key => ({ ...key, t: toEdited(key.t) })),
+  }
 }
 
 const loadManifest = async (): Promise<Manifest> => {
@@ -125,12 +128,12 @@ export const resolveShowoffProps = async (music = 'music.mp3'): Promise<ShowoffP
 
   const clips = CLIP_IDS.map((id): ClipInfo => {
     const entry = manifest[id]
-    const file = `clips/${id}.webm`
+    const file = `clips/${id}.mp4`
     return {
       id,
       path: entry?.path ?? CLIP_PATHS[id],
       video: entry && files.has(file)
-        ? { src: staticFile(file), durationInFrames: entry.durationInFrames, camera: entry.camera, paths: entry.paths, notes: entry.notes, spots: entry.spots }
+        ? { src: staticFile(file), ...edit(entry) }
         : undefined,
     }
   })

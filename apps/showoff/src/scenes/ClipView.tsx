@@ -1,10 +1,10 @@
-import { AbsoluteFill, Freeze, Img, interpolate, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
+import { AbsoluteFill, Freeze, Img, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
 import { colors, fonts } from '../brand'
 import { useClip, useClips } from '../clips'
-import type { CameraKey, NotePlace } from '../clips'
+import type { CameraKey, NotePlace, Segment } from '../clips'
 import { CLIP_PATHS } from '../timeline'
 import type { ClipId } from '../timeline'
-import { CONTENT_HEIGHT, WINDOW_WIDTH as CONTENT_WIDTH } from './BrowserWindow'
+import { CONTENT_HEIGHT, NOTE, noteOffset, noteWidth, WINDOW_WIDTH as CONTENT_WIDTH } from '../manifest'
 import { ScanPhone } from './ScanPhone'
 
 /** Clips play at real speed; a slot is sized to its clip (timeline.ts), so nothing is sped up or cut short. */
@@ -82,6 +82,34 @@ const Placeholder = ({ id, caption }: { id: ClipId, caption?: string }) => (
   </AbsoluteFill>
 )
 
+/** Frames over which the page after an edited-out load fades in over the page before it. */
+const CUT_FADE = 9
+
+/**
+ * The recorded clip with its page loads edited out: each kept piece plays from its own start, holds its last frame,
+ * and the next piece fades in over it. The last piece holds its last frame to the end of the slot.
+ */
+const EditedVideo = ({ src, segments }: { src: string, segments: Segment[] }) => {
+  const frame = useCurrentFrame()
+  return (
+    <>
+      {segments.map((segment, i) => {
+        const length = segment.to - segment.from
+        const isLast = i === segments.length - 1
+        return (
+          <Sequence key={segment.from} from={segment.at} durationInFrames={isLast ? undefined : length + CUT_FADE} layout="none">
+            <AbsoluteFill style={{ opacity: i === 0 ? 1 : interpolate(frame - segment.at, [0, CUT_FADE], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) }}>
+              <Freeze frame={Math.max(0, length - 2)} active={f => f >= length - 2}>
+                <OffthreadVideo src={src} muted startFrom={segment.from} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </Freeze>
+            </AbsoluteFill>
+          </Sequence>
+        )
+      })}
+    </>
+  )
+}
+
 /** Highest speed-up used to fit a longer clip into its slot. */
 export const clipRate = (durationInFrames: number | undefined, slot: number) =>
   durationInFrames ? Math.min(MAX_RATE, Math.max(1, durationInFrames / slot)) : 1
@@ -142,16 +170,7 @@ export const ClipView = ({ id, slot, caption, useCamera = true }: { id: ClipId, 
     <AbsoluteFill>
       <AbsoluteFill style={{ transform: `translate(${tx}px, ${ty}px) scale(${cam.z})`, transformOrigin: '0 0' }}>
         {video
-          ? (
-              <Freeze frame={lastFrame} active={f => f >= lastFrame}>
-                <OffthreadVideo
-                  src={video.src}
-                  muted
-                  playbackRate={rate}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              </Freeze>
-            )
+          ? <EditedVideo src={video.src} segments={video.segments} />
           : <Placeholder id={id} caption={caption} />}
       </AbsoluteFill>
       {useCamera && video?.notes.map(note => (
@@ -180,12 +199,6 @@ export const ClipView = ({ id, slot, caption, useCamera = true }: { id: ClipId, 
   )
 }
 
-/** Label size estimate in window pixels (27 px bold Public Sans), and the gap it keeps from the window edges. */
-const NOTE_CHAR = 15.5
-const NOTE_PADDING = 64
-const NOTE_HEIGHT = 58
-const NOTE_MARGIN = 14
-
 /** A feature label that springs out next to the cursor and fades after `length` frames. */
 const Note = ({ text, place, left, top, frame, length, fps }: { text: string, place?: NotePlace, left: number, top: number, frame: number, length: number, fps: number }) => {
   if (frame < 0 || frame > length + 12) return null
@@ -193,24 +206,25 @@ const Note = ({ text, place, left, top, frame, length, fps }: { text: string, pl
   const exit = interpolate(frame, [length, length + 12], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   // The recorder picks the side that hides the least of the page. If that side does not fit in the window (the camera
   // can differ from the recording), the label takes the other side, and in the end it is clamped inside the window.
-  const width = NOTE_PADDING + text.length * NOTE_CHAR
-  const fitsRight = left + 34 + width <= CONTENT_WIDTH - NOTE_MARGIN
-  const fitsLeft = left - 20 - width >= NOTE_MARGIN
+  const width = noteWidth(text)
+  const fitsRight = left + noteOffset('rb', width).x + width <= CONTENT_WIDTH - NOTE.margin
+  const fitsLeft = left + noteOffset('lb', width).x >= NOTE.margin
   const preferLeft = place ? place[0] === 'l' : !fitsRight
   const flip = preferLeft ? fitsLeft || !fitsRight : !fitsRight && fitsLeft
   let vertical = place ? place[1] : 'b'
-  if (vertical === 'b' && top + 22 + NOTE_HEIGHT > CONTENT_HEIGHT - NOTE_MARGIN) vertical = 'a'
-  if (vertical === 'a' && top - 86 < NOTE_MARGIN) vertical = 'b'
+  if (vertical === 'b' && top + NOTE.below + NOTE.height > CONTENT_HEIGHT - NOTE.margin) vertical = 'a'
+  if (vertical === 'a' && top - NOTE.above < NOTE.margin) vertical = 'b'
   const above = vertical === 'a'
-  const x = clamp(flip ? left - 20 - width : left + 34, NOTE_MARGIN, CONTENT_WIDTH - NOTE_MARGIN - width)
-  const y = clamp(above ? top - 86 : vertical === 'm' ? top - 31 : top + 22, NOTE_MARGIN, CONTENT_HEIGHT - NOTE_MARGIN - NOTE_HEIGHT)
+  const offset = noteOffset(`${flip ? 'l' : 'r'}${vertical}` as NotePlace, width)
+  const x = clamp(left + offset.x, NOTE.margin, CONTENT_WIDTH - NOTE.margin - width)
+  const y = clamp(top + offset.y, NOTE.margin, CONTENT_HEIGHT - NOTE.margin - NOTE.height)
   return (
     <div
       style={{
         position: 'absolute',
         left: x,
         top: y,
-        maxWidth: CONTENT_WIDTH - NOTE_MARGIN * 2,
+        maxWidth: CONTENT_WIDTH - NOTE.margin * 2,
         display: 'flex',
         alignItems: 'center',
         gap: 12,

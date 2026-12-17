@@ -10,15 +10,14 @@
  * one (`pnpm showoff:seed --reset` with the site stopped), never from an everyday dev database.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ADMIN, APPLICANT, BASE_URL, PASSWORD, VOLUNTEERS, VOLUNTEER } from './config'
+import { ADMIN, APPLICANT, AUTH_DIR, BASE_URL, PASSWORD, readIds, VOLUNTEERS, VOLUNTEER, writeIds } from './config'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // The site's libsql file (apps/website nuxt.config `hub.db`), relative to the checkout the script runs in.
 const DB = process.env.SHOWOFF_DB ?? resolve(here, '../../website/.data/db/sqlite.db')
-const AUTH_DIR = resolve(here, '../.auth')
 
 type Json = Record<string, unknown>
 interface Session { email: string, cookie: string }
@@ -246,7 +245,7 @@ interface Volunteer { name: string, email: string, userId: number, session: Sess
  * scenes have a live window. Record the check-in scenes within four hours of seeding.
  */
 async function seedExtras(admin: Session, volunteers: Volunteer[], operationId: string) {
-  const ids: Record<string, string> = existsSync(resolve(AUTH_DIR, 'ids.json')) ? JSON.parse(readFileSync(resolve(AUTH_DIR, 'ids.json'), 'utf8')) : {}
+  const ids = readIds()
   const star = volunteers.find(v => v.email === VOLUNTEER.email)!
 
   // Documents: a crew handbook folder everyone signed in can see, and a board folder for staff
@@ -356,7 +355,7 @@ async function seedExtras(admin: Session, volunteers: Volunteer[], operationId: 
   else {
     console.warn('! live shift not found')
   }
-  writeFileSync(resolve(AUTH_DIR, 'ids.json'), JSON.stringify(ids, null, 2))
+  writeIds(ids)
 }
 
 async function main() {
@@ -379,7 +378,7 @@ async function main() {
       if (!user) throw new Error(`user ${v.email} not found`)
       people.push({ ...v, userId: Number(user.id), session: await loginAccepted(v.email) })
     }
-    const ids = JSON.parse(readFileSync(resolve(AUTH_DIR, 'ids.json'), 'utf8')) as Record<string, string>
+    const ids = readIds()
     await seedExtras(admin, people, ids.operationId!)
     return
   }
@@ -470,7 +469,7 @@ async function main() {
     ...(mainEventId ? { eventId: mainEventId } : {}),
   }
   const operationId = await ensure(admin, '/api/admin/operations', opBody, '/api/admin/operations', r => r.slug === opBody.slug)
-  writeFileSync(resolve(AUTH_DIR, 'ids.json'), JSON.stringify({ operationId }, null, 2))
+  writeIds({ operationId })
   await call(admin, 'POST', `/api/admin/operations/${operationId}/status`, { status: 'active' }, [409])
 
   const teamDefs = [

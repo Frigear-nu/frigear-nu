@@ -1,4 +1,15 @@
 /** Shared settings of the seed and record scripts. Every person here is invented. */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+/** Saved logins (`<role>.json`) and the seed's record ids, for the recorder. Gitignored. */
+export const AUTH_DIR = resolve(import.meta.dirname, '../.auth')
+const IDS = resolve(AUTH_DIR, 'ids.json')
+
+/** Record ids the seed saved (operation, team, shift, pass), filled into scene paths as `{name}`. */
+export const readIds = (): Record<string, string> => (existsSync(IDS) ? JSON.parse(readFileSync(IDS, 'utf8')) : {})
+export const writeIds = (ids: Record<string, string>) => writeFileSync(IDS, JSON.stringify(ids, null, 2))
+
 export const BASE_URL = process.env.SHOWOFF_BASE_URL ?? 'http://localhost:3045'
 
 // Local throwaway demo accounts only; never a real password.

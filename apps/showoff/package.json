@@ -7,6 +7,7 @@
     "seed": "tsx scripts/seed.ts",
     "record": "tsx scripts/record.ts",
     "music": "tsx scripts/music.ts",
+    "slots": "tsx scripts/slots.ts",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts Showoff out/showoff-en.mp4 && remotion render src/index.ts ShowoffBoard out/showoff-board-en.mp4",
     "render:board": "remotion render src/index.ts ShowoffBoard out/showoff-board-en.mp4",
