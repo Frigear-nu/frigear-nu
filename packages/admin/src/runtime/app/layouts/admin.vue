@@ -16,13 +16,16 @@ const home = config?.dashboard ?? config?.base ?? '/admin'
 
 // `settings.backTo`: a path or absolute URL, `false` hides the link. An empty env override also hides it. Unset, it
 // leads to the dashboard hub when there is one (where signed-in users work), and says so; else to the site.
+// `settings.backLabel` replaces the label for any target, translatable through the `admin.backLabel` key.
 const hub = (useRuntimeConfig().public as { dashboard?: { pages?: { home?: string } } }).dashboard?.pages?.home
 const toHub = !!hub && config?.backToDefault === true && config?.backTo === '/'
 const backTo = config?.backTo === false || config?.backTo === ''
   ? undefined
   : {
       to: toHub ? hub : config?.backTo ?? '/',
-      label: toHub ? t('backToDashboard', 'Back to your dashboard') : t('backToSite', 'Back to the site'),
+      label: config?.backLabel
+        ? t('backLabel', config.backLabel)
+        : toHub ? t('backToDashboard', 'Back to your dashboard') : t('backToSite', 'Back to the site'),
     }
 
 // One read of every group (`admin.nav`, `admin.nav.overview`, `admin.nav.settings`); each item carries its group.
