@@ -7,8 +7,7 @@
       "start": "Tilpas oversigt",
       "done": "Færdig",
       "sessionOnly": "Ændringer gælder, indtil du genindlæser siden.",
-      "title": "Tilpas dit dashboard",
-      "hint": "Flyt elementer med pilene på hvert element, og skift størrelse eller skjul dem fra dets ⋯-menu. Skjulte elementer venter nedenfor, klar til at komme tilbage.",
+      "hint": "Flyt, skift størrelse på eller skjul hvert element med dets pile og ⋯-menu. Skjulte elementer venter nedenfor.",
       "startHint": "Flyt, tilpas størrelsen på og skjul elementerne nedenfor"
     },
     "reset": {
@@ -30,15 +29,17 @@
       "retry": "Prøv igen",
       "viewAll": "Se alle",
       "nothingYet": "Intet at vise dig lige nu. Det dukker op her, når der er noget.",
-      "menu": "Størrelse og synlighed for {title}",
-      "menuHint": "Skift størrelse på elementet, eller skjul det",
+      "menu": "Flyt, skift størrelse på eller skjul {title}",
+      "menuHint": "Flyt, skift størrelse på eller skjul elementet",
       "size": "Størrelse {cols} × {rows}",
       "narrowerShort": "Smallere",
       "widerShort": "Bredere",
       "shorterShort": "Lavere",
       "tallerShort": "Højere",
       "resetSizeShort": "Standardstørrelse",
-      "hideShort": "Skjul"
+      "hideShort": "Skjul",
+      "moveUpShort": "Flyt op",
+      "moveDownShort": "Flyt ned"
     },
     "hidden": {
       "title": "Skjulte elementer",

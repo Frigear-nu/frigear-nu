@@ -92,9 +92,10 @@ const memberColumns = computed<TableColumn<StaffTeamMember>[]>(() => [
     id: 'member',
     header: t('admin.member', 'Member'),
     cell: ({ row }) => h(TableIdentity, {
-      title: row.original.name ?? `#${row.original.userId}`,
-      description: row.original.email ?? null,
-      avatar: { src: row.original.avatar ?? undefined, alt: row.original.name ?? undefined },
+      // A member without a name goes by their email, with a person icon for an avatar.
+      title: row.original.name || row.original.email || `#${row.original.userId}`,
+      description: row.original.name ? row.original.email ?? null : null,
+      avatar: { src: row.original.avatar ?? undefined, alt: row.original.name || undefined },
     }),
   },
   {

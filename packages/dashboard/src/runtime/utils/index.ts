@@ -20,8 +20,8 @@ export {
   showItem,
   toggleCollapsed,
 } from '../shared/layout'
-export { packDashboard, packRowTemplate, resolveItemSize } from '../shared/pack'
-export type { DashboardItemSize, PackItem, PackPlacement } from '../shared/pack'
+export { DASHBOARD_TRACKS, layoutDashboard, packDashboard, packRowTemplate, resolveItemSize } from '../shared/pack'
+export type { DashboardColumns, DashboardItemSize, PackItem, PackPlacement } from '../shared/pack'
 export type {
   DashboardExtendContext,
   DashboardItem,

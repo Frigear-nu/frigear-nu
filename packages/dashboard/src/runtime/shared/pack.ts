@@ -202,6 +202,128 @@ export function packDashboard(items: readonly PackItem[], columns: number): Reco
   return Object.fromEntries(placed.map(entry => [entry.id, { col: entry.col + 1, row: entry.row + 1, w: entry.w, h: entry.h }]))
 }
 
+/** The widths of `DashboardGrid`: one column, two (from 42rem) and four (from 56rem). */
+export type DashboardColumns = 1 | 2 | 4
+
+/**
+ * The tracks of `DashboardGrid` at each width: two on one column (two stats share a row), six on two columns and
+ * twelve on four, three tracks to a column. A row of 1 to 4 stats divides twelve evenly, a row of 1 to 3 six.
+ */
+export const DASHBOARD_TRACKS: Record<DashboardColumns, number> = { 1: 2, 2: 6, 4: 12 }
+
+/** The most stats in one row at each width. */
+const STATS_PER_ROW: Record<DashboardColumns, number> = { 1: 2, 2: 3, 4: 4 }
+
+/** A stat: one column and one row by its hint (the four-column grid's units), at a size the user did not choose. */
+const isStat = (item: PackItem) => item.cols === 1 && (item.rows ?? 1) === 1 && !item.fixed && !item.fixedRows
+
+/** The sizes of an item on two columns: every width halved, rounding up, so half a row stays half a row. */
+const halve = (item: PackItem): PackItem => {
+  const half = (cols: number | undefined) => cols === undefined ? undefined : Math.ceil(cols / 2)
+  return { ...item, cols: half(item.cols)!, minCols: half(item.minCols), maxCols: half(item.maxCols) }
+}
+
+/** One row of stats (`ids`, in order) side by side: the row's tracks shared out evenly, each no wider than `cap`. */
+const shareRow = (ids: readonly string[], row: number, tracks: number, cap: (id: string) => number) => {
+  const placed: Record<string, PackPlacement> = {}
+  const width = tracks / ids.length
+  let col = 1
+  for (const id of ids) {
+    const w = Math.max(1, Math.min(width, cap(id)))
+    placed[id] = { col, row, w, h: 1 }
+    col += w
+  }
+  return placed
+}
+
+/** `count` items over as few rows of at most `perRow` as they need, the rows as even as they get (5 is 3 + 2). */
+const balancedRows = (count: number, perRow: number): number[] => {
+  const rows = Math.ceil(count / perRow)
+  const base = Math.floor(count / rows)
+  return Array.from({ length: rows }, (_, index) => base + (index < count % rows ? 1 : 0))
+}
+
+/**
+ * Where each shown item goes in `DashboardGrid` at each of its widths, in tracks (`DASHBOARD_TRACKS`): `items` are in
+ * the user's order, with sizes in columns of the four-column grid, as `packDashboard` takes them.
+ *
+ * Two and four columns are `packDashboard` (on two, every width halved, rounding up), three tracks to a column. Then the
+ * stats (one column and one row by their hint, not sized by the user) that have rows of their own are laid out again,
+ * as a band: as few rows as they need, of at most four stats on four columns and three on two, the rows as even as
+ * they get, every stat of a row equally wide (up to its `maxCols`). Five stats are a row of three and a row of two,
+ * never four and one lone stat twice as wide. On one column the items flow in order, full width, except that stats
+ * that follow each other pair up two to a row (the last one of an odd run takes the whole row).
+ */
+export function layoutDashboard(items: readonly PackItem[]): Record<DashboardColumns, Record<string, PackPlacement>> {
+  const stats = new Set(items.filter(isStat).map(item => item.id))
+  const byId = new Map(items.map(item => [item.id, item]))
+  const maxCols = (id: string) => {
+    const item = byId.get(id)!
+    return Math.max(item.cols, clamp(item.maxCols, 1, DASHBOARD_MAX_SIZE, item.cols))
+  }
+
+  const wide = (columns: 2 | 4, list: readonly PackItem[]) => {
+    const tracks = DASHBOARD_TRACKS[columns]
+    const scale = tracks / columns
+    const packed = packDashboard(list, columns)
+    const cap = (id: string) => Math.min(columns, columns === 2 ? Math.ceil(maxCols(id) / 2) : maxCols(id)) * scale
+    const entries = Object.entries(packed)
+    const last = Math.max(0, ...entries.map(([, at]) => at.row + at.h - 1))
+    // A row of stats only: every item that covers the row starts in it, is a stat and is one row tall.
+    const statRow = (row: number) => {
+      const covering = entries.filter(([, at]) => at.row <= row && row < at.row + at.h)
+      return covering.length > 0 && covering.every(([id, at]) => at.row === row && at.h === 1 && stats.has(id))
+    }
+    const out: Record<string, PackPlacement> = {}
+    let shift = 0
+    for (let row = 1; row <= last; row++) {
+      if (!statRow(row)) {
+        for (const [id, at] of entries) {
+          if (at.row === row) out[id] = { col: (at.col - 1) * scale + 1, row: at.row - shift, w: at.w * scale, h: at.h }
+        }
+        continue
+      }
+      let end = row
+      while (end + 1 <= last && statRow(end + 1)) end++
+      const band = entries
+        .filter(([, at]) => at.row >= row && at.row <= end)
+        .sort(([, a], [, b]) => a.row - b.row || a.col - b.col)
+        .map(([id]) => id)
+      const sizes = balancedRows(band.length, STATS_PER_ROW[columns])
+      let next = 0
+      sizes.forEach((size, index) => {
+        Object.assign(out, shareRow(band.slice(next, next + size), row - shift + index, tracks, cap))
+        next += size
+      })
+      shift += (end - row + 1) - sizes.length
+      row = end
+    }
+    return out
+  }
+
+  // One column: the plain flow, with runs of stats two to a row.
+  const narrow: Record<string, PackPlacement> = {}
+  let row = 1
+  for (let index = 0; index < items.length;) {
+    if (!stats.has(items[index]!.id)) {
+      narrow[items[index]!.id] = { col: 1, row: row++, w: DASHBOARD_TRACKS[1], h: 1 }
+      index++
+      continue
+    }
+    let end = index
+    while (end + 1 < items.length && stats.has(items[end + 1]!.id)) end++
+    const run = items.slice(index, end + 1).map(item => item.id)
+    let next = 0
+    for (const size of balancedRows(run.length, STATS_PER_ROW[1])) {
+      Object.assign(narrow, shareRow(run.slice(next, next + size), row++, DASHBOARD_TRACKS[1], () => DASHBOARD_TRACKS[1]))
+      next += size
+    }
+    index = end + 1
+  }
+
+  return { 1: narrow, 2: wide(2, items.map(halve)), 4: wide(4, items) }
+}
+
 /** The height of a grid row that holds at least one expanded item: it grows with its content from there. */
 export const DASHBOARD_ROW_MIN = 'minmax(7rem,auto)'
 
@@ -219,7 +341,8 @@ export function packRowTemplate(placements: Record<string, PackPlacement>, colla
 
 /**
  * The stylesheet that places a dashboard's items: for each shown item the CSS variables of its place in the two- and
- * four-column grid (`--c2`/`--r2`/`--w2`/`--h2`, `--c4`/…), the row heights of the grid (`--rows2`, `--rows4`), and
+ * four-column grid (`--c2`/`--r2`/`--w2`/`--h2`, `--c4`/…) and its width on one column (`--w1`), in tracks
+ * (`layoutDashboard`), the row heights of the grid (`--rows2`, `--rows4`), and
  * `display: none` for the `hidden` items (nothing to show) and for the header link of the items in `hiddenLinks`.
  * `<Dashboard>` puts it in the page head rather than on each element, because on the server the head is rendered after
  * the body: by then every item has said whether it shows, so the server's HTML already has the final layout and the
@@ -227,7 +350,7 @@ export function packRowTemplate(placements: Record<string, PackPlacement>, colla
  */
 export function dashboardLayoutCss(
   name: string,
-  placements: { 2: Record<string, PackPlacement>, 4: Record<string, PackPlacement> },
+  placements: { 1?: Record<string, PackPlacement>, 2: Record<string, PackPlacement>, 4: Record<string, PackPlacement> },
   rows: { 2: string, 4: string },
   hidden: readonly string[] = [],
   hiddenLinks: readonly string[] = [],
@@ -237,6 +360,8 @@ export function dashboardLayoutCss(
   const ids = new Set([...Object.keys(placements[2]), ...Object.keys(placements[4])])
   for (const id of ids) {
     const vars: string[] = []
+    const narrow = placements[1]?.[id]
+    if (narrow) vars.push(`--w1:${narrow.w}`)
     for (const columns of [2, 4] as const) {
       const at = placements[columns][id]
       if (at) vars.push(`--c${columns}:${at.col};--r${columns}:${at.row};--w${columns}:${at.w};--h${columns}:${at.h}`)

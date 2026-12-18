@@ -32,8 +32,10 @@ const kindIcons: Record<string, string> = {
 // Other modules name their actions in their own locale files (`audit.actions.<action>`). Without one, the action reads
 // as words: `teams.member.removed` is "Member removed" (the module shows on the line below).
 const actionLabel = (action: string) => t(`actions.${action}`, auditActionWords(action))
+// A user without a name goes by their id.
 const actorName = (entry: AuditEntryDto) => entry.actor?.name
-  ?? (entry.actorId ? t('admin.unknownUser', 'Deleted user {id}', { id: entry.actorId }) : t('system', 'System'))
+  || (entry.actor ? t('admin.unnamedUser', 'User {id}', { id: entry.actor.id }) : undefined)
+  || (entry.actorId ? t('admin.unknownUser', 'Deleted user {id}', { id: entry.actorId }) : t('system', 'System'))
 const entryLink = (entry: AuditEntryDto) => viewer ? `${viewer}?entry=${encodeURIComponent(entry.id)}` : undefined
 // Static classes, so Tailwind sees them; the tones follow the viewer's kind badges (`AUDIT_KIND_COLORS`).
 const kindTones: Record<string, string> = { download: 'text-info', security: 'text-warning' }

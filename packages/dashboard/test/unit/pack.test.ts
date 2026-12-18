@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dashboardLayoutCss, packDashboard, packRowTemplate, resolveItemSize, type PackItem } from '../../src/runtime/shared/pack'
+import { dashboardLayoutCss, layoutDashboard, packDashboard, packRowTemplate, resolveItemSize, type PackItem } from '../../src/runtime/shared/pack'
 
 /** An item of `cols` columns that keeps its width unless told otherwise. */
 const item = (id: string, cols: number, extra: Partial<PackItem> = {}): PackItem => ({ id, cols, minCols: cols, maxCols: cols, rows: 1, ...extra })
@@ -247,6 +247,95 @@ describe('the admin dashboard', () => {
   })
 })
 
+describe('layoutDashboard', () => {
+  // The admin dashboard's sizes: stats one column (may grow to two) and one row, lists two columns and two rows.
+  const stat = (id: string, extra: Partial<PackItem> = {}) => item(id, 1, { maxCols: 2, ...extra })
+  const list = (id: string) => item(id, 2, { minCols: 1, maxCols: 4, rows: 2 })
+  const stats = (count: number) => Array.from({ length: count }, (_, index) => stat(`s${index + 1}`))
+  /** The placements at `columns` as `id@col,row:wxh`, in tracks. */
+  const layout = (items: PackItem[], columns: 1 | 2 | 4) => {
+    const placed = layoutDashboard(items)[columns]
+    return items.map(({ id }) => {
+      const at = placed[id]!
+      return `${id}@${at.col},${at.row}:${at.w}x${at.h}`
+    })
+  }
+  /** The widths of the stats, row by row: `[[4, 4, 4], [6, 6]]`. */
+  const rows = (count: number, columns: 1 | 2 | 4) => {
+    const placed = layoutDashboard([...stats(count), list('signups'), list('links')])[columns]
+    const out: number[][] = []
+    for (const { id } of stats(count)) (out[placed[id]!.row - 1] ??= []).push(placed[id]!.w)
+    return out
+  }
+
+  it('shares a four-column row of 1 to 4 stats out evenly (twelve tracks), up to half the row for one', () => {
+    expect(rows(1, 4)).toEqual([[6]])
+    expect(rows(2, 4)).toEqual([[6, 6]])
+    expect(rows(3, 4)).toEqual([[4, 4, 4]])
+    expect(rows(4, 4)).toEqual([[3, 3, 3, 3]])
+  })
+
+  it('balances more stats over rows, never leaving one stat alone and wider than the rest', () => {
+    expect(rows(5, 4)).toEqual([[4, 4, 4], [6, 6]])
+    expect(rows(6, 4)).toEqual([[4, 4, 4], [4, 4, 4]])
+    expect(rows(7, 4)).toEqual([[3, 3, 3, 3], [4, 4, 4]])
+    expect(rows(8, 4)).toEqual([[3, 3, 3, 3], [3, 3, 3, 3]])
+  })
+
+  it('puts up to three stats in a row on two columns (six tracks)', () => {
+    expect(rows(1, 2)).toEqual([[3]])
+    expect(rows(2, 2)).toEqual([[3, 3]])
+    expect(rows(3, 2)).toEqual([[2, 2, 2]])
+    expect(rows(4, 2)).toEqual([[3, 3], [3, 3]])
+    expect(rows(5, 2)).toEqual([[2, 2, 2], [3, 3]])
+    expect(rows(6, 2)).toEqual([[2, 2, 2], [2, 2, 2]])
+  })
+
+  it('pairs stats up on one column, the last of an odd run across the row', () => {
+    expect(rows(1, 1)).toEqual([[2]])
+    expect(rows(2, 1)).toEqual([[1, 1]])
+    expect(rows(3, 1)).toEqual([[1, 1], [2]])
+    expect(rows(5, 1)).toEqual([[1, 1], [1, 1], [2]])
+    expect(rows(6, 1)).toEqual([[1, 1], [1, 1], [1, 1]])
+  })
+
+  it('moves the lists up under the stats, in tracks', () => {
+    expect(layout([...stats(5), list('signups'), list('links')], 4)).toEqual([
+      's1@1,1:4x1', 's2@5,1:4x1', 's3@9,1:4x1',
+      's4@1,2:6x1', 's5@7,2:6x1',
+      'signups@1,3:6x2', 'links@7,3:6x2',
+    ])
+    // On two columns the packing gave the five stats three rows; the band needs two.
+    expect(layout([...stats(5), list('signups'), list('links')], 2)).toEqual([
+      's1@1,1:2x1', 's2@3,1:2x1', 's3@5,1:2x1',
+      's4@1,2:3x1', 's5@4,2:3x1',
+      'signups@1,3:3x2', 'links@4,3:3x2',
+    ])
+    expect(layout([...stats(3), list('signups')], 1)).toEqual([
+      's1@1,1:1x1', 's2@2,1:1x1', 's3@1,2:2x1', 'signups@1,3:2x1',
+    ])
+  })
+
+  it('leaves stats the user sized, and stats beside a taller item, to the packing', () => {
+    expect(layout([stat('a', { cols: 2, fixed: true }), stat('b'), stat('c')], 4))
+      .toEqual(['a@1,1:6x1', 'b@7,1:3x1', 'c@10,1:3x1'])
+    expect(layout([list('signups'), stat('a')], 4)).toEqual(['signups@1,1:6x2', 'a@7,1:6x2'])
+  })
+
+  it('lays out stats again wherever they are in the order, each run of rows on its own', () => {
+    const wide = item('wide', 4, { rows: 2 })
+    expect(layout([...stats(2), wide, stat('s3'), stat('s4'), stat('s5')], 4)).toEqual([
+      's1@1,1:6x1', 's2@7,1:6x1',
+      'wide@1,2:12x2',
+      's3@1,4:4x1', 's4@5,4:4x1', 's5@9,4:4x1',
+    ])
+  })
+
+  it('places nothing for no items', () => {
+    expect(layoutDashboard([])).toEqual({ 1: {}, 2: {}, 4: {} })
+  })
+})
+
 describe('dashboardLayoutCss', () => {
   const placements = {
     2: { a: { col: 1, row: 1, w: 1, h: 1 }, b: { col: 2, row: 1, w: 1, h: 2 } },
@@ -266,6 +355,11 @@ describe('dashboardLayoutCss', () => {
     const css = dashboardLayoutCss('home', placements, { 2: 'none', 4: 'none' }, ['crew.status'], ['events.next-ticket'])
     expect(css).toContain('[data-dashboard="home"] [data-dashboard-item="crew.status"]{display:none}')
     expect(css).toContain('[data-dashboard="home"] [data-dashboard-item="events.next-ticket"] [data-dashboard-item-link]{display:none}')
+  })
+
+  it('sets the width on one column when it is given', () => {
+    const css = dashboardLayoutCss('home', { 1: { a: { col: 1, row: 1, w: 1, h: 1 } }, 2: { a: placements[2].a }, 4: { a: placements[4].a } }, { 2: 'auto', 4: 'auto' })
+    expect(css).toContain('[data-dashboard-item="a"]{--w1:1;--c2:1;--r2:1;--w2:1;--h2:1;--c4:1;--r4:1;--w4:2;--h4:1}')
   })
 
   it('quotes names and ids, so they cannot end the selector', () => {

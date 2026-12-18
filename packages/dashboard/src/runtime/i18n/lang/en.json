@@ -7,8 +7,7 @@
       "start": "Customise dashboard",
       "done": "Done",
       "sessionOnly": "Changes last until you reload the page.",
-      "title": "Customise your dashboard",
-      "hint": "Move items with the arrows on each one, and resize or hide them from its ⋯ menu. Hidden items wait below, ready to come back.",
+      "hint": "Move, resize or hide each item with its arrows and ⋯ menu. Hidden items wait below.",
       "startHint": "Move, resize and hide the items below"
     },
     "reset": {
@@ -30,15 +29,17 @@
       "retry": "Try again",
       "viewAll": "View all",
       "nothingYet": "Nothing to show you right now. It appears here when there is.",
-      "menu": "Size and visibility of {title}",
-      "menuHint": "Resize or hide this item",
+      "menu": "Move, resize or hide {title}",
+      "menuHint": "Move, resize or hide this item",
       "size": "Size {cols} × {rows}",
       "narrowerShort": "Narrower",
       "widerShort": "Wider",
       "shorterShort": "Shorter",
       "tallerShort": "Taller",
       "resetSizeShort": "Default size",
-      "hideShort": "Hide"
+      "hideShort": "Hide",
+      "moveUpShort": "Move up",
+      "moveDownShort": "Move down"
     },
     "hidden": {
       "title": "Hidden items",
