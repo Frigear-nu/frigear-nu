@@ -157,12 +157,13 @@ const size = computed(() => props.item.effectiveSize ?? resolveItemSize(props.it
 const style = computed(() => {
   const vars: Record<string, number> = {}
   if (props.placedBySheet) return vars
+  // `placements` are in columns; the grid has three tracks to a column.
   for (const columns of [2, 4] as const) {
     const at = props.placements?.[columns]
-    vars[`--w${columns}`] = at?.w ?? Math.min(size.value.cols, columns)
+    vars[`--w${columns}`] = (at?.w ?? Math.min(size.value.cols, columns)) * 3
     vars[`--h${columns}`] = at?.h ?? (collapsed.value ? 1 : size.value.rows)
     if (at) {
-      vars[`--c${columns}`] = at.col
+      vars[`--c${columns}`] = (at.col - 1) * 3 + 1
       vars[`--r${columns}`] = at.row
     }
   }
@@ -174,7 +175,7 @@ const shownCols = computed(() => props.placements?.[4]?.w ?? size.value.cols)
 const resizableWidth = computed(() => size.value.minCols < size.value.maxCols)
 const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.item.customSize, ...change })
 
-// The edit menu: the size (width only when the item may change it), then hiding, in a group of its own. Each entry says
+// The edit menu: moving, the size (width only when the item may change it), then hiding, in a group of its own. Each entry says
 // what it does; the current size is the group's label.
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   const sizing: DropdownMenuItem[] = [
@@ -193,7 +194,12 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   if (props.item.customSize) {
     sizing.push({ label: t('item.resetSizeShort', 'Default size'), icon: 'i-lucide-undo-2', onSelect: () => emit('resize', null) })
   }
-  return [sizing, [{ label: t('item.hideShort', 'Hide'), icon: 'i-lucide-eye-off', onSelect: () => emit('hide') }]]
+  // Moving, also on the arrows: a narrow card hides them so its title stays readable.
+  const moving: DropdownMenuItem[] = [
+    { label: t('item.moveUpShort', 'Move up'), icon: 'i-lucide-arrow-up', disabled: props.first, onSelect: () => emit('moveUp') },
+    { label: t('item.moveDownShort', 'Move down'), icon: 'i-lucide-arrow-down', disabled: props.last, onSelect: () => emit('moveDown') },
+  ]
+  return [moving, sizing, [{ label: t('item.hideShort', 'Hide'), icon: 'i-lucide-eye-off', onSelect: () => emit('hide') }]]
 })
 </script>
 
@@ -206,7 +212,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   <div
     v-show="placedBySheet || visible"
     :class="[
-      'group/item relative flex min-w-0 flex-col @2xl:[grid-column:var(--c2,auto)/span_var(--w2,1)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,1)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]',
+      'group/item @container relative flex min-w-0 flex-col [grid-column:span_var(--w1,2)] @2xl:[grid-column:var(--c2,auto)/span_var(--w2,3)] @2xl:[grid-row:var(--r2,auto)/span_var(--h2,1)] @4xl:[grid-column:var(--c4,auto)/span_var(--w4,3)] @4xl:[grid-row:var(--r4,auto)/span_var(--h4,1)]',
       surfaceClass,
       editing && 'outline-primary/40 outline-2 outline-offset-2 outline-dashed',
     ]"
@@ -241,22 +247,27 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
             class="size-3.5"
           />
         </span>
-        <span class="truncate">{{ item.title }}</span>
+        <span
+          class="line-clamp-2 text-start break-words hyphens-auto"
+          :title="item.title"
+        >{{ item.title }}</span>
         <UIcon
           name="i-lucide-chevron-down"
-          :class="['text-dimmed group-hover:text-muted size-4 shrink-0 transition-transform', collapsed && '-rotate-90']"
+          :class="['text-dimmed group-hover:text-muted size-4 shrink-0 transition-transform @max-3xs:hidden', collapsed && '-rotate-90']"
         />
       </button>
       <span
         v-else
         class="text-muted truncate text-sm"
       >{{ label }}</span>
+      <!-- On a narrow card the arrows make way for the title: moving is in the ⋯ menu too. -->
       <div
         v-if="editing"
         class="flex shrink-0 items-center gap-0.5"
         data-dashboard-item-toolbar
       >
         <TooltipButton
+          class="@max-xs:hidden"
           icon="i-lucide-arrow-up"
           size="xs"
           color="neutral"
@@ -267,6 +278,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           @click="emit('moveUp')"
         />
         <TooltipButton
+          class="@max-xs:hidden"
           icon="i-lucide-arrow-down"
           size="xs"
           color="neutral"
@@ -287,8 +299,8 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
             color="neutral"
             variant="ghost"
             :disabled="disabled"
-            :aria-label="t('item.menu', 'Size and visibility of {title}', { title: label })"
-            :tooltip="t('item.menuHint', 'Resize or hide this item')"
+            :aria-label="t('item.menu', 'Move, resize or hide {title}', { title: label })"
+            :tooltip="t('item.menuHint', 'Move, resize or hide this item')"
             data-dashboard-item-menu
           />
         </UDropdownMenu>

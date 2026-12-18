@@ -3,7 +3,7 @@ import { computed, provide, ref, shallowReactive, shallowRef, watchEffect } from
 import { surfaceClass, useConfirmDialog, useHead, useModuleT } from '#imports'
 import { useDashboard } from '../composables/useDashboard'
 import { dashboardFrameKey, type DashboardItemReport } from '../composables/useDashboardItem'
-import { dashboardLayoutCss, packDashboard, packRowTemplate } from '../../shared/pack'
+import { dashboardLayoutCss, layoutDashboard, packRowTemplate } from '../../shared/pack'
 
 /**
  * A named dashboard in the default grid: every item the viewer may see on this platform, in their order. With
@@ -64,16 +64,15 @@ const { items, hidden, status, error, persisted, saving, move, hide, show, resiz
 // (unless it is collapsed, with no content to check).
 const shownItems = computed(() => items.value.filter(item => reports.get(item.id)?.visible() ?? (editing.value || !item.optional || item.collapsed)))
 
-// Where each shown item goes in the two- and four-column grid (one column is the plain flow). A collapsed item is one
-// row tall. Sizes are in columns of the four-column grid, so the two-column grid halves them (rounding up): half a row
-// stays half a row, a stat takes one column, a full-width item both.
-const half = (cols: number) => Math.ceil(cols / 2)
-const placements = computed(() => {
-  const list = shownItems.value.map(item => ({ id: item.id, ...item.effectiveSize, rows: item.collapsed ? 1 : item.effectiveSize.rows, collapsed: item.collapsed }))
-  const halved = list.map(item => ({ ...item, cols: half(item.cols), minCols: half(item.minCols), maxCols: half(item.maxCols) }))
-  return { 2: packDashboard(halved, 2), 4: packDashboard(list, 4) }
-})
-const placementsOf = (id: string) => ({ 2: placements.value[2][id], 4: placements.value[4][id] })
+// Where each shown item goes in the grid at each width, in tracks (`layoutDashboard`). A collapsed item is one row tall.
+// Sizes are in columns of the four-column grid: the two-column grid halves them (rounding up), and stats that have rows
+// of their own share them out evenly (five are three and two), two to a row on one column.
+const placements = computed(() => layoutDashboard(shownItems.value.map(item => ({ id: item.id, ...item.effectiveSize, rows: item.collapsed ? 1 : item.effectiveSize.rows, collapsed: item.collapsed }))))
+// The item's menu shows and resizes its width in columns of the four-column grid (three tracks each).
+const placementsOf = (id: string) => {
+  const at = placements.value[4][id]
+  return { 4: at ? { ...at, col: Math.floor((at.col - 1) / 3) + 1, w: Math.max(1, Math.round(at.w / 3)) } : undefined }
+}
 // The row heights: at least 7rem for a row with an expanded item, as tall as the titles for a row of collapsed ones.
 const rowTemplates = computed(() => {
   const collapsed = new Set(shownItems.value.filter(item => item.collapsed).map(item => item.id))
@@ -129,10 +128,10 @@ async function resetLayout() {
         </span>
         <div class="min-w-0">
           <p class="text-highlighted text-sm font-semibold">
-            {{ t('edit.title', 'Customise your dashboard') }}
+            {{ t('edit.start', 'Customise dashboard') }}
           </p>
           <p class="text-muted text-xs">
-            {{ t('edit.hint', 'Move items with the arrows on each one, and resize or hide them from its ⋯ menu. Hidden items wait below, ready to come back.') }}
+            {{ t('edit.hint', 'Move, resize or hide each item with its arrows and ⋯ menu. Hidden items wait below.') }}
           </p>
           <p
             v-if="!persisted"
@@ -184,6 +183,7 @@ async function resetLayout() {
       <DashboardSkeleton
         v-for="index in (props.items?.length || 4)"
         :key="index"
+        class="col-span-2 @2xl:col-span-3"
       />
     </DashboardGrid>
 
