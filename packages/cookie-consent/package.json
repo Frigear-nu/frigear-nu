@@ -1,10 +1,14 @@
 {
   "name": "@frigear-nu/cookie-consent",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "GDPR cookie consent banner with categories - modules contribute categories (extendCookieConsent), apps gate scripts on consent, and the choice is stored as proof on the user.",
   "keywords": [
     "frigear-module",
-    "nuxt-module"
+    "nuxt-module",
+    "cookie-consent",
+    "cookie-banner",
+    "gdpr",
+    "nuxt"
   ],
   "homepage": "https://docs.frigear.dev/modules/features/cookie-consent",
   "repository": {

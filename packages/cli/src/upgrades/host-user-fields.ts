@@ -31,13 +31,13 @@ const neededImports = (dialect: Dialect, withIndex: boolean) => {
 }
 
 /**
- * The `users` export of `server/db/extend.<dialect>.ts` with the columns users 4.0.0 dropped. The keys are the ones the
+ * The `users` export of `server/db/extend.<dialect>.ts` with the columns users 3.2.1 dropped. The keys are the ones the
  * package used, so the app's drizzle `casing` turns them into the same SQL names its migrations already have.
  */
 export const usersExtensionBlock = (dialect: Dialect, withIndex = true) => {
   const { table, columns } = DIALECT_SOURCE[dialect]
   return [
-    '// The people number and media opt-outs @frigear-nu/users dropped in 4.0.0: the app keeps them (and their data).',
+    '// The people number and media opt-outs @frigear-nu/users dropped in 3.2.1: the app keeps them (and their data).',
     `export const users = ${table}('users', {`,
     '  peopleNumber: text(),',
     `  photoOptOut: ${columns},`,
@@ -95,21 +95,18 @@ const COLUMN = /[`"](?:people_number|peopleNumber)[`"]/
 const DROPPED = /DROP\s+COLUMN\s+[`"]?(?:people_number|peopleNumber)\b/i
 
 /**
- * users 4.0.0 dropped `users.peopleNumber`, `photoOptOut`, `tagOptOut` and their index: an app that wants them declares
+ * users 3.2.1 dropped `users.peopleNumber`, `photoOptOut`, `tagOptOut` and their index: an app that wants them declares
  * them itself, maps them into the DTOs with `users:dto` and shows them through widget areas. Without that, the app's
  * next generated migration drops the columns and their data. The upgrade writes (or extends) the app's
  * `server/db/extend.<dialect>.ts` for every app whose migrations created them, so the next `db generate` is a no-op.
  *
- * Release: the three entries of this file ship together, in two runs of the release workflow (one run gives every
- * package the same increment): `packages: users`, `increment: major` (3.2.0 → 4.0.0), then
- * `packages: ui account subscriptions crew operations teams cli`, `increment: minor` (ui 0.4.0, account 0.8.0,
- * subscriptions 0.7.0, crew 0.2.0, operations 0.3.0, teams 0.3.0, cli 0.4.0). If a run produces other versions, change
- * the `since` values here and the row in the Upgrading docs to match.
+ * Released as patches: users 3.2.1, crew 0.1.6 and operations 0.2.1 (with ui 0.3.1, account 0.7.1, teams 0.2.1 and
+ * subscriptions 0.6.1). `since` is the first release with the change, so an upgrade from before it runs these entries.
  */
 export const usersHostFields: Migration = {
   id: 'users-host-fields',
   package: '@frigear-nu/users',
-  since: '4.0.0',
+  since: '3.2.1',
   title: 'The people number and media opt-outs moved into the app',
   docs: `${DOCS}/modules/identity/users#fields-of-your-own`,
   schema: true,
@@ -177,11 +174,11 @@ export const usersHostFields: Migration = {
   },
 }
 
-/** crew 0.2.0 (release: see `usersHostFields`): the media opt-out export, badges and DTO fields are gone; the app adds its own through hooks. */
+/** crew 0.1.6 (released with `usersHostFields`): the media opt-out export, badges and DTO fields are gone; the app adds its own through hooks. */
 export const crewMediaOptOuts: Migration = {
   id: 'crew-media-opt-outs',
   package: '@frigear-nu/crew',
-  since: '0.2.0',
+  since: '0.1.6',
   title: 'Crew no longer knows photo and tag opt-outs',
   docs: `${DOCS}/modules/volunteering/crew#badges-and-actions-of-the-app`,
   rules: [
@@ -195,11 +192,11 @@ export const crewMediaOptOuts: Migration = {
   ],
 }
 
-/** operations 0.3.0 (release: see `usersHostFields`): the wristband import finds people by an app's identity columns instead of `peopleNumber`. */
+/** operations 0.2.1 (released with `usersHostFields`): the wristband import finds people by an app's identity columns instead of `peopleNumber`. */
 export const operationsWristbandIdentities: Migration = {
   id: 'operations-wristband-identities',
   package: '@frigear-nu/operations',
-  since: '0.3.0',
+  since: '0.2.1',
   title: 'The wristband import matches the app\'s identity columns',
   docs: `${DOCS}/modules/volunteering/operations#csv-import`,
   rules: [

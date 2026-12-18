@@ -68,7 +68,7 @@ export default defineNuxtModule<ModuleOptions>({
 
     // Without a `backTo` setting the layout links to the dashboard hub when there is one, else to `/`. Resolved at
     // runtime: the dashboard sets its hub path in its own `modules:done`, so the order of the modules would decide here.
-    nuxt.options.runtimeConfig.public.admin = { base, dashboard: dashboardPath, backTo: settings.backTo ?? '/', backToDefault: settings.backTo === undefined }
+    nuxt.options.runtimeConfig.public.admin = { base, dashboard: dashboardPath, backTo: settings.backTo ?? '/', backToDefault: settings.backTo === undefined, backLabel: settings.backLabel }
 
     // With @nuxtjs/i18n every page also exists under `/<locale>/...`, so rules apply to each prefix.
     const prefixes = ['', ...(nuxt.options.i18n?.locales ?? [])
