@@ -64,7 +64,8 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
         <slot name="actions" />
       </div>
     </div>
-    <div class="flex-1 px-4">
+    <!-- In a card taller than its rows (a dashboard row it shares), the empty state sits in the middle of the room. -->
+    <div class="flex flex-1 flex-col px-4">
       <div
         v-if="loading"
         class="space-y-3 py-4"
@@ -75,7 +76,7 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
       </div>
       <p
         v-else-if="isEmpty"
-        class="text-muted py-6 text-center text-sm"
+        class="text-muted my-auto py-6 text-center text-sm"
       >
         {{ empty }}
       </p>
