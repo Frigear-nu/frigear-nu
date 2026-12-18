@@ -27,9 +27,9 @@
   },
   "dependencies": {
     "@frigear-nu/auth": "^0.7.2",
-    "@frigear-nu/authorization": "^0.6.9",
+    "@frigear-nu/authorization": "^0.6.10",
     "@frigear-nu/desktop": "^0.0.7",
-    "@frigear-nu/users": "^3.2.3",
+    "@frigear-nu/users": "^3.2.4",
     "@iconify-json/lucide": "^1.2.150",
     "@libsql/client": "^0.18.0",
     "@nuxt/ui": "^4.12.0",
