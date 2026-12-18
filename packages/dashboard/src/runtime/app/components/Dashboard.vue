@@ -69,7 +69,7 @@ const shownItems = computed(() => items.value.filter(item => reports.get(item.id
 // stays half a row, a stat takes one column, a full-width item both.
 const half = (cols: number) => Math.ceil(cols / 2)
 const placements = computed(() => {
-  const list = shownItems.value.map(item => ({ id: item.id, ...item.effectiveSize, rows: item.collapsed ? 1 : item.effectiveSize.rows }))
+  const list = shownItems.value.map(item => ({ id: item.id, ...item.effectiveSize, rows: item.collapsed ? 1 : item.effectiveSize.rows, collapsed: item.collapsed }))
   const halved = list.map(item => ({ ...item, cols: half(item.cols), minCols: half(item.minCols), maxCols: half(item.maxCols) }))
   return { 2: packDashboard(halved, 2), 4: packDashboard(list, 4) }
 })

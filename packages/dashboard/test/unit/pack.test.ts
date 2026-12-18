@@ -29,26 +29,45 @@ describe('packDashboard', () => {
       .toEqual(['a@1,1:3x1', 'b@1,2:2x1', 'c@3,2:1x1'])
   })
 
-  it('grows the items of a row toward maxCols to fill it, in order', () => {
+  it('shares the free columns of a row of its own out evenly, in order', () => {
     expect(describePack([item('a', 3, { maxCols: 4 }), item('b', 2)], 4))
       .toEqual(['a@1,1:4x1', 'b@1,2:2x1'])
-    // `a` has `b` right beside it, so `b` takes the rest of the row.
+    // Both may grow: one column each, not all of it to the last.
     expect(describePack([item('a', 1, { maxCols: 2 }), item('b', 1, { maxCols: 4 })], 4))
-      .toEqual(['a@1,1:1x1', 'b@2,1:3x1'])
+      .toEqual(['a@1,1:2x1', 'b@3,1:2x1'])
+    // `a` stops at its maxCols, `b` takes the rest.
+    expect(describePack([item('a', 1, { maxCols: 2 }), item('b', 1, { maxCols: 4 }), item('c', 1)], 4))
+      .toEqual(['a@1,1:2x1', 'b@3,1:1x1', 'c@4,1:1x1'])
   })
 
   it('grows an item only into cells no taller item takes', () => {
     // In row 2, `c` lands after the two-row `a` and grows into the cell after it.
     expect(describePack([item('a', 2, { rows: 2 }), item('b', 2), item('c', 1, { maxCols: 4 })], 4))
       .toEqual(['a@1,1:2x2', 'b@3,1:2x1', 'c@3,2:2x1'])
-    // `a` cannot grow past `tall`; `b`, after it, takes the rest of the row.
-    expect(describePack([item('a', 1, { maxCols: 4 }), item('tall', 1, { rows: 2 }), item('b', 1, { maxCols: 4 })], 4))
-      .toEqual(['a@1,1:1x1', 'tall@2,1:1x2', 'b@3,1:2x1'])
   })
 
-  it('sets a two-row item beside two one-row items', () => {
-    expect(describePack([item('tall', 2, { rows: 2 }), item('a', 2), item('b', 2)], 4))
-      .toEqual(['tall@1,1:2x2', 'a@3,1:2x1', 'b@3,2:2x1'])
+  it('starts a row of its own for an item taller than one already in the row', () => {
+    // A stat, then two lists: the stat keeps a compact row (and fills it), the lists share the next two.
+    const stat = item('stat', 1, { maxCols: 4 })
+    const list = (id: string) => item(id, 2, { minCols: 1, maxCols: 4, rows: 2 })
+    expect(describePack([stat, list('signups'), list('links')], 4))
+      .toEqual(['stat@1,1:4x1', 'signups@1,2:2x2', 'links@3,2:2x2'])
+    // An item the user made taller stays in its row.
+    expect(describePack([stat, { ...list('signups'), fixedRows: true }], 4))
+      .toEqual(['stat@1,1:1x2', 'signups@2,1:3x2'])
+    // The other way round, a shorter item still sits beside a taller one that came first.
+    expect(describePack([list('signups'), stat], 4))
+      .toEqual(['signups@1,1:2x2', 'stat@3,1:2x2'])
+  })
+
+  it('grows an item down beside a taller one, so the rows end together', () => {
+    expect(describePack([item('tall', 2, { rows: 2 }), item('a', 2)], 4))
+      .toEqual(['tall@1,1:2x2', 'a@3,1:2x2'])
+    expect(describePack([item('a', 1, { maxCols: 4 }), item('tall', 1, { rows: 2 }), item('b', 1, { maxCols: 4 })], 4))
+      .toEqual(['a@1,1:4x1', 'tall@1,2:1x2', 'b@2,2:3x2'])
+    // A collapsed item stays as tall as its title.
+    expect(describePack([item('tall', 2, { rows: 2 }), item('a', 2, { collapsed: true })], 4))
+      .toEqual(['tall@1,1:2x2', 'a@3,1:2x1'])
   })
 
   it('never shrinks or grows a fixed (user-sized) item', () => {
@@ -58,10 +77,10 @@ describe('packDashboard', () => {
   })
 
   it('fills a four-column row with three stats that may grow to two columns', () => {
-    // The admin dashboard's stat row: the last stat takes the free column.
+    // The admin dashboard's stat row: the first stat takes the free column.
     const stat = (id: string) => item(id, 1, { maxCols: 2 })
     expect(describePack([stat('a'), stat('b'), stat('c')], 4))
-      .toEqual(['a@1,1:1x1', 'b@2,1:1x1', 'c@3,1:2x1'])
+      .toEqual(['a@1,1:2x1', 'b@3,1:1x1', 'c@4,1:1x1'])
   })
 
   it('clamps every size to the grid at 2 and 1 columns', () => {
@@ -78,22 +97,22 @@ describe('packDashboard', () => {
 
 describe('resolveItemSize', () => {
   it('fills in the defaults from size, else the deprecated span', () => {
-    expect(resolveItemSize({})).toEqual({ cols: 1, minCols: 1, maxCols: 1, rows: 1, fixed: false })
+    expect(resolveItemSize({})).toEqual({ cols: 1, minCols: 1, maxCols: 1, rows: 1, fixed: false, fixedRows: false })
     // An item changes width only within bounds it declares: `span: 2` stays two wide.
-    expect(resolveItemSize({ span: 2 })).toEqual({ cols: 2, minCols: 2, maxCols: 2, rows: 1, fixed: false })
-    expect(resolveItemSize({ span: 2, size: { cols: 3, maxCols: 4, rows: 2 } })).toEqual({ cols: 3, minCols: 3, maxCols: 4, rows: 2, fixed: false })
-    expect(resolveItemSize({ size: { cols: 2, minCols: 1 } })).toEqual({ cols: 2, minCols: 1, maxCols: 2, rows: 1, fixed: false })
+    expect(resolveItemSize({ span: 2 })).toEqual({ cols: 2, minCols: 2, maxCols: 2, rows: 1, fixed: false, fixedRows: false })
+    expect(resolveItemSize({ span: 2, size: { cols: 3, maxCols: 4, rows: 2 } })).toEqual({ cols: 3, minCols: 3, maxCols: 4, rows: 2, fixed: false, fixedRows: false })
+    expect(resolveItemSize({ size: { cols: 2, minCols: 1 } })).toEqual({ cols: 2, minCols: 1, maxCols: 2, rows: 1, fixed: false, fixedRows: false })
   })
 
   it('keeps minCols <= cols <= maxCols', () => {
-    expect(resolveItemSize({ size: { cols: 2, minCols: 3, maxCols: 1 } })).toEqual({ cols: 2, minCols: 2, maxCols: 2, rows: 1, fixed: false })
+    expect(resolveItemSize({ size: { cols: 2, minCols: 3, maxCols: 1 } })).toEqual({ cols: 2, minCols: 2, maxCols: 2, rows: 1, fixed: false, fixedRows: false })
   })
 
-  it('takes the user\'s size within the item\'s bounds, fixing the width only when the user chose one', () => {
+  it('takes the user\'s size within the item\'s bounds, fixing the width or height only when the user chose it', () => {
     const hint = { size: { cols: 2 as const, minCols: 1 as const, maxCols: 3 as const } }
-    expect(resolveItemSize(hint, { cols: 4, rows: 3 })).toMatchObject({ cols: 3, rows: 3, fixed: true })
-    expect(resolveItemSize(hint, { cols: 1 })).toMatchObject({ cols: 1, rows: 1, fixed: true })
-    expect(resolveItemSize(hint, { rows: 2 })).toMatchObject({ cols: 2, rows: 2, fixed: false })
+    expect(resolveItemSize(hint, { cols: 4, rows: 3 })).toMatchObject({ cols: 3, rows: 3, fixed: true, fixedRows: true })
+    expect(resolveItemSize(hint, { cols: 1 })).toMatchObject({ cols: 1, rows: 1, fixed: true, fixedRows: false })
+    expect(resolveItemSize(hint, { rows: 2 })).toMatchObject({ cols: 2, rows: 2, fixed: false, fixedRows: true })
   })
 })
 
@@ -163,6 +182,68 @@ describe('the hub of an app with every personal item', () => {
       'teams.mine@1,4:2x1', 'help-center.onboarding@3,4:2x1',
       'inbox.unassigned@1,5:2x1', 'inbox.mine@3,5:2x1',
     ])
+  })
+})
+
+describe('the admin dashboard', () => {
+  // The size hints of the items the modules add to the dashboard `admin` (`extendAdminDashboard`), in their order: stats
+  // are one row tall and may fill the row, lists two rows tall (their position's height). Whatever a viewer may not see
+  // drops out: the stats keep a row of their own and the lists pair up, with no holes.
+  const stat = { cols: 1, maxCols: 4, rows: 1 }
+  const list = { cols: 2, minCols: 1, maxCols: 4, rows: 2 }
+  const admin: Array<[string, { cols: number, minCols?: number, maxCols?: number, rows?: number }]> = [
+    ['users-new-users-stat', stat],
+    ['events-upcoming-stat', stat],
+    ['payments-revenue-stat', stat],
+    ['forms-submissions-stat', stat],
+    ['admin-attention', list],
+    ['users-new-users', list],
+    ['events-upcoming', { cols: 2, minCols: 1, rows: 2 }],
+    ['payments-recent', { cols: 2, minCols: 1, rows: 2 }],
+    ['audit-log-recent', list],
+    ['admin-quick-links', list],
+  ]
+  // At two columns the sizes are halved, rounding up, as `<Dashboard>` does.
+  const half = (cols: number) => Math.ceil(cols / 2)
+  const packAdmin = (only: string[] | null, columns = 4) => describePack(admin
+    .filter(([id]) => !only || only.includes(id))
+    .map(([id, size]) => ({ id, ...resolveItemSize({ size: size as never }) }))
+    .map(entry => columns === 2 ? { ...entry, cols: half(entry.cols), minCols: half(entry.minCols), maxCols: half(entry.maxCols) } : entry), columns)
+
+  it('gives the stats a row of their own above the lists, at four columns', () => {
+    expect(packAdmin(null)).toEqual([
+      'users-new-users-stat@1,1:1x1', 'events-upcoming-stat@2,1:1x1', 'payments-revenue-stat@3,1:1x1', 'forms-submissions-stat@4,1:1x1',
+      'admin-attention@1,2:2x2', 'users-new-users@3,2:2x2',
+      'events-upcoming@1,4:2x2', 'payments-recent@3,4:2x2',
+      'audit-log-recent@1,6:2x2', 'admin-quick-links@3,6:2x2',
+    ])
+  })
+
+  it('fills the rows of an app with only the users module', () => {
+    expect(packAdmin(['users-new-users-stat', 'users-new-users', 'admin-quick-links'])).toEqual([
+      'users-new-users-stat@1,1:4x1',
+      'users-new-users@1,2:2x2', 'admin-quick-links@3,2:2x2',
+    ])
+    expect(packAdmin(['users-new-users-stat', 'users-new-users', 'admin-quick-links'], 2)).toEqual([
+      'users-new-users-stat@1,1:2x1',
+      'users-new-users@1,2:1x2', 'admin-quick-links@2,2:1x2',
+    ])
+  })
+
+  it('shares the stat row between two stats, and keeps a stat away from a list of the same viewer', () => {
+    expect(packAdmin(['users-new-users-stat', 'events-upcoming-stat', 'events-upcoming', 'admin-quick-links'])).toEqual([
+      'users-new-users-stat@1,1:2x1', 'events-upcoming-stat@3,1:2x1',
+      'events-upcoming@1,2:2x2', 'admin-quick-links@3,2:2x2',
+    ])
+    // Staff who may only manage events: one stat and one list, each a full row.
+    expect(packAdmin(['events-upcoming-stat', 'events-upcoming'])).toEqual([
+      'events-upcoming-stat@1,1:4x1',
+      'events-upcoming@1,2:2x2',
+    ])
+  })
+
+  it('shows the quick links across the whole row when nothing else is there', () => {
+    expect(packAdmin(['admin-quick-links'])).toEqual(['admin-quick-links@1,1:4x2'])
   })
 })
 
