@@ -7,7 +7,7 @@ vi.mock('@frigear-nu/widget/utils', () => ({ extendWidgets: vi.fn() }))
 
 describe('toAdminDashboardItem', () => {
   it('gives a widget without a size the size of its position: stats one row tall, lists two', () => {
-    expect(toAdminDashboardItem({ id: 'stat', component: 'Stat.vue' }, 'top').size).toEqual({ cols: 1, maxCols: 4, rows: 1 })
+    expect(toAdminDashboardItem({ id: 'stat', component: 'Stat.vue' }, 'top').size).toEqual({ cols: 1, maxCols: 2, rows: 1 })
     expect(toAdminDashboardItem({ id: 'list', component: 'List.vue' }).size).toEqual(ADMIN_DASHBOARD_SIZES.main)
     expect(toAdminDashboardItem({ id: 'side', component: 'Side.vue' }, 'side').size).toEqual({ cols: 2, minCols: 1, maxCols: 4, rows: 2 })
   })

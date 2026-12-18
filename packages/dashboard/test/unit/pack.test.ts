@@ -187,9 +187,9 @@ describe('the hub of an app with every personal item', () => {
 
 describe('the admin dashboard', () => {
   // The size hints of the items the modules add to the dashboard `admin` (`extendAdminDashboard`), in their order: stats
-  // are one row tall and may fill the row, lists two rows tall (their position's height). Whatever a viewer may not see
+  // are one row tall and may grow to half the row, lists two rows tall (their position's height). Whatever a viewer may not see
   // drops out: the stats keep a row of their own and the lists pair up, with no holes.
-  const stat = { cols: 1, maxCols: 4, rows: 1 }
+  const stat = { cols: 1, maxCols: 2, rows: 1 }
   const list = { cols: 2, minCols: 1, maxCols: 4, rows: 2 }
   const admin: Array<[string, { cols: number, minCols?: number, maxCols?: number, rows?: number }]> = [
     ['users-new-users-stat', stat],
@@ -221,11 +221,11 @@ describe('the admin dashboard', () => {
 
   it('fills the rows of an app with only the users module', () => {
     expect(packAdmin(['users-new-users-stat', 'users-new-users', 'admin-quick-links'])).toEqual([
-      'users-new-users-stat@1,1:4x1',
+      'users-new-users-stat@1,1:2x1',
       'users-new-users@1,2:2x2', 'admin-quick-links@3,2:2x2',
     ])
     expect(packAdmin(['users-new-users-stat', 'users-new-users', 'admin-quick-links'], 2)).toEqual([
-      'users-new-users-stat@1,1:2x1',
+      'users-new-users-stat@1,1:1x1',
       'users-new-users@1,2:1x2', 'admin-quick-links@2,2:1x2',
     ])
   })
@@ -235,9 +235,9 @@ describe('the admin dashboard', () => {
       'users-new-users-stat@1,1:2x1', 'events-upcoming-stat@3,1:2x1',
       'events-upcoming@1,2:2x2', 'admin-quick-links@3,2:2x2',
     ])
-    // Staff who may only manage events: one stat and one list, each a full row.
+    // Staff who may only manage events: one stat over half the row, the list under it.
     expect(packAdmin(['events-upcoming-stat', 'events-upcoming'])).toEqual([
-      'events-upcoming-stat@1,1:4x1',
+      'events-upcoming-stat@1,1:2x1',
       'events-upcoming@1,2:2x2',
     ])
   })

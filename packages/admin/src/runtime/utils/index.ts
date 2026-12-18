@@ -54,7 +54,7 @@ const DASHBOARD_AREAS: Record<AdminDashboardPosition, string> = {
  * `rows` still gets the height of its position.
  */
 export const ADMIN_DASHBOARD_SIZES: Record<AdminDashboardPosition, WidgetSize> = {
-  top: { cols: 1, maxCols: 4, rows: 1 },
+  top: { cols: 1, maxCols: 2, rows: 1 },
   main: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
   side: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
 }

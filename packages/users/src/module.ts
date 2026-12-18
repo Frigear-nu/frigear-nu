@@ -358,7 +358,7 @@ export default defineNuxtModule<ModuleOptions>({
           title: 'New users',
           titleKey: 'users.admin.dashboard.newUsersStat',
           order: 10,
-          size: { cols: 1, maxCols: 4 },
+          size: { cols: 1, maxCols: 2 },
           // Shown to staff who may read the numbers (the route checks it too).
           permission: usersAccess.permissions.list,
         }, 'top')

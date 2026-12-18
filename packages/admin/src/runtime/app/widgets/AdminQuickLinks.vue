@@ -58,10 +58,12 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
         :aria-label="group.label"
         class="min-w-0"
       >
-        <h3 class="text-muted px-2 pb-2 text-xs font-normal uppercase">
+        <h3 class="text-muted pb-2 text-xs font-normal uppercase">
           {{ group.label }}
         </h3>
-        <ul class="grid grid-cols-1 gap-x-6 gap-y-0.5 @3xl:grid-cols-2 @3xl:gap-3 @5xl:grid-cols-3">
+        <!-- The rows reach 0.5rem past the text on each side for their hover background, so icons and text line up with
+             the card's padding, as in a ListCard. -->
+        <ul class="-mx-2 grid grid-cols-1 gap-x-6 gap-y-0.5 @3xl:mx-0 @3xl:grid-cols-2 @3xl:gap-3 @5xl:grid-cols-3">
           <li
             v-for="item in group.items"
             :key="item.id ?? item.to"

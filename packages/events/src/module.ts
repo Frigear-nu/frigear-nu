@@ -283,7 +283,7 @@ export default defineNuxtModule<ModuleOptions>({
         title: 'Upcoming events',
         titleKey: 'events.admin.dashboard.upcomingStat',
         order: 11,
-        size: { cols: 1, maxCols: 4 },
+        size: { cols: 1, maxCols: 2 },
         // Shown to staff who may manage events (the route checks it too).
         permission: eventsAccess.permissions.manage,
       }, 'top')

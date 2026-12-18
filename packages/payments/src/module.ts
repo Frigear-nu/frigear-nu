@@ -171,7 +171,7 @@ export default defineNuxtModule<ModuleOptions>({
         title: 'Revenue, 30 days',
         titleKey: 'payments.admin.dashboard.revenueStat',
         order: 12,
-        size: { cols: 1, maxCols: 4 },
+        size: { cols: 1, maxCols: 2 },
         // Shown to staff who may see payments (the route checks it too).
         permission: paymentsAccess.permissions.manage,
       }, 'top')
