@@ -16,9 +16,9 @@ minimumReleaseAgeExclude:
   - '@frigear-nu/account@0.7.2'
   - '@frigear-nu/admin@0.6.5'
   - '@frigear-nu/auth@0.7.2'
-  - '@frigear-nu/authorization@0.6.9'
+  - '@frigear-nu/authorization@0.6.10'
   - '@frigear-nu/cli@0.3.2'
-  - '@frigear-nu/dashboard@0.2.3'
+  - '@frigear-nu/dashboard@0.2.4'
   - '@frigear-nu/desktop@0.0.7'
   - '@frigear-nu/email-templates@0.1.8'
   - '@frigear-nu/mcp@0.5.5'
@@ -28,8 +28,8 @@ minimumReleaseAgeExclude:
   - '@frigear-nu/notify@0.4.1'
   - '@frigear-nu/oauth-server@0.11.2'
   - '@frigear-nu/preferences@0.3.7'
-  - '@frigear-nu/ui@0.3.4'
-  - '@frigear-nu/users@3.2.3'
+  - '@frigear-nu/ui@0.3.5'
+  - '@frigear-nu/users@3.2.4'
   - '@frigear-nu/widget@0.4.4'
 overrides:
   # Safeguard: keep a single copy of module-kit for every @frigear-nu module, since they share build-time state through
