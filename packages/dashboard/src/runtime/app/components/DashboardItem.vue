@@ -6,6 +6,7 @@ import { dashboardFrameKey, dashboardItemKey, type DashboardItemContext, type Da
 import { useDashboardLayout } from '../composables/useDashboardLayout'
 import { setItemSettings, toggleCollapsed } from '../../shared/layout'
 import { DASHBOARD_MAX_SIZE, resolveItemSize, type PackPlacement } from '../../shared/pack'
+import type { DropdownMenuItem } from '@nuxt/ui'
 import type { DashboardItemLink, DashboardItemSizeOverride } from '../../../types'
 import { getDashboardComponent } from '../utils/components'
 import DashboardItemHeaderLink from './DashboardItemHeaderLink.vue'
@@ -16,8 +17,8 @@ import DashboardItemHeaderLink from './DashboardItemHeaderLink.vue'
  * reports `loading`, an error with a retry, and nothing while it reports `empty` or renders nothing at all (a `v-if` on
  * its root, as widgets shared with other widget areas do). An `optional` item stays out of the grid, with no title or
  * skeleton, until it has shown content once, so an item with nothing for this viewer never flashes. Provides
- * `useDashboardItem()` to the component. In `editing` mode it shows the buttons to move, resize and hide the item (the
- * dashboard handles the events).
+ * `useDashboardItem()` to the component. In `editing` mode its header shows buttons to move the item up and down and a
+ * menu to resize and hide it (the dashboard handles the events).
  *
  * In `DashboardGrid` it goes where `placements` says, for the two- and four-column grid (`<Dashboard>` packs them with
  * `packDashboard`, and with `placed-by-sheet` sets them in a stylesheet instead); without them it spans its own width in
@@ -172,6 +173,28 @@ const style = computed(() => {
 const shownCols = computed(() => props.placements?.[4]?.w ?? size.value.cols)
 const resizableWidth = computed(() => size.value.minCols < size.value.maxCols)
 const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.item.customSize, ...change })
+
+// The edit menu: the size (width only when the item may change it), then hiding, in a group of its own. Each entry says
+// what it does; the current size is the group's label.
+const menuItems = computed<DropdownMenuItem[][]>(() => {
+  const sizing: DropdownMenuItem[] = [
+    { type: 'label', label: t('item.size', 'Size {cols} × {rows}', { cols: shownCols.value, rows: size.value.rows }) },
+  ]
+  if (resizableWidth.value) {
+    sizing.push(
+      { label: t('item.narrowerShort', 'Narrower'), icon: 'i-lucide-fold-horizontal', disabled: shownCols.value <= size.value.minCols, onSelect: () => resize({ cols: shownCols.value - 1 }) },
+      { label: t('item.widerShort', 'Wider'), icon: 'i-lucide-unfold-horizontal', disabled: shownCols.value >= size.value.maxCols, onSelect: () => resize({ cols: shownCols.value + 1 }) },
+    )
+  }
+  sizing.push(
+    { label: t('item.shorterShort', 'Shorter'), icon: 'i-lucide-fold-vertical', disabled: size.value.rows <= 1, onSelect: () => resize({ rows: size.value.rows - 1 }) },
+    { label: t('item.tallerShort', 'Taller'), icon: 'i-lucide-unfold-vertical', disabled: size.value.rows >= DASHBOARD_MAX_SIZE, onSelect: () => resize({ rows: size.value.rows + 1 }) },
+  )
+  if (props.item.customSize) {
+    sizing.push({ label: t('item.resetSizeShort', 'Default size'), icon: 'i-lucide-undo-2', onSelect: () => emit('resize', null) })
+  }
+  return [sizing, [{ label: t('item.hideShort', 'Hide'), icon: 'i-lucide-eye-off', onSelect: () => emit('hide') }]]
+})
 </script>
 
 <template>
@@ -191,10 +214,12 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
     :data-dashboard-item="item.id"
     :data-dashboard-item-editing="editing || undefined"
   >
-    <!-- The header, inside the card's top edge: icon, title (the collapse toggle); the item's link is drawn in it (below). -->
+    <!-- The header, inside the card's top edge: icon, title (the collapse toggle); the item's link is drawn in it (below).
+         In edit mode it also holds the item's controls: move up and down, and one menu for its size and hiding, so
+         editing adds no band of its own and the content stays where it was. -->
     <div
-      v-if="item.title"
-      :class="['flex min-h-11 items-center justify-between gap-2 px-4 py-2 group-has-[>[data-dashboard-item-link]]/item:pe-36', (!collapsed || editing) && 'border-default border-b']"
+      v-if="item.title || editing"
+      :class="['flex min-h-11 items-center justify-between gap-2 py-2 ps-4 group-has-[>[data-dashboard-item-link]]/item:pe-36', editing ? 'pe-2' : 'pe-4', (!collapsed || editing) && 'border-default border-b']"
       data-dashboard-item-header
     >
       <button
@@ -222,105 +247,52 @@ const resize = (change: DashboardItemSizeOverride) => emit('resize', { ...props.
           :class="['text-dimmed group-hover:text-muted size-4 shrink-0 transition-transform', collapsed && '-rotate-90']"
         />
       </button>
-    </div>
-    <!-- The edit toolbar: a strip of its own under the header, the same on every item whatever its width or title. -->
-    <div
-      v-if="editing"
-      :class="['bg-elevated/60 flex flex-wrap items-center justify-end gap-0.5 px-2 py-1', !collapsed && 'border-default border-b']"
-      data-dashboard-item-toolbar
-    >
-      <template v-if="resizableWidth">
+      <span
+        v-else
+        class="text-muted truncate text-sm"
+      >{{ label }}</span>
+      <div
+        v-if="editing"
+        class="flex shrink-0 items-center gap-0.5"
+        data-dashboard-item-toolbar
+      >
         <TooltipButton
-          icon="i-lucide-fold-horizontal"
+          icon="i-lucide-arrow-up"
           size="xs"
           color="neutral"
           variant="ghost"
-          :disabled="shownCols <= size.minCols || disabled"
-          :aria-label="t('item.narrower', 'Make {title} narrower', { title: label })"
-          :tooltip="t('item.narrowerHint', 'Take up one column less')"
-          data-dashboard-narrower
-          @click="resize({ cols: shownCols - 1 })"
+          :disabled="first || disabled"
+          :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
+          :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
+          @click="emit('moveUp')"
         />
         <TooltipButton
-          icon="i-lucide-unfold-horizontal"
+          icon="i-lucide-arrow-down"
           size="xs"
           color="neutral"
           variant="ghost"
-          :disabled="shownCols >= size.maxCols || disabled"
-          :aria-label="t('item.wider', 'Make {title} wider', { title: label })"
-          :tooltip="t('item.widerHint', 'Take up one column more')"
-          data-dashboard-wider
-          @click="resize({ cols: shownCols + 1 })"
+          :disabled="last || disabled"
+          :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
+          :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
+          @click="emit('moveDown')"
         />
-      </template>
-      <TooltipButton
-        icon="i-lucide-fold-vertical"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :disabled="size.rows <= 1 || disabled"
-        :aria-label="t('item.shorter', 'Make {title} shorter', { title: label })"
-        :tooltip="t('item.shorterHint', 'Take up one row less')"
-        data-dashboard-shorter
-        @click="resize({ rows: size.rows - 1 })"
-      />
-      <TooltipButton
-        icon="i-lucide-unfold-vertical"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :disabled="size.rows >= DASHBOARD_MAX_SIZE || disabled"
-        :aria-label="t('item.taller', 'Make {title} taller', { title: label })"
-        :tooltip="t('item.tallerHint', 'Take up one row more')"
-        data-dashboard-taller
-        @click="resize({ rows: size.rows + 1 })"
-      />
-      <TooltipButton
-        v-if="item.customSize"
-        icon="i-lucide-undo-2"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :disabled="disabled"
-        :aria-label="t('item.resetSize', 'Reset the size of {title}', { title: label })"
-        :tooltip="t('item.resetSizeHint', 'Go back to the default size of this item')"
-        data-dashboard-reset-size
-        @click="emit('resize', null)"
-      />
-      <USeparator
-        orientation="vertical"
-        class="h-4"
-      />
-      <TooltipButton
-        icon="i-lucide-arrow-up"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :disabled="first || disabled"
-        :aria-label="t('item.moveUp', 'Move {title} up', { title: label })"
-        :tooltip="t('item.moveUpHint', 'Show this item earlier on the dashboard')"
-        @click="emit('moveUp')"
-      />
-      <TooltipButton
-        icon="i-lucide-arrow-down"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :disabled="last || disabled"
-        :aria-label="t('item.moveDown', 'Move {title} down', { title: label })"
-        :tooltip="t('item.moveDownHint', 'Show this item later on the dashboard')"
-        @click="emit('moveDown')"
-      />
-      <TooltipButton
-        icon="i-lucide-eye-off"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :disabled="disabled"
-        :aria-label="t('item.hide', 'Hide {title}', { title: label })"
-        :tooltip="t('item.hideHint', 'Move it to Hidden items, where you can show it again')"
-        @click="emit('hide')"
-      />
+        <UDropdownMenu
+          :items="menuItems"
+          :content="{ align: 'end' }"
+          :disabled="disabled"
+        >
+          <TooltipButton
+            icon="i-lucide-ellipsis"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :disabled="disabled"
+            :aria-label="t('item.menu', 'Size and visibility of {title}', { title: label })"
+            :tooltip="t('item.menuHint', 'Resize or hide this item')"
+            data-dashboard-item-menu
+          />
+        </UDropdownMenu>
+      </div>
     </div>
 
     <!-- The body fills the rest of the card, and so does the item's component. A card the component draws itself

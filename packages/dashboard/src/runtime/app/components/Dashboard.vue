@@ -132,7 +132,7 @@ async function resetLayout() {
             {{ t('edit.title', 'Customise your dashboard') }}
           </p>
           <p class="text-muted text-xs">
-            {{ t('edit.hint', 'Move, resize and hide items with the buttons on each one. Hidden items wait below, ready to come back.') }}
+            {{ t('edit.hint', 'Move items with the arrows on each one, and resize or hide them from its ⋯ menu. Hidden items wait below, ready to come back.') }}
           </p>
           <p
             v-if="!persisted"
