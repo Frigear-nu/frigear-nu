@@ -35,6 +35,7 @@
       "title": "Revisionslog",
       "tryAgain": "Prøv igen",
       "unknownUser": "Slettet bruger {id}",
+      "unnamedUser": "Bruger {id}",
       "recent": {
         "title": "Seneste aktivitet",
         "description": "De nyeste poster i revisionsloggen.",

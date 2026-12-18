@@ -130,12 +130,14 @@ const projects = computed(() => team.value?.projects ?? [])
               >
                 <UAvatar
                   :src="member.avatar ?? undefined"
-                  :alt="member.name ?? undefined"
+                  :alt="member.name || undefined"
+                  :icon="member.avatar || member.name ? undefined : 'i-lucide-user'"
                   size="md"
+                  :ui="{ root: 'bg-accented', fallback: 'text-toned', icon: 'text-toned' }"
                 />
                 <div class="min-w-0">
                   <div class="text-highlighted truncate font-medium">
-                    {{ member.name ?? t('public.unnamed', 'A member') }}
+                    {{ member.name || t('public.unnamed', 'A member') }}
                   </div>
                   <div class="text-muted truncate text-sm">
                     {{ tr(member.roleLabel) }}

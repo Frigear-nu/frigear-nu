@@ -187,12 +187,14 @@ const roleLabel = (role: string) => role === 'lead' ? t('projects.roles.lead', '
               >
                 <UAvatar
                   :src="member.avatar ?? undefined"
-                  :alt="member.name ?? undefined"
+                  :alt="member.name || undefined"
+                  :icon="member.avatar || member.name ? undefined : 'i-lucide-user'"
                   size="md"
+                  :ui="{ root: 'bg-accented', fallback: 'text-toned', icon: 'text-toned' }"
                 />
                 <div class="min-w-0">
                   <div class="text-highlighted truncate font-medium">
-                    {{ member.name ?? t('projects.public.unnamed', 'Someone on the project') }}
+                    {{ member.name || t('projects.public.unnamed', 'Someone on the project') }}
                   </div>
                   <div class="text-muted truncate text-sm">
                     {{ roleLabel(member.role) }}

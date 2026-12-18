@@ -49,9 +49,9 @@ const menu = computed(() => user.value
     />
     <template v-else>
       <PageHeading
-        :title="user.name"
-        :description="user.email"
-        :breadcrumb="[{ label: t('admin.title', 'Users'), to: actions.listPath.value }, { label: user.name }]"
+        :title="user.name || user.email"
+        :description="user.name ? user.email : undefined"
+        :breadcrumb="[{ label: t('admin.title', 'Users'), to: actions.listPath.value }, { label: user.name || user.email }]"
       >
         <template #badge>
           <StatusBadge
@@ -66,7 +66,7 @@ const menu = computed(() => user.value
         >
           <RowMenu
             :items="menu"
-            :subject="user.name"
+            :subject="user.name || user.email"
             variant="outline"
           />
         </template>
