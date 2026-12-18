@@ -1,0 +1,4 @@
+public/clips/
+out/
+public/music*.mp3
+.auth/
