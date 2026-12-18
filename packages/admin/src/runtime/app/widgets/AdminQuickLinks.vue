@@ -49,8 +49,9 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
       v-else
       class="flex flex-col gap-4"
     >
-      <!-- Each group starts on a row of its own: a full-width heading, then its links in as many columns as the card's
-           width allows (a container query: the card, not the screen), so the rows of every group line up. -->
+      <!-- Each group starts on a row of its own: a full-width heading, then its links. A card of a column or two (beside
+           another item) lists them as compact rows; a wide one (the only item, or a full row) as tiles with the menu
+           item's description, in two or three columns. A container query: the card's width, not the screen's. -->
       <nav
         v-for="group in groups"
         :key="group.id"
@@ -60,7 +61,7 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
         <h3 class="text-muted px-2 pb-2 text-xs font-normal uppercase">
           {{ group.label }}
         </h3>
-        <ul class="grid grid-cols-1 gap-x-6 gap-y-0.5 @xl:grid-cols-2 @4xl:grid-cols-3">
+        <ul class="grid grid-cols-1 gap-x-6 gap-y-0.5 @3xl:grid-cols-2 @3xl:gap-3 @5xl:grid-cols-3">
           <li
             v-for="item in group.items"
             :key="item.id ?? item.to"
@@ -69,18 +70,24 @@ const linkOf = (item: { to?: string, external?: boolean }) => item.to && !item.e
             <ULink
               :to="linkOf(item)"
               :target="item.external ? '_blank' : undefined"
-              class="group hover:bg-elevated focus-visible:outline-primary flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2"
+              class="group hover:bg-elevated focus-visible:outline-primary @3xl:ring-default @3xl:hover:ring-accented flex h-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-2 @3xl:gap-3 @3xl:p-3 @3xl:ring"
             >
-              <span class="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-md">
+              <span class="bg-primary/10 text-primary @3xl:ring-primary/25 flex size-7 shrink-0 items-center justify-center rounded-md @3xl:size-9 @3xl:rounded-full @3xl:ring @3xl:ring-inset">
                 <UIcon
                   :name="item.icon ?? 'i-lucide-circle'"
                   class="size-4"
                 />
               </span>
-              <span class="text-default group-hover:text-highlighted min-w-0 flex-1 truncate">{{ item.label }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="text-default group-hover:text-highlighted @3xl:text-highlighted truncate @3xl:font-medium">{{ item.label }}</span>
+                <span
+                  v-if="item.description"
+                  class="text-muted hidden text-xs @3xl:line-clamp-2"
+                >{{ item.description }}</span>
+              </span>
               <UIcon
                 name="i-lucide-chevron-right"
-                class="text-dimmed size-4 shrink-0"
+                class="text-dimmed group-hover:text-muted size-4 shrink-0 transition-colors"
               />
             </ULink>
           </li>

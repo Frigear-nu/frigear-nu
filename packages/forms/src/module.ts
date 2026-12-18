@@ -205,7 +205,7 @@ export default defineNuxtModule<ModuleOptions>({
           title: 'Submissions, 7 days',
           titleKey: 'forms.admin.dashboard.submissionsStat',
           order: 13,
-          size: { cols: 1, maxCols: 2 },
+          size: { cols: 1, maxCols: 4 },
           permission: formsAccess.permissions.manage,
         }, 'top')
       }

@@ -151,7 +151,7 @@ export default defineNuxtModule<ModuleOptions>({
         title: 'Recent activity',
         icon: 'i-lucide-history',
         titleKey: 'audit.admin.recent.title',
-        order: 25,
+        order: 80,
         size: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
         permission: auditAccess.permissions.pii,
       })
