@@ -11,6 +11,10 @@ import { resolveComponent } from '#imports'
  * `iconColor` tints the icon (primary by default). `delta` is a change next to the value ("+12", "3%"), with an arrow
  * and a colour from `trend`: `up` is green and `down` red, or the other way round with `trendGood: 'down'` (fewer open
  * tickets is good); `neutral` is muted. Say what the change is measured against in `hint`.
+ *
+ * The hint shows at most two lines (the whole text in its tooltip), so stats side by side keep one height. In a
+ * container narrower than 16rem (a stat two to a row on a phone, in a dashboard item) the icon and arrow make way for
+ * the number.
  */
 const props = withDefaults(defineProps<{
   label?: string
@@ -48,7 +52,7 @@ const trendClass = computed(() => {
   >
     <span
       v-if="icon"
-      :class="[iconTintClass(iconColor), 'flex shrink-0 items-center justify-center rounded-full p-2.5 ring ring-inset']"
+      :class="[iconTintClass(iconColor), 'flex shrink-0 items-center justify-center rounded-full p-2.5 ring ring-inset @max-3xs:hidden']"
     >
       <UIcon
         :name="icon"
@@ -88,7 +92,8 @@ const trendClass = computed(() => {
         </div>
         <p
           v-if="hint"
-          class="text-muted text-sm"
+          class="text-muted line-clamp-2 text-sm"
+          :title="hint"
         >
           {{ hint }}
         </p>
@@ -103,7 +108,7 @@ const trendClass = computed(() => {
     <UIcon
       v-if="to"
       name="i-lucide-arrow-right"
-      class="text-dimmed group-hover:text-default size-4 shrink-0 transition-colors"
+      class="text-dimmed group-hover:text-default size-4 shrink-0 transition-colors @max-3xs:hidden"
     />
   </component>
 </template>

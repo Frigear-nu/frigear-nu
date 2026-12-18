@@ -80,17 +80,18 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
       >
         {{ empty }}
       </p>
-      <!-- Equal rows that share the card's height, so a card stretched to its row has no gap above the footer. -->
+      <!-- Rows keep their own height; in a card taller than its rows the room is left below them, above the footer. -->
       <ul
         v-else
-        class="divide-default grid flex-1 auto-rows-fr divide-y text-sm [&>li]:content-center [&>li]:py-2.5"
+        class="divide-default divide-y text-sm [&>li]:py-2.5"
       >
         <slot />
       </ul>
     </div>
+    <!-- The footer sits at the card's bottom edge, on a line of its own. -->
     <div
       v-if="to"
-      class="px-4 pt-1 pb-3"
+      class="border-default border-t px-4 py-2.5"
     >
       <UButton
         :to="to"
