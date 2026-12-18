@@ -64,7 +64,8 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
         <slot name="actions" />
       </div>
     </div>
-    <div class="flex-1 px-4">
+    <!-- In a card taller than its rows (a dashboard row it shares), the empty state sits in the middle of the room. -->
+    <div class="flex flex-1 flex-col px-4">
       <div
         v-if="loading"
         class="space-y-3 py-4"
@@ -75,20 +76,21 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
       </div>
       <p
         v-else-if="isEmpty"
-        class="text-muted py-6 text-center text-sm"
+        class="text-muted my-auto py-6 text-center text-sm"
       >
         {{ empty }}
       </p>
+      <!-- Equal rows that share the card's height, so a card stretched to its row has no gap above the footer. -->
       <ul
         v-else
-        class="divide-default divide-y text-sm [&>li]:py-2.5"
+        class="divide-default grid flex-1 auto-rows-fr divide-y text-sm [&>li]:content-center [&>li]:py-2.5"
       >
         <slot />
       </ul>
     </div>
     <div
       v-if="to"
-      class="border-default border-t px-4 py-2.5"
+      class="px-4 pt-1 pb-3"
     >
       <UButton
         :to="to"

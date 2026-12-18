@@ -18,11 +18,15 @@ export interface DashboardItemSize {
   rows: number
   /** The user chose the width: the packer never shrinks or grows it (it is still clamped to the grid). */
   fixed: boolean
+  /** The user chose the height: the item stays in its row even beside shorter items (see `packDashboard`). */
+  fixedRows: boolean
 }
 
 export interface PackItem extends Partial<DashboardItemSize> {
   id: string
   cols: number
+  /** A collapsed item stays as tall as its title: it never grows down into the room beside a taller item. */
+  collapsed?: boolean
 }
 
 /** Where an item goes: 1-based column and row lines, width in columns and height in rows. */
@@ -58,6 +62,7 @@ export function resolveItemSize(
     maxCols,
     rows: clamp(custom?.rows ?? item.size?.rows, 1, max, 1),
     fixed,
+    fixedRows: typeof custom?.rows === 'number',
   }
 }
 
@@ -68,10 +73,17 @@ export function resolveItemSize(
  * - A cursor walks the grid forward only, so the reading order always follows the user's order. Each item goes to the
  *   first spot at or after the cursor where it fits: at its preferred width, or narrower down to `minCols` when that is
  *   the room left (to the end of the row, or up to a taller item). Otherwise it moves on, to the next row.
- * - Once every item is placed, each row is filled: its items, in order, grow toward `maxCols` into the free cells to
- *   their right that no other item takes, over every row they span. (The cursor never leaves a free cell right before
- *   an item of the same row, so there is nothing to grow into on the left.)
- * - A `fixed` (user-sized) item never shrinks or grows.
+ * - An item taller than one that starts in the cursor's row starts a row of its own: a short item (a stat) never sits
+ *   beside a taller one (a list) that would stretch it or leave a hole under it. A shorter item may still sit beside a
+ *   taller one that came first, stacked in the rows it spans. An item the user made taller (`fixedRows`) stays where it
+ *   is, so resizing never makes it jump to another row.
+ * - Once every item is placed, each row is filled. A row of items of one height that nothing else reaches into shares
+ *   its free columns out evenly, one at a time in order, up to each item's `maxCols` (two stats that may grow fill a
+ *   row half and half). In any other row the items, in order, grow toward `maxCols` into the free cells to their right
+ *   that no other item takes, over every row they span.
+ * - Last, an item beside a taller one grows down into the free cells under it, to the bottom of the taller one, so no
+ *   row ends in a hole. A `collapsed` item does not.
+ * - A `fixed` (user-sized) item never shrinks or grows sideways.
  *
  * With one column every item is one column wide, in order.
  */
@@ -84,14 +96,15 @@ export function packDashboard(items: readonly PackItem[], columns: number): Reco
     for (let r = row; r < row + h; r++) if (cell(r, col) !== undefined) return false
     return true
   }
-  const fill = (id: string, row: number, col: number, w: number, h: number) => {
+  const fill = (id: string | undefined, row: number, col: number, w: number, h: number) => {
     for (let r = row; r < row + h; r++) {
       grid[r] ??= []
       for (let c = col; c < col + w; c++) grid[r]![c] = id
     }
   }
 
-  const placed: Array<{ id: string, row: number, col: number, w: number, h: number, maxW: number }> = []
+  type Placed = { id: string, row: number, col: number, w: number, h: number, maxW: number, collapsed: boolean }
+  const placed: Placed[] = []
   let cursorRow = 0
   let cursorCol = 0
 
@@ -100,6 +113,12 @@ export function packDashboard(items: readonly PackItem[], columns: number): Reco
     const h = clamp(item.rows, 1, DASHBOARD_MAX_SIZE, 1)
     const minW = item.fixed ? cols : Math.min(cols, clamp(item.minCols, 1, width, 1))
     const maxW = item.fixed ? cols : Math.max(cols, clamp(item.maxCols, 1, width, cols))
+
+    // Taller than an item that starts in the cursor's row: a row of its own.
+    if (!item.fixedRows && cursorCol > 0 && placed.some(entry => entry.row === cursorRow && entry.h < h)) {
+      cursorRow++
+      cursorCol = 0
+    }
 
     let spot: { row: number, col: number, w: number } | undefined
     for (let row = cursorRow; !spot; row++) {
@@ -117,7 +136,7 @@ export function packDashboard(items: readonly PackItem[], columns: number): Reco
     }
 
     fill(item.id, spot.row, spot.col, spot.w, h)
-    placed.push({ id: item.id, row: spot.row, col: spot.col, w: spot.w, h, maxW })
+    placed.push({ id: item.id, row: spot.row, col: spot.col, w: spot.w, h, maxW, collapsed: !!item.collapsed })
     cursorRow = spot.row
     cursorCol = spot.col + spot.w
     if (cursorCol >= width) {
@@ -126,13 +145,56 @@ export function packDashboard(items: readonly PackItem[], columns: number): Reco
     }
   }
 
-  // Fill each row: its items, in order, grow into the free cells to their right.
+  // Fill each row.
   const rows = [...new Set(placed.map(entry => entry.row))].sort((a, b) => a - b)
   for (const row of rows) {
-    for (const entry of placed.filter(candidate => candidate.row === row)) {
+    const inRow = placed.filter(candidate => candidate.row === row).sort((a, b) => a.col - b.col)
+    const h = inRow[0]!.h
+    const own = new Set(inRow.map(entry => entry.id))
+    // A row of its own: one height, and every cell of its rows is free or one of its items.
+    const alone = inRow.every(entry => entry.h === h)
+      && Array.from({ length: h }, (_, r) => row + r).every(r => Array.from({ length: width }, (_, c) => cell(r, c)).every(id => id === undefined || own.has(id)))
+    if (alone) {
+      // Share the free columns out evenly, then lay the items out again from the left, in order.
+      let spare = width - inRow.reduce((sum, entry) => sum + entry.w, 0)
+      while (spare > 0 && inRow.some(entry => entry.w < entry.maxW)) {
+        for (const entry of inRow) {
+          if (spare > 0 && entry.w < entry.maxW) {
+            entry.w++
+            spare--
+          }
+        }
+      }
+      fill(undefined, row, 0, width, h)
+      let col = 0
+      for (const entry of inRow) {
+        entry.col = col
+        fill(entry.id, row, col, entry.w, h)
+        col += entry.w
+      }
+      continue
+    }
+    // Otherwise each item, in order, grows into the free cells to its right.
+    for (const entry of inRow) {
       while (entry.w < entry.maxW && free(entry.row, entry.col + entry.w, entry.h)) {
         fill(entry.id, entry.row, entry.col + entry.w, 1, entry.h)
         entry.w++
+      }
+    }
+  }
+
+  // Grow down beside a taller item, so no row ends in a hole.
+  for (let changed = true; changed;) {
+    changed = false
+    for (const entry of placed) {
+      if (entry.collapsed) continue
+      const bottom = Math.max(...placed
+        .filter(other => other.row < entry.row + entry.h && other.row + other.h > entry.row)
+        .map(other => other.row + other.h))
+      while (entry.row + entry.h < bottom && Array.from({ length: entry.w }, (_, c) => free(entry.row + entry.h, entry.col + c, 1)).every(Boolean)) {
+        fill(entry.id, entry.row + entry.h, entry.col, entry.w, 1)
+        entry.h++
+        changed = true
       }
     }
   }

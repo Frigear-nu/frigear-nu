@@ -44,7 +44,7 @@ const trendClass = computed(() => {
   <component
     :is="to ? NuxtLink : 'section'"
     :to="to"
-    :class="[surfaceClass, 'group flex h-full items-start gap-3 p-4', to && 'hover:bg-elevated hover:ring-accented transition-colors focus-visible:outline-2 focus-visible:outline-primary']"
+    :class="[surfaceClass, 'group flex h-full items-center gap-3 p-4', to && 'hover:bg-elevated hover:ring-accented transition-colors focus-visible:outline-2 focus-visible:outline-primary']"
   >
     <span
       v-if="icon"
@@ -103,7 +103,7 @@ const trendClass = computed(() => {
     <UIcon
       v-if="to"
       name="i-lucide-arrow-right"
-      class="text-dimmed group-hover:text-default size-4 shrink-0 self-center transition-colors"
+      class="text-dimmed group-hover:text-default size-4 shrink-0 transition-colors"
     />
   </component>
 </template>

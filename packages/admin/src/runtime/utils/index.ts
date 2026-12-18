@@ -47,11 +47,16 @@ const DASHBOARD_AREAS: Record<AdminDashboardPosition, string> = {
   side: ADMIN_DASHBOARD_SIDE_AREA,
 }
 
-/** The size an admin widget gets on the dashboard when it sets none: where its area put it, in the four-column grid. */
+/**
+ * The size an admin widget gets on the dashboard when it sets none: where its area put it, in the four-column grid.
+ * Stats are one row tall and the lists two, so the stats share a compact first row and the lists pair up below them
+ * (`packDashboard` never puts a taller item beside a shorter one that came first). A widget that sets a `size` without
+ * `rows` still gets the height of its position.
+ */
 export const ADMIN_DASHBOARD_SIZES: Record<AdminDashboardPosition, WidgetSize> = {
-  top: { cols: 1, maxCols: 2 },
-  main: { cols: 2, minCols: 1, maxCols: 4 },
-  side: { cols: 2, minCols: 1, maxCols: 4 },
+  top: { cols: 1, maxCols: 2, rows: 1 },
+  main: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
+  side: { cols: 2, minCols: 1, maxCols: 4, rows: 2 },
 }
 
 /** An admin dashboard widget: a widget with the title the dashboard's frame shows (`@frigear-nu/dashboard`). */
@@ -71,9 +76,15 @@ const DASHBOARD_MODULE = '@frigear-nu/dashboard'
 const isDashboardInstalled = (nuxt: Nuxt) => nuxt.options._installedModules?.some(({ meta }) => meta?.name === DASHBOARD_MODULE)
   || nuxt.options.modules.some(entry => (Array.isArray(entry) ? entry[0] : entry) === DASHBOARD_MODULE)
 
-/** A widget as an item of the `admin` dashboard: the size of its area unless it sets one, and `framed` when titled. */
+/**
+ * A widget as an item of the `admin` dashboard: the size of its position unless it sets one (and the height of its
+ * position unless it sets `size.rows`), and `framed` when titled.
+ */
 export function toAdminDashboardItem(widget: AdminDashboardWidget, position: AdminDashboardPosition = 'main'): AdminDashboardWidget {
-  const sized = widget.size || widget.span ? widget : { ...widget, size: { ...ADMIN_DASHBOARD_SIZES[position] } }
+  const defaults = ADMIN_DASHBOARD_SIZES[position]
+  const sized = widget.size
+    ? { ...widget, size: { rows: defaults.rows, ...widget.size } }
+    : widget.span ? widget : { ...widget, size: { ...defaults } }
   // The dashboard's frame shows the title above the widget, so the widget leaves its own heading out.
   return widget.title || widget.titleKey ? { ...sized, props: { ...widget.props, framed: true } } : sized
 }
@@ -89,7 +100,8 @@ export const extendAdminNav = (nuxt: Nuxt, items: MenuItem | MenuItem[], group: 
  * Adds widgets to the admin dashboard. Call from a module's `setup()`.
  *
  * With `@frigear-nu/dashboard` installed, `/admin` is the dashboard `admin` and each widget becomes one of its items:
- * `position` only sets its default `size` (`ADMIN_DASHBOARD_SIZES`), unless it sets `size` or `span` itself. Give it a
+ * `position` only sets its default `size` (`ADMIN_DASHBOARD_SIZES`), unless it sets `size` or `span` itself (a `size`
+ * without `rows` still gets its position's height: stats one row, lists two, so the stats keep a row of their own). Give it a
  * `title` (or `titleKey`): the dashboard shows the title above the widget, and the widget gets the prop `framed: true`
  * to leave its own heading out. All positions share one `order` there, so keep stats first (below 20).
  *
