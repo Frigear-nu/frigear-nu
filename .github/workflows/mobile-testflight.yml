@@ -1,0 +1,115 @@
+name: Mobile TestFlight
+
+# Builds the Frigear app (apps/mobile) from main against production and uploads it to TestFlight, when the app or a
+# package it uses changed. Signing uses an App Store Connect API key and Apple's cloud-managed distribution
+# certificate: no certificates or profiles are stored here. The work is in apps/mobile/scripts/ios-release.sh.
+#
+# Setup (apps/mobile/AGENTS.md "TestFlight"):
+#   secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file's contents); variable: APPLE_TEAM_ID
+# Without them the job skips with a warning.
+#
+# Never add a pull_request trigger: this repository is public, and the API key can publish the app.
+on:
+  push:
+    branches: [main]
+    # The app and its own workspace dependencies: keep in step with apps/mobile/package.json. Shared dependency bumps
+    # (the lockfile, the catalog) don't start a build, or most website changes would: use "Run workflow" for those.
+    paths:
+      - .github/workflows/mobile-testflight.yml
+      - apps/mobile/**
+      - packages/account/**
+      - packages/auth/**
+      - packages/authorization/**
+      - packages/crew/**
+      - packages/dashboard/**
+      - packages/events/**
+      - packages/forms/**
+      - packages/help-center/**
+      - packages/menu/**
+      - packages/mobile/**
+      - packages/operations/**
+      - packages/shifts/**
+      - packages/ui/**
+      - packages/widget/**
+      - '!apps/mobile/android/**'
+      - '!packages/*/test/**'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One upload at a time. A newer merge waits for a running upload, and replaces one that is still waiting.
+concurrency:
+  group: mobile-testflight
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NUXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  testflight:
+    name: Build and upload to TestFlight
+    # "Run workflow" on another branch must not publish it.
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check setup
+        id: setup
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::TestFlight is not set up (secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and variable APPLE_TEAM_ID): skipping the upload. See apps/mobile/AGENTS.md."
+          fi
+
+      - name: Checkout
+        if: steps.setup.outputs.ok
+        uses: actions/checkout@v7
+
+      # Pinned to a commit: a third-party action in a job that holds the API key.
+      - name: Select Xcode
+        if: steps.setup.outputs.ok
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Setup pnpm
+        if: steps.setup.outputs.ok
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        if: steps.setup.outputs.ok
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.setup.outputs.ok
+        run: pnpm install --frozen-lockfile
+
+      - name: Archive and upload
+        if: steps.setup.outputs.ok
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH")
+          unset ASC_KEY_P8
+          xcodebuild -version
+          pnpm mobile:ios:release
+
+      - name: Remove the API key
+        if: always() && steps.setup.outputs.ok
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
