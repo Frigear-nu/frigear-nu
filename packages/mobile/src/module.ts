@@ -131,6 +131,13 @@ export default defineNuxtModule<ModuleOptions>({
     return {
       '@frigear-nu/module-kit': { version: '>=0.0.1' },
       '@nuxt/ui': { version: '>=4.0.0' },
+      // i18n loads a locale's messages from its server route `/_i18n/<hash>/<locale>/messages.json`, and the device has
+      // no server: written into the static build, every locale loads (without it, only the prerendered default did).
+      '@nuxtjs/i18n': {
+        version: '>=10.0.0',
+        optional: true,
+        defaults: { experimental: { prerenderMessages: true } },
+      },
       'nuxt-capacitor': {
         version: '>=0.3.3',
         defaults: {
