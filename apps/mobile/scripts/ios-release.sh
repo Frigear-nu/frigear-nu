@@ -2,7 +2,9 @@
 # Builds the Frigear app against production, archives it and uploads it to App Store Connect (TestFlight).
 # Run from the repository root: `pnpm mobile:ios:release` (add `--no-upload` to only archive and export an .ipa).
 #
-# Needs: Xcode signed in to an Apple ID of the Frigear team (SG6XDS9GLT), and the app created in App Store Connect for nu.frigear.app.v1.
+# Needs: the app created in App Store Connect for nu.frigear.app.v1, and Xcode signed in to an Apple ID of the Frigear
+# team (SG6XDS9GLT) or an App Store Connect API key (role Admin) in ASC_KEY_PATH (the .p8 file), ASC_KEY_ID and
+# ASC_ISSUER_ID. CI uses a key: .github/workflows/mobile-testflight.yml. APPLE_TEAM_ID signs with another team.
 # The build number is the current UTC time (yymmddHHMM) unless BUILD_NUMBER is set; the version is MARKETING_VERSION in
 # the Xcode project unless MARKETING_VERSION is set.
 set -euo pipefail
@@ -33,6 +35,15 @@ BUILD_NUMBER="${BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}"
 VERSION_ARGS=()
 [[ -n "${MARKETING_VERSION:-}" ]] && VERSION_ARGS+=("MARKETING_VERSION=$MARKETING_VERSION")
 
+TEAM_ARGS=()
+[[ -n "${APPLE_TEAM_ID:-}" ]] && TEAM_ARGS+=("DEVELOPMENT_TEAM=$APPLE_TEAM_ID")
+
+AUTH_ARGS=()
+if [[ -n "${ASC_KEY_PATH:-}" ]]; then
+  : "${ASC_KEY_ID:?ASC_KEY_ID is needed with ASC_KEY_PATH}" "${ASC_ISSUER_ID:?ASC_ISSUER_ID is needed with ASC_KEY_PATH}"
+  AUTH_ARGS=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+fi
+
 OUT=ios/App/build/release
 ARCHIVE="$OUT/Frigear.xcarchive"
 rm -rf "$OUT"
@@ -52,22 +63,23 @@ xcodebuild archive \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates \
+  ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  ${TEAM_ARGS[@]+"${TEAM_ARGS[@]}"} \
   ${VERSION_ARGS[@]+"${VERSION_ARGS[@]}"}
 
-EXPORT_OPTIONS=ios/ExportOptions.plist
-if [[ "$UPLOAD" == 0 ]]; then
-  EXPORT_OPTIONS="$OUT/ExportOptions.plist"
-  cp ios/ExportOptions.plist "$EXPORT_OPTIONS"
-  plutil -replace destination -string export "$EXPORT_OPTIONS"
-fi
+EXPORT_OPTIONS="$OUT/ExportOptions.plist"
+cp ios/ExportOptions.plist "$EXPORT_OPTIONS"
+[[ "$UPLOAD" == 0 ]] && plutil -replace destination -string export "$EXPORT_OPTIONS"
+[[ -n "${APPLE_TEAM_ID:-}" ]] && plutil -replace teamID -string "$APPLE_TEAM_ID" "$EXPORT_OPTIONS"
 
 echo "› Exporting$([[ "$UPLOAD" == 1 ]] && echo ' and uploading to App Store Connect')"
 xcodebuild -exportArchive \
   -archivePath "$ARCHIVE" \
   -exportOptionsPlist "$EXPORT_OPTIONS" \
   -exportPath "$OUT/export" \
-  -allowProvisioningUpdates
+  -allowProvisioningUpdates \
+  ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"}
 
 if [[ "$UPLOAD" == 1 ]]; then
   echo "✓ Uploaded build $BUILD_NUMBER. It shows in App Store Connect → TestFlight after processing (5–30 min)."

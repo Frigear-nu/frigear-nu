@@ -93,6 +93,11 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   version. `--no-upload` only exports an `.ipa` to `ios/App/build/release/export`. `Info.plist` declares
   `ITSAppUsesNonExemptEncryption = false` (HTTPS only), and `App/PrivacyInfo.xcprivacy` is the app's privacy manifest:
   update both when the app adds its own encryption, tracking or required-reason APIs.
+- TestFlight from CI: `.github/workflows/mobile-testflight.yml` runs the same script on every push to main that changes
+  the app or a workspace package in its `dependencies` (add new ones to the workflow's `paths`), and from Actions →
+  Mobile TestFlight → Run workflow. It signs with an App Store Connect Team key, role Admin (cloud signing needs it):
+  secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the whole `.p8` file), variable `APPLE_TEAM_ID`. Without them
+  it skips with a warning.
 - Home (`dashboard.homeTab.items`) shows only the next shift and the upcoming events (`modules/home-events.ts`, in the
   `dashboard.home` widget area); everything else about crew and shifts is on the Crew tab.
 - Capacitor only links the native code of this app's own dependencies: plugins go in `apps/mobile/package.json`.
