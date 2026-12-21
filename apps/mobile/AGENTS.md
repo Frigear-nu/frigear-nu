@@ -85,7 +85,8 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
 
   Run `pnpm mobile:sync` (or `mobile:ios`) afterwards to go back to the development build.
 - TestFlight: `pnpm mobile:ios:release` (`scripts/ios-release.sh`) builds against `https://frigear-nu.frigear.workers.dev`
-  (fixed in the script; only the client id comes from `.env.production` or the environment), archives the
+  (fixed in the script) with the website's configured client `mobile` (or a client id set in `.env.production` or the
+  environment), archives the
   Release configuration and uploads it to App Store Connect (`ios/ExportOptions.plist`, automatic signing, team
   `SG6XDS9GLT`; Xcode must be signed in to an Apple ID of that team). The build number is the UTC time (`yymmddHHMM`)
   unless `BUILD_NUMBER` is set; bump `MARKETING_VERSION` in the Xcode project (or pass `MARKETING_VERSION=`) for a new
