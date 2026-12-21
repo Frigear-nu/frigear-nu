@@ -1,8 +1,8 @@
-import { defineNuxtPlugin, navigateTo } from '#imports'
+import { defineNuxtPlugin, navigateTo, useRouter } from '#imports'
 import { listenForCallbacks } from '../../capacitor/adapters'
 import { listenForDeepLinkCallbacks } from '../../tauri/adapters'
-import { safeReturnTo } from '../../utils'
 import { mapUser, userinfo } from '#auth/client-user'
+import { completeSignIn } from '../utils/after-sign-in'
 import { createSessionMapper, setSessionMapper } from '../utils/session'
 import type { SessionMapperOptions } from '../utils/session'
 import { OAuthSessionError } from '../../core/errors'
@@ -21,6 +21,7 @@ export default defineNuxtPlugin({
   name: 'auth-client',
   async setup(nuxtApp) {
     const state = useAuthClientState()
+    const router = useRouter()
     const config = useAuthClientConfig()
 
     let runtime
@@ -103,17 +104,30 @@ export default defineNuxtPlugin({
       })
     }
 
-    // Anything that does not answer a sign-in we started (a forged or replayed link) is ignored outright: the browser
-    // stays open and the real sign-in can still complete.
+    const failed = () => nuxtApp.runWithContext(() => navigateTo({ path: config.redirect.login, query: { error: 'sign-in' } }))
     const onCallback = async (url: string) => {
-      if (!(await client.matchesPendingAuthorization(url).catch(() => false))) return
+      const matches = await client.matchesPendingAuthorization(url).catch((error) => {
+        console.error('[@frigear-nu/auth] Reading the started sign-in failed:', error)
+        return false
+      })
+      if (!matches) {
+        // Expired, replayed or forged. A signed-out user is told, so it does not look as if nothing happened; the
+        // browser stays open and the real sign-in, if there is one, can still complete.
+        console.warn('[@frigear-nu/auth] Ignored a sign-in redirect that answers no started sign-in.')
+        runtime.flow.abandon()
+        if (state.status.value !== 'signed-in') await failed()
+        return
+      }
       try {
-        const { returnTo } = await runtime.flow.complete(url)
-        await nuxtApp.runWithContext(() => navigateTo(safeReturnTo(returnTo) ?? config.redirect.afterLogin, { replace: true }))
+        await completeSignIn(router, {
+          complete: () => runtime.flow.complete(url),
+          navigate: path => nuxtApp.runWithContext(() => navigateTo(path, { replace: true })),
+          afterLogin: config.redirect.afterLogin,
+        })
       }
       catch (error) {
         console.error('[@frigear-nu/auth] Sign-in failed:', error)
-        await nuxtApp.runWithContext(() => navigateTo({ path: config.redirect.login, query: { error: 'sign-in' } }))
+        await failed()
       }
     }
     const launchUrlStore = {
