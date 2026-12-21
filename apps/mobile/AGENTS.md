@@ -84,6 +84,15 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   ```
 
   Run `pnpm mobile:sync` (or `mobile:ios`) afterwards to go back to the development build.
+- TestFlight: `pnpm mobile:ios:release` (`scripts/ios-release.sh`) builds against `https://frigear-nu.frigear.workers.dev`
+  (fixed in the script) with the website's configured client `mobile` (or a client id set in `.env.production` or the
+  environment), archives the
+  Release configuration and uploads it to App Store Connect (`ios/ExportOptions.plist`, automatic signing, team
+  `SG6XDS9GLT`; Xcode must be signed in to an Apple ID of that team). The build number is the UTC time (`yymmddHHMM`)
+  unless `BUILD_NUMBER` is set; bump `MARKETING_VERSION` in the Xcode project (or pass `MARKETING_VERSION=`) for a new
+  version. `--no-upload` only exports an `.ipa` to `ios/App/build/release/export`. `Info.plist` declares
+  `ITSAppUsesNonExemptEncryption = false` (HTTPS only), and `App/PrivacyInfo.xcprivacy` is the app's privacy manifest:
+  update both when the app adds its own encryption, tracking or required-reason APIs.
 - Home (`dashboard.homeTab.items`) shows only the next shift and the upcoming events (`modules/home-events.ts`, in the
   `dashboard.home` widget area); everything else about crew and shifts is on the Crew tab.
 - Capacitor only links the native code of this app's own dependencies: plugins go in `apps/mobile/package.json`.
