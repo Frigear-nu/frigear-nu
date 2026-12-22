@@ -10,8 +10,17 @@ import type { InboxSummaryDto } from '../../../types'
  */
 export function inboxThreadSummary(event: H3Event, userId: number): Promise<InboxSummaryDto> {
   const context = event.context as { inboxThreadSummary?: Promise<InboxSummaryDto> }
-  return context.inboxThreadSummary ??= countInboxThreads(event, userId)
+  return context.inboxThreadSummary ??= cachedInboxThreadCounts(event, userId)
 }
+
+// The counts from the server cache (the `cache` storage mount, which the host app picks), one entry per user, kept 30 s:
+// they depend on the caller's mailboxes and roles, and both come from the user.
+const cachedInboxThreadCounts = defineCachedFunction((event: H3Event, userId: number) => countInboxThreads(event, userId), {
+  name: 'inbox-thread-summary',
+  maxAge: 30,
+  swr: false,
+  getKey: (_event: H3Event, userId: number) => `u${userId}`,
+})
 
 async function countInboxThreads(event: H3Event, userId: number): Promise<InboxSummaryDto> {
   const mailboxes = await inboxReadableMailboxes(event)
