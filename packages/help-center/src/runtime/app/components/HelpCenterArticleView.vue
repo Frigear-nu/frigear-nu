@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { helpCenterApi } from '../../utils/api'
 import { stripMarkdown } from '../../utils/markdown'
-import { $fetch, clearNuxtData, computed, errorMessage, navigateTo, onMounted, setResponseStatus, useRequestEvent, useHead, useHelpCenterArticle, useHelpCenterFallbackLocale, useHelpCenterLocale, useHelpCenterPaths, useHelpCenterTranslate, useModuleT, useRuntimeConfig, useSeoMeta, useUserSession } from '#imports'
+import { helpCenterOverviewKey, useHelpCenterOwner } from '../composables/useHelpCenterData'
+import { $fetch, clearNuxtData, computed, errorMessage, navigateTo, onMounted, refreshNuxtData, setResponseStatus, useRequestEvent, useHead, useHelpCenterArticle, useHelpCenterFallbackLocale, useHelpCenterLocale, useHelpCenterPaths, useHelpCenterTranslate, useModuleT, useRuntimeConfig, useSeoMeta, useUserSession, watch } from '#imports'
 
 defineOptions({ name: 'HelpCenterArticleView' })
 
@@ -20,20 +21,24 @@ const links = isPublic ? paths.public : paths.signedIn
 const config = useRuntimeConfig().public.helpCenter
 const { loggedIn } = useUserSession()
 
-const { article, error, refresh } = await useHelpCenterArticle(() => props.slug, { public: isPublic })
+const { article, loading, error, refresh } = await useHelpCenterArticle(() => props.slug, { public: isPublic })
 
 // Not found is a 404 for crawlers too; a failed request is an error, not "not found".
 if (import.meta.server && !article.value && !error.value) setResponseStatus(useRequestEvent(), 404)
 
 // An FAQ question has no page: it goes to its place in the FAQ section of the start page.
-const faqHome = article.value?.kind === 'faq' ? links.faq(article.value.categorySlug, article.value.slug) : undefined
-if (faqHome) await navigateTo(faqHome, { replace: true, redirectCode: 301 })
-
 // The address of an article is `<base>/<its category>/<slug>`: another category in the URL goes to the real one.
-else if (article.value && article.value.categorySlug !== props.category) {
-  const canonical = links.article(article.value.categorySlug, article.value.slug)
-  if (canonical) await navigateTo(canonical, { replace: true, redirectCode: 301 })
-}
+const movedTo = computed(() => {
+  if (!article.value) return undefined
+  const { kind, categorySlug, slug } = article.value
+  if (kind === 'faq') return links.faq(categorySlug, slug)
+  return categorySlug !== props.category ? links.article(categorySlug, slug) : undefined
+})
+if (movedTo.value) await navigateTo(movedTo.value, { replace: true, redirectCode: 301 })
+// The mobile app opens the page before the article is there.
+watch(movedTo, async (to) => {
+  if (to) await navigateTo(to, { replace: true })
+})
 
 const title = computed(() => article.value ? tr(article.value.title) : '')
 const body = computed(() => article.value ? tr(article.value.body) : '')
@@ -70,15 +75,23 @@ const breadcrumb = computed(() => [
 
 // Reading is recorded on the client, by someone who is signed in (also from the public area): the page stays the same
 // for every visitor. The checklists refetch when they are next shown.
-onMounted(async () => {
-  if (!loggedIn.value || !article.value) return
+const owner = useHelpCenterOwner()
+async function markRead(articleId: string) {
+  if (!loggedIn.value) return
   try {
-    await $fetch(helpCenterApi.me.reads, { method: 'POST', body: { articleId: article.value.id } })
+    await $fetch(helpCenterApi.me.reads, { method: 'POST', body: { articleId } })
     clearNuxtData(key => key.startsWith('help-center:checklists:'))
+    // A start page that is still there (a tab of the mobile app) shows the new read state.
+    await refreshNuxtData(helpCenterOverviewKey(owner.value))
   }
   catch {
     // Reading an article never fails because it could not be recorded.
   }
+}
+onMounted(() => {
+  watch(() => article.value?.id, (id) => {
+    if (id) void markRead(id)
+  }, { immediate: true })
 })
 </script>
 
@@ -109,6 +122,22 @@ onMounted(async () => {
           :label="t('cta.article', 'Open in the crew help center')"
         />
       </div>
+    </div>
+  </HelpCenterFrame>
+  <HelpCenterFrame
+    v-else-if="loading"
+    :area="area"
+    :title="t('title', 'Help center')"
+  >
+    <div
+      class="flex max-w-3xl flex-col gap-3"
+      aria-busy="true"
+      data-test="help-center-loading"
+    >
+      <USkeleton class="h-6 w-2/3" />
+      <USkeleton class="h-4 w-full" />
+      <USkeleton class="h-4 w-full" />
+      <USkeleton class="h-4 w-3/4" />
     </div>
   </HelpCenterFrame>
   <HelpCenterFrame

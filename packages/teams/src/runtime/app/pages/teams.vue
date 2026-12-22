@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { PublicTeamSummaryDto } from '../../../types'
-import { errorMessage, surfaceClass, useFetch, useFormat, useModuleT, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
+import { computed, errorMessage, surfaceClass, useCachedFetch, useFormat, useModuleT, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamsPublicPage' })
 
@@ -13,11 +13,12 @@ const format = useFormat()
 const links = useTeamLinks()
 const { section, label, labelLower } = useTeamSection()
 
-const { data: teams, error, refresh } = await useFetch<PublicTeamSummaryDto[]>(teamsApi.publicTeams, {
+const { data, error, loading, refresh } = await useCachedFetch<PublicTeamSummaryDto[]>(teamsApi.publicTeams, {
   key: `teams:public:${section.value.path}`,
   query: { section: section.value.path },
-  default: () => [],
+  ttl: 0,
 })
+const teams = computed(() => data.value ?? [])
 
 useSeoMeta({ title: () => label.value })
 
@@ -34,8 +35,19 @@ const dates = (team: PublicTeamSummaryDto) => team.startsAt || team.endsAt
         :description="t('public.description', 'The {items} you can join.', { items: labelLower })"
       />
       <UPageBody>
+        <div
+          v-if="loading"
+          class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+        >
+          <USkeleton
+            v-for="n in 3"
+            :key="n"
+            class="h-64"
+          />
+        </div>
         <UEmpty
-          v-if="error"
+          v-else-if="error && !teams.length"
           icon="i-lucide-circle-alert"
           :title="t('public.loadFailed', 'The {items} could not be loaded', { items: labelLower })"
           :description="errorMessage(error, '')"

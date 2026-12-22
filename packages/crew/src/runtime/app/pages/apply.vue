@@ -2,7 +2,7 @@
 import { crewApi } from '../../utils/api'
 import { CREW_ME_KEY, crewApplyNotice } from '../../utils/status'
 import type { CrewApplyDto } from '../../../types'
-import { clearCachedFetch, computed, createError, errorMessage, navigateTo, ref, useAuthPages, useCrewLinks, useCrewTranslate, useFetch, useFormat, useHead, useModuleT, useRoute } from '#imports'
+import { clearCachedFetch, computed, createError, errorMessage, navigateTo, ref, showError, useAuthPages, useCachedFetch, useCrewLinks, useCrewTranslate, useFormat, useHead, useModuleT, useRoute, watch } from '#imports'
 
 defineOptions({ name: 'CrewApplyPage' })
 
@@ -16,14 +16,17 @@ const links = useCrewLinks()
 const route = useRoute()
 const slug = computed(() => String(route.params.operationSlug))
 
-const { data, error, refresh } = await useFetch<CrewApplyDto>(() => crewApi.apply(slug.value), { key: `crew:apply:${slug.value}` })
+const { data, error, loading, refresh } = await useCachedFetch<CrewApplyDto>(() => crewApi.apply(slug.value), { key: `crew:apply:${slug.value}`, ttl: 0 })
 
-if (error.value?.statusCode === 401) {
-  await navigateTo({ path: useAuthPages().login, query: { redirect: route.path } })
-}
-else if (error.value?.statusCode === 404) {
-  throw createError({ statusCode: 404, statusMessage: t('apply.notFound', 'Operation not found'), fatal: true })
-}
+const toLogin = () => navigateTo({ path: useAuthPages().login, query: { redirect: route.path } })
+const notFound = () => createError({ statusCode: 404, statusMessage: t('apply.notFound', 'Operation not found'), fatal: true })
+if (error.value?.statusCode === 401) await toLogin()
+else if (error.value?.statusCode === 404) throw notFound()
+// The mobile app opens the page before the answer is there.
+watch(() => error.value?.statusCode, async (code) => {
+  if (code === 401) await toLogin()
+  else if (code === 404) showError(notFound())
+})
 
 const submitted = ref(false)
 async function onSubmitted() {
@@ -49,8 +52,12 @@ useHead({ title: computed(() => data.value ? t('apply.title', 'Apply to {operati
         class="mx-auto w-full max-w-2xl"
       />
       <UPageBody class="mx-auto w-full max-w-2xl">
+        <SectionCard
+          v-if="loading"
+          loading
+        />
         <UEmpty
-          v-if="error && !data && error.statusCode !== 401"
+          v-else-if="error && !data && error.statusCode !== 401"
           icon="i-lucide-circle-alert"
           :title="t('apply.loadFailed', 'The application could not be loaded')"
           :description="errorMessage(error, '')"
@@ -59,11 +66,16 @@ useHead({ title: computed(() => data.value ? t('apply.title', 'Apply to {operati
 
         <template v-else-if="data">
           <SectionCard v-if="data.state === 'open' && data.formSlug && !submitted">
-            <FormRenderer
-              :slug="data.formSlug"
-              framed
-              @submitted="onSubmitted"
-            />
+            <Suspense>
+              <FormRenderer
+                :slug="data.formSlug"
+                framed
+                @submitted="onSubmitted"
+              />
+              <template #fallback>
+                <FormSkeleton />
+              </template>
+            </Suspense>
           </SectionCard>
 
           <UAlert

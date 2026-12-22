@@ -9,23 +9,34 @@ definePageMeta({
 const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
-const nfc = useNfc()
-await useAuthorization().ensure()
 const { modes } = useScanModes()
-// The NFC modes show only on a phone that reads chips: known before the tiles show, so none pops in.
-const nfcSupported = await nfc.isSupported().catch(() => false)
-const tiles = computed(() => modes.value.filter(mode => !mode.nfc || nfcSupported))
+// The NFC modes show only on a phone that reads chips: skeleton tiles until that is known, so none pops in.
+const { ready, nfcSupported } = useScanReady()
+const tiles = computed(() => modes.value.filter(mode => !mode.nfc || nfcSupported.value))
 
 const open = (id: string) => localePath({ path: `/wallet/scan/${id}`, query: { ...route.query, mode: undefined } })
-const requested = typeof route.query.mode === 'string' ? tiles.value.find(mode => mode.id === route.query.mode) : undefined
-const only = tiles.value.length === 1 ? tiles.value[0] : undefined
-if (requested ?? only) await navigateTo(open((requested ?? only)!.id), { replace: true })
+watch(ready, async () => {
+  const requested = typeof route.query.mode === 'string' ? tiles.value.find(mode => mode.id === route.query.mode) : undefined
+  const only = tiles.value.length === 1 ? tiles.value[0] : undefined
+  if (requested ?? only) await navigateTo(open((requested ?? only)!.id), { replace: true })
+})
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
+    <div
+      v-if="!ready"
+      class="grid grid-cols-2 gap-4"
+      aria-busy="true"
+    >
+      <USkeleton
+        v-for="n in 4"
+        :key="n"
+        class="aspect-square min-h-38 rounded-2xl"
+      />
+    </div>
     <UEmpty
-      v-if="!tiles.length"
+      v-else-if="!tiles.length"
       icon="i-lucide-scan-line"
       size="xl"
       :title="t('app.wallet.scan.none.title')"

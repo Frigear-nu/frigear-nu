@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { PublicProjectSummaryDto } from '../../../types'
-import { errorMessage, surfaceClass, useFetch, useFormat, useModuleT, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, errorMessage, surfaceClass, useCachedFetch, useFormat, useModuleT, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'ProjectsPublicPage' })
 
@@ -12,10 +12,8 @@ const tr = useTeamsTranslate()
 const format = useFormat()
 const links = useTeamLinks()
 
-const { data: projects, error, refresh } = await useFetch<PublicProjectSummaryDto[]>(teamsApi.publicProjects, {
-  key: 'teams:public:projects',
-  default: () => [],
-})
+const { data, error, loading, refresh } = await useCachedFetch<PublicProjectSummaryDto[]>(teamsApi.publicProjects, { key: 'teams:public:projects', ttl: 0 })
+const projects = computed(() => data.value ?? [])
 
 const title = t('projects.public.title', 'Projects')
 useSeoMeta({ title })
@@ -33,8 +31,19 @@ const dates = (project: PublicProjectSummaryDto) => project.startsAt || project.
         :description="t('projects.public.description', 'What we work on together, and the teams behind each project.')"
       />
       <UPageBody>
+        <div
+          v-if="loading"
+          class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+        >
+          <USkeleton
+            v-for="n in 3"
+            :key="n"
+            class="h-64"
+          />
+        </div>
         <UEmpty
-          v-if="error"
+          v-else-if="error && !projects.length"
           icon="i-lucide-circle-alert"
           :title="t('projects.public.loadFailed', 'The projects could not be loaded')"
           :description="errorMessage(error, '')"

@@ -10,7 +10,7 @@ import { useMobileTabs } from '../composables/useMobileTabs'
 import { useMobileBack } from '../utils/back'
 import { runNavbarAction } from '../utils/navbar-actions'
 import { refreshMobilePage } from '../utils/refresh'
-import { useSplashVisible } from '../utils/state'
+import { usePageLoading, useSplashVisible } from '../utils/state'
 
 /**
  * On iOS (and Android with `nativeChrome: 'all'`) the native navbar and tab bar of `@capgo/capacitor-native-navigation`
@@ -36,8 +36,20 @@ export default defineNuxtPlugin({
     const { label } = useMobileTabs()
     const back = useMobileBack(() => state.value)
     const router = useRouter()
+    const pageLoading = usePageLoading()
     const page: PageReadyContext = {
-      onPageLoaded: listener => nuxtApp.hook('page:loading:end', listener),
+      // The page itself, or the layout's skeleton for a slow one: never the old page under the new page's title. An app's
+      // own layout may have no skeleton; then the old page stays until the timeout.
+      onPageLoaded: (listener) => {
+        const unhook = nuxtApp.hook('page:loading:end', listener)
+        const unwatch = watch(pageLoading, () => {
+          if (pageLoading.value && document.querySelector('[data-mobile-page-loading]')) listener()
+        }, { flush: 'post' })
+        return () => {
+          unhook()
+          unwatch()
+        }
+      },
       currentPath: () => router.currentRoute.value.fullPath,
       // The route watchers (chrome state, scroll restore) run, then the browser paints.
       settle: () => nextTick().then(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))),

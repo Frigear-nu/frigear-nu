@@ -177,6 +177,19 @@ describe('useCachedFetch', () => {
     await vi.waitFor(() => expect(again.data.value).toEqual(['b']))
   })
 
+  it('with instant, await does not wait for the first response either: the page shows its skeleton', async () => {
+    let release!: (value: unknown) => void
+    nuxt.respondWith(() => new Promise((resolve) => {
+      release = resolve
+    }))
+    const first = await useCachedFetch<string[]>('/api/list', { key: 'list', instant: true })
+    expect(first.data.value).toBeUndefined()
+    expect(first.loading.value).toBe(true)
+    release(['a'])
+    await vi.waitFor(() => expect(first.data.value).toEqual(['a']))
+    expect(first.loading.value).toBe(false)
+  })
+
   it('takes instant from the app config (the mobile module), and an option overrides it', async () => {
     nuxt.runtimeConfig.public.cachedFetch = { instant: true }
     nuxt.respondWith(async () => ['a'])
