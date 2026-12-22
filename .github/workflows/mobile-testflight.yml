@@ -53,7 +53,8 @@ jobs:
     name: Build and upload to TestFlight
     # "Run workflow" on another branch must not publish it.
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    # Xcode 27: from April 2027 App Store Connect only takes apps built with the iOS 27 SDK. `macos-latest` has Xcode 26.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Check setup
@@ -79,7 +80,7 @@ jobs:
         if: steps.setup.outputs.ok
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '27.1'
 
       - name: Setup pnpm
         if: steps.setup.outputs.ok
