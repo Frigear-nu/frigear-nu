@@ -5,6 +5,11 @@ export interface SignInFlow {
   readonly signingIn: boolean
   login(options?: { returnTo?: string, params?: Record<string, string> }): Promise<void>
   complete(callbackUrl: string): Promise<CallbackResult>
+  /**
+   * Turns `signingIn` off without closing the browser or forgetting the pending authorization, which can still complete.
+   * Nothing while a redirect is being exchanged.
+   */
+  abandon(): void
 }
 
 /**
@@ -22,7 +27,13 @@ export function createSignInFlow(client: OAuthClient, options: { userAgent: Auth
     options.onChange?.(value)
   }
 
+  const abandon = () => {
+    if (!completing) set(false)
+  }
+
   return {
+    abandon,
+
     get signingIn() {
       return signingIn
     },
@@ -33,9 +44,7 @@ export function createSignInFlow(client: OAuthClient, options: { userAgent: Auth
         const { url } = await client.startAuthorization(request)
         await options.userAgent.open(url, {
           redirectUri: client.redirectUri,
-          onDismissed: () => {
-            if (!completing) set(false)
-          },
+          onDismissed: abandon,
         })
       }
       catch (error) {
