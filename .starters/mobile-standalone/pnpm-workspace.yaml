@@ -35,3 +35,6 @@ overrides:
   # Safeguard: keep a single copy of module-kit for every @frigear-nu module, since they share build-time state through
   # it. module-kit 1.3.1 also works with duplicate copies; before that a second copy crashed the built server on start.
   '@frigear-nu/module-kit': ^1.3.16
+  # 0.10.17 looks for the schema in Nuxt's build cache instead of .nuxt, so `pnpm db:generate` fails before the first
+  # build. Remove this once a newer release fixes it.
+  '@nuxthub/core': '>=0.10.12 <0.10.17'
