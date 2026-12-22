@@ -44,7 +44,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
   >
     <div
       role="tablist"
-      class="-mx-1 flex overflow-x-auto overflow-y-hidden border-b border-default"
+      class="flex overflow-x-auto overflow-y-hidden border-b border-default"
     >
       <button
         v-for="(tab, index) in tabs"

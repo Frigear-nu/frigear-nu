@@ -14,7 +14,7 @@ onTabEnter(() => refreshNuxtData(['wallet-tickets', 'wallet-wristbands', 'wallet
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
     <UButton
       v-if="canScan"
       :to="localePath('/wallet/scan')"
@@ -22,10 +22,13 @@ onTabEnter(() => refreshNuxtData(['wallet-tickets', 'wallet-wristbands', 'wallet
       icon="i-lucide-scan-line"
       size="xl"
       block
+      class="lg:col-span-2 lg:w-auto lg:justify-self-start"
       data-wallet-scan
     />
     <WalletFrigearIdCard />
-    <WalletTickets />
-    <WalletWristbands />
+    <div class="flex min-w-0 flex-col gap-4">
+      <WalletTickets />
+      <WalletWristbands />
+    </div>
   </div>
 </template>

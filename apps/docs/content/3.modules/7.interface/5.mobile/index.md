@@ -389,7 +389,8 @@ and web chrome. `<html>` gets the classes `mobile-platform-<platform>`, `mobile-
 
 On iPhone, with `@capgo/capacitor-native-navigation` installed, the navbar and the tab bar are native. In a browser and
 on Android, iPad and Mac the module draws `MobileHeader` and `MobileTabBar` instead. From 1024 px wide, `MobileSidebar`
-replaces the tab bar, and the header and page are centred. `nativeChrome: 'all'` uses the native ones on
+replaces the tab bar, and the header and page are centred. A header with only a title is then the page's large heading
+instead of a bar, and is left out when the page has a visible `<h1>` of its own. `nativeChrome: 'all'` uses the native ones on
 Android too, with `androidIcon` drawables.
 
 ### Tab switching

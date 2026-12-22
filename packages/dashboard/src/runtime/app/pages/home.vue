@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { resolveComponent, useModuleT, useRuntimeConfig } from '#imports'
 import { HOME_TAB_DEFAULTS } from '../../shared/home-tab'
+import { getDashboardItemIds } from '../utils/components'
 
 // The Home tab of `@frigear-nu/mobile` (option `dashboard.homeTab`). The navbar title is the tab's label. It draws the
 // dashboard (only `homeTab.items` when set), then the `dashboard.home` widget area, where the app adds its own
@@ -13,6 +14,8 @@ const config = useRuntimeConfig().public.dashboard as { home?: string, homeItems
 const name = config?.home || HOME_TAB_DEFAULTS.dashboard
 const items = config?.homeItems?.length ? config.homeItems : undefined
 const context = { homeTab: true }
+// The items of a dashboard named `home` (the signed-in hub's) are widgets of the same area: they are not sections of the app.
+const dashboardItems = new Set(getDashboardItemIds('home'))
 
 // `@frigear-nu/widget` is a dependency of this module, but resolve it like the other pages do.
 const WidgetArea = resolveComponent('WidgetArea')
@@ -45,6 +48,19 @@ const widgetArea = typeof WidgetArea === 'string' ? undefined : WidgetArea
       name="dashboard.home"
       :context="context"
       grid-class="flex flex-col gap-4"
-    />
+    >
+      <template #item="{ widget, component: section }">
+        <!-- Left out, an item is a hidden element: with an empty slot `WidgetArea` would draw the widget itself. -->
+        <component
+          :is="section"
+          v-if="!dashboardItems.has(widget.id)"
+          v-bind="{ ...widget.props, ...context }"
+        />
+        <span
+          v-else
+          hidden
+        />
+      </template>
+    </component>
   </div>
 </template>
