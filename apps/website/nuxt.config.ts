@@ -370,6 +370,8 @@ export default defineNuxtConfig({
   },
   cookieConsent: {
     policyUrl: '/legal/gdpr',
+    // Next to the default `/authorize`: the banner would cover the consent screen's buttons in English too.
+    excludeRoutes: ['/en/authorize'],
   },
   crew: {
     // The "Crew" team crew creates for an operation without teams (our teams are bar teams).

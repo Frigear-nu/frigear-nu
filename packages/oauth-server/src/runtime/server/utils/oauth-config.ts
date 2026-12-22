@@ -133,9 +133,13 @@ export function getOAuthScopeDetails(scope: string[], catalog: OAuthScopeCatalog
     const named = Object.hasOwn(catalog.named, name) ? catalog.named[name] : undefined
     const permission = Object.hasOwn(registry.permissions, name) ? registry.permissions[name] : undefined
     const base: OAuthScopeDefinition = named
-      ? { name, label: named.label, labelKey: named.labelKey, description: named.description, icon: named.icon, service: named.service }
+      ? { name, label: named.label, labelKey: named.labelKey, description: named.description, descriptionKey: named.descriptionKey, icon: named.icon, service: named.service }
       : { name, label: permission?.label ?? permission?.description, labelKey: permission?.labelKey }
-    const { permissions: _permissions, ...details } = { ...base, ...configured.get(name) }
+    const own = configured.get(name)
+    // The host's own words win over a module's translation of the words they replace.
+    if (own?.label) base.labelKey = undefined
+    if (own?.description) base.descriptionKey = undefined
+    const { permissions: _permissions, ...details } = { ...base, ...own }
     return Object.fromEntries(Object.entries({ ...details, name }).filter(([, value]) => value !== undefined && value !== null)) as OAuthScopeDefinition
   })
 }

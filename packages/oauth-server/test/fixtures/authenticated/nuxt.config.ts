@@ -58,6 +58,7 @@ export default defineNuxtConfig({
       // A named scope: what it stands for, and how the consent screen shows it.
       { name: 'groups', label: 'Your groups', description: 'Which groups you belong to', icon: 'i-lucide-users', permissions: ['groups:read'] },
       // Permission scopes: only how they are presented.
+      { name: 'profile:read', label: 'Read who you are' },
       { name: 'vouchers:read', description: 'See your vouchers', service: 'Vouchers' },
       { name: 'vouchers:write', description: 'Redeem your vouchers', service: 'Vouchers' },
       { name: 'shop:order', description: 'Place orders in the shop', service: 'Shop' },

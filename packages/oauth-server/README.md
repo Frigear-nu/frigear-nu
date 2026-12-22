@@ -42,7 +42,7 @@ oauthServer: {
 ```
 
 Access tokens carry a `permissions` claim, frozen at issue. An unknown scope at `/oauth/authorize` is answered with
-`invalid_scope`; a known scope the user may not grant is shown as unavailable on the consent screen.
+`invalid_scope`; a known scope the user may not grant is left out of the consent screen and the token.
 
 Migrating from an earlier release: `addOAuthScope` is gone (use `addScope` from `@frigear-nu/auth/utils`, or
 `addPermission` for a `resource:action` scope), as are `staffOnly` and the `oauth:authorize`, `oauth:scope:staff` and
