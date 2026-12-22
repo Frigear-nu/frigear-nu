@@ -15,23 +15,26 @@ minimumReleaseAgeExclude:
   # older than the release-age window.
   - '@frigear-nu/account@0.7.2'
   - '@frigear-nu/admin@0.6.5'
-  - '@frigear-nu/auth@0.7.2'
-  - '@frigear-nu/authorization@0.6.10'
+  - '@frigear-nu/auth@0.7.5'
+  - '@frigear-nu/authorization@0.6.12'
   - '@frigear-nu/cli@0.3.2'
-  - '@frigear-nu/dashboard@0.2.4'
+  - '@frigear-nu/dashboard@0.2.5'
   - '@frigear-nu/desktop@0.0.7'
   - '@frigear-nu/email-templates@0.1.8'
   - '@frigear-nu/mcp@0.5.5'
   - '@frigear-nu/menu@0.4.2'
-  - '@frigear-nu/mobile@0.6.7'
-  - '@frigear-nu/module-kit@1.3.15'
+  - '@frigear-nu/mobile@0.6.10'
+  - '@frigear-nu/module-kit@1.3.16'
   - '@frigear-nu/notify@0.4.1'
-  - '@frigear-nu/oauth-server@0.11.2'
+  - '@frigear-nu/oauth-server@0.11.3'
   - '@frigear-nu/preferences@0.3.7'
-  - '@frigear-nu/ui@0.3.5'
+  - '@frigear-nu/ui@0.3.8'
   - '@frigear-nu/users@3.2.4'
   - '@frigear-nu/widget@0.4.4'
 overrides:
   # Safeguard: keep a single copy of module-kit for every @frigear-nu module, since they share build-time state through
   # it. module-kit 1.3.1 also works with duplicate copies; before that a second copy crashed the built server on start.
-  '@frigear-nu/module-kit': ^1.3.15
+  '@frigear-nu/module-kit': ^1.3.16
+  # 0.10.17 looks for the schema in Nuxt's build cache instead of .nuxt, so `pnpm db:generate` fails before the first
+  # build. Remove this once a newer release fixes it.
+  '@nuxthub/core': '>=0.10.12 <0.10.17'
