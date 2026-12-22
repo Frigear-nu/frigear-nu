@@ -110,6 +110,12 @@ describe('dashboard (two modules, one dashboard)', async () => {
     expect(html).not.toContain('item-staff')
   })
 
+  it('draws the app\'s sections on the Home tab, not the items of a dashboard named `home`', async () => {
+    const html = rendered(await $fetch<string>('/home-tab'))
+    expect(html).toContain('section-of-app')
+    expect(html).not.toContain('item-of-hub')
+  })
+
   it('has no hub without @frigear-nu/auth', async () => {
     expect((await fetch('/dashboard')).status).toBe(404)
   })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from '#imports'
+import { computed, provide } from '#imports'
+import { findActiveTab } from '../../shared/tabs'
 import MobileHeader from '../components/MobileHeader.vue'
 import MobileSidebar from '../components/MobileSidebar.vue'
 import MobileTabBar from '../components/MobileTabBar.vue'
@@ -14,20 +15,37 @@ import { usePageLoading } from '../utils/state'
  * `UContainer` with its own: inside the shell it has none, so their content lines up with the header. The same goes for
  * the space `AreaNavLayout` puts above and below its content.
  *
+ * The tabs are the navigation: `AreaNavLayout` leaves out its left column, and its section switcher when the tabs lead
+ * everywhere. In a wide window a page with a heading of its own needs no title bar above it either (`mobile.css`).
+ *
  * While a page loads slowly, a skeleton takes the place of the old page (hidden in `mobile.css`, still mounted).
  */
 const { native, state } = useMobileChrome()
 const loading = usePageLoading()
 const theme = { container: { base: 'px-0 sm:px-0 lg:px-0' } }
+// `AREA_SHELL` of @frigear-nu/ui (not a dependency of this module): which sections of an area a tab leads
+// to already.
+provide(Symbol.for('frigear-nu:area-shell'), {
+  reaches(link: { to?: unknown }) {
+    const path = typeof link.to === 'string' ? link.to.split(/[?#]/)[0] : undefined
+    return !!path && !!findActiveTab(state.value.tabs, path)
+  },
+})
 // Under the native navbar, or with no header at all, the page clears the top inset itself.
 const padTop = computed(() => native.value || !state.value.header.visible)
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-default ps-(--mobile-sidebar-width)">
+  <div
+    class="flex min-h-dvh flex-col bg-default ps-(--mobile-sidebar-width)"
+    data-mobile-shell
+  >
     <MobileSidebar />
     <MobileHeader>
-      <template #trailing>
+      <template
+        v-if="$slots['header-trailing']"
+        #trailing
+      >
         <slot name="header-trailing" />
       </template>
     </MobileHeader>

@@ -11,6 +11,9 @@ import { runNavbarAction } from '../utils/navbar-actions'
  * `appName`. The page's navbar actions (`definePageMeta({ mobile: { actions } })`, `useMobileNavbarActions()`) show
  * as buttons, left ones after the back button and right ones before the `trailing` slot. Slots: `leading` (replaces
  * the back button), `trailing`.
+ *
+ * Beside the sidebar of a wide window a bar with nothing but the title is the page's heading instead: large, without the
+ * bar, and hidden when the page has a heading of its own (`mobile.css`).
  */
 const { state, native } = useMobileChrome()
 const t = useModuleT('mobile')
@@ -19,6 +22,9 @@ const goBack = useMobileBack(() => state.value)
 
 const leftActions = computed(() => header.value.actions.filter(action => action.placement === 'left'))
 const rightActions = computed(() => header.value.actions.filter(action => action.placement !== 'left'))
+
+const slots = defineSlots<{ leading?: () => unknown, trailing?: () => unknown }>()
+const titleOnly = computed(() => state.value.sidebar.visible && !header.value.back && !header.value.actions.length && !slots.leading && !slots.trailing)
 
 function back() {
   void goBack()
@@ -40,8 +46,13 @@ function select(action: ChromeAction) {
   <header
     v-else-if="header.visible"
     class="sticky top-0 z-10 border-b border-default bg-default/80 pt-(--mobile-inset-top) backdrop-blur"
+    :class="titleOnly && 'lg:static lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none'"
+    :data-mobile-title-only="titleOnly || undefined"
   >
-    <div class="mx-auto flex min-h-12 w-full max-w-5xl items-center gap-2 px-4 py-2">
+    <div
+      class="mx-auto flex min-h-12 w-full max-w-5xl items-center gap-2 px-4 py-2"
+      :class="state.sidebar.visible && (titleOnly ? 'lg:min-h-0 lg:pt-4 lg:pb-0' : 'lg:min-h-16')"
+    >
       <slot name="leading">
         <UButton
           v-if="header.back"
@@ -64,7 +75,10 @@ function select(action: ChromeAction) {
         variant="ghost"
         @click="select(action)"
       />
-      <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">
+      <h1
+        class="min-w-0 flex-1 truncate text-lg font-semibold"
+        :class="titleOnly && 'text-highlighted lg:text-2xl lg:tracking-tight'"
+      >
         {{ header.title }}
       </h1>
       <UButton

@@ -14,7 +14,7 @@ const active = (tab: MobileTab) => state.value.activeTab?.id === tab.id
 <template>
   <nav
     v-if="state.sidebar.visible"
-    class="fixed inset-y-0 start-0 z-10 hidden w-(--mobile-sidebar-width) flex-col gap-1 overflow-y-auto border-e border-default bg-elevated/50 ps-[calc(env(safe-area-inset-left)+0.75rem)] pe-3 pt-[calc(var(--mobile-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:flex"
+    class="fixed inset-y-0 start-0 z-10 hidden w-(--mobile-sidebar-width) flex-col gap-1 overflow-y-auto border-e border-default bg-elevated/50 ps-[calc(env(safe-area-inset-left)+0.75rem)] pe-3 pt-[calc(var(--mobile-inset-top)+1.125rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:flex"
     :aria-label="appName"
     data-mobile-sidebar
   >

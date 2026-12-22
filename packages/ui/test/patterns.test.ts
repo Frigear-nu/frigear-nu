@@ -105,6 +105,28 @@ describe('page patterns', async () => {
     expect(html.match(/Rows per page/g)).toHaveLength(1)
   })
 
+  describe('area navigation', () => {
+    it('is a left column on a site', async () => {
+      const html = await $fetch<string>('/area-nav')
+      expect(html).toContain('area-page')
+      expect(html).toContain('<aside')
+      expect(html).toContain('Second section')
+    })
+
+    it('is left out inside an app shell whose tabs lead to every section', async () => {
+      const html = await $fetch<string>('/area-nav?shell=all')
+      expect(html).toContain('area-page')
+      expect(html).not.toContain('<aside')
+      expect(html).not.toContain('aria-label="Area sections')
+    })
+
+    it('has no left column in an app shell, but keeps sections the shell does not lead to', async () => {
+      const html = await $fetch<string>('/area-nav?shell=some')
+      expect(html).not.toContain('<aside')
+      expect(html).toContain('href="/other"')
+    })
+  })
+
   describe('app shell', () => {
     it('renders one h1 (the page heading), never the navbar title', async () => {
       const html = await $fetch<string>('/shell')

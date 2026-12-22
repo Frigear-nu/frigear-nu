@@ -30,6 +30,15 @@ html.mobile-chrome-web.mobile-has-tabbar {
   html.mobile-chrome-web.mobile-has-sidebar {
     --mobile-sidebar-width: calc(14rem + env(safe-area-inset-left, 0px));
   }
+
+  /* The page has a heading of its own: one title, not two. The page then clears the top inset the header did. */
+  html.mobile-has-sidebar [data-mobile-shell]:has(> main h1:not(.sr-only)) > [data-mobile-title-only] {
+    display: none;
+  }
+
+  html.mobile-has-sidebar [data-mobile-shell]:has(> main h1:not(.sr-only)) > [data-mobile-title-only] ~ main {
+    padding-top: calc(var(--mobile-inset-top) + 1rem);
+  }
 }
 
 html.mobile-chrome-native {

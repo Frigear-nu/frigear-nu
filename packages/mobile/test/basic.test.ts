@@ -43,6 +43,12 @@ describe('basic (SSR shell)', async () => {
     expect(await $fetch<string>('/bills')).toContain('bills-page')
   })
 
+  it('makes a header with only a title the page\'s heading in a wide window, not one with a back button or actions', async () => {
+    expect(await $fetch<string>('/bills')).toContain('data-mobile-title-only')
+    expect(await $fetch<string>('/bills/7')).not.toContain('data-mobile-title-only')
+    expect(await $fetch<string>('/')).not.toContain('data-mobile-title-only')
+  })
+
   it('sets the mobile head defaults', async () => {
     const html = await $fetch<string>('/')
     expect(html).toContain('viewport-fit=cover')

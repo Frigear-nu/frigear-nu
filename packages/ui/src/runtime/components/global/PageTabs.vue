@@ -37,7 +37,7 @@ const links = computed<NavigationMenuItem[]>(() => {
   <UNavigationMenu
     :items="links"
     highlight
-    class="-mx-1 overflow-x-auto border-b border-default"
+    class="overflow-x-auto border-b border-default"
     :ui="{ list: 'min-w-max', link: 'px-3 py-2', linkLeadingIcon: 'max-sm:hidden' }"
   />
 </template>

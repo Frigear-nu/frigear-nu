@@ -106,7 +106,8 @@ export default defineNuxtConfig({
     // Account. The modules add Home, Crew and Help; the orders put them in place. Shifts adds a tab of its own, left out
     // here: its pages open from the Crew tab.
     tabs: [
-      { id: 'home', order: 0 },
+      // The website's dashboard start page (`/dashboard`) is the Home tab here.
+      { id: 'home', order: 0, match: ['/crew', '/crew/**', '/dashboard'] },
       // A shift (`/shifts/:id`, opened from Home's next shift) belongs to the Crew tab.
       { id: 'crew', order: 1, match: ['/dashboard/crew', '/dashboard/crew/**', '/shifts/**'] },
       { id: 'shifts', enabled: false },
