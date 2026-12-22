@@ -2,10 +2,10 @@
 import type { ConsentDto, OAuthScopeDefinition } from '../../../types'
 import { isNativeRedirectUri, websiteDomain } from '../../utils'
 import { oauthServerApi, oidc } from '../../utils/api'
-import { type ConsentArea, groupConsentAreas, humanizeResource } from '../../utils/consent-areas'
+import { type ConsentArea, consentAreaIcon, groupConsentAreas, humanizeResource } from '../../utils/consent-areas'
 import OAuthConsentArea from '../components/OAuthConsentArea.vue'
 import { authApi } from '@frigear-nu/auth/api'
-import { $fetch, computed, navigateTo, onBeforeUnmount, onMounted, ref, useAppConfig, useAuthPages, useErrorToast, useFetch, useLocaleLink, useModuleT, useNuxtApp, useRoute } from '#imports'
+import { $fetch, computed, navigateTo, onBeforeUnmount, onMounted, ref, useAuthPages, useErrorToast, useFetch, useLocaleLink, useModuleT, useNuxtApp, useRoute } from '#imports'
 
 defineOptions({ name: 'OAuthAuthorizePage' })
 
@@ -14,8 +14,6 @@ const route = useRoute()
 // In this page's language, like the sign-in redirect of `/oauth/authorize`.
 const signInPath = useLocaleLink().localize(useAuthPages().login)
 const showError = useErrorToast()
-// The same branding as the sign-in pages (`app.config.ts`: `users: { authLogo }`).
-const logo = useAppConfig().users?.authLogo as string | { light: string, dark: string } | undefined
 
 const { data, error } = await useFetch<ConsentDto>(oauthServerApi.consent, {
   query: route.query,
@@ -69,7 +67,7 @@ const areas = computed(() => {
   // Older servers only send `scope`.
   const details = new Map((consent?.scopes ?? []).map(scope => [scope.name, scope]))
   const scopes = (consent?.scope ?? []).map(name => details.get(name) ?? { name })
-  return groupConsentAreas(scopes).map(area => ({ key: area.key, title: areaTitle(area), items: area.scopes.map(toItem) }))
+  return groupConsentAreas(scopes).map(area => ({ key: area.key, title: areaTitle(area), icon: consentAreaIcon(area), items: area.scopes.map(toItem) }))
 })
 
 // A client that registered itself (CIMD, DCR): nobody vetted it, so every scope is a choice the user can untick.
@@ -79,32 +77,34 @@ function toggleScopes(names: string[], on: boolean) {
   selectedScopes.value = on ? [...others, ...names] : others
 }
 
-// The areas start as rows when they all fit the screen, and as one row that names them when they do not. CSS decides, by
-// the number of rows, so the server renders the right one and turning the phone keeps it right.
-const FOLDS = [
-  { max: 2, summary: 'hidden', list: '' },
-  { max: 4, summary: '[@media(min-height:660px)]:hidden', list: 'hidden [@media(min-height:660px)]:block' },
-  { max: 6, summary: '[@media(min-height:750px)]:hidden', list: 'hidden [@media(min-height:750px)]:block' },
-  { max: 8, summary: '[@media(min-height:840px)]:hidden', list: 'hidden [@media(min-height:840px)]:block' },
-  { max: 12, summary: '[@media(min-height:1020px)]:hidden', list: 'hidden [@media(min-height:1020px)]:block' },
-  { max: Infinity, summary: '', list: 'hidden' },
-]
-const fold = computed(() => FOLDS.find(step => areas.value.length <= step.max)!)
-const showAreas = ref(false)
-const SUMMARY_NAMES = 3
-const summary = computed(() => {
-  const names = areas.value.map(area => area.title)
-  const rest = names.length - SUMMARY_NAMES
-  return rest > 0
-    ? t('authorize.areasSummary', '{names} and {count} more', { names: names.slice(0, SUMMARY_NAMES).join(', '), count: rest })
-    : names.join(', ')
-})
-const summaryCount = computed(() => {
-  const total = consent?.scope.length ?? 0
-  return dynamic && selectedScopes.value.length < total
-    ? t('authorize.permissionsChosen', 'Permissions: {count} of {total}', { count: selectedScopes.value.length, total })
-    : t('authorize.permissionCount', 'Permissions: {count}', { count: total })
-})
+// As many areas as the screen has room for are shown, the rest behind "Show all". CSS decides, so the server renders the
+// right rows and turning the phone keeps them right. A client nobody vetted has a warning above the areas: less room.
+const ALWAYS_SHOWN = 3
+const ROOM_FOR_ROW = dynamic
+  ? [
+      { row: 'hidden [@media(min-height:700px)]:block', rest: '[@media(min-height:700px)]:hidden' },
+      { row: 'hidden [@media(min-height:745px)]:block', rest: '[@media(min-height:745px)]:hidden' },
+      { row: 'hidden [@media(min-height:790px)]:block', rest: '[@media(min-height:790px)]:hidden' },
+      { row: 'hidden [@media(min-height:835px)]:block', rest: '[@media(min-height:835px)]:hidden' },
+      { row: 'hidden [@media(min-height:880px)]:block', rest: '[@media(min-height:880px)]:hidden' },
+    ]
+  : [
+      { row: 'hidden [@media(min-height:645px)]:block', rest: '[@media(min-height:645px)]:hidden' },
+      { row: 'hidden [@media(min-height:690px)]:block', rest: '[@media(min-height:690px)]:hidden' },
+      { row: 'hidden [@media(min-height:735px)]:block', rest: '[@media(min-height:735px)]:hidden' },
+      { row: 'hidden [@media(min-height:780px)]:block', rest: '[@media(min-height:780px)]:hidden' },
+      { row: 'hidden [@media(min-height:825px)]:block', rest: '[@media(min-height:825px)]:hidden' },
+    ]
+const showAll = ref(false)
+// The last area takes the place of the "Show all" row, so it needs no more room than the one before it.
+const roomFor = (row: number) => ROOM_FOR_ROW[Math.min(row, areas.value.length - 1) - ALWAYS_SHOWN - 1]
+function rowClass(index: number) {
+  const row = index + 1
+  if (showAll.value || Math.min(row, areas.value.length - 1) <= ALWAYS_SHOWN) return undefined
+  return roomFor(row)?.row ?? 'hidden'
+}
+const canFold = computed(() => areas.value.length > ALWAYS_SHOWN + 1)
+const showAllClass = computed(() => roomFor(areas.value.length)?.rest)
 
 const showWarning = ref(false)
 
@@ -178,38 +178,13 @@ async function switchAccount() {
        low for that (a phone on its side) the page scrolls and the buttons stick to the bottom. -->
   <div
     v-if="consent && application"
-    class="flex h-[calc(100dvh-var(--ui-header-height,4rem))] min-h-[30rem] flex-col items-center sm:justify-center sm:gap-6 sm:p-6 [@media(max-height:480px)]:py-0"
+    class="flex h-[calc(100dvh-var(--ui-header-height,4rem))] min-h-[30rem] flex-col items-center sm:justify-center sm:px-6 sm:py-2 [@media(max-height:480px)]:py-0"
   >
-    <!-- The site header has the logo on a phone. -->
-    <div
-      v-if="logo"
-      class="hidden shrink-0 sm:[@media(min-height:800px)]:block"
-    >
-      <img
-        v-if="typeof logo === 'string'"
-        :src="logo"
-        alt=""
-        class="h-14 w-auto"
-      >
-      <template v-else>
-        <img
-          :src="logo.light"
-          alt=""
-          class="h-14 w-auto dark:hidden"
-        >
-        <img
-          :src="logo.dark"
-          alt=""
-          class="hidden h-14 w-auto dark:block"
-        >
-      </template>
-    </div>
-
-    <div class="flex min-h-0 w-full flex-1 flex-col sm:max-w-md sm:flex-initial sm:rounded-lg sm:border sm:border-default">
-      <!-- Who is asking, and who is signed in -->
-      <div class="flex shrink-0 flex-col gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
-        <div class="flex min-w-0 items-center gap-3">
-          <div class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary ring ring-default">
+    <div class="flex min-h-0 w-full flex-1 flex-col sm:max-w-md sm:flex-initial sm:rounded-2xl sm:border sm:border-default sm:shadow-lg">
+      <!-- Who is asking, and who is signed in. On a low screen the icon moves next to the title. -->
+      <div class="flex shrink-0 flex-col items-center gap-3 px-4 pt-6 pb-2 sm:px-6 [@media(max-height:620px)]:pt-4">
+        <div class="flex max-w-full min-w-0 flex-col items-center gap-3 text-center [@media(max-height:620px)]:flex-row [@media(max-height:620px)]:text-left">
+          <div class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary/10 text-primary ring ring-primary/20 ring-inset [@media(max-height:620px)]:size-11 [@media(max-height:620px)]:rounded-xl">
             <img
               v-if="iconIsImage"
               :src="application.icon!"
@@ -219,16 +194,16 @@ async function switchAccount() {
             <UIcon
               v-else-if="application.icon"
               :name="application.icon"
-              class="size-6"
+              class="size-8 [@media(max-height:620px)]:size-6"
             />
             <span
               v-else
-              class="text-xl font-semibold"
+              class="text-2xl font-semibold [@media(max-height:620px)]:text-xl"
               aria-hidden="true"
             >{{ initial }}</span>
           </div>
-          <div class="min-w-0 flex-1">
-            <h1 class="line-clamp-2 text-lg leading-tight font-semibold break-words text-highlighted">
+          <div class="max-w-full min-w-0">
+            <h1 class="line-clamp-2 text-xl leading-tight font-semibold text-balance break-words text-highlighted [@media(max-height:620px)]:text-lg">
               {{ t('authorize.title', 'Sign in to {name}', { name: application.name }) }}
             </h1>
             <ULink
@@ -237,29 +212,29 @@ async function switchAccount() {
               external
               target="_blank"
               rel="noopener noreferrer"
-              class="block truncate text-sm text-muted hover:text-default"
+              class="mt-0.5 block truncate text-sm text-muted hover:text-default"
             >
               {{ domain }}
             </ULink>
           </div>
         </div>
 
-        <div class="flex min-w-0 items-center gap-2.5">
+        <div class="flex max-w-full min-w-0 items-center gap-2 rounded-full bg-elevated/60 py-1 pr-3 pl-1">
           <UAvatar
             :src="consent.user.avatar || undefined"
             :alt="consent.user.name"
-            size="sm"
+            size="xs"
             class="shrink-0"
           />
-          <p class="min-w-0 flex-1 truncate text-sm text-muted">
-            <span class="font-medium text-highlighted">{{ consent.user.name }}</span>
-            · {{ consent.user.email }}
+          <p class="min-w-0 truncate text-sm text-default">
+            <span class="sr-only">{{ consent.user.name }}</span>
+            {{ consent.user.email }}
           </p>
           <UButton
-            color="neutral"
+            color="primary"
             variant="link"
             size="sm"
-            class="shrink-0 px-0"
+            class="shrink-0 p-0"
             :label="t('authorize.notYou', 'Not you?')"
             :aria-label="t('authorize.switchAccount', 'Sign in with another account')"
             :loading="pending === 'switch'"
@@ -271,7 +246,7 @@ async function switchAccount() {
 
       <!-- What it may do -->
       <div
-        class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain border-t border-default px-4 pt-4 pb-8 transition-opacity duration-300 motion-reduce:transition-none sm:flex-initial sm:px-6"
+        class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain [scrollbar-width:thin] px-4 pt-2 pb-4 transition-opacity duration-300 motion-reduce:transition-none sm:flex-initial sm:px-6"
         :class="leaving && 'opacity-50'"
         :inert="leaving"
         data-test="consent-details"
@@ -279,11 +254,11 @@ async function switchAccount() {
         <!-- Nobody vetted a client that registered itself: say so, and where the sign-in goes -->
         <div
           v-if="dynamic"
-          class="shrink-0 rounded-lg bg-warning/10 text-sm ring ring-warning/25 ring-inset"
+          class="shrink-0 rounded-xl bg-warning/10 text-sm"
         >
           <button
             type="button"
-            class="flex w-full cursor-pointer items-start gap-3 rounded-lg p-3 text-left focus-visible:outline-2 focus-visible:outline-warning"
+            class="flex w-full cursor-pointer items-start gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-warning"
             :aria-expanded="showWarning"
             aria-controls="consent-warning"
             @click="showWarning = !showWarning"
@@ -307,7 +282,7 @@ async function switchAccount() {
             v-model:open="showWarning"
           >
             <template #content>
-              <div class="flex flex-col gap-2 pr-3 pb-3 pl-10 text-muted">
+              <div class="flex flex-col gap-2 pr-4 pb-3 pl-11 text-muted">
                 <p>{{ t('authorize.unverifiedDescription', '{name} added itself to this site. Only continue if you are connecting it yourself, right now.', { name: application.name }) }}</p>
                 <p v-if="dynamic.loopbackOnly">
                   {{ t('authorize.loopbackDescription', 'The sign-in goes to a program running on your own computer. Only allow it if you just started that program.') }}
@@ -322,81 +297,84 @@ async function switchAccount() {
           class="flex shrink-0 flex-col gap-2"
           aria-labelledby="consent-areas"
         >
-          <div>
+          <div class="px-1">
             <h2
               id="consent-areas"
-              class="text-sm font-medium break-words text-highlighted"
+              class="text-sm break-words text-muted"
             >
               {{ t('authorize.wants', '{name} asks for access to:', { name: application.name }) }}
             </h2>
             <p
               v-if="dynamic"
-              class="text-xs text-muted"
+              class="text-xs text-dimmed"
             >
               {{ t('authorize.chooseScopes', 'Untick anything you do not want to share.') }}
             </p>
           </div>
 
-          <div class="overflow-hidden rounded-lg border border-default">
-            <button
-              type="button"
-              class="flex w-full cursor-pointer items-center gap-3 p-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-              :class="fold.summary"
-              :aria-expanded="showAreas"
-              aria-controls="consent-area-list"
-              data-test="consent-summary"
-              @click="showAreas = !showAreas"
-            >
-              <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium break-words text-highlighted">{{ summary }}</span>
-                <span class="block text-xs text-muted">{{ summaryCount }}</span>
-              </span>
-              <UIcon
-                name="i-lucide-chevron-down"
-                class="size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none"
-                :class="showAreas && 'rotate-180'"
-              />
-            </button>
+          <div class="overflow-hidden rounded-xl bg-elevated/50">
             <ul
               id="consent-area-list"
-              class="divide-y divide-default"
-              :class="showAreas ? 'border-t border-default motion-safe:animate-[fade-in_200ms_ease-out]' : fold.list"
+              class="divide-y divide-default/60"
               data-test="consent-areas"
             >
               <OAuthConsentArea
-                v-for="area in areas"
+                v-for="(area, index) in areas"
                 :key="area.key"
+                :class="[rowClass(index), showAll && 'motion-safe:animate-[fade-in_200ms_ease-out]']"
                 :title="area.title"
+                :icon="area.icon"
                 :items="area.items"
                 :selectable="!!dynamic"
                 :selected="selectedScopes"
+                :default-open="areas.length === 1"
                 @toggle="toggleScopes"
               />
             </ul>
+            <button
+              v-if="canFold"
+              type="button"
+              class="flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-default/60 px-4 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :class="showAllClass"
+              :aria-expanded="showAll"
+              aria-controls="consent-area-list"
+              data-test="consent-show-all"
+              @click="showAll = !showAll"
+            >
+              {{ showAll ? t('authorize.showFewer', 'Show fewer') : t('authorize.showAll', 'Show all {count}', { count: areas.length }) }}
+              <UIcon
+                name="i-lucide-chevron-down"
+                class="size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none"
+                :class="showAll && 'rotate-180'"
+              />
+            </button>
           </div>
         </section>
       </div>
 
       <!-- Decide. Every state shares one grid cell, so the area keeps its height when the buttons make way. -->
-      <div class="sticky bottom-0 z-10 grid shrink-0 border-t border-default bg-default px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:col-start-1 *:row-start-1 *:transition-opacity *:duration-300 motion-reduce:*:transition-none sm:rounded-b-lg sm:px-6 sm:pb-6">
+      <div class="sticky bottom-0 z-10 grid shrink-0 bg-default px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] *:col-start-1 *:row-start-1 *:transition-opacity *:duration-300 motion-reduce:*:transition-none sm:rounded-b-2xl sm:px-6">
         <div
-          class="pointer-events-none -mx-4 -mt-[calc(0.75rem+1px)] h-6 -translate-y-full self-start bg-linear-to-t from-(--ui-bg) to-transparent sm:-mx-6"
+          class="pointer-events-none -mx-4 -mt-2 h-6 -translate-y-full self-start bg-linear-to-t from-(--ui-bg) to-transparent sm:-mx-6"
           aria-hidden="true"
         />
         <div
-          class="flex flex-col gap-2"
+          class="flex flex-col gap-3"
           :class="leaving && 'invisible opacity-0'"
         >
-          <p class="text-center text-xs text-pretty text-muted">
+          <p
+            v-if="!dynamic"
+            class="text-center text-xs text-pretty text-muted"
+          >
             {{ t('authorize.trust', 'Only allow {name} if you trust it.', { name: application.name }) }}
           </p>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 [@media(max-height:640px)]:grid-cols-2">
+          <div class="grid grid-cols-2 gap-3">
             <UButton
               color="neutral"
-              variant="outline"
+              variant="soft"
               size="xl"
               block
-              class="order-last min-h-11 sm:order-first [@media(max-height:640px)]:order-first"
+              class="min-h-12 rounded-xl"
               :label="t('authorize.deny', 'Deny')"
               :loading="pending === 'deny'"
               :disabled="!!pending"
@@ -405,7 +383,7 @@ async function switchAccount() {
             <UButton
               size="xl"
               block
-              class="min-h-11"
+              class="min-h-12 rounded-xl"
               :label="t('authorize.allow', 'Allow')"
               :loading="pending === 'approve'"
               :disabled="!!pending"
@@ -426,18 +404,21 @@ async function switchAccount() {
         </div>
         <div
           v-if="appRedirectUrl"
-          class="flex flex-col justify-center gap-2"
+          class="flex flex-col justify-end gap-3"
           :class="!showReturn && 'invisible opacity-0'"
         >
-          <p class="text-center text-xs text-pretty text-muted">
-            {{ t('authorize.returnHint', 'If the app did not open, tap the button below. You can close this window afterwards.') }}
+          <p
+            v-if="!dynamic"
+            class="truncate text-center text-xs text-muted"
+          >
+            {{ t('authorize.returnHint', 'Did the app not open? Tap the button.') }}
           </p>
           <UButton
             :to="appRedirectUrl"
             external
             block
             size="xl"
-            class="min-h-11"
+            class="min-h-12 rounded-xl"
             icon="i-lucide-external-link"
             :label="t('authorize.returnToApp', 'Return to the app')"
           />

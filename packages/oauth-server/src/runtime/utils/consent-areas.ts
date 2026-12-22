@@ -44,3 +44,45 @@ export function groupConsentAreas(scopes: readonly OAuthScopeDefinition[]): Cons
   const rank = (area: ConsentArea) => area.kind === 'account' ? 0 : area.kind === 'other' ? 2 : 1
   return [...areas.values()].sort((a, b) => rank(a) - rank(b))
 }
+
+/** The icons of the areas that have a name in `oauthServer.authorize.areas`. */
+const AREA_ICONS: Record<string, string> = {
+  'admin': 'i-lucide-layout-dashboard',
+  'audit': 'i-lucide-history',
+  'audit-export': 'i-lucide-history',
+  'campaigns': 'i-lucide-mails',
+  'crew': 'i-lucide-hand-heart',
+  'dashboard': 'i-lucide-layout-dashboard',
+  'documents': 'i-lucide-file-text',
+  'events': 'i-lucide-calendar-days',
+  'forms': 'i-lucide-clipboard-list',
+  'help-center': 'i-lucide-life-buoy',
+  'inbox': 'i-lucide-inbox',
+  'notifications': 'i-lucide-bell',
+  'oauth': 'i-lucide-blocks',
+  'operation-wristbands': 'i-lucide-nfc',
+  'operations': 'i-lucide-tent',
+  'payments': 'i-lucide-credit-card',
+  'perks': 'i-lucide-gift',
+  'preferences': 'i-lucide-sliders-horizontal',
+  'profile': 'i-lucide-contact-round',
+  'push': 'i-lucide-smartphone',
+  'roles': 'i-lucide-shield',
+  'shifts': 'i-lucide-calendar-clock',
+  'short-links': 'i-lucide-link',
+  'sms': 'i-lucide-message-square-text',
+  'sms-pair': 'i-lucide-smartphone',
+  'subscriptions': 'i-lucide-badge-check',
+  'system-admin': 'i-lucide-server-cog',
+  'teams': 'i-lucide-users-round',
+  'tickets': 'i-lucide-ticket',
+  'users': 'i-lucide-users',
+  'wristbands': 'i-lucide-nfc',
+}
+
+/** The icon of an area's row: a key for a resource this package does not know. */
+export function consentAreaIcon(area: Pick<ConsentArea, 'kind' | 'name'>): string {
+  if (area.kind === 'account') return 'i-lucide-user-round'
+  if (area.kind === 'service') return 'i-lucide-plug'
+  return (area.kind === 'resource' && AREA_ICONS[area.name!]) || 'i-lucide-key-round'
+}

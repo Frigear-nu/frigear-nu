@@ -171,7 +171,7 @@
       "invalidDescription": "Anmodningen er ugyldig.",
       "failed": "Login kunne ikke gennemføres. Prøv igen.",
       "returnToApp": "Vend tilbage til appen",
-      "returnHint": "Hvis appen ikke åbnede, så tryk på knappen nedenfor. Du kan lukke dette vindue bagefter.",
+      "returnHint": "Åbnede appen ikke? Tryk på knappen.",
       "scope": {
         "openid": "Bekræfte din identitet",
         "profile": "Dit navn og profilbillede",
@@ -189,9 +189,9 @@
       "chooseScopes": "Fjern fluebenet ved det, du ikke vil dele.",
       "unverifiedHost": "Den sender dig til {host}",
       "otherGroup": "Andet",
-      "areasSummary": "{names} og {count} mere",
+      "showAll": "Vis alle {count}",
+      "showFewer": "Vis færre",
       "permissionCount": "Tilladelser: {count}",
-      "permissionsChosen": "Tilladelser: {count} af {total}",
       "leaving": "Sender dig tilbage til {name}…",
       "areas": {
         "admin": "Administration",

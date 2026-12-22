@@ -171,7 +171,7 @@
       "invalidDescription": "The request is invalid.",
       "failed": "Could not complete the sign-in. Please try again.",
       "returnToApp": "Return to the app",
-      "returnHint": "If the app did not open, tap the button below. You can close this window afterwards.",
+      "returnHint": "Did the app not open? Tap the button.",
       "scope": {
         "openid": "Verify your identity",
         "profile": "Your name and profile picture",
@@ -189,9 +189,9 @@
       "chooseScopes": "Untick anything you do not want to share.",
       "unverifiedHost": "It sends you to {host}",
       "otherGroup": "Other",
-      "areasSummary": "{names} and {count} more",
+      "showAll": "Show all {count}",
+      "showFewer": "Show fewer",
       "permissionCount": "Permissions: {count}",
-      "permissionsChosen": "Permissions: {count} of {total}",
       "leaving": "Taking you back to {name}…",
       "areas": {
         "admin": "Admin area",

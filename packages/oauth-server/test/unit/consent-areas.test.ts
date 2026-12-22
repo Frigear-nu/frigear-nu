@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupConsentAreas, humanizeResource } from '../../src/runtime/utils/consent-areas'
+import { consentAreaIcon, groupConsentAreas, humanizeResource } from '../../src/runtime/utils/consent-areas'
 
 const group = (...scopes: (string | { name: string, service?: string })[]) =>
   groupConsentAreas(scopes.map(scope => typeof scope === 'string' ? { name: scope } : scope))
@@ -38,4 +38,14 @@ describe('groupConsentAreas', () => {
 it('makes a resource readable', () => {
   expect(humanizeResource('help-center')).toBe('Help center')
   expect(humanizeResource('sms')).toBe('Sms')
+})
+
+describe('consentAreaIcon', () => {
+  it('has an icon for every kind of area, a key for an unknown resource', () => {
+    expect(consentAreaIcon({ kind: 'account' })).toBe('i-lucide-user-round')
+    expect(consentAreaIcon({ kind: 'service', name: 'events' })).toBe('i-lucide-plug')
+    expect(consentAreaIcon({ kind: 'resource', name: 'events' })).toBe('i-lucide-calendar-days')
+    expect(consentAreaIcon({ kind: 'resource', name: 'vouchers' })).toBe('i-lucide-key-round')
+    expect(consentAreaIcon({ kind: 'other' })).toBe('i-lucide-key-round')
+  })
 })
