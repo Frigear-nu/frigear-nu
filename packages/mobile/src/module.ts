@@ -381,7 +381,7 @@ declare module '#mobile/tabs' {
       { name: 'useNfc', from: resolver.resolve('./runtime/app/composables/useNfc') },
       { name: 'NfcErrorCode', from: resolver.resolve('./runtime/app/composables/useNfc'), type: true },
     ])
-    for (const name of ['MobileTabBar', 'MobileHeader', 'MobileFab']) {
+    for (const name of ['MobileTabBar', 'MobileSidebar', 'MobileHeader', 'MobileFab']) {
       addComponent({ name, filePath: resolver.resolve(`./runtime/app/components/${name}.vue`) })
     }
 

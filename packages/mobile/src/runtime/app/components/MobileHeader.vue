@@ -6,7 +6,7 @@ import { useMobileBack } from '../utils/back'
 import { runNavbarAction } from '../utils/navbar-actions'
 
 /**
- * The page's title bar in a browser and on Android (on iOS the native navbar draws it, and this keeps only an
+ * The page's title bar in a browser, on Android, iPad and Mac (on iPhone the native navbar draws it, and this keeps only an
  * `sr-only` heading). The title comes from `definePageMeta({ mobile: { title } })`, else the selected tab, else
  * `appName`. The page's navbar actions (`definePageMeta({ mobile: { actions } })`, `useMobileNavbarActions()`) show
  * as buttons, left ones after the back button and right ones before the `trailing` slot. Slots: `leading` (replaces
@@ -41,7 +41,7 @@ function select(action: ChromeAction) {
     v-else-if="header.visible"
     class="sticky top-0 z-10 border-b border-default bg-default/80 pt-(--mobile-inset-top) backdrop-blur"
   >
-    <div class="flex min-h-12 items-center gap-2 px-4 py-2">
+    <div class="mx-auto flex min-h-12 w-full max-w-5xl items-center gap-2 px-4 py-2">
       <slot name="leading">
         <UButton
           v-if="header.back"

@@ -2,6 +2,7 @@ import { computed, useRoute, useRuntimeConfig } from '#imports'
 import { useAuth } from '#mobile/optional'
 import { plugins } from '#mobile/native'
 import type { MobilePageMeta } from '../../../types'
+import { isIphone } from '../../shared/native'
 import { resolveChrome, type ChromeState } from '../../shared/chrome'
 import { useNavbarActionRegistry, useOverlayCount, useSplashVisible, useSuppressCount } from '../utils/state'
 import { useMobileTranslate } from '../utils/translate'
@@ -10,7 +11,8 @@ import { useMobileTabs } from './useMobileTabs'
 
 /**
  * What the shell shows on the current route: native or web chrome, the visible tabs, the selected one, whether the
- * tab bar shows, the title and the navbar actions. `MobileHeader`, `MobileTabBar` and the native bars all read it.
+ * tab bar shows, the title and the navbar actions. `MobileHeader`, `MobileTabBar`, `MobileSidebar` and the native bars
+ * all read it.
  *
  * The tab bar hides while a dialog, slideover or drawer is open; `suppress()` hides it for overlays of your own
  * (call the returned function to release).
@@ -19,6 +21,7 @@ export function useMobileChrome() {
   const config = useRuntimeConfig().public.mobile
   const route = useRoute()
   const { platform } = useCapacitor()
+  const iphone = isIphone()
   const { tabs } = useMobileTabs()
   const translate = useMobileTranslate()
   const overlays = useOverlayCount()
@@ -31,6 +34,7 @@ export function useMobileChrome() {
     platform,
     nativeChrome: config.nativeChrome,
     nativeNavigation: !!plugins.nativeNavigation,
+    iphone,
     tabs: tabs.value,
     path: route.path,
     page: route.meta.mobile as MobilePageMeta | undefined,

@@ -12,6 +12,8 @@ export interface ChromeInput {
   nativeChrome: NativeChromeOption
   /** Whether `@capgo/capacitor-native-navigation` is installed. */
   nativeNavigation: boolean
+  /** iOS on an iPhone, not on an iPad or a Mac. Default `true`. */
+  iphone?: boolean
   tabs: MobileTab[]
   path: string
   page?: MobilePageMeta
@@ -44,14 +46,20 @@ export interface ChromeState {
   tabs: MobileTab[]
   activeTab: MobileTab | null
   tabBar: { visible: boolean }
+  /** The tabs as a sidebar, in place of the web tab bar in a wide window. It stays while an overlay is open. */
+  sidebar: { visible: boolean }
   header: { visible: boolean, title: string, largeTitle: boolean, back: boolean, actions: ChromeAction[] }
   /** Native pull to refresh on this page: not while an overlay or the splash screen is up. */
   pullToRefresh: boolean
 }
 
-/** Whether the native bars draw the chrome on this platform. */
-export function usesNativeChrome(platform: MobilePlatform, option: NativeChromeOption, pluginInstalled: boolean): boolean {
+/**
+ * Whether the native bars draw the chrome on this platform. Never on an iPad or a Mac: iPadOS puts the native tabs at
+ * the top, under the plugin's navbar, which takes every tap on them.
+ */
+export function usesNativeChrome(platform: MobilePlatform, option: NativeChromeOption, pluginInstalled: boolean, iphone = true): boolean {
   if (!pluginInstalled || option === false || platform === 'web') return false
+  if (platform === 'ios' && !iphone) return false
   return option === 'all' || platform === 'ios'
 }
 
@@ -86,12 +94,14 @@ export function resolveChrome(input: ChromeInput): ChromeState {
   const tabTitle = activeTab ? translate(activeTab.titleKey, activeTab.title ?? translate(activeTab.labelKey, activeTab.label)) : undefined
   const title = page.title || page.titleKey ? translate(page.titleKey, page.title ?? input.appName) : (tabTitle ?? input.appName)
 
-  const wantsTabBar = page.tabBar ?? !!activeTab
+  const mode = usesNativeChrome(input.platform, input.nativeChrome, input.nativeNavigation, input.iphone) ? 'native' : 'web'
+  const hasTabs = (page.tabBar ?? !!activeTab) && tabs.length > 0 && !input.splash
   return {
-    mode: usesNativeChrome(input.platform, input.nativeChrome, input.nativeNavigation) ? 'native' : 'web',
+    mode,
     tabs,
     activeTab,
-    tabBar: { visible: wantsTabBar && tabs.length > 0 && input.overlays === 0 && input.suppressed === 0 && !input.splash },
+    tabBar: { visible: hasTabs && input.overlays === 0 && input.suppressed === 0 },
+    sidebar: { visible: mode === 'web' && hasTabs },
     header: {
       visible: page.navbar !== false && !input.splash,
       title,
