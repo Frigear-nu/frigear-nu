@@ -19,6 +19,7 @@ import {
   registerSearchIndex,
   registerLocales,
   registerModule,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
   addPageRedirects,
@@ -390,6 +391,8 @@ export default defineNuxtModule<ModuleOptions>({
       const dashboardItems = helpCenterDashboardItems(path => resolver.resolve(path))
       extendDashboard(nuxt, HELP_CENTER_DASHBOARD, dashboardItems)
       extendHubDashboard(nuxt, dashboardItems, { except: HELP_CENTER_DASHBOARD })
+      // The item's data, loaded with the other items' in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'help-center:widget:checklists', handler: resolver.resolve('./runtime/server/preload/my-checklists') })
     }
 
     // --- Nuxt Content ---------------------------------------------------------------------

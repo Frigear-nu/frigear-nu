@@ -21,6 +21,7 @@ import {
   registerSearchIndex,
   registerLocales,
   registerModule,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
 } from '@frigear-nu/module-kit/utils'
@@ -496,6 +497,8 @@ declare module '#inbox/blob' {
       const dashboardItems = inboxDashboardItems(path => resolver.resolve(path))
       extendDashboard(nuxt, settings.dashboard || INBOX_DASHBOARD, dashboardItems)
       if (settings.dashboard === undefined) extendHubDashboard(nuxt, dashboardItems, { except: INBOX_DASHBOARD })
+      // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'inbox:summary', handler: resolver.resolve('./runtime/server/preload/summary') })
     }
 
     // "Needs attention" on the admin dashboard: threads nobody has picked up, and those assigned to the admin, linking

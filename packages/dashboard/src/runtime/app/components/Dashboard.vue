@@ -2,6 +2,7 @@
 import { computed, provide, ref, shallowReactive, shallowRef, watchEffect } from 'vue'
 import { surfaceClass, useConfirmDialog, useHead, useModuleT } from '#imports'
 import { useDashboard } from '../composables/useDashboard'
+import { loadDashboardPreload } from '../composables/useDashboardPreload'
 import { dashboardFrameKey, type DashboardItemReport } from '../composables/useDashboardItem'
 import { dashboardLayoutCss, layoutDashboard, packRowTemplate } from '../../shared/pack'
 
@@ -58,7 +59,10 @@ useHead({ style: [{ key: `dashboard-layout-${props.name}`, textContent: computed
 
 const t = useModuleT('dashboard')
 const confirm = useConfirmDialog()
+// The items' data, asked for next to the layout. Only the server waits for it (below).
+const preload = loadDashboardPreload(props.name, props.items)
 const { items, hidden, status, error, persisted, saving, move, hide, show, resize, reset, refresh } = await useDashboard(props.name, () => props.context, { only: () => props.items })
+if (import.meta.server) await preload
 
 // Until an item has registered, the same guess the item starts from: an `optional` item stays out until it shows content
 // (unless it is collapsed, with no content to check).

@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import { apiError } from '@frigear-nu/module-kit/server'
 import { resolvers } from '#auth/resolvers'
 import { configured as storeConfigured } from '#auth/user-store'
-import type { AuthCaller, AuthDevicePrincipal, AuthPrincipal, AuthUser, RequireUserOptions } from '../../types'
+import type { AuthCaller, AuthDevicePrincipal, AuthPrincipal, AuthStoredUser, AuthUser, RequireUserOptions } from '../../types'
 import { looksLikeJwt, parseBearer } from '../../utils/tokens'
 import { resolveCredentialPermissions, resolveDevicePermissions } from './access'
 
@@ -65,6 +65,9 @@ export async function resolveBearer(event: H3Event): Promise<void> {
   event.context.authRejected = true
 }
 
+/** The caller of a request while it is being resolved, shared by everything that asks at the same time. */
+const resolving = new WeakMap<H3Event, Promise<AuthPrincipal | null>>()
+
 /**
  * The caller as a principal, or `null`. Bearer credentials first, then the cookie session (see `resolveAuthSession`).
  * Resolved once per request and kept on `event.context.auth`. In resource mode (`authentication.mode: 'resource'`)
@@ -73,6 +76,16 @@ export async function resolveBearer(event: H3Event): Promise<void> {
 export async function getAuth(event: H3Event): Promise<AuthPrincipal | null> {
   if (event.context.auth) return event.context.auth
   if (event.context.authRejected || event.context.authDevice) return null
+  // Handlers running side by side on one request (a preload's providers) share one lookup. Only while it runs: a caller
+  // who was nobody may sign in later in the same request.
+  const running = resolving.get(event)
+  if (running) return running
+  const promise = resolveCaller(event).finally(() => resolving.delete(event))
+  resolving.set(event, promise)
+  return promise
+}
+
+async function resolveCaller(event: H3Event): Promise<AuthPrincipal | null> {
   // The middleware normally ran already; this keeps the helper correct when it did not (e.g. direct calls in tests).
   await resolveBearer(event)
   if (event.context.auth) return event.context.auth
@@ -122,6 +135,11 @@ function authSessionExpired(event: H3Event, signedInAt: unknown) {
  * is cleared and answers `null`. Without a user store the session's snapshot is used as is, within its lifetime.
  */
 export async function resolveAuthSession(event: H3Event): Promise<AuthPrincipal | null> {
+  return (await resolveStoredAuthSession(event))?.principal ?? null
+}
+
+/** `resolveAuthSession` with the user as the store has it (`null` without a user store), for the session endpoint. */
+export async function resolveStoredAuthSession(event: H3Event): Promise<{ principal: AuthPrincipal, stored: AuthStoredUser | null } | null> {
   const session = await getUserSession(event)
   if (!session.user) return null
   if (authSessionExpired(event, session.signedInAt)) {
@@ -130,7 +148,7 @@ export async function resolveAuthSession(event: H3Event): Promise<AuthPrincipal 
   }
   if (!storeConfigured) {
     const user = session.user as AuthUser
-    return { kind: 'session', user, scopes: [] }
+    return { principal: { kind: 'session', user, scopes: [] }, stored: null }
   }
 
   const stored = await useAuthUserStore().findById(session.user.id as string | number)
@@ -140,7 +158,7 @@ export async function resolveAuthSession(event: H3Event): Promise<AuthPrincipal 
     return null
   }
   // A session is no delegated credential: it has no scopes, and `authorize` checks its user's roles.
-  return { kind: 'session', user: mapUserToPrincipal(stored) as AuthUser, scopes: [] }
+  return { principal: { kind: 'session', user: mapUserToPrincipal(stored) as AuthUser, scopes: [] }, stored }
 }
 
 /**

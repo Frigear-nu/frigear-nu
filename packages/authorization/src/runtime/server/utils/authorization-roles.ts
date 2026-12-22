@@ -209,9 +209,24 @@ export function isAuthorizationDatabaseUnavailable(error: unknown): boolean {
   return /binding not found|no database|database is not (?:configured|available)/i.test(message)
 }
 
+function warnUnknownAuthorizationRoles(unknown: string[]) {
+  if (!unknown.length) return
+  console.warn(`[authorization] stored roles that are not configured are kept and ignored: ${unknown.join(', ')}. Add them to \`authorization.roles\` or remove them.`)
+}
+
+let warned: Promise<void> | undefined
+
+/** Warns once per process about stored roles that are not configured. Nothing depends on it: run it in the background. */
+export function checkStoredAuthorizationRoles(): Promise<void> {
+  warned ??= unknownAuthorizationRoles().then(warnUnknownAuthorizationRoles, () => {
+    warned = undefined
+  })
+  return warned
+}
+
 /**
  * Runs the `users.role` migration once per process (the marker makes later processes skip it) and warns about stored
- * roles that are not configured. A failure is logged and retried on the next call; until then users hold only what
+ * roles that are not configured when it copied them. A failure is logged and retried on the next call; until then users hold only what
  * is already stored (fail closed). When the database is not available yet (`isAuthorizationDatabaseUnavailable`),
  * nothing is logged and the next call tries again.
  */
@@ -219,10 +234,8 @@ export function ensureAuthorizationRoleMigration(): Promise<void> {
   migration ??= (async () => {
     const result = await runAuthorizationRoleMigration()
     if (!result.skipped && result.copied) console.info(`[authorization] copied ${result.copied} role(s) from users.role into authorization_user_roles.`)
-    const unknown = result.skipped ? await unknownAuthorizationRoles() : result.unknown
-    if (unknown.length) {
-      console.warn(`[authorization] stored roles that are not configured are kept and ignored: ${unknown.join(', ')}. Add them to \`authorization.roles\` or remove them.`)
-    }
+    // After an earlier run the check is `checkStoredAuthorizationRoles`, in the background: no request waits for it.
+    if (!result.skipped) warnUnknownAuthorizationRoles(result.unknown)
   })().catch((error: unknown) => {
     migration = undefined
     if (isAuthorizationDatabaseUnavailable(error)) return

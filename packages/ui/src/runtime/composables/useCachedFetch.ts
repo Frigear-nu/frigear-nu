@@ -12,6 +12,7 @@ import {
   setPersistence,
   setScope,
 } from '../shared/cached-fetch-storage'
+import { isPreloadAnnounced, takePreloaded } from '../shared/preload-pending'
 import { computed, markRaw, toValue, useAsyncData, useFetch, useNuxtApp, useRuntimeConfig, useState } from '#imports'
 
 export type { CachedFetchStorage, CachedFetchStorageOptions } from '../shared/cached-fetch-storage'
@@ -290,10 +291,27 @@ export function useCachedFetch<ResT, DataT = ResT>(
   options: CachedFetchOptions<ResT, DataT>,
 ): CachedFetchResult<DataT> & Promise<CachedFetchResult<DataT>> {
   const { key, ttl, persist, instant, transform, ...rest } = options
-  const { cache, nuxtOptions } = cachedDataOptions<ResT, DataT>(key, { ttl, persist, transform: transform as ((input: ResT) => DataT | Promise<DataT>) | undefined })
+  // An aggregated request of the page (`loadPreload` with `keys`) is already asking for this key: wait for its answer
+  // instead of sending another request. Its data has the shape `transform` produces, so that is skipped.
+  const preload = !import.meta.server && isPreloadAnnounced(toValue(key))
+  const ready = new WeakSet<object>()
+  const convert = transform as ((input: ResT) => DataT | Promise<DataT>) | undefined
+  const { cache, nuxtOptions } = cachedDataOptions<ResT, DataT>(key, {
+    ttl,
+    persist,
+    transform: convert && ((input: ResT) => typeof input === 'object' && input !== null && ready.has(input) ? input as unknown as DataT : convert(input)),
+  })
+  const send = (rest.$fetch ?? globalThis.$fetch) as (url: unknown, init: unknown) => Promise<unknown>
+  const viaPreload = async (url: unknown, init: unknown) => {
+    const hit = await takePreloaded(toValue(key))
+    if (!hit) return send(url, init)
+    if (typeof hit.data === 'object' && hit.data !== null) ready.add(hit.data)
+    return hit.data
+  }
 
   const fetched = useFetch(request, {
     ...rest,
+    ...(preload ? { $fetch: viaPreload } : {}),
     key,
     ...nuxtOptions,
   } as UseFetchOptions<ResT, DataT>) as unknown as AsyncData<DataT | undefined, NuxtError | undefined> & Promise<unknown>

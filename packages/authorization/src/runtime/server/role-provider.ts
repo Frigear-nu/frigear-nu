@@ -11,6 +11,7 @@ const provider: AuthRoleProvider = {
     return (await listAuthorizationUserRoles(Number(userId))).map(row => row.role)
   },
   async setRoles(userId, roles, options) {
+    await ensureAuthorizationRoleMigration()
     await setAuthorizationUserRoles(Number(userId), roles, { source: options.source, grantedBy: options.grantedBy ?? null })
   },
   // Who has one of `roles` stored, for auth's `listRoleHolders` (which closes over `inherit` and checks the result).

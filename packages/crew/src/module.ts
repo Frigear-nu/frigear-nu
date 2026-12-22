@@ -13,6 +13,7 @@ import {
   extendDatabaseTable,
   registerModule,
   registerLocales,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
   addModulePages,
@@ -303,6 +304,8 @@ export default defineNuxtModule<ModuleOptions>({
     const dashboardItems = crewDashboardItems(path => resolver.resolve(path))
     extendDashboard(nuxt, CREW_DASHBOARD, dashboardItems)
     extendHubDashboard(nuxt, dashboardItems, { except: CREW_DASHBOARD })
+    // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+    registerPreloadProvider(nuxt, { area: 'dashboard', key: 'crew:me', handler: resolver.resolve('./runtime/server/preload/my-crew') })
 
     // The Crew area of the hub's `dashboard` menu.
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'dashboard' })

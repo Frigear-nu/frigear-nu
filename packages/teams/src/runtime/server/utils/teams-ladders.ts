@@ -72,9 +72,11 @@ let seeding: Promise<void> | undefined
  */
 export function ensureTeamLaddersSeeded(): Promise<void> {
   seeding ??= (async () => {
-    for (const [kind, ladder] of Object.entries(teamsLadderOption())) {
-      await db.insert(schema.teamRoleLadders).values({ kind, roles: ladder.roles, leadFrom: ladder.leadFrom ?? null }).onConflictDoNothing()
-    }
+    // Read first: once they are stored, a fresh worker costs one read instead of a write per kind.
+    const stored = new Set((await db.select({ kind: schema.teamRoleLadders.kind }).from(schema.teamRoleLadders)).map(row => row.kind))
+    const missing = Object.entries(teamsLadderOption()).filter(([kind]) => !stored.has(kind))
+    if (!missing.length) return
+    await db.insert(schema.teamRoleLadders).values(missing.map(([kind, ladder]) => ({ kind, roles: ladder.roles, leadFrom: ladder.leadFrom ?? null }))).onConflictDoNothing()
   })().catch((error: unknown) => {
     seeding = undefined
     console.error('[teams] the default ladders could not be stored; retried on the next request', error)
