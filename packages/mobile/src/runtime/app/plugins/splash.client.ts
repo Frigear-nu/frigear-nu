@@ -1,7 +1,7 @@
 import { defineComponent, h, render, Transition } from 'vue'
 import { defineNuxtPlugin, useRuntimeConfig } from '#imports'
 import SplashScreen from '#mobile/splash'
-import { createSplashController } from '../../shared/splash'
+import { createSplashController, hideLaunchScreen } from '../../shared/splash'
 import { useCapacitor } from '../composables/useCapacitor'
 import { splashControllers } from '../utils/splash'
 import { useSplashVisible } from '../utils/state'
@@ -54,7 +54,9 @@ export default defineNuxtPlugin({
     if (config.native && capacitor.isNative) {
       // Two frames: the splash screen is on screen before the native launch screen goes.
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        void capacitor.load('splashScreen').then(plugin => plugin?.hide({ fadeOutDuration: 0 })).catch(() => {})
+        void capacitor.load('splashScreen').then((plugin) => {
+          if (plugin) hideLaunchScreen(() => plugin.hide({ fadeOutDuration: 0 }))
+        }).catch(() => {})
       }))
     }
   },
