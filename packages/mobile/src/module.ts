@@ -224,6 +224,11 @@ export default defineNuxtModule<ModuleOptions>({
     addMeta({ name: 'theme-color', content: '#0a0a0a', media: '(prefers-color-scheme: dark)' })
 
     nuxt.options.css.push(resolver.resolve('./runtime/app/assets/mobile.css'))
+    // Side slideovers are full height: `mobile.css` keeps their content clear of the status bar and the home indicator.
+    const appConfig = nuxt.options.appConfig as { ui?: Record<string, unknown> }
+    appConfig.ui = defu(appConfig.ui, {
+      slideover: { variants: { side: { left: { content: 'mobile-slideover' }, right: { content: 'mobile-slideover' } } } },
+    })
     if (options.appearance?.tapHighlight !== false) nuxt.options.css.push(resolver.resolve('./runtime/app/assets/tap-highlight.css'))
     if (options.appearance?.iosTypeScale !== false) nuxt.options.css.push(resolver.resolve('./runtime/app/assets/ios-type-scale.css'))
 
@@ -381,7 +386,7 @@ declare module '#mobile/tabs' {
       { name: 'useNfc', from: resolver.resolve('./runtime/app/composables/useNfc') },
       { name: 'NfcErrorCode', from: resolver.resolve('./runtime/app/composables/useNfc'), type: true },
     ])
-    for (const name of ['MobileTabBar', 'MobileHeader', 'MobileFab']) {
+    for (const name of ['MobileTabBar', 'MobileSidebar', 'MobileHeader', 'MobileFab']) {
       addComponent({ name, filePath: resolver.resolve(`./runtime/app/components/${name}.vue`) })
     }
 

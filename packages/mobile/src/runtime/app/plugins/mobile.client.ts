@@ -30,10 +30,11 @@ export default defineNuxtPlugin({
     ;(nuxtApp.hook as (name: string, hook: () => void) => void)('i18n:localeSwitched', refreshMobileTranslations)
 
     root.classList.add(`mobile-platform-${capacitor.platform}`)
-    watch(() => [state.value.mode, state.value.tabBar.visible] as const, ([mode, tabBar]) => {
+    watch(() => [state.value.mode, state.value.tabBar.visible, state.value.sidebar.visible] as const, ([mode, tabBar, sidebar]) => {
       root.classList.toggle('mobile-chrome-native', mode === 'native')
       root.classList.toggle('mobile-chrome-web', mode === 'web')
       root.classList.toggle('mobile-has-tabbar', tabBar)
+      root.classList.toggle('mobile-has-sidebar', sidebar)
     }, { immediate: true })
 
     const router = useRouter()

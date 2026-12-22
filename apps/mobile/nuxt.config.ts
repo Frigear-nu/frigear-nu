@@ -121,6 +121,8 @@ export default defineNuxtConfig({
     // made from assets/splash*.png), up while the sign-in state is unknown (plugins/splash.client.ts).
     splashScreen: {
       background: { light: '#ffffff', dark: '#0a0a0a' },
+      // It continues the native launch screen with the same picture, so there is no flash to avoid.
+      minDuration: 0,
     },
     // The Wallet reads the chip of a festival wristband (`useNfc()`, @capgo/capacitor-nfc). `pnpm mobile:native` adds the
     // usage description and the NFC reader entitlement (App/App.entitlements) to ios/, the NFC permission to android/.

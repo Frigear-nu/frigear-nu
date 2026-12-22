@@ -5,8 +5,8 @@
       "wallet": "Wallet"
     },
     "home": {
-      "title": "Welcome to Frigear",
-      "description": "Volunteer with us, see what is coming up and keep track of your shifts.",
+      "title": "Join the crew",
+      "description": "Volunteer with Frigear, see what is coming up and keep track of your shifts.",
       "signIn": "Sign in",
       "createAccount": "Create account",
       "confirmEmail": {

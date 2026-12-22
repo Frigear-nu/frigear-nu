@@ -1,12 +1,19 @@
 import type { NuxtApp } from '#app'
 import { $fetch } from '#imports'
 import type { AccessDto } from '../../../utils/permissions'
-import { loadIssuerAccess } from '../../utils/access'
+import { accessFromAccessToken, loadIssuerAccess } from '../../utils/access'
 import type { IssuerAccessRequest } from '../../utils/access'
 import { getAuthClientRuntime, useAuthClientConfig } from './runtime'
 
 /** `$authAccess()`: what the signed-in user may do, for the UI (`useAuthorization()` of `@frigear-nu/authorization`). */
-export type AuthClientAccess = () => Promise<AccessDto | null>
+export interface AuthClientAccess {
+  (): Promise<AccessDto | null>
+  /**
+   * What the stored access token says (its `permissions` claim), without a request: the app's start does not have to
+   * wait for the issuer. `null` signed out, and in resource mode, where the claim holds the issuer's permissions.
+   */
+  fromToken: () => Promise<AccessDto | null>
+}
 
 /**
  * Asks the issuer's `/api/auth/me/access` with the bearer access token, falling back to the token's `permissions`
@@ -17,7 +24,7 @@ export type AuthClientAccess = () => Promise<AccessDto | null>
  */
 export function createAuthClientAccess(nuxtApp: NuxtApp): AuthClientAccess {
   const config = nuxtApp.runWithContext(() => useAuthClientConfig())
-  return async () => {
+  const load = async () => {
     if (import.meta.server) return null
     const runtime = await nuxtApp.runWithContext(() => getAuthClientRuntime())
     return loadIssuerAccess({
@@ -27,4 +34,12 @@ export function createAuthClientAccess(nuxtApp: NuxtApp): AuthClientAccess {
       claimFallback: !runtime.ownOrigin,
     })
   }
+  const fromToken = async () => {
+    if (import.meta.server) return null
+    const runtime = await nuxtApp.runWithContext(() => getAuthClientRuntime())
+    if (runtime.ownOrigin) return null
+    const tokens = await runtime.client.getTokens()
+    return accessFromAccessToken(tokens?.accessToken)
+  }
+  return Object.assign(load, { fromToken })
 }

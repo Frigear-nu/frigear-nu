@@ -13,7 +13,7 @@ function setup(answer: () => Promise<unknown>, accessToken: string | null = toke
     sent.push({ url, baseURL: options.baseURL, authorization: options.headers.authorization })
     return answer()
   }) as IssuerAccessRequest
-  const client = { getAccessToken: vi.fn(async () => accessToken) }
+  const client = { getAccessToken: vi.fn(async () => accessToken), getTokens: vi.fn(async () => null) }
   return { sent, load: () => loadIssuerAccess({ client, request, issuer: 'https://id.example.test' }) }
 }
 
@@ -44,6 +44,19 @@ describe('loadIssuerAccess', () => {
   ])('falls back to the token\'s permissions claim on %s', async (_, answer) => {
     const { load } = setup(answer)
     await expect(load()).resolves.toEqual({ kind: 'oauth', scopes: ['openid', 'events:read'], permissions: ['events:read', 'tickets:read'] })
+  })
+
+  it('keeps the stored token\'s claim when it expired and cannot be refreshed now (offline)', async () => {
+    const client = {
+      getAccessToken: vi.fn(() => Promise.reject(new TypeError('Load failed'))),
+      getTokens: vi.fn(async () => ({ accessToken: token }) as never),
+    }
+    const request = vi.fn() as unknown as IssuerAccessRequest
+    const load = (claimFallback: boolean) => loadIssuerAccess({ client, request, issuer: 'https://id.example.test', claimFallback })
+    await expect(load(true)).resolves.toEqual({ kind: 'oauth', scopes: ['openid', 'events:read'], permissions: ['events:read', 'tickets:read'] })
+    // Resource mode: the claim holds the issuer's permissions, never the app's.
+    await expect(load(false)).rejects.toThrow('Load failed')
+    expect(request).not.toHaveBeenCalled()
   })
 
   it('is null without an access token, without asking', async () => {

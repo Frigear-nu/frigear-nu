@@ -133,7 +133,7 @@ Options go under the `mobile` key.
 | `auth` | `boolean` | on when Auth runs in client mode | Tabs with `requiresAuth` show only while signed in. |
 | `spa` | `boolean` | `true` | Sets `ssr: false`, because Capacitor serves a static build. |
 | `layout` | `string \| false` | `'mobile'` | The name of the shell layout. `false` for none. |
-| `nativeChrome` | `'ios' \| 'all' \| false` | `'ios'` | Where the navbar and tab bar are native: iOS, all platforms or never. |
+| `nativeChrome` | `'ios' \| 'all' \| false` | `'ios'` | Where the navbar and tab bar are native: iPhone, iPhone and Android, or never. |
 | `keepTabsAlive` | `boolean` | `true` | Each tab's own page stays as it was left between tab switches. See [Tab switching](#tab-switching). |
 | `tabTransitionDuration` | `number` | `180` | The crossfade between tabs with the native tab bar, in ms. `0` for none. |
 | `pageTransitionDuration` | `number` | `300` | The native push and pop between pages with the native chrome, in ms. `0` for none. See [Page transitions](#page-transitions). |
@@ -373,6 +373,7 @@ The composables and components below are auto-imported.
 | `useMobileSplash()` | `visible`, `hold()`, `waitFor(promise)` and `hide()`: see [Splash screen](/modules/interface/mobile/splash-screen#keep-it-up). |
 | `MobileHeader` | The web header, with the page's navbar actions and `leading` and `trailing` slots. |
 | `MobileTabBar` | The web tab bar. |
+| `MobileSidebar` | The tabs as a sidebar, from 1024 px wide with web chrome. |
 | `MobileSplashScreen` | The default splash screen. Your own `components/Mobile/SplashScreen.vue` replaces it. |
 | `MobileFab` | A floating action button: `label`, `icon`, `to`, or `items` for an action sheet on a device. |
 | `mobile` layout | Header, page and tab bar. Your own `layouts/mobile.vue` replaces it. |
@@ -382,12 +383,13 @@ browser, `MobileFab` with `items` opens a dropdown instead of an action sheet.
 
 The CSS variables `--mobile-inset-top`, `--mobile-inset-bottom` and `--mobile-tabbar-height` are the same for native
 and web chrome. `<html>` gets the classes `mobile-platform-<platform>`, `mobile-chrome-native` or `mobile-chrome-web`,
-and `mobile-has-tabbar`.
+`mobile-has-tabbar` and `mobile-has-sidebar`. `--mobile-sidebar-width` is the sidebar's width, `0px` without one.
 
 ### Native chrome
 
-On iOS, with `@capgo/capacitor-native-navigation` installed, the navbar and the tab bar are native. In a browser and on
-Android the module draws `MobileHeader` and `MobileTabBar` instead. `nativeChrome: 'all'` uses the native ones on
+On iPhone, with `@capgo/capacitor-native-navigation` installed, the navbar and the tab bar are native. In a browser and
+on Android, iPad and Mac the module draws `MobileHeader` and `MobileTabBar` instead. From 1024 px wide, `MobileSidebar`
+replaces the tab bar, and the header and page are centred. `nativeChrome: 'all'` uses the native ones on
 Android too, with `androidIcon` drawables.
 
 ### Tab switching

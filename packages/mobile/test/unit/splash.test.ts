@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createSplashController, resolveSplashScreen, type SplashTimers } from '../../src/runtime/shared/splash'
+import { createSplashController, hideLaunchScreen, resolveSplashScreen, type SplashTimers } from '../../src/runtime/shared/splash'
 
 describe('resolveSplashScreen', () => {
   it('is off unless configured', () => {
@@ -116,5 +116,30 @@ describe('createSplashController', () => {
     controller.hide()
     controller.hold()()
     expect(onHide).toHaveBeenCalledOnce()
+  })
+})
+
+describe('hideLaunchScreen', () => {
+  it('asks again after the fade-in, during which the plugin ignores it', async () => {
+    let now = 0
+    let visible = true
+    const queue: { at: number, fn: () => void }[] = []
+    const hide = vi.fn(async () => {
+      if (now >= 200) visible = false
+    })
+    hideLaunchScreen(hide, (fn, ms) => queue.push({ at: ms, fn }))
+    expect(visible).toBe(true)
+    for (const { at, fn } of queue) {
+      now = at
+      fn()
+      if (at < 300) expect(visible).toBe(false)
+    }
+    expect(hide.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('swallows a failing hide', async () => {
+    const hide = vi.fn(() => Promise.reject(new Error('no plugin')))
+    expect(() => hideLaunchScreen(hide, () => {})).not.toThrow()
+    await Promise.resolve()
   })
 })

@@ -151,8 +151,8 @@ export interface ModuleOptions {
   /** Name of the layout pages get: the module's `mobile` layout unless the app has one of that name. Default `mobile`; `false` for none. */
   layout?: string | false
   /**
-   * Native navbar and tab bar (`@capgo/capacitor-native-navigation`) instead of the web ones: `ios` (default) on iOS,
-   * `all` on iOS and Android, `false` never. Without the plugin installed the web chrome is used.
+   * Native navbar and tab bar (`@capgo/capacitor-native-navigation`) instead of the web ones: `ios` (default) on iPhone,
+   * `all` on iPhone and Android, `false` never. Without the plugin installed the web chrome is used.
    */
   nativeChrome?: NativeChromeOption
   /**
