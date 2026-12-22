@@ -21,8 +21,9 @@ const host = useMobileHost()
 const hostPath = useHostPath()
 
 // The last response shows at once (also after a restart of the app, `mobile.persistentCache`) and is asked for again in
-// the background once it is five minutes old.
-const { data: events, loading, error, refresh } = await useCachedFetch<EventSummary[]>('/api/events', { key: 'home-events', ttl: 5 * 60_000 })
+// the background once it is five minutes old. Not awaited: the page (and the splash screen) never waits for it, a skeleton
+// shows meanwhile.
+const { data: events, loading, error, refresh } = useCachedFetch<EventSummary[]>('/api/events', { key: 'home-events', ttl: 5 * 60_000 })
 
 // `GET /api/events` lists every published event, past ones too (the website's `useEvents` groups them). Home shows the
 // ongoing and upcoming ones: an event without an end lasts a day, as there.

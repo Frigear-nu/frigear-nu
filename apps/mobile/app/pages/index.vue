@@ -5,6 +5,10 @@
 definePageMeta({
   // No navbar or tab bar: the hero starts under the status bar (the layout pads the top inset), as an app's start screen.
   mobile: { navbar: false, tabBar: false },
+  // Already signed in when the app starts: straight to the Home tab, without rendering (and fetching for) this page.
+  middleware: (to) => {
+    if (useUserSession().loggedIn.value) return navigateTo(useSignedInTarget()(to), { replace: true })
+  },
 })
 
 const { t } = useI18n()
@@ -13,19 +17,14 @@ const { loggedIn } = useUserSession()
 const { login, signingIn, getClient } = useAuth()
 const host = useMobileHost()
 const hostPath = useHostPath()
-const { tabs } = useMobileTabs()
-const localePath = useLocalePath()
+const signedInTarget = useSignedInTarget()
 
-const returnTo = computed(() => {
-  const redirect = route.query.redirect
-  return typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : undefined
-})
-const homeTab = computed(() => tabs.value.find(tab => tab.id === 'home')?.to ?? '/account')
+const returnTo = computed(() => redirectQuery(route))
 
-// Signed in (now, or once a sign-in completes here): on to where the visitor was going, else the Home tab.
+// Once a sign-in completes here: on to where the visitor was going, else the Home tab.
 watch(loggedIn, (value) => {
-  if (value) void navigateTo(returnTo.value ?? localePath(homeTab.value), { replace: true })
-}, { immediate: true })
+  if (value) void navigateTo(signedInTarget(route), { replace: true })
+})
 
 const signInFailed = computed(() => route.query.error === 'sign-in')
 
@@ -129,7 +128,13 @@ async function createAccount() {
           {{ t('app.home.contact.description') }}
         </p>
       </div>
-      <FormEmbed slug="contact" />
+      <!-- Its own boundary: the page (and the splash screen) does not wait for the form. -->
+      <Suspense>
+        <FormEmbed slug="contact" />
+        <template #fallback>
+          <USkeleton class="h-64 w-full" />
+        </template>
+      </Suspense>
     </section>
   </div>
 </template>

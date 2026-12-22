@@ -15,6 +15,7 @@ identity.ts                     app id (nu.frigear.app.v1), name, OAuth client i
 nuxt.config.ts                  modules, tabs (`mobile.tabs`), host, splash, sign-in and guards (`routeRules`)
 .env.example                    the website the app signs in at and calls (issuer and API base)
 app/pages/index.vue             signed out: public home (events, contact form, sign in, create account); signed in: Home tab
+app/composables/useSignedInTarget.ts     where a signed-in visitor of the public home goes (`?redirect=`, else the Home tab)
 app/components/home/            the public home's sections
 app/components/Mobile/SplashScreen.vue   the splash screen (full logo)
 app/components/AccountSignOut.vue        sign-out on the Account overview (modules/account-sign-out.ts adds it)
@@ -37,6 +38,9 @@ assets/                         icon and splash sources; `pnpm mobile:assets` wr
 ios/, android/                  native projects (`pnpm mobile:native`), committed
 ```
 
+- Start: nothing on the first screen waits for the network. The splash screen has no minimum time, the public home's
+  events and contact form load behind skeletons, and a signed-in user goes to Home without rendering the public home.
+- Bars: native on iPhone; `@frigear-nu/mobile`'s header, tab bar and (from 1024 px) sidebar on iPad, Mac and Android.
 - Tabs: Home (`@frigear-nu/dashboard`), Crew (`@frigear-nu/crew`), Wallet, Help (`@frigear-nu/help-center`) and Account
   (Wallet and Account are this app's). Shifts' own tab is left out (`{ id: 'shifts', enabled: false }`); its pages open
   from Home and Crew.
