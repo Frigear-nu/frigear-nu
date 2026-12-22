@@ -98,7 +98,7 @@
       },
       "locale": {
         "label": "Language",
-        "description": "The language we write to you in: emails, texts and notifications.",
+        "description": "The language we show you the site in and write to you in: emails, texts and notifications.",
         "none": "Not set"
       },
       "nickname": {

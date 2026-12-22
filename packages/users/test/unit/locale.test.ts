@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeUserLocale, userLocaleOfferKey, userLocaleToOffer } from '../../src/runtime/utils/locale'
+import { normalizeUserLocale, pathInLocale, userLocaleRedirect } from '../../src/runtime/utils/locale'
 import { localeField } from '../../src/runtime/server/schemas'
 
 describe('normalizeUserLocale', () => {
@@ -31,25 +31,42 @@ describe('localeField', () => {
   })
 })
 
-describe('userLocaleToOffer', () => {
-  const known = ['da', 'en']
+const routing = { strategy: 'prefix_except_default', defaultLocale: 'da', locales: ['da', 'en'] }
 
-  it('offers the saved language, as the app spells it, when the page is in another', () => {
-    expect(userLocaleToOffer('da', 'en', known)).toBe('da')
-    expect(userLocaleToOffer('EN', 'da', known)).toBe('en')
+describe('userLocaleRedirect', () => {
+  it('sends a path without a prefix to the saved language, query and hash included', () => {
+    expect(userLocaleRedirect('/events', 'en', routing)).toBe('/en/events')
+    expect(userLocaleRedirect('/events?a=1&next=/da/x#top', 'EN', routing)).toBe('/en/events?a=1&next=/da/x#top')
+    expect(userLocaleRedirect('/', 'en', routing)).toBe('/en')
+    expect(userLocaleRedirect('/?a=1', 'en', routing)).toBe('/en?a=1')
+    expect(userLocaleRedirect('/english', 'en', routing)).toBe('/en/english')
   })
 
-  it('offers nothing when the page is in it, it is not one of the app\'s, or nothing is saved', () => {
-    expect(userLocaleToOffer('da', 'da', known)).toBeNull()
-    expect(userLocaleToOffer('da', 'DA', known)).toBeNull()
-    expect(userLocaleToOffer('sv', 'da', known)).toBeNull()
-    expect(userLocaleToOffer(null, 'da', known)).toBeNull()
-    expect(userLocaleToOffer('da', 'en', [])).toBeNull()
-    expect(userLocaleToOffer('da', '', known)).toBeNull()
+  it('leaves a path that names its language alone', () => {
+    for (const path of ['/en', '/en?a=1', '/en/events', '/da/events']) {
+      expect(userLocaleRedirect(path, 'en', routing), path).toBeNull()
+    }
   })
 
-  it('remembers an answered offer per user and language', () => {
-    expect(userLocaleOfferKey(7, 'da')).toBe('users:locale-offer:7:da')
-    expect(userLocaleOfferKey(7, 'en')).not.toBe(userLocaleOfferKey(8, 'en'))
+  it('does nothing for the default language, none, or one the app does not have', () => {
+    for (const saved of ['da', 'DA', null, undefined, '', 'sv', 'en-GB']) {
+      expect(userLocaleRedirect('/events', saved, routing), String(saved)).toBeNull()
+    }
+  })
+
+  it('only acts under strategies where a path without a prefix is in the default locale', () => {
+    expect(userLocaleRedirect('/events', 'en', { ...routing, strategy: 'prefix_and_default' })).toBe('/en/events')
+    expect(userLocaleRedirect('/events', 'en', { ...routing, strategy: 'prefix' })).toBeNull()
+    expect(userLocaleRedirect('/events', 'en', { ...routing, strategy: 'no_prefix' })).toBeNull()
+    expect(userLocaleRedirect('/events', 'en', null)).toBeNull()
+  })
+})
+
+describe('pathInLocale', () => {
+  it('replaces the prefix a path has', () => {
+    expect(pathInLocale('/en/events?a=1', 'da', routing)).toBe('/events?a=1')
+    expect(pathInLocale('/en', 'da', routing)).toBe('/')
+    expect(pathInLocale('/en/events', 'en', routing)).toBe('/en/events')
+    expect(pathInLocale('/da/events', 'en', { ...routing, strategy: 'prefix' })).toBe('/en/events')
   })
 })

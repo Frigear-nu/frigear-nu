@@ -23,13 +23,14 @@ async function clientPlugins(rootDir: string) {
   }
 }
 
-describe('remember-locale plugin with @nuxtjs/i18n', () => {
+describe('remember-locale and apply-locale plugins with @nuxtjs/i18n', () => {
   it('runs after i18n:plugin, so $i18n is there when it sets up, and knows the app\'s locales', async () => {
     const { plugins, locales } = await clientPlugins(fileURLToPath(new URL('./fixtures/locale-i18n', import.meta.url)))
     const i18nPlugin = plugins.findIndex(src => src.includes('@nuxtjs/i18n/dist/runtime/plugins/i18n.'))
     const rememberLocale = plugins.findIndex(src => src.includes('plugins/remember-locale.client'))
     expect(i18nPlugin).toBeGreaterThan(-1)
     expect(rememberLocale).toBeGreaterThan(i18nPlugin)
+    expect(plugins.findIndex(src => src.includes('plugins/apply-locale'))).toBeGreaterThan(i18nPlugin)
     expect(locales).toEqual(['en', 'da'])
   }, 120_000)
 })

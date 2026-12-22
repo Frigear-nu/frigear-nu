@@ -150,11 +150,6 @@ export default defineNuxtConfig({
     },
   },
 
-  routeRules: {
-    // A prerendered page has no request to take its URL from, so only prerender when the site URL is known.
-    '/': { prerender: !!knownSiteUrl },
-  },
-
   compatibilityDate: '2026-06-30',
 
   // .nitro @ defaults

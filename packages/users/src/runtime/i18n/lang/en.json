@@ -190,12 +190,6 @@
       "empty": "Nobody matches",
       "hint": "Type a name to search"
     },
-    "offerLocale": {
-      "title": "Your language is {language}",
-      "description": "Your account is set to {language}. Show this site in it?",
-      "switch": "Switch to {language}",
-      "keep": "Keep {language} for now"
-    },
     "terms": {
       "accept": "I accept the {terms}.",
       "acceptWithPrivacy": "I accept the {terms} and have read the {privacy}.",

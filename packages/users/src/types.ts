@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { LocaleRouting } from '@frigear-nu/module-kit/locale-path'
 import type { SQL } from 'drizzle-orm'
 import type { StatusBadgeItem } from '@frigear-nu/ui/types'
 
@@ -86,6 +87,8 @@ export type PublicModuleOptions = {
   avatarUpload: boolean
   /** The largest avatar upload in bytes (`maxAvatarBytes`). */
   maxAvatarBytes: number
+  /** How `@nuxtjs/i18n` puts locales in paths, for showing the site in the user's saved language. Only with i18n, not in client mode. */
+  localeRouting?: LocaleRouting | null
 }
 
 /** The current terms, as the app sees them (`runtimeConfig.public.users.terms`). */

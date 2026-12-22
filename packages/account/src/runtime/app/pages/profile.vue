@@ -215,7 +215,7 @@ async function onChangeEmail() {
           v-if="localeItems.length"
           name="locale"
           :label="t('locale.label', 'Language')"
-          :description="t('locale.description', 'The language we write to you in: emails, texts and notifications.')"
+          :description="t('locale.description', 'The language we show you the site in and write to you in: emails, texts and notifications.')"
         >
           <USelect
             v-model="state.locale"

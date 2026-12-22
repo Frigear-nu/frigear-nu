@@ -102,6 +102,34 @@ describe('magic links & email verification (database)', async () => {
     expect(used.headers.get('set-cookie')).toBeNull()
   })
 
+  it('shows a signed-in user the site in their saved language, before anything renders', async () => {
+    const login = await post(authApi.login, { email: credentials.email, password: credentials.password })
+    let cookie = login.headers.get('set-cookie')!.split(';')[0]!
+    const open = async (path: string, headers: Record<string, string> = { cookie }) => {
+      const response = await fetch(path, { redirect: 'manual', headers })
+      return [response.status, response.headers.get('location')]
+    }
+    const save = async (locale: string) => {
+      const saved = await fetch(usersApi.me.locale, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ locale }),
+      })
+      expect(saved.status, await saved.clone().text()).toBe(200)
+      cookie = saved.headers.get('set-cookie')!.split(';')[0]!
+    }
+
+    await save('en')
+    expect(await open('/hello-world?a=1')).toEqual([302, '/en/hello-world?a=1'])
+    expect(await open('/en/hello-world')).toEqual([200, null])
+    expect(await open('/hello-world', {})).toEqual([200, null])
+    expect((await open('/api/_auth/session'))[0]).toBe(200)
+
+    await save('da')
+    expect(await open('/hello-world')).toEqual([200, null])
+    expect(await open('/en/hello-world')).toEqual([200, null])
+  })
+
   it('a link works once', async () => {
     const { code } = await latestLink(credentials.email)
     const replay = await post(authApi.magicLinkConfirm, { code })

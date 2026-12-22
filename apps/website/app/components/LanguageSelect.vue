@@ -9,6 +9,16 @@ const localeObj = computed(() => availableLocales.value.find(localeItem => local
   code: locale.value,
 })
 
+// Saves a signed-in user's choice first: without it the Danish page would redirect back to their saved language. Clicks
+// that open a new tab are left to the browser.
+const nuxtApp = useNuxtApp()
+async function choose(event: MouseEvent, code: Parameters<typeof switchLocalePath>[0]) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  await nuxtApp.callHook('users:locale:choose', code)
+  await navigateTo(switchLocalePath(code))
+}
+
 function getFlagUrl(locale: string): string {
   const languageToCountry: Record<string, string> = {
     ar: 'sa',
@@ -74,10 +84,11 @@ function getFlagUrl(locale: string): string {
             v-for="localeItem in availableLocales"
             :key="localeItem.code"
           >
-            <NuxtLink
+            <a
               class="flex justify-between py-1.5 px-2 gap-1 hover:bg-muted"
-              :to="switchLocalePath(localeItem.code)"
+              :href="switchLocalePath(localeItem.code)"
               :aria-label="localeItem.name"
+              @click="choose($event, localeItem.code as Parameters<typeof switchLocalePath>[0])"
             >
               <span class="text-sm">
                 {{ localeItem.name }}
@@ -87,7 +98,7 @@ function getFlagUrl(locale: string): string {
                 :alt="localeItem.name"
                 class="size-5 object-cover rounded-full ring-1 ring-black/10"
               >
-            </NuxtLink>
+            </a>
           </li>
         </ul>
       </template>

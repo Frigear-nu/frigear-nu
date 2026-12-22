@@ -190,12 +190,6 @@
       "empty": "Ingen matcher",
       "hint": "Skriv et navn for at søge"
     },
-    "offerLocale": {
-      "title": "Dit sprog er {language}",
-      "description": "Din konto er sat til {language}. Vil du se siden på det sprog?",
-      "switch": "Skift til {language}",
-      "keep": "Behold {language} indtil videre"
-    },
     "terms": {
       "accept": "Jeg accepterer {terms}.",
       "acceptWithPrivacy": "Jeg accepterer {terms} og har læst {privacy}.",
