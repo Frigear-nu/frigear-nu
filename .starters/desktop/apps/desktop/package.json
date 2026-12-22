@@ -26,8 +26,8 @@
     "sidecar": "frigear-desktop sidecar"
   },
   "dependencies": {
-    "@frigear-nu/auth": "^0.7.2",
-    "@frigear-nu/authorization": "^0.6.10",
+    "@frigear-nu/auth": "^0.7.5",
+    "@frigear-nu/authorization": "^0.6.12",
     "@frigear-nu/desktop": "^0.0.7",
     "@frigear-nu/users": "^3.2.4",
     "@iconify-json/lucide": "^1.2.150",
