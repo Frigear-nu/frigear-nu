@@ -41,3 +41,13 @@ html.mobile-chrome-native {
 html.mobile-chrome-native.mobile-has-tabbar {
   --mobile-tabbar-height: max(var(--cap-native-system-tabbar-height, 0px), var(--cap-native-tabbar-height, 0px));
 }
+
+/* A slideover from the side, full height (set through `ui.slideover` in the module). Its close button is absolute. */
+.mobile-slideover {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-slideover [data-slot='close'] {
+  margin-top: env(safe-area-inset-top, 0px);
+}
