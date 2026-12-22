@@ -214,15 +214,17 @@ async function syncConfiguredApplications(): Promise<void> {
     // `withOAuthConfiguredValues`), so instances with different config never overwrite each other.
     // Active when created; from then on `isActive` belongs to staff.
     const known = stored.find(row => row.id === client.id)
-    const inserted = known ? [] : await db.insert(table).values({
-      id: client.id,
-      clientType: 'public',
-      ownerId: null,
-      ...configuredValues(client),
-      isActive: true,
-      // A public client has no secret to hash; see `secretHash` in the schema.
-      secretHash: await sha256Hex(generateSecret()),
-    }).onConflictDoNothing({ target: table.id }).returning({ id: table.id })
+    const inserted = known
+      ? []
+      : await db.insert(table).values({
+          id: client.id,
+          clientType: 'public',
+          ownerId: null,
+          ...configuredValues(client),
+          isActive: true,
+          // A public client has no secret to hash; see `secretHash` in the schema.
+          secretHash: await sha256Hex(generateSecret()),
+        }).onConflictDoNothing({ target: table.id }).returning({ id: table.id })
     if (inserted.length) continue
 
     // Not inserted and not read above: another worker created it meanwhile.

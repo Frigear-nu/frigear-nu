@@ -1,6 +1,7 @@
 import { isAbsolute, resolve } from 'node:path'
 import { addServerHandler, addTemplate, addTypeTemplate, createResolver } from '@nuxt/kit'
 import type { Nuxt } from '@nuxt/schema'
+import { isClientOnlyApp } from './client-only'
 import { defineVirtualRegistry } from './registry'
 
 /**
@@ -151,9 +152,11 @@ export function servePreloadArea(nuxt: Nuxt, options: { area: string, route?: st
     if (existing.route === route) return existing
     throw new Error(`[@frigear-nu/module-kit] servePreloadArea: the "${options.area}" area is already served at ${existing.route}.`)
   }
-  if (!areas.length) definePreloadRegistry(nuxt)
   const entry = { area: options.area, route }
   areas.push(entry)
+  // A client-only app has no server to mount it on (see `isClientOnlyApp`): it calls the route of the website it talks to.
+  if (isClientOnlyApp(nuxt)) return entry
+  if (areas.length === 1) definePreloadRegistry(nuxt)
 
   const runtime = createResolver(import.meta.url).resolve('../server/preload')
   const template = addTemplate({
