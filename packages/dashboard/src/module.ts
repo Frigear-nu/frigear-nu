@@ -14,10 +14,12 @@ import {
   addOptionalImports,
   addOptionalMenuSource,
   defineVirtualRegistry,
+  getPreloadProviders,
   inlineModuleRuntime,
   registerLocales,
   registerModule,
   registerTailwindSource,
+  servePreloadArea,
 } from '@frigear-nu/module-kit/utils'
 import type { RegisteredWidget } from '@frigear-nu/widget/utils'
 import type { DashboardExtendContext, DashboardItem, DashboardPublicConfig, DashboardRegistryEntry, ModuleOptions } from './types'
@@ -157,6 +159,21 @@ export default defineNuxtModule<ModuleOptions>({
   export const dashboards: Record<string, Record<string, DashboardRegistryEntry>>
 }
 `,
+    })
+
+    // What the items show, in one request (`GET /api/dashboard/preload`): modules register the data of their items with
+    // `registerPreloadProvider(nuxt, { area: 'dashboard', ... })` and `<Dashboard>` loads it. `#dashboard/preload` lists the
+    // keys, known once every module is done.
+    servePreloadArea(nuxt, { area: 'dashboard' })
+    defineVirtualRegistry(nuxt, {
+      filename: 'dashboard/preload.mjs',
+      alias: '#dashboard/preload',
+      collect: () => getPreloadProviders(nuxt, 'dashboard').map(provider => provider.key),
+      contents: keys => `export const keys = ${JSON.stringify(keys)}\n`,
+    })
+    addTypeTemplate({
+      filename: 'types/dashboard-preload.d.ts',
+      getContents: () => `declare module '#dashboard/preload' {\n  export const keys: string[]\n}\nexport {}\n`,
     })
 
     // Per-user layout: one `managed` preference key, when Preferences is installed (its definitions are collected

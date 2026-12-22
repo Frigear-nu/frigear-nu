@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { PublicTeamDto } from '../../../types'
-import { computed, createError, navigateTo, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate } from '#imports'
+import { computed, createError, navigateTo, showError, surfaceClass, useCachedFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamSection, useTeamsTranslate, watch } from '#imports'
 
 defineOptions({ name: 'TeamPublicPage' })
 
@@ -18,14 +18,17 @@ const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 const { section, label, item, itemLower } = useTeamSection()
 
-const { data: team, error } = await useFetch<PublicTeamDto>(() => teamsApi.publicTeam(slug.value), { key: `teams:public:${slug.value}` })
-if (!team.value) {
-  throw createError({ statusCode: error.value?.statusCode ?? 404, statusMessage: t('notFound', 'Team not found'), fatal: true })
-}
-if (team.value.section !== section.value.path) {
-  const target = links.publicTeam(team.value.section, team.value.slug)
-  if (target) await navigateTo(target, { redirectCode: 301, replace: true })
-}
+const { data: team, error, loading } = await useCachedFetch<PublicTeamDto>(() => teamsApi.publicTeam(slug.value), { key: `teams:public:team:${slug.value}`, ttl: 0 })
+const notFound = () => createError({ statusCode: error.value?.statusCode ?? 404, statusMessage: t('notFound', 'Team not found'), fatal: true })
+const missing = computed(() => !team.value && !loading.value)
+const movedTo = computed(() => team.value && team.value.section !== section.value.path ? links.publicTeam(team.value.section, team.value.slug) : undefined)
+if (missing.value) throw notFound()
+if (movedTo.value) await navigateTo(movedTo.value, { redirectCode: 301, replace: true })
+// The mobile app opens the page before the answer is there.
+watch([missing, movedTo], async ([gone, target]) => {
+  if (gone) showError(notFound())
+  else if (target) await navigateTo(target, { replace: true })
+})
 
 useSeoMeta({
   title: () => (team.value ? tr(team.value.name) : label.value),
@@ -130,12 +133,14 @@ const projects = computed(() => team.value?.projects ?? [])
               >
                 <UAvatar
                   :src="member.avatar ?? undefined"
-                  :alt="member.name ?? undefined"
+                  :alt="member.name || undefined"
+                  :icon="member.avatar || member.name ? undefined : 'i-lucide-user'"
                   size="md"
+                  :ui="{ root: 'bg-accented', fallback: 'text-toned', icon: 'text-toned' }"
                 />
                 <div class="min-w-0">
                   <div class="text-highlighted truncate font-medium">
-                    {{ member.name ?? t('public.unnamed', 'A member') }}
+                    {{ member.name || t('public.unnamed', 'A member') }}
                   </div>
                   <div class="text-muted truncate text-sm">
                     {{ tr(member.roleLabel) }}
@@ -191,5 +196,15 @@ const projects = computed(() => team.value?.projects ?? [])
         </div>
       </UPageBody>
     </UPage>
+    <div
+      v-else-if="loading"
+      class="flex flex-col gap-6 py-8"
+      aria-busy="true"
+    >
+      <USkeleton class="h-9 w-2/3" />
+      <USkeleton class="h-5 w-full" />
+      <USkeleton class="h-48 w-full" />
+      <USkeleton class="h-24 w-full" />
+    </div>
   </UContainer>
 </template>

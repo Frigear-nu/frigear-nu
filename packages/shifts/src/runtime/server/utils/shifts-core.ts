@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
 import { and, count, eq, inArray, ne } from 'drizzle-orm'
-import { chunkParams, notFound, validationError } from '@frigear-nu/module-kit/server'
+import { chunkParams, inChunks, notFound, validationError } from '@frigear-nu/module-kit/server'
 import { ladderKeys, roleAtLeast } from '@frigear-nu/teams/utils'
 import type { NitroRuntimeHooks } from 'nitropack'
 import type { ShiftAssigneeDto, ShiftsRuntimeConfig, ShiftWarning } from '../../../types'
@@ -78,6 +78,33 @@ export async function findShiftAssignmentEntry(id: string): Promise<ShiftAssignm
     .innerJoin(schema.shiftSchedules, eq(schema.shiftSchedules.id, schema.shifts.scheduleId))
     .where(eq(schema.shiftAssignments.id, id)).limit(1)
   return row
+}
+
+/** `findShiftAssignmentEntry` for many ids at once (chunked for D1): by assignment id, unknown ids missing. */
+export async function shiftsAssignmentEntriesById(ids: Iterable<string>): Promise<Map<string, ShiftAssignmentEntry>> {
+  const rows = await inChunks([...new Set(ids)], part => db.select({ assignment: schema.shiftAssignments, shift: schema.shifts, schedule: schema.shiftSchedules })
+    .from(schema.shiftAssignments)
+    .innerJoin(schema.shifts, eq(schema.shifts.id, schema.shiftAssignments.shiftId))
+    .innerJoin(schema.shiftSchedules, eq(schema.shiftSchedules.id, schema.shifts.scheduleId))
+    .where(inArray(schema.shiftAssignments.id, part)))
+  return new Map(rows.map(row => [row.assignment.id, row]))
+}
+
+/** `shiftsRoleById` for many ids at once (chunked for D1). */
+export async function shiftsRolesById(ids: Iterable<string | null | undefined>): Promise<Map<string, ShiftRoleRow>> {
+  const wanted = [...new Set([...ids].filter((id): id is string => !!id))]
+  const rows = await inChunks(wanted, part => db.select().from(schema.shiftRoles).where(inArray(schema.shiftRoles.id, part)))
+  return new Map(rows.map(row => [row.id, row]))
+}
+
+/** The shifts among `shiftIds` a person holds a place on: `shiftsActiveAssignmentOf` for many shifts at once. */
+export async function shiftsActiveShiftIdsOf(userId: number, shiftIds: Iterable<string>): Promise<Set<string>> {
+  const rows = await inChunks([...new Set(shiftIds)], part => db.select({ shiftId: schema.shiftAssignments.shiftId }).from(schema.shiftAssignments).where(and(
+    eq(schema.shiftAssignments.userId, userId),
+    inArray(schema.shiftAssignments.shiftId, part),
+    inArray(schema.shiftAssignments.status, [...ACTIVE_ASSIGNMENT_STATUSES]),
+  )), 90)
+  return new Set(rows.map(row => row.shiftId))
 }
 
 export async function getShiftAssignmentEntryOr404(id: string): Promise<ShiftAssignmentEntry> {

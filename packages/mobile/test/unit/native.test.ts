@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withoutThen } from '../../src/runtime/shared/native'
+import { isIphone, withoutThen } from '../../src/runtime/shared/native'
 
 // Like `registerPlugin()` of @capacitor/core: a method for every property, `then` included, that calls the native side.
 const capacitorPlugin = () => new Proxy({}, {
@@ -21,5 +21,13 @@ describe('withoutThen', () => {
 
     const plugin = await Promise.resolve().then(() => withoutThen(capacitorPlugin()))
     expect(await plugin.echo('hi')).toBe('hi')
+  })
+})
+
+describe('isIphone', () => {
+  it('tells an iPhone from an iPad and a Mac by the WebView\'s user agent', () => {
+    expect(isIphone('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')).toBe(true)
+    expect(isIphone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)')).toBe(false)
+    expect(isIphone('Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')).toBe(false)
   })
 })

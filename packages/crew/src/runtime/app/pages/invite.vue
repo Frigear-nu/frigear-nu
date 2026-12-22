@@ -2,7 +2,7 @@
 import { crewApi } from '../../utils/api'
 import { CREW_ME_KEY } from '../../utils/status'
 import type { MyCrewDto } from '../../../types'
-import { $fetch, clearCachedFetch, errorMessage, ref, useAction, useAuthPages, useCrewLinks, useCrewTranslate, useFetch, useHead, useModuleT, useRoute } from '#imports'
+import { $fetch, clearCachedFetch, computed, errorMessage, ref, useAction, useAuthPages, useCachedFetch, useCrewLinks, useCrewTranslate, useHead, useModuleT, useRoute } from '#imports'
 
 defineOptions({ name: 'CrewInvitePage' })
 
@@ -15,8 +15,8 @@ const route = useRoute()
 const { busy, run } = useAction()
 
 // Anonymous visitors get a 401 here: they sign in first and come back to this page.
-const { error: sessionError } = await useFetch<MyCrewDto[]>(crewApi.me.crew, { key: 'crew:invite-session' })
-const signedOut = sessionError.value?.statusCode === 401
+const { error: sessionError, loading: checking } = await useCachedFetch<MyCrewDto[]>(crewApi.me.crew, { key: 'crew:invite-session', ttl: 0, persist: false })
+const signedOut = computed(() => sessionError.value?.statusCode === 401)
 const loginTo = { path: useAuthPages().login, query: { redirect: route.path } }
 
 const joined = ref<MyCrewDto>()
@@ -90,7 +90,7 @@ useHead({ title: () => t('invite.title', 'Join the crew') })
                 />
                 <UButton
                   v-else
-                  :loading="busy"
+                  :loading="busy || checking"
                   :label="t('invite.accept', 'Join the crew')"
                   @click="accept"
                 />

@@ -9,6 +9,8 @@ const PUBLIC_BASE = '/api/help-center'
 const ADMIN_BASE = '/api/admin/help-center'
 
 export const helpCenterApi = {
+  /** `GET` everything the start page shows in one answer: categories, articles, FAQs and the viewer's checklists. `?public=1`. */
+  overview: `${PUBLIC_BASE}/overview`,
   /** `GET` the categories the viewer may read (`?public=1` for what anonymous visitors read, `?kind=help|faq`). */
   categories: `${PUBLIC_BASE}/categories`,
   /** `GET` the articles the viewer may read, without their text. `?q=`, `?category=<slug>`, `?kind=help|faq`, `?public=1`. */

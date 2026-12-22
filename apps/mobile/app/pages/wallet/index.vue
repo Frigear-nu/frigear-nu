@@ -5,8 +5,8 @@
 // navbar's large title is the tab's label.
 const { t } = useI18n()
 const localePath = useLocalePath()
-// What the user may do decides the Scan button: known before the page shows, so it does not pop in.
-await useAuthorization().ensure()
+// What the user may do decides the Scan button. Loaded at the start of the app, so it is usually known here.
+void useAuthorization().ensure()
 const { canScan } = useScanModes()
 
 // Kept alive between tab switches: the tickets load again on the way back (the Frigear ID renews on its own).

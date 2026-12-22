@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { teamsApi } from '../../utils/api'
 import type { MyTeamDto } from '../../../types'
-import { $fetch, computed, ref, surfaceClass, useAction, useLazyFetch, useModuleT, useTeamLinks, useTeamsTranslate } from '#imports'
+import { $fetch, computed, ref, surfaceClass, useAction, useCachedFetch, useModuleT, useTeamLinks, useTeamsTranslate } from '#imports'
 
 defineOptions({ name: 'TeamsMineItem' })
 
@@ -13,12 +13,13 @@ const tr = useTeamsTranslate()
 const links = useTeamLinks()
 const { run } = useAction()
 
-const { data, status, error } = useLazyFetch<MyTeamDto[]>(teamsApi.me.teams, {
+// The last response shows at once; every mount asks again, through the dashboard's one request when it is running.
+const { data, error, loading } = useCachedFetch<MyTeamDto[]>(teamsApi.me.teams, {
   key: 'teams:dashboard:mine',
-  default: () => [],
+  ttl: 0,
+  lazy: true,
   onResponseError: () => {},
 })
-const loading = computed(() => status.value === 'pending' && !data.value?.length)
 const teams = computed(() => (data.value ?? []).slice(0, 6))
 const more = computed(() => Math.max(0, (data.value?.length ?? 0) - teams.value.length))
 

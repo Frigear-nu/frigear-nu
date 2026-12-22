@@ -11,6 +11,7 @@ import {
   registerDatabaseTable,
   registerModule,
   registerLocales,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
   addModulePages,
@@ -445,6 +446,10 @@ export default defineNuxtModule<ModuleOptions>({
       const dashboardItems = shiftsDashboardItems(path => resolver.resolve(path))
       extendDashboard(nuxt, SHIFTS_DASHBOARD, dashboardItems)
       extendHubDashboard(nuxt, dashboardItems, { except: SHIFTS_DASHBOARD })
+      // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'shifts:dashboard:next', handler: resolver.resolve('./runtime/server/preload/my-next') })
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'shifts:dashboard:on-now', handler: resolver.resolve('./runtime/server/preload/my-now') })
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'shifts:swaps', handler: resolver.resolve('./runtime/server/preload/swaps') })
     }
 
     // No menu entry of its own: my shifts and the swaps are tabs of the crew home, which crew lists in the hub's

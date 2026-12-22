@@ -150,6 +150,22 @@ describe('sign-in through the in-app browser', () => {
   })
 })
 
+describe('abandon', () => {
+  it('turns signingIn off but keeps the sign-in completable, and does nothing during the exchange', async () => {
+    const { client, flow, signingIn, server, callbackUrl } = await setupFlow()
+    await flow.login()
+    flow.abandon()
+    expect(signingIn.value).toBe(false)
+
+    const completing = flow.complete(callbackUrl())
+    flow.abandon()
+    expect(signingIn.value).toBe(true)
+    server.release()
+    await completing
+    expect(await client.isAuthenticated()).toBe(true)
+  })
+})
+
 describe('listenForCallbacks', () => {
   it('handles the cold-start URL and later callbacks once each, and ignores other deep links', async () => {
     const { App } = await import('@capacitor/app')

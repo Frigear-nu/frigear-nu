@@ -19,7 +19,7 @@ const hostPath = useHostPath()
 const { user } = useUserSession()
 
 const id = computed(() => String(route.params.id ?? ''))
-const { data: ticket, status, error, refresh } = await useFetch<TicketDto>(() => eventsApi.me.ticket(id.value), { key: `wallet-ticket-${id.value}` })
+const { data: ticket, status, error, refresh } = useFetch<TicketDto>(() => eventsApi.me.ticket(id.value), { key: `wallet-ticket-${id.value}` })
 
 const holder = computed(() => (user.value as { name?: string } | null)?.name ?? '')
 const view = computed(() => {

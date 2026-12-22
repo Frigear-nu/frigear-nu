@@ -1,3 +1,5 @@
+import { getScope } from '../shared/cached-fetch-storage'
+import { announcePreload } from '../shared/preload-pending'
 import { clearCachedFetch, primeCachedFetch } from './useCachedFetch'
 import { $fetch, useNuxtApp, useRequestFetch, useState } from '#imports'
 
@@ -15,6 +17,12 @@ export interface LoadPreloadOptions {
   ttl?: number
   /** The area's preload route, when its owner mounted it elsewhere. Default `/api/<area>/preload`. */
   url?: string
+  /**
+   * The keys the preload answers, for an area that does not wait for it in the browser (`void loadPreload(...)` while the
+   * page opens): a `useCachedFetch` of one of them that mounts meanwhile takes its data from this request instead of
+   * sending its own, and falls back to its own when the preload fails or leaves the key out.
+   */
+  keys?: readonly string[]
 }
 
 export const PRELOAD_TTL_MS = 60 * 1000
@@ -59,24 +67,34 @@ export async function loadPreload(area: string, options: LoadPreloadOptions = {}
     if (pending) return pending
   }
 
-  const run = async () => {
+  const owner = import.meta.client ? getScope() : undefined
+  const run = async (): Promise<Record<string, unknown> | undefined> => {
     try {
       // On the server `useRequestFetch` forwards the visitor's cookie and calls the route in-process.
       const fetcher = import.meta.server ? useRequestFetch() : $fetch
       const data = await fetcher<Record<string, unknown>>(url)
+      // Signed out (or someone else signed in) meanwhile: not this user's data.
+      if (import.meta.client && getScope() !== owner) return undefined
       // The Nuxt context does not survive the `await`; `primeCachedFetch` needs it.
       nuxtApp.runWithContext(() => {
         for (const [key, value] of Object.entries(data)) primeCachedFetch(key, value)
       })
       state.value = { at: Date.now(), keys: Object.keys(data) }
+      return data
     }
     catch (error) {
       if (import.meta.dev) console.warn(`[ui] preload "${area}" failed, the pages load their own data:`, error)
+      return undefined
     }
   }
 
-  if (import.meta.server) return run()
-  const promise = run().finally(() => inFlight.delete(area))
+  if (import.meta.server) {
+    await run()
+    return
+  }
+  const answer = run()
+  if (options.keys?.length) announcePreload(options.keys, answer)
+  const promise = answer.then(() => undefined).finally(() => inFlight.delete(area))
   inFlight.set(area, promise)
   return promise
 }

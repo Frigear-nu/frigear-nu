@@ -1,16 +1,17 @@
 import { defineNuxtPlugin, onNuxtReady, preloadRouteComponents, useColorMode, useRouter, useRuntimeConfig, watch } from '#imports'
 import type { MobilePageMeta } from '../../../types'
 import { OPEN_OVERLAY_SELECTOR } from '../../shared/chrome'
+import { createPageLoading } from '../../shared/page-loading'
 import { tabRootAt } from '../../shared/tabs'
 import { useCapacitor } from '../composables/useCapacitor'
 import { useMobileChrome } from '../composables/useMobileChrome'
 import { useNative } from '../composables/useNative'
-import { useOverlayCount } from '../utils/state'
+import { useOverlayCount, usePageLoading } from '../utils/state'
 import { refreshMobileTranslations } from '../utils/translate'
 
 /**
  * The shell's client side: classes on `<html>` for the insets CSS, the open-overlay count, `:active` states on iOS,
- * tab pages kept alive and preloaded, switch haptics, the keyboard accessory bar and a status bar that follows the
+ * tab pages kept alive and preloaded, a skeleton for a page that loads slowly, switch haptics, the keyboard accessory bar and a status bar that follows the
  * colour mode.
  */
 export default defineNuxtPlugin({
@@ -30,10 +31,11 @@ export default defineNuxtPlugin({
     ;(nuxtApp.hook as (name: string, hook: () => void) => void)('i18n:localeSwitched', refreshMobileTranslations)
 
     root.classList.add(`mobile-platform-${capacitor.platform}`)
-    watch(() => [state.value.mode, state.value.tabBar.visible] as const, ([mode, tabBar]) => {
+    watch(() => [state.value.mode, state.value.tabBar.visible, state.value.sidebar.visible] as const, ([mode, tabBar, sidebar]) => {
       root.classList.toggle('mobile-chrome-native', mode === 'native')
       root.classList.toggle('mobile-chrome-web', mode === 'web')
       root.classList.toggle('mobile-has-tabbar', tabBar)
+      root.classList.toggle('mobile-has-sidebar', sidebar)
     }, { immediate: true })
 
     const router = useRouter()
@@ -62,6 +64,15 @@ export default defineNuxtPlugin({
         restore = undefined
       })
     }
+
+    const pageLoading = usePageLoading()
+    const loading = createPageLoading(value => (pageLoading.value = value))
+    router.afterEach((to, from, failure) => {
+      if (!failure && from.matched.length && to.path !== from.path) loading.start()
+    })
+    nuxtApp.hook('page:finish', loading.end)
+    nuxtApp.hook('page:loading:end', loading.end)
+    nuxtApp.hook('app:error', loading.end)
 
     // Load every tab's page code up front, so switching never waits for a chunk.
     onNuxtReady(() => {

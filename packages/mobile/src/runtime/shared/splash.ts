@@ -57,6 +57,23 @@ export interface SplashController {
   readonly hidden: boolean
 }
 
+/** When `hideLaunchScreen` asks again, in ms after the first time. */
+export const LAUNCH_SCREEN_RETRIES = [250, 750, 2000]
+
+/**
+ * Hides the native launch screen. The plugin fades it in for 200 ms at start and silently ignores a `hide()` until that
+ * is done, so a page that loads faster would leave it up for good, over an app that takes no touches. Asking again is
+ * harmless: once it is hidden, `hide()` does nothing.
+ */
+export function hideLaunchScreen(
+  hide: () => Promise<unknown>,
+  setTimeout: (fn: () => void, ms: number) => unknown = (fn, ms) => globalThis.setTimeout(fn, ms),
+): void {
+  const run = () => void hide().catch(() => {})
+  run()
+  for (const ms of LAUNCH_SCREEN_RETRIES) setTimeout(run, ms)
+}
+
 /**
  * When the splash screen hides: once nothing holds it and `minDuration` has passed since it showed, or after
  * `maxDuration` whatever holds it. The caller takes the first hold (the first page's render).

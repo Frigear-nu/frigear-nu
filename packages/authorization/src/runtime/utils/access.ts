@@ -26,6 +26,13 @@ export function accessAllows<R = unknown, TUser = unknown>(access: AccessDto | n
     .every(outcome => outcome.result !== false && outcome.result !== 'throw')
 }
 
+/** Whether two answers list the same permissions, in any order. */
+export function samePermissions(a: AccessDto | null, b: AccessDto | null): boolean {
+  if (!a || !b) return a === b
+  const names = new Set(a.permissions)
+  return names.size === new Set(b.permissions).size && b.permissions.every(name => names.has(name))
+}
+
 /** The shared policy definitions among a module's exports (`import * as policies from 'shared/policies'`). */
 export function collectSharedPolicies(exports: Record<string, unknown>): SharedPolicyDefinition[] {
   const found: SharedPolicyDefinition[] = []

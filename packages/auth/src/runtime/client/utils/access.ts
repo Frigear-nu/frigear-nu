@@ -27,7 +27,7 @@ export function accessFromAccessToken(token: string | null | undefined): AccessD
 export type IssuerAccessRequest = <T>(url: string, options: { baseURL: string, headers: Record<string, string> }) => Promise<T>
 
 export interface LoadIssuerAccessOptions {
-  client: Pick<OAuthClient, 'getAccessToken'>
+  client: Pick<OAuthClient, 'getAccessToken' | 'getTokens'>
   request: IssuerAccessRequest
   /** The issuer's origin (after the loopback rewrite on a device); in resource mode the app's own origin. */
   issuer: string
@@ -41,11 +41,19 @@ const isAccessDto = (value: unknown): value is AccessDto => !!value && typeof va
 /**
  * Client mode's `access`: the issuer's `GET /api/auth/me/access` with the bearer access token (the exact list the
  * issuer computes now). When the issuer cannot answer (no such endpoint, such as a 404 from an issuer that is not a
- * frigear app, or offline, or any other failure) it falls back to the token's own `permissions` claim
+ * frigear app, or offline, also with an expired token that cannot be refreshed now) it falls back to the token's own `permissions` claim
  * (`accessFromAccessToken`). `null` when nobody is signed in. UI only: the API decides what is allowed.
  */
 export async function loadIssuerAccess({ client, request, issuer, claimFallback = true }: LoadIssuerAccessOptions): Promise<AccessDto | null> {
-  const token = await client.getAccessToken()
+  let token: string | null
+  try {
+    token = await client.getAccessToken()
+  }
+  catch (error) {
+    // Expired, and the refresh failed for now (an ended session answers `null` instead): the user is still signed in.
+    if (!claimFallback) throw error
+    return accessFromAccessToken((await client.getTokens())?.accessToken)
+  }
   if (!token) return null
   try {
     const access = await request<unknown>(authApi.me.access, { baseURL: issuer, headers: { authorization: `Bearer ${token}` } })

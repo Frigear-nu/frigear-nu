@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shiftsApi } from '../../utils/api'
 import type { ShiftFeedStatusDto, ShiftFeedTokenDto } from '../../../types'
-import { $fetch, ref, useAction, useConfirmDialog, useFetch, useModuleT, useShiftsFormat, useToast } from '#imports'
+import { $fetch, computed, ref, useAction, useConfirmDialog, useFetch, useModuleT, useShiftsFormat, useToast } from '#imports'
 
 defineOptions({ name: 'ShiftFeedSlideover' })
 
@@ -15,12 +15,14 @@ const confirm = useConfirmDialog()
 const toast = useToast()
 const { busy, run } = useAction()
 
-const { data: status, refresh } = await useFetch<ShiftFeedStatusDto>(shiftsApi.me.feedToken, {
+// Not awaited: the panel opens on the tap, with a skeleton until it is known whether there is a link.
+const { data: status, status: request, refresh } = useFetch<ShiftFeedStatusDto>(shiftsApi.me.feedToken, {
   key: 'shifts:feed-status',
   default: () => ({ active: false, prefix: null, createdAt: null, lastUsedAt: null }),
 })
 // The link is only known right after it was made: it is stored hashed and never shown again.
 const minted = ref<ShiftFeedTokenDto | null>(null)
+const loading = computed(() => request.value === 'pending' && !status.value.active && !minted.value)
 
 async function mint() {
   if (status.value.active) {
@@ -137,6 +139,10 @@ async function copy(value: string) {
           class="self-start"
         />
       </template>
+      <USkeleton
+        v-else-if="loading"
+        class="h-12 w-full"
+      />
       <UAlert
         v-else-if="status.active"
         color="neutral"
@@ -156,7 +162,7 @@ async function copy(value: string) {
 
       <div class="flex flex-wrap gap-2">
         <TooltipButton
-          :loading="busy"
+          :loading="busy || loading"
           :color="minted ? 'neutral' : 'primary'"
           :variant="minted ? 'outline' : 'solid'"
           :icon="status.active ? 'i-lucide-refresh-cw' : 'i-lucide-link'"

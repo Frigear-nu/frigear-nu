@@ -131,6 +131,13 @@ export default defineNuxtModule<ModuleOptions>({
     return {
       '@frigear-nu/module-kit': { version: '>=0.0.1' },
       '@nuxt/ui': { version: '>=4.0.0' },
+      // i18n loads a locale's messages from its server route `/_i18n/<hash>/<locale>/messages.json`, and the device has
+      // no server: written into the static build, every locale loads (without it, only the prerendered default did).
+      '@nuxtjs/i18n': {
+        version: '>=10.0.0',
+        optional: true,
+        defaults: { experimental: { prerenderMessages: true } },
+      },
       'nuxt-capacitor': {
         version: '>=0.3.3',
         defaults: {
@@ -217,6 +224,11 @@ export default defineNuxtModule<ModuleOptions>({
     addMeta({ name: 'theme-color', content: '#0a0a0a', media: '(prefers-color-scheme: dark)' })
 
     nuxt.options.css.push(resolver.resolve('./runtime/app/assets/mobile.css'))
+    // Side slideovers are full height: `mobile.css` keeps their content clear of the status bar and the home indicator.
+    const appConfig = nuxt.options.appConfig as { ui?: Record<string, unknown> }
+    appConfig.ui = defu(appConfig.ui, {
+      slideover: { variants: { side: { left: { content: 'mobile-slideover' }, right: { content: 'mobile-slideover' } } } },
+    })
     if (options.appearance?.tapHighlight !== false) nuxt.options.css.push(resolver.resolve('./runtime/app/assets/tap-highlight.css'))
     if (options.appearance?.iosTypeScale !== false) nuxt.options.css.push(resolver.resolve('./runtime/app/assets/ios-type-scale.css'))
 
@@ -267,8 +279,8 @@ export default defineNuxtModule<ModuleOptions>({
     }
     const publicConfig = nuxt.options.runtimeConfig.public as { mobile?: Partial<MobilePublicConfig> }
     publicConfig.mobile = defu(publicConfig.mobile, publicDefaults) as MobilePublicConfig
-    // `useCachedFetch` / `useCachedAsyncData` (`@frigear-nu/ui`): in the app, `await` resolves at once when there is
-    // something to show (a stale or restored response), so pages render without waiting for the network, also offline.
+    // `useCachedFetch` / `useCachedAsyncData` (`@frigear-nu/ui`): in the app, `await` never waits for the request,
+    // so every page opens at once, with what is remembered or its skeleton, also on a slow connection and offline.
     // The website keeps `useFetch`'s waiting. An app can set `runtimeConfig.public.cachedFetch.instant: false`.
     const cachedFetchConfig = nuxt.options.runtimeConfig.public as { cachedFetch?: { instant?: boolean } }
     cachedFetchConfig.cachedFetch = defu(cachedFetchConfig.cachedFetch, { instant: true })
@@ -374,7 +386,7 @@ declare module '#mobile/tabs' {
       { name: 'useNfc', from: resolver.resolve('./runtime/app/composables/useNfc') },
       { name: 'NfcErrorCode', from: resolver.resolve('./runtime/app/composables/useNfc'), type: true },
     ])
-    for (const name of ['MobileTabBar', 'MobileHeader', 'MobileFab']) {
+    for (const name of ['MobileTabBar', 'MobileSidebar', 'MobileHeader', 'MobileFab']) {
       addComponent({ name, filePath: resolver.resolve(`./runtime/app/components/${name}.vue`) })
     }
 

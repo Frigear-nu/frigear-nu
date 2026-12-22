@@ -12,7 +12,7 @@ const localePath = useLocalePath()
 const host = useMobileHost()
 const hostPath = useHostPath()
 
-const { data, status, error, refresh } = await useFetch<TicketDto[]>(eventsApi.me.tickets, { key: 'wallet-tickets', default: () => [] })
+const { data, status, error, refresh } = useFetch<TicketDto[]>(eventsApi.me.tickets, { key: 'wallet-tickets', default: () => [] })
 
 // An event counts as upcoming for the whole day it starts on: a ticket stays at the top while the event runs.
 const startOfToday = () => {

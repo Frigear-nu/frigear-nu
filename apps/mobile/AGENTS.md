@@ -14,8 +14,10 @@ or the root `mobile:*` scripts), never from this folder. Docs: `apps/docs/conten
 identity.ts                     app id (nu.frigear.app.v1), name, OAuth client id, callback path, dev port, scopes
 nuxt.config.ts                  modules, tabs (`mobile.tabs`), host, splash, sign-in and guards (`routeRules`)
 .env.example                    the website the app signs in at and calls (issuer and API base)
-app/pages/index.vue             signed out: public home (events, contact form, sign in, create account); signed in: Home tab
-app/components/home/            the public home's sections
+app/pages/index.vue             signed out: the start screen (photo, sign in, create account, events, contact form in a slideover),
+                                always dark, without a layout; signed in: Home tab
+app/composables/useSignedInTarget.ts     where a signed-in visitor of the start screen goes (`?redirect=`, else the Home tab)
+app/components/home/            the start screen's events (also on the Home tab)
 app/components/Mobile/SplashScreen.vue   the splash screen (full logo)
 app/components/AccountSignOut.vue        sign-out on the Account overview (modules/account-sign-out.ts adds it)
 app/pages/wallet/               the Wallet tab: index (Frigear ID, tickets, wristbands, Scan button), tickets/[id] (the
@@ -37,6 +39,9 @@ assets/                         icon and splash sources; `pnpm mobile:assets` wr
 ios/, android/                  native projects (`pnpm mobile:native`), committed
 ```
 
+- Start: nothing on the first screen waits for the network. The splash screen has no minimum time, the start screen's
+  events load behind skeletons, and a signed-in user goes to Home without rendering the start screen.
+- Bars: native on iPhone; `@frigear-nu/mobile`'s header, tab bar and (from 1024 px) sidebar on iPad, Mac and Android.
 - Tabs: Home (`@frigear-nu/dashboard`), Crew (`@frigear-nu/crew`), Wallet, Help (`@frigear-nu/help-center`) and Account
   (Wallet and Account are this app's). Shifts' own tab is left out (`{ id: 'shifts', enabled: false }`); its pages open
   from Home and Crew.
@@ -84,6 +89,21 @@ ios/, android/                  native projects (`pnpm mobile:native`), committe
   ```
 
   Run `pnpm mobile:sync` (or `mobile:ios`) afterwards to go back to the development build.
+- TestFlight: `pnpm mobile:ios:release` (`scripts/ios-release.sh`) builds against `https://frigear-nu.frigear.workers.dev`
+  (fixed in the script) with the website's configured client `mobile` (or a client id set in `.env.production` or the
+  environment), archives the
+  Release configuration and uploads it to App Store Connect (`ios/ExportOptions.plist`, automatic signing, team
+  `SG6XDS9GLT`; Xcode must be signed in to an Apple ID of that team). The build number is the UTC time (`yymmddHHMM`)
+  unless `BUILD_NUMBER` is set; bump `MARKETING_VERSION` in the Xcode project (or pass `MARKETING_VERSION=`) for a new
+  version. `--no-upload` only exports an `.ipa` to `ios/App/build/release/export`. `Info.plist` declares
+  `ITSAppUsesNonExemptEncryption = false` (HTTPS only), and `App/PrivacyInfo.xcprivacy` is the app's privacy manifest:
+  update both when the app adds its own encryption, tracking or required-reason APIs.
+- TestFlight from CI: `.github/workflows/mobile-testflight.yml` runs the same script on every push to main that changes
+  the app or a workspace package in its `dependencies` (add new ones to the workflow's `paths`), and from Actions →
+  Mobile TestFlight → Run workflow. It signs with an App Store Connect Team key, role Admin (cloud signing needs it):
+  secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the whole `.p8` file), variable `APPLE_TEAM_ID`. Without them
+  it skips with a warning. It runs on GitHub's `xcode-27` machine with a fixed Xcode version: App Store Connect sets a
+  minimum iOS SDK (27 from April 2027), and a major Xcode change should be deliberate.
 - Home (`dashboard.homeTab.items`) shows only the next shift and the upcoming events (`modules/home-events.ts`, in the
   `dashboard.home` widget area); everything else about crew and shifts is on the Crew tab.
 - Capacitor only links the native code of this app's own dependencies: plugins go in `apps/mobile/package.json`.

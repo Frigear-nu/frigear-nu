@@ -15,14 +15,18 @@ interface EventSummary {
   requiresMembership: 'any' | string[] | null
 }
 
+// `hideEmpty`: no section at all when nothing is coming up (the start screen).
+const { hideEmpty = false } = defineProps<{ hideEmpty?: boolean }>()
+
 const { t, locale } = useI18n()
 const format = useFormat()
 const host = useMobileHost()
 const hostPath = useHostPath()
 
 // The last response shows at once (also after a restart of the app, `mobile.persistentCache`) and is asked for again in
-// the background once it is five minutes old.
-const { data: events, loading, error, refresh } = await useCachedFetch<EventSummary[]>('/api/events', { key: 'home-events', ttl: 5 * 60_000 })
+// the background once it is five minutes old. Not awaited: the page (and the splash screen) never waits for it, a skeleton
+// shows meanwhile.
+const { data: events, loading, error, refresh } = useCachedFetch<EventSummary[]>('/api/events', { key: 'home-events', ttl: 5 * 60_000 })
 
 // `GET /api/events` lists every published event, past ones too (the website's `useEvents` groups them). Home shows the
 // ongoing and upcoming ones: an event without an end lasts a day, as there.
@@ -44,7 +48,10 @@ const open = (slug: string) => host.open(hostPath(`/events/${encodeURIComponent(
 </script>
 
 <template>
-  <section class="flex flex-col gap-3">
+  <section
+    v-if="!hideEmpty || loading || error || items.length"
+    class="flex flex-col gap-3"
+  >
     <h2 class="text-lg font-semibold text-highlighted">
       {{ t('app.home.events.title') }}
     </h2>

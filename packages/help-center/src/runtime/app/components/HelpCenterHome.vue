@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HelpArticleSummaryDto, HelpCategoryDto } from '../../../types'
 import { useHelpCenterFaqSchema } from '../composables/useHelpCenterFaqCards'
-import { computed, errorMessage, navigateTo, nextTick, onMounted, useHelpCenterArticles, useHelpCenterCategories, useHelpCenterChecklists, useHelpCenterFaqs, useHelpCenterPaths, useHelpCenterSearch, useHelpCenterTranslate, useModuleT, useRoute, useSeoMeta, watch } from '#imports'
+import { computed, errorMessage, navigateTo, nextTick, onMounted, useHelpCenterOverview, useHelpCenterPaths, useHelpCenterSearch, useHelpCenterTranslate, useModuleT, useRoute, useSeoMeta, watch } from '#imports'
 
 defineOptions({ name: 'HelpCenterHome' })
 
@@ -19,14 +19,10 @@ const tr = useHelpCenterTranslate()
 const paths = useHelpCenterPaths()
 const links = isPublic ? paths.public : paths.signedIn
 
-const { categories, status: categoriesStatus, error: categoriesError, refresh: refreshCategories } = await useHelpCenterCategories({ public: isPublic })
-const { articles } = await useHelpCenterArticles(undefined, { public: isPublic })
-// Every `faq` category the viewer may read, with its questions' text.
-const { faqs } = await useHelpCenterFaqs(undefined, { public: isPublic })
+// One request for everything on the page. `loading`: nothing to show yet (the mobile app opens the page before its data).
+const { categories, articles, faqs, checklists, loading, error, refresh } = await useHelpCenterOverview({ public: isPublic })
 const faqSections = computed(() => faqs.value.filter(faq => faq.articles.length))
 if (isPublic) useHelpCenterFaqSchema(faqSections)
-// The checklists belong to the person, so only the signed-in area asks for them.
-const checklists = isPublic ? computed(() => []) : (await useHelpCenterChecklists()).checklists
 const { q, results, status: searching } = useHelpCenterSearch({ public: isPublic })
 const searched = computed(() => q.value.trim().length >= 2)
 
@@ -54,9 +50,11 @@ const route = useRoute()
 const openFaq = computed(() => typeof route.query.faq === 'string' ? route.query.faq : undefined)
 // Links follow a category's current kind: an FAQ link to a question or category that is now in the help center goes to
 // its page (a 301 for a question; a category's `#faq-<category>` never reaches the server, so the browser moves on).
-const movedArticle = openFaq.value ? articles.value.find(article => article.slug === openFaq.value && article.kind !== 'faq') : undefined
-const movedArticleHome = movedArticle ? links.article(movedArticle.categorySlug, movedArticle.slug) : undefined
-if (movedArticleHome) await navigateTo(movedArticleHome, { replace: true, redirectCode: 301 })
+const movedArticleHome = computed(() => {
+  const moved = openFaq.value ? articles.value.find(article => article.slug === openFaq.value && article.kind !== 'faq') : undefined
+  return moved ? links.article(moved.categorySlug, moved.slug) : undefined
+})
+if (movedArticleHome.value) await navigateTo(movedArticleHome.value, { replace: true, redirectCode: 301 })
 function movedCategoryHome(): string | undefined {
   if (!route.hash.startsWith('#faq-') || openFaq.value) return undefined
   const slug = decodeURIComponent(route.hash.slice('#faq-'.length))
@@ -75,6 +73,12 @@ async function scrollToFaq() {
   ;(target ?? document.getElementById(decodeURIComponent(route.hash.slice(1))))?.scrollIntoView({ block: 'start' })
 }
 onMounted(scrollToFaq)
+// The data came after the page: what the first render could not do yet.
+watch(loading, async (value) => {
+  if (value) return
+  if (movedArticleHome.value) await navigateTo(movedArticleHome.value, { replace: true })
+  else await scrollToFaq()
+})
 // A result on this page: the search closes so the FAQ section shows, then it scrolls to the question.
 watch(() => route.fullPath, async () => {
   if (!route.hash.startsWith('#faq-')) return
@@ -104,8 +108,9 @@ const categoryName = (article: HelpArticleSummaryDto) => {
     <div class="flex flex-col gap-6">
       <!-- A failed refresh (offline): what was loaded stays, with a quiet note. -->
       <StaleDataNotice
-        :error="categoriesError"
-        :refresh="refreshCategories"
+        v-if="topLevel.length || faqSections.length"
+        :error="error"
+        :refresh="refresh"
       />
       <UInput
         v-model="q"
@@ -156,6 +161,20 @@ const categoryName = (article: HelpArticleSummaryDto) => {
         </ul>
       </template>
 
+      <div
+        v-else-if="loading"
+        class="flex flex-col gap-4"
+        aria-busy="true"
+        data-test="help-center-loading"
+      >
+        <USkeleton class="h-6 w-1/2" />
+        <USkeleton
+          v-for="n in 5"
+          :key="n"
+          class="h-12"
+        />
+      </div>
+
       <template v-else>
         <HelpCenterChecklistCard
           v-for="checklist in checklists"
@@ -163,15 +182,12 @@ const categoryName = (article: HelpArticleSummaryDto) => {
           :checklist="checklist"
         />
 
-        <template v-if="categoriesStatus === 'pending' && !topLevel.length">
-          <USkeleton class="h-32" />
-        </template>
         <UEmpty
-          v-else-if="categoriesError && !topLevel.length"
+          v-if="error && !topLevel.length"
           icon="i-lucide-circle-alert"
           :title="t('loadFailed', 'The help center could not be loaded')"
-          :description="errorMessage(categoriesError, '')"
-          :actions="[{ label: t('tryAgain', 'Try again'), icon: 'i-lucide-rotate-ccw', color: 'neutral', variant: 'outline', onClick: () => refreshCategories() }]"
+          :description="errorMessage(error, '')"
+          :actions="[{ label: t('tryAgain', 'Try again'), icon: 'i-lucide-rotate-ccw', color: 'neutral', variant: 'outline', onClick: () => refresh() }]"
         />
         <UEmpty
           v-else-if="!topLevel.length && !faqSections.length"

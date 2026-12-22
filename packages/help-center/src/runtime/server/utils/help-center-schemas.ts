@@ -93,6 +93,8 @@ export const helpArticlesQuery = z.object({
 export const helpArticleQuery = z.object({ public: flag })
 
 /** The query of `GET /api/help-center/faqs`. */
+export const helpOverviewQuery = helpCategoriesQuery.pick({ public: true })
+
 export const helpFaqsQuery = z.object({
   /** Comma separated category slugs, in the order to show them. None: every `faq` category. */
   categories: z.string().trim().max(2000).optional(),

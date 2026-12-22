@@ -3,6 +3,7 @@
  *
  * - `--mobile-inset-top`: space above the content (the native navbar, else the status bar / notch).
  * - `--mobile-tabbar-height`: the tab bar (native or web), 0 when it is hidden.
+ * - `--mobile-sidebar-width`: the web tabs as a sidebar in a wide window (from 1024px), 0 without it.
  * - `--mobile-inset-bottom`: space below the content (the tab bar, else the home indicator).
  *
  * With the native bars, `@capgo/capacitor-native-navigation` publishes `--cap-native-*` variables. On iOS it reports
@@ -14,10 +15,21 @@
   --mobile-tabbar-height: 0px;
   --mobile-inset-bottom: max(var(--mobile-tabbar-height), env(safe-area-inset-bottom, 0px));
   --mobile-web-tabbar-height: 3.5rem;
+  --mobile-sidebar-width: 0px;
 }
 
 html.mobile-chrome-web.mobile-has-tabbar {
   --mobile-tabbar-height: calc(var(--mobile-web-tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 64rem) {
+  html.mobile-chrome-web.mobile-has-tabbar {
+    --mobile-tabbar-height: 0px;
+  }
+
+  html.mobile-chrome-web.mobile-has-sidebar {
+    --mobile-sidebar-width: calc(14rem + env(safe-area-inset-left, 0px));
+  }
 }
 
 html.mobile-chrome-native {
@@ -28,4 +40,19 @@ html.mobile-chrome-native {
 
 html.mobile-chrome-native.mobile-has-tabbar {
   --mobile-tabbar-height: max(var(--cap-native-system-tabbar-height, 0px), var(--cap-native-tabbar-height, 0px));
+}
+
+/* A slideover from the side, full height (set through `ui.slideover` in the module). Its close button is absolute. */
+.mobile-slideover {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-slideover [data-slot='close'] {
+  margin-top: env(safe-area-inset-top, 0px);
+}
+
+/* A slow page: the layout's skeleton instead of the page the user left, which stays mounted until the new one is ready. */
+[data-mobile-page-loading] > :not(.mobile-page-skeleton) {
+  display: none !important;
 }

@@ -32,34 +32,26 @@ const users = computed(() => data.value?.slice(0, 6) ?? [])
       :key="user.id"
       class="flex items-center gap-3"
     >
-      <UAvatar
-        :src="user.avatar ?? undefined"
-        :alt="user.name"
-        size="sm"
-      />
-      <div class="min-w-0 flex-1">
-        <div class="flex min-w-0 items-center gap-2">
-          <NuxtLink
-            v-if="listPath"
-            :to="`${listPath}/${user.id}`"
-            class="text-highlighted truncate font-medium hover:underline"
-          >{{ user.name }}</NuxtLink>
-          <span
-            v-else
-            class="text-highlighted truncate font-medium"
-          >{{ user.name }}</span>
+      <!-- A user without a name goes by their email, with a person icon for an avatar. -->
+      <TableIdentity
+        class="flex-1"
+        :title="user.name || user.email"
+        :description="user.name ? user.email : undefined"
+        :avatar="{ src: user.avatar ?? undefined, alt: user.name || undefined }"
+        :to="listPath ? `${listPath}/${user.id}` : undefined"
+      >
+        <template
+          v-if="user.subscription"
+          #badges
+        >
           <UBadge
-            v-if="user.subscription"
             size="sm"
             variant="subtle"
             :color="statusColor(user.subscription.status)"
             :label="user.subscription.planKey ?? user.subscription.status"
           />
-        </div>
-        <p class="text-muted truncate text-xs">
-          {{ user.email }}
-        </p>
-      </div>
+        </template>
+      </TableIdentity>
       <time
         class="text-muted shrink-0 text-xs tabular-nums"
         :datetime="user.createdAt"

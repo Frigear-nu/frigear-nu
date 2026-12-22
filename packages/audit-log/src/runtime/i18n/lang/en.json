@@ -35,6 +35,7 @@
       "title": "Audit log",
       "tryAgain": "Try again",
       "unknownUser": "Deleted user {id}",
+      "unnamedUser": "User {id}",
       "recent": {
         "title": "Recent activity",
         "description": "The latest entries of the audit log.",

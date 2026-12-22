@@ -21,10 +21,12 @@ const native = useNative()
 const nfc = useNfc()
 const register = useWristbandRegister()
 
-const { data, error, refresh } = await useFetch<OperationWristbandRegisterOption[]>(operationsApi.me.wristbandRegister, {
+const { data, status, error, refresh } = useFetch<OperationWristbandRegisterOption[]>(operationsApi.me.wristbandRegister, {
   key: 'wallet-wristband-register',
   default: () => [],
 })
+
+const loading = computed(() => status.value === 'pending' && !data.value?.length)
 
 const name = (option: OperationWristbandRegisterOption) => translate(option.operation.name, locale.value)
 const open = computed(() => (data.value ?? []).filter(option => !option.myWristband))
@@ -92,8 +94,17 @@ async function submit() {
     />
 
     <template v-if="!error || data?.length">
+      <div
+        v-if="loading || (open.length && nfcSupported === null)"
+        class="flex flex-col gap-3"
+      >
+        <USkeleton class="h-5 w-2/3" />
+        <USkeleton class="h-12 w-full" />
+        <USkeleton class="h-12 w-full" />
+      </div>
+
       <UEmpty
-        v-if="!open.length && !outcome?.wristband"
+        v-else-if="!open.length && !outcome?.wristband"
         icon="i-lucide-watch"
         :title="taken.length ? t('app.wallet.wristband.done.title') : t('app.wallet.wristband.none.title')"
         :description="taken.length
@@ -111,15 +122,6 @@ async function submit() {
         variant="outline"
         block
       />
-
-      <div
-        v-else-if="nfcSupported === null"
-        class="flex flex-col gap-3"
-      >
-        <USkeleton class="h-5 w-2/3" />
-        <USkeleton class="h-12 w-full" />
-        <USkeleton class="h-12 w-full" />
-      </div>
 
       <UEmpty
         v-else-if="!nfcSupported"

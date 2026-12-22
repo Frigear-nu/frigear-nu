@@ -76,11 +76,14 @@ describe('dashboard (two modules, one dashboard)', async () => {
   it('packs the shown items in order, shrinking to fit a row and growing to fill one', async () => {
     const html = rendered(await page('/'))
     // Four columns: Next shift | Latest answers (span 2) | Web only, then With shifts | Hours worked (2, up to 4) grown to 3.
-    expect(placement(html, 'faq.latest')).toMatchObject({ c4: 2, r4: 1, w4: 2, h4: 1 })
-    expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 2, r4: 2, w4: 3, h4: 1 })
+    // Placements are in tracks, three to a column.
+    expect(placement(html, 'faq.latest')).toMatchObject({ c4: 4, r4: 1, w4: 6, h4: 1 })
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 4, r4: 2, w4: 9, h4: 1 })
     // Two columns halve every width: Latest answers (half a row) sits beside Next shift.
-    expect(placement(html, 'faq.latest')).toMatchObject({ c2: 2, r2: 1, w2: 1 })
-    expect(placement(html, 'shifts.hours')).toMatchObject({ c2: 1, r2: 3, w2: 2 })
+    expect(placement(html, 'faq.latest')).toMatchObject({ c2: 4, r2: 1, w2: 3 })
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c2: 1, r2: 3, w2: 6 })
+    // One column: every item across the row.
+    expect(placement(html, 'faq.latest')).toMatchObject({ w1: 2 })
     // Every row holds an expanded item: at least 7rem tall.
     expect(html).toContain('--rows4:minmax(7rem,auto) minmax(7rem,auto)')
     // The optional item is not shown yet, so it takes no place.
@@ -91,9 +94,9 @@ describe('dashboard (two modules, one dashboard)', async () => {
     // Latest answers has no `minCols`/`maxCols`, so a width of 1 is kept at its 2 columns.
     const layout = { order: [], hidden: [], collapsed: [], sizes: { 'faq.latest': { cols: 1, rows: 2 }, 'shifts.hours': { cols: 2 } } }
     const html = rendered(await page('/', { 'x-test-layout': JSON.stringify(layout) }))
-    expect(placement(html, 'faq.latest')).toMatchObject({ c4: 2, r4: 1, w4: 2, h4: 2 })
+    expect(placement(html, 'faq.latest')).toMatchObject({ c4: 4, r4: 1, w4: 6, h4: 2 })
     // Too wide for the cell left beside the two-row Latest answers, and not grown to fill its own row.
-    expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 1, r4: 3, w4: 2, h4: 1 })
+    expect(placement(html, 'shifts.hours')).toMatchObject({ c4: 1, r4: 3, w4: 6, h4: 1 })
   })
 
   it('lets a page lay out the same items itself with useDashboard', async () => {

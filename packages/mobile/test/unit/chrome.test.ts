@@ -30,6 +30,12 @@ describe('usesNativeChrome', () => {
     expect(usesNativeChrome('ios', 'ios', false)).toBe(false)
     expect(usesNativeChrome('web', 'all', true)).toBe(false)
   })
+
+  it('never uses them on an iPad or a Mac', () => {
+    expect(usesNativeChrome('ios', 'ios', true, false)).toBe(false)
+    expect(usesNativeChrome('ios', 'all', true, false)).toBe(false)
+    expect(usesNativeChrome('android', 'all', true, false)).toBe(true)
+  })
 })
 
 describe('resolveChrome', () => {
@@ -84,6 +90,15 @@ describe('resolveChrome', () => {
 
   it('picks native mode on iOS', () => {
     expect(resolveChrome(input({ platform: 'ios' })).mode).toBe('native')
+  })
+
+  it('shows the sidebar with web chrome only, and keeps it while an overlay is open', () => {
+    expect(resolveChrome(input()).sidebar.visible).toBe(true)
+    expect(resolveChrome(input({ overlays: 1, suppressed: 1 })).sidebar.visible).toBe(true)
+    expect(resolveChrome(input({ platform: 'ios', iphone: false })).sidebar.visible).toBe(true)
+    expect(resolveChrome(input({ platform: 'ios' })).sidebar.visible).toBe(false)
+    expect(resolveChrome(input({ page: { tabBar: false } })).sidebar.visible).toBe(false)
+    expect(resolveChrome(input({ splash: true })).sidebar.visible).toBe(false)
   })
 })
 

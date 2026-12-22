@@ -184,6 +184,14 @@ export function getPlatform(): 'ios' | 'android' | 'web' {
 }
 
 /**
+ * Whether an iOS app runs on an iPhone. On an iPad, and on a Mac that runs the iPad app, the WebView calls itself a
+ * Mac (or an iPad).
+ */
+export function isIphone(userAgent: string = globalThis.navigator?.userAgent ?? ''): boolean {
+  return /\biPhone\b/.test(userAgent)
+}
+
+/**
  * The plugin as a promise can resolve to. A Capacitor plugin is a proxy with a method for every property, `then`
  * included, so a promise resolved with it calls the native `then()`, which rejects as not implemented, and never
  * settles: the app would wait for it forever. The generated loaders wrap every plugin in this.

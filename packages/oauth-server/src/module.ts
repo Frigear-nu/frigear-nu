@@ -436,6 +436,8 @@ export default defineNuxtModule<ModuleOptions>({
       if (settings.dashboard) extendDashboard(nuxt, settings.dashboard, dashboardItems)
       // Only with the applications page in the hub (`hub`), so the item and the page it links to go together.
       else if (hub) extendHubDashboard(nuxt, dashboardItems)
+      // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'oauth-server:mine', handler: resolver.resolve('./runtime/server/preload/my-applications') })
     }
   },
 })

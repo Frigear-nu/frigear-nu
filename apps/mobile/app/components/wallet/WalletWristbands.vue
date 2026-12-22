@@ -13,10 +13,8 @@ const route = useRoute()
 const format = useFormat()
 const localePath = useLocalePath()
 
-const [bands, options] = await Promise.all([
-  useFetch<MyOperationWristbandDto[]>(operationsApi.me.wristbands, { key: 'wallet-wristbands', default: () => [] }),
-  useFetch<OperationWristbandRegisterOption[]>(operationsApi.me.wristbandRegister, { key: 'wallet-wristband-register', default: () => [] }),
-])
+const bands = useFetch<MyOperationWristbandDto[]>(operationsApi.me.wristbands, { key: 'wallet-wristbands', default: () => [] })
+const options = useFetch<OperationWristbandRegisterOption[]>(operationsApi.me.wristbandRegister, { key: 'wallet-wristband-register', default: () => [] })
 
 const forbidden = (error: unknown) => {
   const value = error as { statusCode?: number } | null

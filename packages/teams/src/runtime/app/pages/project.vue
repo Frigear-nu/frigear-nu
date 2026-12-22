@@ -2,7 +2,7 @@
 import { teamsApi } from '../../utils/api'
 import type { PublicProjectDto } from '../../../types'
 import { renderMarkdown } from '@frigear-nu/ui/markdown'
-import { computed, createError, resolveComponent, surfaceClass, useFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamsTranslate } from '#imports'
+import { computed, createError, resolveComponent, showError, surfaceClass, useCachedFetch, useFormat, useLocaleLink, useModuleT, useRoute, useRuntimeConfig, useSeoMeta, useTeamLinks, useTeamsTranslate, watch } from '#imports'
 
 defineOptions({ name: 'ProjectPublicPage' })
 
@@ -17,10 +17,14 @@ const { localize } = useLocaleLink()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
-const { data: project, error } = await useFetch<PublicProjectDto>(() => teamsApi.publicProject(slug.value), { key: `teams:public:project:${slug.value}` })
-if (!project.value) {
-  throw createError({ statusCode: error.value?.statusCode ?? 404, statusMessage: t('projects.notFound', 'Project not found'), fatal: true })
-}
+const { data: project, error, loading } = await useCachedFetch<PublicProjectDto>(() => teamsApi.publicProject(slug.value), { key: `teams:public:project:${slug.value}`, ttl: 0 })
+const notFound = () => createError({ statusCode: error.value?.statusCode ?? 404, statusMessage: t('projects.notFound', 'Project not found'), fatal: true })
+const missing = computed(() => !project.value && !loading.value)
+if (missing.value) throw notFound()
+// The mobile app opens the page before the answer is there.
+watch(missing, (value) => {
+  if (value) showError(notFound())
+})
 
 useSeoMeta({
   title: () => (project.value ? tr(project.value.name) : t('projects.public.title', 'Projects')),
@@ -187,12 +191,14 @@ const roleLabel = (role: string) => role === 'lead' ? t('projects.roles.lead', '
               >
                 <UAvatar
                   :src="member.avatar ?? undefined"
-                  :alt="member.name ?? undefined"
+                  :alt="member.name || undefined"
+                  :icon="member.avatar || member.name ? undefined : 'i-lucide-user'"
                   size="md"
+                  :ui="{ root: 'bg-accented', fallback: 'text-toned', icon: 'text-toned' }"
                 />
                 <div class="min-w-0">
                   <div class="text-highlighted truncate font-medium">
-                    {{ member.name ?? t('projects.public.unnamed', 'Someone on the project') }}
+                    {{ member.name || t('projects.public.unnamed', 'Someone on the project') }}
                   </div>
                   <div class="text-muted truncate text-sm">
                     {{ roleLabel(member.role) }}
@@ -204,5 +210,15 @@ const roleLabel = (role: string) => role === 'lead' ? t('projects.roles.lead', '
         </div>
       </UPageBody>
     </UPage>
+    <div
+      v-else-if="loading"
+      class="flex flex-col gap-6 py-8"
+      aria-busy="true"
+    >
+      <USkeleton class="h-9 w-2/3" />
+      <USkeleton class="h-5 w-full" />
+      <USkeleton class="h-48 w-full" />
+      <USkeleton class="h-24 w-full" />
+    </div>
   </UContainer>
 </template>

@@ -6,7 +6,7 @@ import { dayKey } from '@frigear-nu/module-kit/time'
 import { countdownParts } from '../../utils/time'
 import { isBelowHub } from '../../utils/links'
 import type { MyShiftDetailDto, ShiftPassDto, ShiftPassPerkDto, ShiftSelfCheckInDto, ShiftSwapKind, ShiftSwapOfferDto } from '../../../types'
-import { $fetch, computed, errorMessage, navigateTo, onBeforeUnmount, onMounted, ref, useAction, useAuthPages, useConfirmDialog, useFetch, useHead, useLazyFetch, useModuleT, useRoute, useRuntimeConfig, useShiftsFormat, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
+import { $fetch, computed, errorMessage, navigateTo, onBeforeUnmount, onMounted, ref, useAction, useAuthPages, useCachedFetch, useConfirmDialog, useHead, useLazyFetch, useModuleT, useRoute, useRuntimeConfig, useShiftsFormat, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
 import { UContainer } from '#components'
 
 defineOptions({ name: 'ShiftsShiftPage' })
@@ -23,10 +23,16 @@ const { busy, run } = useAction()
 const route = useRoute()
 const assignmentId = computed(() => String(route.params.assignmentId ?? ''))
 
-const { data, error, refresh } = await useFetch<MyShiftDetailDto>(() => shiftsApi.me.shift(assignmentId.value), { key: computed(() => `shifts:me:${assignmentId.value}`) })
-if (error.value?.statusCode === 401) {
-  await navigateTo({ path: useAuthPages().login, query: { redirect: route.path } })
-}
+const { data, error, loading, refresh } = await useCachedFetch<MyShiftDetailDto>(() => shiftsApi.me.shift(assignmentId.value), {
+  key: computed(() => `shifts:me:${assignmentId.value}`),
+  ttl: 0,
+})
+const toLogin = () => navigateTo({ path: useAuthPages().login, query: { redirect: route.path } })
+if (error.value?.statusCode === 401) await toLogin()
+// The mobile app opens the page before the answer is there.
+watch(() => error.value?.statusCode, async (code) => {
+  if (code === 401) await toLogin()
+})
 
 // The pass: asked for while the window is open; the page checks again every half minute so it appears on time.
 // A page clock, set in the browser only: the server renders without it, so the first render matches.
@@ -215,8 +221,16 @@ useHead({ title: () => t('shift.title', 'My shift') })
       :breadcrumb="[{ label: t('shift.back', 'My shifts'), to: links.shifts() }, { label: heading }]"
     />
     <div class="flex flex-col gap-4">
+      <div
+        v-if="loading"
+        class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+        aria-busy="true"
+      >
+        <SectionCard loading />
+        <SectionCard loading />
+      </div>
       <UEmpty
-        v-if="error && error.statusCode !== 401"
+        v-else-if="error && error.statusCode !== 401"
         icon="i-lucide-circle-alert"
         :title="error.statusCode === 404 ? t('shift.notFound', 'This shift is not yours, or no longer exists') : t('shift.loadFailed', 'The shift could not be loaded')"
         :description="error.statusCode === 404 ? undefined : errorMessage(error, '')"

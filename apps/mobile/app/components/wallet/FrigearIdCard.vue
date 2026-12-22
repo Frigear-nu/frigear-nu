@@ -8,7 +8,7 @@ import type { FrigearIdCode } from '#shared/types/frigear-id'
 const { t } = useI18n()
 const { user } = useUserSession()
 
-const { data, status, error, refresh } = await useFetch<FrigearIdCode>('/api/account/id-code', { key: 'wallet-id-code' })
+const { data, status, error, refresh } = useFetch<FrigearIdCode>('/api/account/id-code', { key: 'wallet-id-code' })
 
 const name = computed(() => (user.value as { name?: string } | null)?.name ?? '')
 const id = computed(() => user.value?.id ?? '')

@@ -129,9 +129,10 @@ const columns = computed<TableColumn<UserRow>[]>(() => [
     accessorKey: 'name',
     header: sort.header('name', t('admin.user', 'User')),
     cell: ({ row }: Cell) => h(TableIdentity, {
-      title: userDisplayName(row.original),
-      description: row.original.email,
-      avatar: { alt: row.original.name },
+      // A user without a name goes by their email, with a person icon for an avatar.
+      title: userDisplayName(row.original) || row.original.email,
+      description: row.original.name ? row.original.email : null,
+      avatar: { src: row.original.avatar ?? undefined, alt: row.original.name || undefined },
     }, { badges: () => userBadges(row.original) }),
   },
   ...(hasRoles.value

@@ -7,7 +7,8 @@ import { computed, useUiT } from '#imports'
  * container width, so its edges line up with the header and footer (no second, narrower box inside the container), with
  * a sticky left column (an optional user block and the area's vertical navigation) on wide screens, and a
  * `PageSectionSwitcher` above the content on narrow screens. A layout wraps it in the host's `default` layout and passes
- * `links` ready for `UNavigationMenu` (`useNavLinks`). Pages render their own heading.
+ * `links` ready for `UNavigationMenu` (`useNavLinks`). Pages render their own heading. A host layout that pads the page
+ * itself sets `--area-nav-padding` to `0px`.
  */
 const props = defineProps<{
   links: NavigationMenuItem[]
@@ -28,9 +29,9 @@ const navLabel = computed(() => props.label ?? t('sections', 'Sections'))
 
 <template>
   <UContainer>
-    <div class="py-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
+    <div class="py-(--area-nav-padding,2rem) lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:py-(--area-nav-padding,2.5rem)">
       <aside class="hidden lg:block">
-        <div class="sticky top-[calc(var(--ui-header-height,4rem)+2.5rem)] flex flex-col gap-4">
+        <div class="sticky top-[calc(var(--ui-header-height,4rem)+var(--area-nav-padding,2.5rem))] flex flex-col gap-4">
           <slot name="aside-top">
             <UUser
               v-if="user"

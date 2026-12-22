@@ -14,7 +14,10 @@ export default defineNuxtPlugin({
     }
     // Client mode: the tokens only exist in the browser, and Auth restored the session before this plugin ran, so the
     // server's (signed-out) answer is replaced here. Without SSR this starts the first load the middleware then awaits.
-    if (useRuntimeConfig().public.authorization?.client && session.loggedIn.value) void authorization.refresh()
+    if (useRuntimeConfig().public.authorization?.client && session.loggedIn.value) {
+      await authorization.startFromToken()
+      void authorization.refresh()
+    }
     watch(() => session.user.value?.id ?? null, (id, previous) => {
       if (id !== previous) void authorization.refresh()
     })

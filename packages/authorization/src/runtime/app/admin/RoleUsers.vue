@@ -31,7 +31,8 @@ const columns = computed<TableColumn<AuthorizationRoleUserDto>[]>(() => [
   {
     accessorKey: 'name',
     header: sort.header('name', t('admin.user', 'User')),
-    cell: ({ row }) => h(TableIdentity, { title: row.original.name, description: row.original.email, avatar: { alt: row.original.name } }),
+    // A user without a name goes by their email, with a person icon for an avatar.
+    cell: ({ row }) => h(TableIdentity, { title: row.original.name || row.original.email, description: row.original.name ? row.original.email : null, avatar: { alt: row.original.name || undefined } }),
   },
   {
     accessorKey: 'source',

@@ -3,7 +3,7 @@ import { shiftsApi } from '../../utils/api'
 import { SHIFT_ASSIGNMENT_STATUS_LABELS } from '../../utils/status'
 import { dayKey } from '@frigear-nu/module-kit/time'
 import type { ShiftAssigneeDto, ShiftExceptionDto, ShiftExceptionKind, ShiftsLedTeamDto, ShiftStationDto, ShiftSwapDto, ShiftWithAssigneesDto } from '../../../types'
-import { $fetch, computed, errorMessage, navigateTo, ref, useAction, useAuthPages, useCachedFetch, useFetch, useHead, useModuleT, useRoute, useShiftsActions, useShiftsFormat, useRuntimeConfig, useShiftsLinks, useShiftsTranslate } from '#imports'
+import { $fetch, computed, errorMessage, navigateTo, ref, useAction, useAuthPages, useCachedFetch, useHead, useModuleT, useRoute, useShiftsActions, useShiftsFormat, useRuntimeConfig, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
 import { UContainer } from '#components'
 import { isBelowHub } from '../../utils/links'
 
@@ -24,26 +24,48 @@ const teamId = computed(() => String(route.params.teamId ?? ''))
 
 // From the start of today in the operation's time zone, fixed for the page (the server and the browser ask the same).
 const from = `${dayKey(new Date(), format.timeZone)}T00:00:00.000Z`
-const { data: shifts, error, refresh } = await useFetch<ShiftWithAssigneesDto[]>(() => shiftsApi.teams.shifts(teamId.value), {
-  query: { from },
-  key: computed(() => `shifts:lead:${teamId.value}`),
-  default: () => [],
-})
-if (error.value?.statusCode === 401) {
-  await navigateTo({ path: useAuthPages().login, query: { redirect: route.path } })
-}
-const { data: swaps, refresh: refreshSwaps } = await useFetch<ShiftSwapDto[]>(() => shiftsApi.teams.swaps(teamId.value), {
-  query: { status: 'pending_approval' },
-  key: computed(() => `shifts:lead-swaps:${teamId.value}`),
-  default: () => [],
-})
-const { data: exceptions, refresh: refreshExceptions } = await useFetch<ShiftExceptionDto[]>(() => shiftsApi.teams.exceptions(teamId.value), {
-  key: computed(() => `shifts:lead-exceptions:${teamId.value}`),
-  default: () => [],
-})
-const { data: stations } = await useFetch<ShiftStationDto[]>(() => shiftsApi.teams.stations(teamId.value), {
-  key: computed(() => `shifts:lead-stations:${teamId.value}`),
-  default: () => [],
+// Asked for together. Other people's names and attendance: never written to the device (`persist: false`). The teams I
+// lead have the key of the My shifts tab, so both share one entry.
+const [
+  { data: shiftList, error, loading: shiftsLoading, refresh },
+  { data: swapList, refresh: refreshSwaps },
+  { data: exceptionList, error: exceptionsError, loading: exceptionsLoading, refresh: refreshExceptions },
+  { data: stationList },
+  { data: led },
+] = await Promise.all([
+  useCachedFetch<ShiftWithAssigneesDto[]>(() => shiftsApi.teams.shifts(teamId.value), {
+    query: { from },
+    key: computed(() => `shifts:lead:${teamId.value}`),
+    ttl: 0,
+    persist: false,
+  }),
+  useCachedFetch<ShiftSwapDto[]>(() => shiftsApi.teams.swaps(teamId.value), {
+    query: { status: 'pending_approval' },
+    key: computed(() => `shifts:lead-swaps:${teamId.value}`),
+    ttl: 0,
+    persist: false,
+  }),
+  useCachedFetch<ShiftExceptionDto[]>(() => shiftsApi.teams.exceptions(teamId.value), {
+    key: computed(() => `shifts:lead-exceptions:${teamId.value}`),
+    ttl: 0,
+    persist: false,
+  }),
+  useCachedFetch<ShiftStationDto[]>(() => shiftsApi.teams.stations(teamId.value), {
+    key: computed(() => `shifts:lead-stations:${teamId.value}`),
+    ttl: 0,
+    persist: false,
+  }),
+  useCachedFetch<ShiftsLedTeamDto[]>(shiftsApi.me.leads, { key: 'shifts:leads', ttl: 0 }),
+])
+const shifts = computed(() => shiftList.value ?? [])
+const swaps = computed(() => swapList.value ?? [])
+const exceptions = computed(() => exceptionList.value ?? [])
+const stations = computed(() => stationList.value ?? [])
+const toLogin = () => navigateTo({ path: useAuthPages().login, query: { redirect: route.path } })
+if (error.value?.statusCode === 401) await toLogin()
+// The mobile app opens the page before the answer is there.
+watch(() => error.value?.statusCode, async (code) => {
+  if (code === 401) await toLogin()
 })
 const view = ref<'exceptions' | 'shifts'>('exceptions')
 const viewItems = computed(() => [
@@ -57,8 +79,6 @@ const exceptionLabel = (item: ShiftExceptionDto) => ({
   claimed_no_show: t('exceptions.claimed_no_show', 'No-show, perk claimed'),
 } satisfies Record<ShiftExceptionKind, string>)[item.kind]
 const exceptionColor = (kind: ShiftExceptionKind) => kind === 'late' ? 'warning' : kind === 'not_checked_in' ? 'info' : 'error'
-// The same key as the My shifts tab (`useCachedFetch`, so both share one entry).
-const { data: led } = await useCachedFetch<ShiftsLedTeamDto[]>(shiftsApi.me.leads, { key: 'shifts:leads', ttl: 0 })
 const team = computed(() => (led.value ?? []).find(item => item.teamId === teamId.value))
 
 // Below the signed-in hub (`/dashboard/crew/lead/:teamId`) an app page in the hub's layout; elsewhere a page of the
@@ -201,9 +221,20 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
         variant="link"
       />
 
-      <template v-if="view === 'exceptions'">
+      <SectionCard
+        v-if="view === 'exceptions' ? exceptionsLoading : shiftsLoading"
+        loading
+      />
+      <template v-else-if="view === 'exceptions'">
         <UEmpty
-          v-if="!exceptions.length"
+          v-if="exceptionsError && !exceptions.length"
+          icon="i-lucide-circle-alert"
+          :title="t('lead.loadFailed', 'The team could not be loaded')"
+          :description="errorMessage(exceptionsError, '')"
+          :actions="[{ label: t('tryAgain', 'Try again'), icon: 'i-lucide-rotate-ccw', color: 'neutral', variant: 'outline', onClick: () => refreshExceptions() }]"
+        />
+        <UEmpty
+          v-else-if="!exceptions.length"
           icon="i-lucide-check-circle"
           :title="t('lead.noExceptions', 'Nothing to look at')"
           :description="t('lead.noExceptionsDescription', 'Everybody on the team\'s shifts of the last day checked in on time.')"
@@ -257,7 +288,7 @@ useHead({ title: () => t('lead.title', 'Lead {team}', { team: team.value ? tr(te
       </template>
 
       <UEmpty
-        v-if="view === 'shifts' && !days.length"
+        v-if="view === 'shifts' && !shiftsLoading && !days.length"
         icon="i-lucide-calendar-clock"
         :title="t('lead.empty', 'No upcoming shifts for the team')"
       />

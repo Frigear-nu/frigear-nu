@@ -19,6 +19,7 @@ import {
   registerSearchIndex,
   registerLocales,
   registerModule,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
   addPageRedirects,
@@ -192,6 +193,7 @@ export default defineNuxtModule<ModuleOptions>({
       { method: 'get', path: 'articles', file: 'public/articles.get' },
       { method: 'get', path: 'articles/:slug', file: 'public/article.get' },
       { method: 'get', path: 'faqs', file: 'public/faqs.get' },
+      { method: 'get', path: 'overview', file: 'public/overview.get' },
       { method: 'get', path: 'me/checklists', file: 'me/checklists.get' },
       { method: 'post', path: 'me/reads', file: 'me/reads.post' },
     ], { base: '/api/help-center' })
@@ -297,6 +299,7 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'useHelpCenterFallbackLocale', from: resolver.resolve('./runtime/app/composables/useHelpCenterLocale') },
       { name: 'useHelpCenterArticles', from: resolver.resolve('./runtime/app/composables/useHelpCenterData') },
       { name: 'useHelpCenterArticle', from: resolver.resolve('./runtime/app/composables/useHelpCenterData') },
+      { name: 'useHelpCenterOverview', from: resolver.resolve('./runtime/app/composables/useHelpCenterData') },
       { name: 'useHelpCenterCategories', from: resolver.resolve('./runtime/app/composables/useHelpCenterData') },
       { name: 'useHelpCenterChecklists', from: resolver.resolve('./runtime/app/composables/useHelpCenterData') },
       { name: 'useHelpArticleActions', from: resolver.resolve('./runtime/app/composables/useHelpArticleActions') },
@@ -388,6 +391,8 @@ export default defineNuxtModule<ModuleOptions>({
       const dashboardItems = helpCenterDashboardItems(path => resolver.resolve(path))
       extendDashboard(nuxt, HELP_CENTER_DASHBOARD, dashboardItems)
       extendHubDashboard(nuxt, dashboardItems, { except: HELP_CENTER_DASHBOARD })
+      // The item's data, loaded with the other items' in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'help-center:widget:checklists', handler: resolver.resolve('./runtime/server/preload/my-checklists') })
     }
 
     // --- Nuxt Content ---------------------------------------------------------------------

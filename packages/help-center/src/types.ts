@@ -236,6 +236,18 @@ export type HelpFaqDto = HelpCategoryDto & {
   articles: HelpArticleDto[]
 }
 
+/** Everything the start page of the help center shows, in one answer (`GET /api/help-center/overview`). */
+export type HelpCenterOverviewDto = {
+  /** As `GET /api/help-center/categories`. */
+  categories: HelpCategoryDto[]
+  /** As `GET /api/help-center/articles`. */
+  articles: HelpArticleSummaryDto[]
+  /** As `GET /api/help-center/faqs`: every `faq` category. */
+  faqs: HelpFaqDto[]
+  /** As `GET /api/help-center/me/checklists`; empty for an anonymous caller. */
+  checklists: HelpChecklistDto[]
+}
+
 /** One article with its category, what `GET /api/help-center/articles/:slug` answers. */
 export type HelpArticleDetailDto = HelpArticleDto & {
   category: HelpCategoryDto | null

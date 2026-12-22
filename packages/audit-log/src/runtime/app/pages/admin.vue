@@ -68,8 +68,10 @@ const kindLabel = (kind: string) => t(`kinds.${kind}`, { download: 'Downloads', 
 const credentialLabel = (credential: string) => t(`credentials.${credential}`, { session: 'Session', token: 'API token', oauth: 'OAuth app', system: 'System', anonymous: 'Not signed in' }[credential] ?? credential)
 // Other modules name their actions in their own locale files (`audit.actions.<action>`); the raw action otherwise.
 const actionLabel = (action: string) => t(`actions.${action}`, action)
+// A user without a name goes by their id.
 const actorName = (entry: AuditEntryDto) => entry.actor?.name
-  ?? (entry.actorId ? t('admin.unknownUser', 'Deleted user {id}', { id: entry.actorId }) : t('system', 'System'))
+  || (entry.actor ? t('admin.unnamedUser', 'User {id}', { id: entry.actor.id }) : undefined)
+  || (entry.actorId ? t('admin.unknownUser', 'Deleted user {id}', { id: entry.actorId }) : t('system', 'System'))
 const targetOf = (entry: AuditEntryDto) => [entry.targetType, entry.targetId].filter(Boolean).join(' ')
 
 const kindOptions = computed(() => [
