@@ -81,9 +81,11 @@ jobs:
 
       # The filters mirror the root build:packages script. --affected intersects with them, and ^build adds the
       # packages the affected ones depend on. Runs after a lint failure too, so one push reports both.
+      # Three at a time on the runner's four cores: with two, a change to auth or module-kit (every package rebuilt, no
+      # cache) did not finish within the job's ten minutes.
       - name: Build packages
         if: ${{ !cancelled() }}
-        run: pnpm exec turbo run build $AFFECTED --filter='./packages/**' --filter='!./packages/base-layer' --concurrency=2 --cache-dir=.turbo
+        run: pnpm exec turbo run build $AFFECTED --filter='./packages/**' --filter='!./packages/base-layer' --concurrency=3 --cache-dir=.turbo
 
   test:
     name: Test (${{ matrix.shard }}/4)

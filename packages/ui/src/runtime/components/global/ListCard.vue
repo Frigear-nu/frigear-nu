@@ -66,6 +66,7 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
     </div>
     <!-- In a card taller than its rows (a dashboard row it shares), the empty state sits in the middle of the room. -->
     <div class="flex flex-1 flex-col px-4">
+      <!-- Rows keep their own height; in a card taller than its rows the room is left below them, above the footer. -->
       <div
         v-if="loading"
         class="space-y-3 py-4"
@@ -80,7 +81,6 @@ const linkLabel = computed(() => props.toLabel ?? t('viewAll', 'View all'))
       >
         {{ empty }}
       </p>
-      <!-- Rows keep their own height; in a card taller than its rows the room is left below them, above the footer. -->
       <ul
         v-else
         class="divide-default divide-y text-sm [&>li]:py-2.5"
