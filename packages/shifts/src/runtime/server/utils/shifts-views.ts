@@ -161,27 +161,37 @@ export async function shiftsTeamShifts(teamId: string, range: { from?: Date, to?
  * (finding a lead resolves the person's team roles, which costs queries per person).
  */
 export async function shiftsNow(event: H3Event, operationId: string, pii: boolean, at = new Date(), teamIds?: string[]): Promise<ShiftsNowDto> {
+  const [now] = await shiftsNowOf(event, [operationId], pii, at, teamIds)
+  return now!
+}
+
+/** `shiftsNow` of several operations, in the order given, with one set of queries for all of them. */
+export async function shiftsNowOf(event: H3Event, operationIds: string[], pii: boolean, at = new Date(), teamIds?: string[]): Promise<ShiftsNowDto[]> {
   // A short list goes into the query; a long one would pass D1's bound parameters, so it is applied below instead.
   const inQuery = teamIds && teamIds.length <= 50
-  const rows = await db.select({ shift: schema.shifts, schedule: schema.shiftSchedules }).from(schema.shifts)
+  const rows = await inChunks(operationIds, part => db.select({ shift: schema.shifts, schedule: schema.shiftSchedules }).from(schema.shifts)
     .innerJoin(schema.shiftSchedules, eq(schema.shiftSchedules.id, schema.shifts.scheduleId))
     .where(and(
-      eq(schema.shiftSchedules.operationId, operationId),
+      inArray(schema.shiftSchedules.operationId, part),
       eq(schema.shiftSchedules.status, 'published'),
       lte(schema.shifts.startsAt, at),
       gte(schema.shifts.endsAt, at),
       inQuery ? inArray(schema.shifts.teamId, teamIds) : undefined,
     ))
     .orderBy(asc(schema.shifts.startsAt), asc(schema.shifts.id))
-    .limit(1000)
+    .limit(1000), 40)
   if (teamIds && !inQuery) rows.splice(0, rows.length, ...rows.filter(row => teamIds.includes(row.shift.teamId)))
   const schedules = new Map<string, ShiftScheduleRow>(rows.map(row => [row.schedule.id, row.schedule]))
   const shifts = await shiftsWithAssignees(rows.map(row => row.shift), schedules, pii)
-  const teams = await shiftsTeamsById(shifts.map(shift => shift.teamId))
+  const onShift = shifts.flatMap(shift => shift.assignees.filter(item => item.status === 'assigned' || item.status === 'attended').map(item => item.userId))
+  // Everyone's team roles at once, so finding the leads below asks nothing per person.
+  await primeTeamRoles(event, onShift)
+  const operationOf = (scheduleId: string) => schedules.get(scheduleId)!.operationId
   const byTeam = new Map<string, ShiftsNowDto['teams'][number]>()
   for (const shift of shifts) {
-    let team = byTeam.get(shift.teamId)
-    if (!team) byTeam.set(shift.teamId, team = { teamId: shift.teamId, teamName: (teams.get(shift.teamId)?.name ?? shift.teamId) as Translated, leads: [], shifts: [] })
+    const key = `${operationOf(shift.scheduleId)}|${shift.teamId}`
+    let team = byTeam.get(key)
+    if (!team) byTeam.set(key, team = { teamId: shift.teamId, teamName: shift.teamName, leads: [], shifts: [] })
     const assignees = shift.assignees.filter(item => item.status === 'assigned' || item.status === 'attended')
     const { teamName: _teamName, filled: _filled, ...rest } = shift
     team.shifts.push({ ...rest, assignees })
@@ -190,7 +200,7 @@ export async function shiftsNow(event: H3Event, operationId: string, pii: boolea
       if (await isTeamLead(event, assignee.userId, shift.teamId)) team.leads.push(assignee.person)
     }
   }
-  return { operationId, at: at.toISOString(), teams: [...byTeam.values()] }
+  return operationIds.map(operationId => ({ operationId, at: at.toISOString(), teams: [...byTeam].filter(([key]) => key.startsWith(`${operationId}|`)).map(([, team]) => team) }))
 }
 
 /**
@@ -205,12 +215,13 @@ export async function shiftsMyNow(event: H3Event, userId: number, at = new Date(
   const operations = await db.select({ id: schema.operations.id, name: schema.operations.name }).from(schema.operations)
     .where(inArray(schema.operations.id, operationIds))
   const names = new Map(operations.map(operation => [operation.id, operation.name as Translated]))
-  const teams: ShiftsMyNowDto['teams'] = []
+  const readable: string[] = []
   for (const operationId of operationIds) {
-    if (!names.has(operationId)) continue
-    if (!(await allows(event, shiftsAccess.permissions.read, { operationId }))) continue
-    const now = await shiftsNow(event, operationId, false, at, [...myTeamIds])
-    for (const team of now.teams) {
+    if (names.has(operationId) && await allows(event, shiftsAccess.permissions.read, { operationId })) readable.push(operationId)
+  }
+  const teams: ShiftsMyNowDto['teams'] = []
+  for (const { operationId, teams: running } of await shiftsNowOf(event, readable, false, at, [...myTeamIds])) {
+    for (const team of running) {
       const people = new Map<number, ShiftPersonDto>()
       for (const shift of team.shifts) for (const assignee of shift.assignees) people.set(assignee.userId, assignee.person)
       teams.push({ operationId, operationName: names.get(operationId)!, teamId: team.teamId, teamName: team.teamName, leads: team.leads, people: [...people.values()] })

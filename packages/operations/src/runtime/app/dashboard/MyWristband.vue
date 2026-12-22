@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { operationsApi } from '../../utils/api'
 import type { MyOperationWristbandDto } from '../../../types'
-import { computed, surfaceClass, useDashboardItem, useFormat, useLazyFetch, useModuleT, useOperationsTranslate, watchEffect } from '#imports'
+import { computed, surfaceClass, useCachedFetch, useDashboardItem, useFormat, useModuleT, useOperationsTranslate, watchEffect } from '#imports'
 
 defineOptions({ name: 'OperationsMyWristbandItem' })
 
@@ -12,13 +12,15 @@ const tr = useOperationsTranslate()
 const format = useFormat()
 const item = useDashboardItem()
 
-const { data, status, error, refresh } = useLazyFetch<MyOperationWristbandDto[]>(operationsApi.me.wristbands, {
+// Never written to the device (`persist: false`).
+const { data, error, loading, refresh } = useCachedFetch<MyOperationWristbandDto[]>(operationsApi.me.wristbands, {
   key: 'operations:dashboard:wristbands',
-  default: () => [],
+  ttl: 0,
+  persist: false,
+  lazy: true,
   onResponseError: () => {},
 })
 const bands = computed(() => data.value ?? [])
-const loading = computed(() => status.value === 'pending' && !bands.value.length)
 
 const sources = {
   loading: () => loading.value,

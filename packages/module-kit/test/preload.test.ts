@@ -70,6 +70,16 @@ describe('preloadProvidersTemplate', () => {
 })
 
 describe('servePreloadArea', () => {
+  it('mounts nothing in a client-only app, which has no server, and still lists the providers', () => {
+    const { nuxt } = fakeNuxt()
+    ;(nuxt.options as { modules?: string[] }).modules = ['@frigear-nu/mobile']
+    registerPreloadProvider(nuxt, { area: 'dashboard', key: 'crew:me', handler: '/pkg/crew/my-crew' })
+    servePreloadArea(nuxt, { area: 'dashboard' })
+    expect(kit.addServerHandler).not.toHaveBeenCalled()
+    expect(kit.addTemplate).not.toHaveBeenCalled()
+    expect(getPreloadProviders(nuxt, 'dashboard')).toHaveLength(1)
+  })
+
   it('mounts GET /api/<area>/preload and writes #preload/providers once every module registered', async () => {
     kit.addTemplate.mockImplementation((template: { filename: string }) => ({ ...template, dst: `/app/.nuxt/${template.filename}` }))
     const { nuxt, done } = fakeNuxt()

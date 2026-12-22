@@ -13,6 +13,7 @@ import {
   registerSearchIndex,
   registerModule,
   registerLocales,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
   addModulePages,
@@ -364,6 +365,8 @@ export default defineNuxtModule<ModuleOptions>({
       const dashboardItems = teamsDashboardItems(path => resolver.resolve(path))
       extendDashboard(nuxt, TEAMS_DASHBOARD, dashboardItems)
       extendHubDashboard(nuxt, dashboardItems, { except: TEAMS_DASHBOARD })
+      // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'teams:dashboard:mine', handler: resolver.resolve('./runtime/server/preload/my-teams') })
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'admin.nav' })

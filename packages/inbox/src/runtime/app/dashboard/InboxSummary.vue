@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inboxApi } from '../../utils/api'
 import type { InboxSummaryDto } from '../../../types'
-import { computed, iconTintClass, resolveComponent, useDashboardItem, useInboxLinks, useLazyFetch, useModuleT } from '#imports'
+import { computed, iconTintClass, resolveComponent, useCachedFetch, useDashboardItem, useInboxLinks, useModuleT } from '#imports'
 
 defineOptions({ name: 'InboxDashboardSummary' })
 
@@ -12,8 +12,10 @@ defineOptions({ name: 'InboxDashboardSummary' })
 const NuxtLink = resolveComponent('NuxtLink')
 const t = useModuleT('inbox.dashboard')
 const links = useInboxLinks()
-const { data, status } = useLazyFetch<InboxSummaryDto>(inboxApi.admin.summary, {
+const { data, status } = useCachedFetch<InboxSummaryDto>(inboxApi.admin.summary, {
   key: 'inbox:summary',
+  ttl: 0,
+  lazy: true,
   onResponseError: () => {},
 })
 const visible = computed(() => status.value === 'success' && (data.value?.mailboxes ?? 0) > 0)

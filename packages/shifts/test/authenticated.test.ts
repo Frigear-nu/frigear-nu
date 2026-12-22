@@ -1975,6 +1975,24 @@ describe('shifts (authenticated, database-backed)', async () => {
       for (const title of ['My crew status', 'My next shift', 'My team on shift now', 'Open swaps', 'Upcoming operations', 'My teams']) expect(rendered).toContain(title)
     }, 180_000)
 
+    it('loads the items\' data in one request, each the same as its own route, and nothing for a visitor', async () => {
+      const setup = await newSetup()
+      const member = await user('Dashpreload')
+      await addMember(setup.team.id, member)
+      const all = await ok(await json(member.cookie, 'GET', '/api/dashboard/preload'))
+      const own = {
+        'crew:me': '/api/crew/me',
+        'operations:dashboard:upcoming': '/api/operations/me',
+        'operations:dashboard:wristbands': '/api/operations/me/wristbands',
+        'shifts:swaps': shiftsApi.swaps,
+        'teams:dashboard:mine': '/api/teams/me',
+      }
+      expect(Object.keys(all).sort()).toEqual([...Object.keys(own), 'shifts:dashboard:next', 'shifts:dashboard:on-now'].sort())
+      for (const [key, path] of Object.entries(own)) expect(all[key], key).toEqual(await ok(await json(member.cookie, 'GET', path)))
+      expect(all['teams:dashboard:mine']).toHaveLength(1)
+      expect(await (await fetch('/api/dashboard/preload')).json()).toEqual({})
+    }, 180_000)
+
     it('adds My shifts and Swaps to the crew home in the hub, and redirects /shifts and /shifts/swaps to them', async () => {
       const volunteer = await user('Tabvol')
       const home = await (await fetch('/dashboard/crew', { headers: { cookie: volunteer.cookie } })).text()

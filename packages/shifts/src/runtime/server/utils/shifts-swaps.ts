@@ -14,12 +14,15 @@ import {
   findShiftAssignmentEntry,
   getShiftAssignmentEntryOr404,
   shiftsActiveAssignmentOf,
+  shiftsActiveShiftIdsOf,
+  shiftsAssignmentEntriesById,
   shiftsEligibility,
   shiftsFilledCount,
   shiftsFire,
   shiftsGuardWarningsFor,
   shiftsIsFuture,
   shiftsRoleById,
+  shiftsRolesById,
   shiftsTeamsById,
   shiftsUsersById,
 } from './shifts-core'
@@ -95,29 +98,22 @@ async function shiftsSyncSwapStatus(swapId: string): Promise<void> {
  */
 export async function shiftsSwapDtos(rows: ShiftSwapRow[], options: { offers?: boolean, viewerId?: number } = {}): Promise<ShiftSwapDto[]> {
   if (!rows.length) return []
-  const entries = new Map<string, ShiftAssignmentEntry>()
-  for (const row of rows) {
-    const entry = await findShiftAssignmentEntry(row.assignmentId)
-    if (entry) entries.set(row.assignmentId, entry)
-  }
   const offers = (await Promise.all(chunkParams(rows.map(row => row.id)).map(part => db.select().from(schema.shiftSwapOffers)
     .where(inArray(schema.shiftSwapOffers.swapId, part))))).flat()
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  const offered = new Map<string, ShiftAssignmentEntry>()
-  for (const id of [...offers.map(offer => offer.offeredAssignmentId), ...rows.map(row => row.wantedAssignmentId)]) {
-    if (id && !offered.has(id)) {
-      const entry = await findShiftAssignmentEntry(id)
-      if (entry) offered.set(id, entry)
-    }
-  }
-  const allEntries = [...entries.values(), ...offered.values()]
+  // The swaps' own assignments, and those offered or wanted in return.
+  const entries = await shiftsAssignmentEntriesById([
+    ...rows.map(row => row.assignmentId),
+    ...[...offers.map(offer => offer.offeredAssignmentId), ...rows.map(row => row.wantedAssignmentId)].filter((id): id is string => !!id),
+  ])
+  const allEntries = [...entries.values()]
   const [users, teams] = await Promise.all([
     shiftsUsersById([...rows.map(row => row.userId), ...allEntries.map(entry => entry.assignment.userId), ...offers.map(offer => offer.userId)]),
     shiftsTeamsById(allEntries.map(entry => entry.shift.teamId)),
   ])
   const teamName = (id: string) => (teams.get(id)?.name ?? id) as Translated
   const offerDto = (offer: ShiftSwapOfferRow): ShiftSwapOfferDto => {
-    const back = offer.offeredAssignmentId ? offered.get(offer.offeredAssignmentId) : undefined
+    const back = offer.offeredAssignmentId ? entries.get(offer.offeredAssignmentId) : undefined
     return toShiftSwapOfferDto(offer, {
       person: toShiftPersonDto(offer.userId, users.get(offer.userId), false),
       offeredShift: back ? { ...toShiftDto(back.shift, back.schedule), teamName: teamName(back.shift.teamId) } : null,
@@ -128,7 +124,7 @@ export async function shiftsSwapDtos(rows: ShiftSwapRow[], options: { offers?: b
     if (!entry) return []
     const own = offers.filter(offer => offer.swapId === row.id)
     const mine = options.viewerId === undefined ? undefined : own.find(offer => offer.userId === options.viewerId && LIVE_OFFER_STATUSES.includes(offer.status))
-    const wanted = row.wantedAssignmentId ? offered.get(row.wantedAssignmentId) : undefined
+    const wanted = row.wantedAssignmentId ? entries.get(row.wantedAssignmentId) : undefined
     return [{
       id: row.id,
       assignmentId: row.assignmentId,
@@ -352,16 +348,20 @@ export async function shiftsAvailableSwaps(event: H3Event, userId: number): Prom
     ))
     .orderBy(asc(schema.shifts.startsAt), asc(schema.shiftSwaps.id))
     .limit(200)
+  if (!rows.length) return []
+  // Read in bulk: the number of queries does not grow with the open swaps.
+  const [wanted, roles, mine] = await Promise.all([
+    shiftsAssignmentEntriesById(rows.flatMap(row => row.swap.wantedAssignmentId ? [row.swap.wantedAssignmentId] : [])),
+    shiftsRolesById(rows.map(row => row.assignment.shiftRoleId)),
+    shiftsActiveShiftIdsOf(userId, rows.map(row => row.shift.id)),
+  ])
   const takeable: ShiftSwapRow[] = []
   for (const row of rows) {
     if (!allowsSwapKind(scheduleSettingsOf(row.schedule), row.swap.kind as ShiftSwapKind)) continue
-    if (row.swap.wantedAssignmentId) {
-      const wanted = await findShiftAssignmentEntry(row.swap.wantedAssignmentId)
-      if (wanted?.assignment.userId !== userId) continue
-    }
-    const role = await shiftsRoleById(row.assignment.shiftRoleId)
+    if (row.swap.wantedAssignmentId && wanted.get(row.swap.wantedAssignmentId)?.assignment.userId !== userId) continue
+    if (mine.has(row.shift.id)) continue
+    const role = row.assignment.shiftRoleId ? roles.get(row.assignment.shiftRoleId) : null
     if (!(await shiftsEligibility(event, userId, row.shift.teamId, role)).eligible) continue
-    if (await shiftsActiveAssignmentOf(row.shift.id, userId)) continue
     takeable.push(row.swap)
   }
   return shiftsSwapDtos(takeable, { viewerId: userId })

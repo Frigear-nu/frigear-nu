@@ -14,6 +14,7 @@ import {
   registerSearchIndex,
   registerModule,
   registerLocales,
+  registerPreloadProvider,
   registerTailwindSource,
   resolvePagePath,
   addModulePages,
@@ -236,6 +237,8 @@ export default defineNuxtModule<ModuleOptions>({
       const dashboardItems = operationsDashboardItems(path => resolver.resolve(path))
       extendDashboard(nuxt, OPERATIONS_DASHBOARD, dashboardItems)
       extendHubDashboard(nuxt, dashboardItems, { except: OPERATIONS_DASHBOARD })
+      // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'operations:dashboard:upcoming', handler: resolver.resolve('./runtime/server/preload/my-operations') })
     }
 
     // --- Wristbands (with `@frigear-nu/users`) -----------------------------------------------------------------------
@@ -326,5 +329,7 @@ async function setupWristbands(nuxt: Nuxt, resolver: Resolver, options: { adminO
     const dashboardItems = operationsWristbandDashboardItems(path => resolver.resolve(path))
     extendDashboard(nuxt, OPERATIONS_DASHBOARD, dashboardItems)
     extendHubDashboard(nuxt, dashboardItems, { except: OPERATIONS_DASHBOARD })
+    // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+    registerPreloadProvider(nuxt, { area: 'dashboard', key: 'operations:dashboard:wristbands', handler: resolver.resolve('./runtime/server/preload/my-wristbands') })
   }
 }

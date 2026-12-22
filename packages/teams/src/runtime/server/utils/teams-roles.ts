@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import { db, schema } from '@nuxthub/db'
 import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
+import type { AuthUser } from '@frigear-nu/auth/utils'
 import type { OwnerRef, TeamRoleGrant, TeamMemberDto, TeamOwner, TeamRoleMappingDto, TeamsMembersCandidatesContext, TeamsResolverTeam, TeamsRolesResolveContext } from '../../../types'
 import { isLeadRole } from '../../utils/ladders'
 import { grantsOfOwner, isPlanMatch, isRoleMatch, mappedGrantsFor, mappingCoversTeam, mergeTeamGrants, roleMatchMet } from '../../utils/resolve'
@@ -16,13 +17,19 @@ import { chunkParams, inChunks } from '@frigear-nu/module-kit/server'
 type Cache = {
   rules?: Promise<TeamRoleMappingDto[]>
   grants: Map<string, Promise<TeamRoleGrant[]>>
+  /** Explicit memberships loaded ahead for many users (`primeTeamRoles`), by user id. */
+  members: Map<number, MembershipRow[]>
+  /** The users loaded ahead (`primeTeamRoles`); `null` for an unknown id. */
+  users: Map<number, AuthUser | null>
+  /** `teamsCoveredBy` per set of rules: most users have the same rules in play. */
+  covered: Map<string, Promise<TeamsResolverTeam[]>>
 }
 const caches = new WeakMap<H3Event, Cache>()
 
 function cacheOf(event: H3Event | undefined): Cache | undefined {
   if (!event) return undefined
   let cache = caches.get(event)
-  if (!cache) caches.set(event, cache = { grants: new Map() })
+  if (!cache) caches.set(event, cache = { grants: new Map(), members: new Map(), users: new Map(), covered: new Map() })
   return cache
 }
 
@@ -67,7 +74,8 @@ async function teamsCoveredBy(rules: readonly TeamRoleMappingDto[]): Promise<Tea
 
 /** The global roles of a user (closed over `inherit`): auth's `getEffectiveRoles`, `[]` for an unknown user. */
 export async function teamsGlobalRolesOf(event: H3Event | undefined, userId: string | number): Promise<string[]> {
-  const user = await loadAuthUser(userId)
+  const primed = cacheOf(event)?.users.get(Number(userId))
+  const user = primed === undefined ? await loadAuthUser(userId) : primed
   return user ? getEffectiveRoles(event, user) : []
 }
 
@@ -80,22 +88,46 @@ export function teamMemberStatusGrants(status: string | null | undefined): boole
   return status === null || status === undefined || status === 'active'
 }
 
+interface MembershipRow { userId: number, teamId: string, role: string, status: string | null, ownerType: string, ownerId: string | null, kind: string }
+
+/** The membership rows of users with their teams, one query per chunk of users. */
+const membershipRowsOf = (userIds: readonly number[]): Promise<MembershipRow[]> => inChunks(userIds, chunk => db.select({
+  userId: schema.teamMembers.userId,
+  teamId: schema.teamMembers.teamId,
+  role: schema.teamMembers.role,
+  status: schema.teamMembers.status,
+  ownerType: schema.teams.ownerType,
+  ownerId: schema.teams.ownerId,
+  kind: schema.teams.kind,
+}).from(schema.teamMembers)
+  .innerJoin(schema.teams, eq(schema.teamMembers.teamId, schema.teams.id))
+  .where(inArray(schema.teamMembers.userId, chunk)))
+
+/**
+ * Loads what resolving the team roles of many users needs, in a few queries however many they are, and keeps it for the
+ * request: `teamGrantOf`, `isTeamLead` and `resolveAllTeamRoles` then ask nothing per user (a `teams:roles:resolve`
+ * listener still may). Call it before a loop over people.
+ */
+export async function primeTeamRoles(event: H3Event, userIds: Iterable<number>): Promise<void> {
+  const cache = cacheOf(event)!
+  const missing = [...new Set(userIds)].filter(id => Number.isInteger(id) && id > 0 && !cache.grants.has(String(id)) && !cache.members.has(id))
+  if (!missing.length) return
+  const [rows, rules] = await Promise.all([membershipRowsOf(missing), loadTeamMappingRules(event), loadTeamLadders(event)])
+  for (const id of missing) cache.members.set(id, [])
+  for (const row of rows) cache.members.get(row.userId)!.push(row)
+  // Global roles only matter when a mapping rule may turn one into a team role.
+  if (!rules.length) return
+  const [users] = await Promise.all([loadAuthUsers(missing), primeAssignedRoles(event, missing)])
+  for (const id of missing) cache.users.set(id, users.get(id) ?? null)
+}
+
 /**
  * The explicit memberships of a user, on every owner: the rows that grant (`teamMemberStatusGrants`) as grants, and the
  * teams of the rows that do not (`blocked`). Any explicit row overrides mapping on its team, so a `pending` or
  * `inactive` member gets no mapped role there either.
  */
-async function explicitGrantsOf(userId: number): Promise<{ grants: TeamRoleGrant[], blocked: string[] }> {
-  const rows = await db.select({
-    teamId: schema.teamMembers.teamId,
-    role: schema.teamMembers.role,
-    status: schema.teamMembers.status,
-    ownerType: schema.teams.ownerType,
-    ownerId: schema.teams.ownerId,
-    kind: schema.teams.kind,
-  }).from(schema.teamMembers)
-    .innerJoin(schema.teams, eq(schema.teamMembers.teamId, schema.teams.id))
-    .where(eq(schema.teamMembers.userId, userId))
+async function explicitGrantsOf(event: H3Event | undefined, userId: number): Promise<{ grants: TeamRoleGrant[], blocked: string[] }> {
+  const rows = cacheOf(event)?.members.get(userId) ?? await membershipRowsOf([userId])
   const grants: TeamRoleGrant[] = []
   const blocked: string[] = []
   for (const row of rows) {
@@ -133,7 +165,7 @@ export function resolveAllTeamRoles(event: H3Event | undefined, userId: string |
 
 async function computeTeamGrants(event: H3Event | undefined, userId: number, options: TeamsGrantOptions): Promise<TeamRoleGrant[]> {
   if (!Number.isInteger(userId) || userId <= 0) return []
-  const [{ grants: explicit, blocked }, rules, ladderRows] = await Promise.all([explicitGrantsOf(userId), loadTeamMappingRules(event), loadTeamLadders(event)])
+  const [{ grants: explicit, blocked }, rules, ladderRows] = await Promise.all([explicitGrantsOf(event, userId), loadTeamMappingRules(event), loadTeamLadders(event)])
   const ladders = teamLadderKeyMap(ladderRows)
   if (!rules.length) return mergeTeamGrants(explicit, [], ladders)
 
@@ -145,7 +177,12 @@ async function computeTeamGrants(event: H3Event | undefined, userId: number, opt
   const inPlay = [...roleRules, ...otherRules]
   if (!inPlay.length) return mergeTeamGrants(explicit, [], ladders)
 
-  const teams = await teamsCoveredBy(inPlay)
+  const covered = cacheOf(event)?.covered
+  const rulesKey = inPlay.map(rule => rule.id).sort().join('|')
+  const pending = covered?.get(rulesKey) ?? teamsCoveredBy(inPlay)
+  covered?.set(rulesKey, pending)
+  // Copies: a listener gets the list and may change it.
+  const teams = (await pending).map(team => ({ ...team }))
   const ctx: TeamsRolesResolveContext = {
     event,
     user: { id: userId },

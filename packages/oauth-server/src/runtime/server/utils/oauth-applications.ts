@@ -207,22 +207,28 @@ let warnedRemoved = false
 async function syncConfiguredApplications(): Promise<void> {
   const clients = getOAuthConfiguredClients()
   const table = schema.oauthApplications
+  // One read tells what is stored, so a fresh worker writes nothing (and waits once) when every client is there.
+  const stored = await db.select({ id: table.id, clientType: table.clientType, source: table.source }).from(table)
   for (const client of clients) {
     // Only creates the row: what it holds afterwards does not matter, reads overlay the config (see
     // `withOAuthConfiguredValues`), so instances with different config never overwrite each other.
     // Active when created; from then on `isActive` belongs to staff.
-    const inserted = await db.insert(table).values({
-      id: client.id,
-      clientType: 'public',
-      ownerId: null,
-      ...configuredValues(client),
-      isActive: true,
-      // A public client has no secret to hash; see `secretHash` in the schema.
-      secretHash: await sha256Hex(generateSecret()),
-    }).onConflictDoNothing({ target: table.id }).returning({ id: table.id })
+    const known = stored.find(row => row.id === client.id)
+    const inserted = known
+      ? []
+      : await db.insert(table).values({
+          id: client.id,
+          clientType: 'public',
+          ownerId: null,
+          ...configuredValues(client),
+          isActive: true,
+          // A public client has no secret to hash; see `secretHash` in the schema.
+          secretHash: await sha256Hex(generateSecret()),
+        }).onConflictDoNothing({ target: table.id }).returning({ id: table.id })
     if (inserted.length) continue
 
-    const [row] = await db.select({ clientType: table.clientType, source: table.source }).from(table).where(eq(table.id, client.id)).limit(1)
+    // Not inserted and not read above: another worker created it meanwhile.
+    const [row] = known ? [known] : await db.select({ clientType: table.clientType, source: table.source }).from(table).where(eq(table.id, client.id)).limit(1)
     // Rows created before `source` existed say `admin`: mark them, so the admin filter finds them (reads overlay it anyway).
     if (row?.clientType === 'public' && row.source !== 'config') {
       await db.update(table).set({ source: 'config' }).where(eq(table.id, client.id))
@@ -238,8 +244,7 @@ async function syncConfiguredApplications(): Promise<void> {
     warnedRemoved = true
     // Created applications always have an `app_` id and dynamic clients a source of their own, so anything else was
     // configured once.
-    const rows = await db.select({ id: table.id, source: table.source }).from(table)
-    const removed = rows.filter(row => !isOAuthDynamicSource(row.source)).map(row => row.id).filter(id => !id.startsWith('app_') && !clients.some(client => client.id === id))
+    const removed = stored.filter(row => !isOAuthDynamicSource(row.source)).map(row => row.id).filter(id => !id.startsWith('app_') && !clients.some(client => client.id === id))
     if (removed.length) {
       console.warn(`[oauth-server] Applications ${removed.map(id => `"${id}"`).join(', ')} are no longer in oauthServer.clients. They are kept (with their sign-ins); delete them in the admin UI if they should go.`)
     }

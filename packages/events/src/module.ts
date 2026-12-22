@@ -303,6 +303,8 @@ export default defineNuxtModule<ModuleOptions>({
     if (hasNuxtModule('@frigear-nu/dashboard')) {
       const { extendHubDashboard } = await import('@frigear-nu/dashboard/utils')
       extendHubDashboard(nuxt, eventsHubDashboardItems(path => resolver.resolve(path)))
+      // The items' data, loaded together in one request (`GET /api/dashboard/preload`).
+      registerPreloadProvider(nuxt, { area: 'dashboard', key: 'events:tickets:mine', handler: resolver.resolve('./runtime/server/preload/my-tickets') })
     }
 
     addOptionalMenuSource(nuxt, { file: resolver.resolve('./runtime/menus'), menu: 'account' })

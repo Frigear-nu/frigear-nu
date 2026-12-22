@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { operationsApi } from '../../utils/api'
 import type { OperationDto } from '../../../types'
-import { computed, surfaceClass, useFormat, useLazyFetch, useModuleT, useOperationLinks, useOperationsTranslate } from '#imports'
+import { computed, surfaceClass, useCachedFetch, useFormat, useModuleT, useOperationLinks, useOperationsTranslate } from '#imports'
 
 defineOptions({ name: 'OperationsUpcomingItem' })
 
@@ -12,12 +12,13 @@ const tr = useOperationsTranslate()
 const format = useFormat()
 const links = useOperationLinks()
 
-const { data, status, error } = useLazyFetch<OperationDto[]>(operationsApi.me.operations, {
+// The last response shows at once; every mount asks again, through the dashboard's one request when it is running.
+const { data, error, loading } = useCachedFetch<OperationDto[]>(operationsApi.me.operations, {
   key: 'operations:dashboard:upcoming',
-  default: () => [],
+  ttl: 0,
+  lazy: true,
   onResponseError: () => {},
 })
-const loading = computed(() => status.value === 'pending' && !data.value?.length)
 
 const upcoming = computed(() => {
   const now = Date.now()

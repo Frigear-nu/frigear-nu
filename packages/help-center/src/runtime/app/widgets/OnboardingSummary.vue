@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { helpCenterApi } from '../../utils/api'
 import type { HelpChecklistDto } from '../../../types'
-import { computed, useHelpCenterPaths, useLazyFetch, useModuleT } from '#imports'
+import { computed, useCachedFetch, useHelpCenterPaths, useModuleT } from '#imports'
 
 defineOptions({ name: 'HelpCenterOnboardingSummary' })
 // `framed`: an item of a dashboard (`crew.home`, the hub), whose frame shows the title, so the card shows none.
@@ -14,10 +14,10 @@ defineProps<{ framed?: boolean }>()
 const t = useModuleT('helpCenter.widget')
 const paths = useHelpCenterPaths()
 
-const { data, status } = useLazyFetch<HelpChecklistDto[]>(helpCenterApi.me.checklists, {
+const { data } = useCachedFetch<HelpChecklistDto[]>(helpCenterApi.me.checklists, {
   key: 'help-center:widget:checklists',
-  default: () => [],
-  server: false,
+  ttl: 0,
+  lazy: true,
   onResponseError: () => {},
 })
 
@@ -29,7 +29,7 @@ const finished = computed(() => required.value > 0 && read.value >= required.val
 
 <template>
   <StatCard
-    v-if="status !== 'pending' && required > 0"
+    v-if="required > 0"
     :label="framed ? undefined : t('label', 'Your onboarding')"
     icon="i-lucide-list-checks"
     :to="paths.signedIn.index()"
