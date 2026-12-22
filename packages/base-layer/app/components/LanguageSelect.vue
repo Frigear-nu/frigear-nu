@@ -34,7 +34,8 @@ const items = computed<DropdownMenuItem[]>(() =>
     label: l.name,
     onClick: async () => {
       await announceChoice(l.code)
-      return navigateTo(localizePath(route.path, l.code))
+      // The same page, so it replaces this one in the history: going back would redirect here again.
+      return navigateTo({ path: localizePath(route.path, l.code), query: route.query, hash: route.hash }, { replace: true })
     },
     active: l.code === locale.value,
     // stash the code so the trailing slot can look up the flag

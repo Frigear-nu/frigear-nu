@@ -118,6 +118,8 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'prefix_except_default',
     detectBrowserLanguage: false,
+    // The same page in another language, so it stays where the reader was.
+    experimental: { preserveScrollOnLocaleSwitch: true },
   },
   menus: {
     content: {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { locale, locales } = useI18n()
+const { locale, locales, setLocale } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const multiLocale = useRuntimeConfig().public.multiLocale === true
 const availableLocales = computed(() => normalizeLocales(locales.value))
@@ -9,14 +9,21 @@ const localeObj = computed(() => availableLocales.value.find(localeItem => local
   code: locale.value,
 })
 
-// Saves a signed-in user's choice first: without it the Danish page would redirect back to their saved language. Clicks
-// that open a new tab are left to the browser.
+// Tells the users module about the choice first: without it the Danish page would redirect back to a signed-in user's
+// saved language. Replaces the page in the history, since going back to the other language would redirect here again.
+// Clicks that open a new tab are left to the browser.
 const nuxtApp = useNuxtApp()
+const open = ref(false)
+let picked: string | undefined
 async function choose(event: MouseEvent, code: Parameters<typeof switchLocalePath>[0]) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
+  open.value = false
+  picked = code
   await nuxtApp.callHook('users:locale:choose', code)
-  await navigateTo(switchLocalePath(code))
+  await navigateTo(switchLocalePath(code), { replace: true })
+  // Picked back before the switch to another language was done: the page never moved, but its texts did.
+  if (picked === code && locale.value !== code) await setLocale(code)
 }
 
 function getFlagUrl(locale: string): string {
@@ -60,7 +67,7 @@ function getFlagUrl(locale: string): string {
 <template>
   <ClientOnly v-if="multiLocale">
     <UPopover
-      :mode="$device.isMobile ? 'click' : 'hover'"
+      v-model:open="open"
       :content="{ align: 'end' }"
     >
       <UButton
@@ -79,15 +86,17 @@ function getFlagUrl(locale: string): string {
       </UButton>
 
       <template #content>
-        <ul class="flex flex-col">
+        <ul class="flex min-w-36 flex-col p-1">
           <li
             v-for="localeItem in availableLocales"
             :key="localeItem.code"
           >
             <a
-              class="flex justify-between py-1.5 px-2 gap-1 hover:bg-muted"
+              class="flex items-center justify-between gap-3 rounded-md px-2.5 py-2.5 hover:bg-muted"
               :href="switchLocalePath(localeItem.code)"
               :aria-label="localeItem.name"
+              :aria-current="localeItem.code === locale ? 'true' : undefined"
+              :class="localeItem.code === locale && 'font-medium text-highlighted'"
               @click="choose($event, localeItem.code as Parameters<typeof switchLocalePath>[0])"
             >
               <span class="text-sm">

@@ -41,21 +41,31 @@ export default defineNuxtPlugin({
 
     if (import.meta.server) return
 
-    nuxtApp.hook('users:locale:choose', async (code: string) => {
-      const locale = normalizeUserLocale(code, routing.locales)
-      if (!loggedIn.value || !locale) return
-      if (locale === savedLocale()) {
-        chosen = null
+    // The language last stored from here, which the session may not have yet.
+    let stored: string | null = null
+    let saving = Promise.resolve()
+    const save = async (locale: string) => {
+      // Another one was picked meanwhile (that pick saves itself), or this is what the account has.
+      if (chosen !== locale || !loggedIn.value) return
+      if (locale === (stored ?? savedLocale())) {
+        if (locale === savedLocale()) chosen = null
         return
       }
-      chosen = locale
       try {
-        await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale } })
-        await refreshSession()
+        await $fetch(usersApi.me.locale, { method: 'PUT', body: { locale }, keepalive: true })
+        stored = locale
+        if (chosen === locale) await refreshSession()
       }
       catch {
         // Not saved: the choice still holds until the page is loaded again.
       }
+    }
+    // Saves one pick after the other in the background: the menu switches the page at once, without waiting for it.
+    nuxtApp.hook('users:locale:choose', (code: string) => {
+      const locale = normalizeUserLocale(code, routing.locales)
+      if (!loggedIn.value || !locale) return
+      chosen = locale
+      saving = saving.then(() => save(locale))
     })
 
     nuxtApp.hook('app:mounted', () => {
@@ -64,6 +74,7 @@ export default defineNuxtPlugin({
       watch([() => (user.value as { id?: unknown } | null)?.id, savedLocale], ([id, locale], [previousId, previous]) => {
         const picked = chosen
         chosen = null
+        stored = null
         // The menu that picked it navigates itself.
         if (!id || !locale || locale === picked) return
         if (routing.strategy === 'no_prefix') {
