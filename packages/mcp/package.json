@@ -75,10 +75,10 @@
   "dependencies": {
     "@frigear-nu/auth": "workspace:^",
     "@frigear-nu/module-kit": "workspace:^",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@nuxt/kit": "catalog:",
     "@nuxtjs/mcp-toolkit": "^0.24.6",
-    "agents": "^0.36.0",
+    "agents": "^0.37.1",
     "h3": "catalog:",
     "zod": "^4.6.7"
   },
@@ -95,7 +95,7 @@
     "drizzle-orm": "catalog:",
     "eslint": "catalog:",
     "nuxt": "catalog:",
-    "nuxt-auth-utils": "^0.6.4",
+    "nuxt-auth-utils": "^0.6.5",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vue-tsc": "catalog:"

@@ -42,7 +42,7 @@
     "@frigear-nu/mobile": "workspace:*",
     "@frigear-nu/sms": "workspace:*",
     "@frigear-nu/ui": "workspace:*",
-    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/lucide": "^1.2.168",
     "@nuxt/ui": "catalog:",
     "@nuxtjs/i18n": "catalog:",
     "nuxt": "catalog:",
