@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHelpCenterFaqCards } from '../composables/useHelpCenterFaqCards'
-import { computed, errorMessage, navigateTo, setResponseStatus, useRequestEvent, useHelpCenterArticles, useHelpCenterCategories, useHelpCenterPaths, useHelpCenterTranslate, useModuleT, useSeoMeta } from '#imports'
+import { computed, errorMessage, navigateTo, setResponseStatus, watch, useRequestEvent, useHelpCenterArticles, useHelpCenterCategories, useHelpCenterPaths, useHelpCenterTranslate, useModuleT, useSeoMeta } from '#imports'
 
 defineOptions({ name: 'HelpCenterCategoryView' })
 
@@ -15,15 +15,25 @@ const tr = useHelpCenterTranslate()
 const paths = useHelpCenterPaths()
 const links = isPublic ? paths.public : paths.signedIn
 
-const { categories, error: categoriesError, refresh: refreshCategories } = await useHelpCenterCategories({ public: isPublic })
-const { articles, error: articlesError, refresh: refreshArticles } = await useHelpCenterArticles(() => props.category, { public: isPublic })
+const [
+  { categories, loading: categoriesLoading, error: categoriesError, refresh: refreshCategories },
+  { articles, loading: articlesLoading, error: articlesError, refresh: refreshArticles },
+] = await Promise.all([
+  useHelpCenterCategories({ public: isPublic }),
+  useHelpCenterArticles(() => props.category, { public: isPublic }),
+])
+// The mobile app opens the page before its data.
+const loading = computed(() => categoriesLoading.value || articlesLoading.value)
 const error = computed(() => categoriesError.value ?? articlesError.value)
 const refresh = () => Promise.all([refreshCategories(), refreshArticles()])
 
 const current = computed(() => categories.value.find(category => category.slug === props.category))
 // An FAQ category has no page here: it goes to its place in the FAQ section of the start page.
-const faqHome = current.value?.kind === 'faq' ? links.faq(current.value.slug) : undefined
-if (faqHome) await navigateTo(faqHome, { replace: true, redirectCode: 301 })
+const faqHome = computed(() => current.value?.kind === 'faq' ? links.faq(current.value.slug) : undefined)
+if (faqHome.value) await navigateTo(faqHome.value, { replace: true, redirectCode: 301 })
+watch(faqHome, async (to) => {
+  if (to) await navigateTo(to, { replace: true })
+})
 const children = computed(() => current.value ? categories.value.filter(category => category.parentId === current.value!.id) : [])
 const parent = computed(() => current.value?.parentId ? categories.value.find(category => category.id === current.value!.parentId) : undefined)
 
@@ -47,7 +57,25 @@ useSeoMeta({ title: () => current.value ? tr(current.value.name) : t('title', 'H
 
 <template>
   <HelpCenterFrame
-    v-if="current"
+    v-if="loading"
+    :area="area"
+    :title="current ? tr(current.name) : t('title', 'Help center')"
+    :breadcrumb="breadcrumb"
+  >
+    <div
+      class="flex flex-col gap-2"
+      aria-busy="true"
+      data-test="help-center-loading"
+    >
+      <USkeleton
+        v-for="n in 4"
+        :key="n"
+        class="h-12"
+      />
+    </div>
+  </HelpCenterFrame>
+  <HelpCenterFrame
+    v-else-if="current"
     :area="area"
     :title="tr(current.name)"
     :description="current.description ? tr(current.description) : undefined"

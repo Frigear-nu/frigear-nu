@@ -176,7 +176,9 @@ live in `packages/ui` (reference: `apps/docs/content/3.modules/7.interface/1.ui/
 - **Destructive actions confirm** with `useConfirmDialog({ destructive: true })` and say what else is affected; never
   `window.confirm`.
 - **Loading.** Pages `await` their data (`useCachedFetch` for data that should survive navigation); `useLazyFetch`
-  only in widgets. Never render an empty, "join" or "not a member" state while `status` is `'pending'` or after an
+  only in widgets. A page that also runs in the mobile app loads with `useCachedFetch`, never an awaited `useFetch`: in
+  the app its `await` does not wait, so the page opens at once with its skeleton (`loading`), and redirects that depend
+  on the data are watched too. Never render an empty, "join" or "not a member" state while `status` is `'pending'` or after an
   error: show a skeleton (`SectionCard`/`ListCard`/`TableCard :loading`) or the error instead. Anything lazy (a tab,
   a widget, an async component) shows a skeleton while it loads, never a blank space: `WidgetTabs` does it for its
   tabs; panels a page switches itself go in `<Suspense :key="tab">` with a skeleton `#fallback`.

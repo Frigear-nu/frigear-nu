@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shiftsApi } from '../../utils/api'
 import type { ShiftStationTokenDto } from '../../../types'
-import { computed, errorMessage, navigateTo, onBeforeUnmount, onMounted, useAuthPages, useFetch, useHead, useModuleT, useRoute, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
+import { computed, errorMessage, navigateTo, onBeforeUnmount, onMounted, useAuthPages, useHead, useLazyFetch, useModuleT, useRoute, useShiftsLinks, useShiftsTranslate, watch } from '#imports'
 
 defineOptions({ name: 'ShiftsStationPage' })
 
@@ -14,7 +14,7 @@ const links = useShiftsLinks()
 const route = useRoute()
 const stationId = computed(() => String(route.params.stationId ?? ''))
 
-const { data, error, refresh } = await useFetch<ShiftStationTokenDto>(() => shiftsApi.stationToken(stationId.value), {
+const { data, error, refresh } = useLazyFetch<ShiftStationTokenDto>(() => shiftsApi.stationToken(stationId.value), {
   key: computed(() => `shifts:station:${stationId.value}`),
   server: false,
 })

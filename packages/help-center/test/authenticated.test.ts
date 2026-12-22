@@ -1190,6 +1190,20 @@ describe('help center (authenticated, database-backed)', async () => {
       const all = await ok(await json(undefined, 'GET', helpCenterApi.faqs)) as unknown as Json[]
       expect(slugsOf(all)).toContain(faqKind.category.slug)
       expect(slugsOf(all)).not.toContain(category.slug)
+
+      // The overview is the four lists in one answer, for the same reader.
+      for (const cookie of [undefined, bar.cookie]) {
+        const read = async (path: string) => await ok(await json(cookie, 'GET', path))
+        expect(await read(helpCenterApi.overview)).toEqual({
+          categories: await read(helpCenterApi.categories),
+          articles: await read(helpCenterApi.articles),
+          faqs: await read(helpCenterApi.faqs),
+          checklists: cookie ? await read(helpCenterApi.me.checklists) : [],
+        })
+      }
+      const cacheable = await json(bar.cookie, 'GET', `${helpCenterApi.overview}?public=1`)
+      expect(cacheable.headers.get('cache-control')).toContain('public')
+      expect(await ok(cacheable)).toEqual(await ok(await json(undefined, 'GET', helpCenterApi.overview)))
       expect(all.every(entry => entry.kind === 'faq')).toBe(true)
       const home = await page('/help')
       const faqSchema = home.html.match(/<script[^>]*application\/ld\+json[^>]*>(.*?)<\/script>/)?.[1]

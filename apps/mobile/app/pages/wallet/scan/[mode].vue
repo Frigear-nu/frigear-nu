@@ -13,21 +13,31 @@ definePageMeta({
 const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
-await useAuthorization().ensure()
 const { modes } = useScanModes()
 // The tiles: the NFC modes count only on a phone that reads chips (as the tiles page).
-const nfcSupported = await useNfc().isSupported().catch(() => false)
-const tiles = computed(() => modes.value.filter(item => !item.nfc || nfcSupported))
+const { ready, nfcSupported } = useScanReady()
+const tiles = computed(() => modes.value.filter(item => !item.nfc || nfcSupported.value))
 
 const mode = computed(() => modes.value.find(item => item.id === route.params.mode))
-if (!mode.value) await navigateTo(localePath('/wallet/scan'), { replace: true })
+watch(ready, async () => {
+  if (!mode.value) await navigateTo(localePath('/wallet/scan'), { replace: true })
+})
 const id = computed(() => mode.value?.id as ScanMode)
 const back = computed(() => tiles.value.length > 1 ? localePath('/wallet/scan') : localePath('/wallet'))
 </script>
 
 <template>
   <div
-    v-if="mode"
+    v-if="!mode && !ready"
+    class="flex flex-col gap-5"
+    aria-busy="true"
+  >
+    <USkeleton class="h-14 w-40" />
+    <USkeleton class="h-10 w-2/3" />
+    <USkeleton class="h-48 w-full" />
+  </div>
+  <div
+    v-else-if="mode"
     class="flex flex-col gap-5 text-lg"
     :data-scan-page="id"
   >

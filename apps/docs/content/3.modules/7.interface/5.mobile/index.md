@@ -403,14 +403,19 @@ it is ready.
 - **Tab pages load up front.** The code of every tab's page is preloaded once the app is ready.
 - **No half-built pages with native chrome.** A tap in the native tab bar covers the WebView with a snapshot of the old
   page. The new page renders under it, the navbar title changes, and then the snapshot crossfades away.
+- **No screen waits for its data.** Vue keeps the old page on screen until the new page's async `setup` is done, so a
+  page that awaits a request makes the tap look dead on a slow connection. Load without waiting, and give the page its
+  own skeleton. As a safety net, the `mobile` layout covers a page that still waits after 300 ms with a plain skeleton
+  (a layout of your own has to bring its own).
 
-The crossfade waits for every async `setup` of the new page, up to one second. Await a tab page's first request, so the
-page is revealed with its data and not with a skeleton. Then refresh it in the background with `onTabEnter`, which runs
-each time the user comes back to the page, but not on the first visit:
+`useCachedFetch` does not wait in the app, also when it is awaited, so a page shared with a website is written once: the
+website waits for the data, the app opens the page with its skeleton. `useFetch`, `useAsyncData` and `useApi` do wait
+when awaited, so leave the `await` out in app pages. Refresh the data with `onTabEnter`, which runs each time the user
+comes back to the page, but not on the first visit:
 
 ```vue
 <script setup lang="ts">
-const { data: me, status, refresh } = await useApi<Me>('/api/me')
+const { data: me, status, refresh } = useApi<Me>('/api/me')
 onTabEnter(() => refresh())
 </script>
 
@@ -511,7 +516,8 @@ and shift widgets.
 - **Per user.** The files belong to the signed-in user. Signing out, or signing in as someone else, deletes them, and
   so does a start with a different user. Nothing of one user is shown to another.
 - **No waiting for the network.** The module sets `runtimeConfig.public.cachedFetch.instant`, so an awaited cached
-  composable renders what it has at once instead of waiting for the refetch (the website keeps waiting). When the
+  composable never waits for the request: the page renders with what is remembered, or with its skeleton (the website
+  keeps waiting). When the
   refetch fails, for example offline, the module pages keep the data and show a muted "Could not refresh" line
   (`StaleDataNotice`). Set `cachedFetch: { instant: false }` under `runtimeConfig.public` to wait as on the website.
 - **Never in the way.** Startup waits `timeout` ms at most (default `500`) for the disk. Anything read later fills only

@@ -45,8 +45,8 @@ export type CachedFetchOptions<ResT, DataT = ResT> = Omit<UseFetchOptions<ResT, 
    */
   persist?: boolean
   /**
-   * In the browser, `await` resolves at once when there is something to show (a stale remembered response, one restored
-   * from storage), instead of waiting for the refetch; the data updates when it lands. Default: the app's
+   * In the browser, `await` never waits for the request: the page opens at once, with the remembered response or with
+   * its skeleton (`loading`), and the data appears when it lands. Default: the app's
    * `runtimeConfig.public.cachedFetch.instant`, which `@frigear-nu/mobile` turns on, else `false`. The server always
    * waits.
    */
@@ -225,7 +225,7 @@ function cachedDataOptions<ResT, DataT>(
   }
 }
 
-/** Whether `await` resolves at once with something on screen: the option, else the app's default. */
+/** Whether `await` resolves without waiting for the request: the option, else the app's default. */
 export function cachedFetchInstant(option: boolean | undefined): boolean {
   if (option !== undefined) return option
   const config = useRuntimeConfig().public as { cachedFetch?: { instant?: boolean } }
@@ -254,10 +254,10 @@ function cachedDataResult<DataT>(
     loading: computed(() => fetched.status.value === 'pending' && fetched.data.value === undefined),
   }
 
-  // `instant`: with something on screen already (a remembered response being refreshed, one restored from storage),
-  // `await` does not wait for the request; the page renders with it and updates when the response lands. Otherwise (and
-  // always on the server) it waits for the request, as `useFetch` does.
-  const settled = instant && !import.meta.server && fetched.data.value !== undefined ? Promise.resolve() : Promise.resolve(fetched)
+  // `instant`: `await` does not wait for the request, so opening a page never lags behind the network; the page shows
+  // what is remembered, else its skeleton, and updates when the response lands. Otherwise (and always on the server) it
+  // waits for the request, as `useFetch` does.
+  const settled = instant && !import.meta.server ? Promise.resolve() : Promise.resolve(fetched)
   return Object.assign(settled.then(() => result), result)
 }
 
@@ -274,7 +274,8 @@ function cachedDataResult<DataT>(
  *   empty result. Check `error` (and `status`) and derive lists with `?? []`.
  * - `loading` is `true` only while nothing is on screen yet: render a skeleton for it, never the empty state.
  * - `await` it in pages so SSR renders with data; in a widget, use it without `await` and render from `loading`. It
- *   waits for a refetch of a stale response, unless `instant` (on in the mobile app), which renders it at once.
+ *   waits for the response, unless `instant` (on in the mobile app): the page then sets up without data, so it needs the
+ *   `loading` skeleton, and a redirect that depends on the data has to `watch` it as well.
  * - The cache belongs to the signed-in user: it is emptied when they sign out or another user signs in.
  *
  * ```ts
@@ -305,7 +306,7 @@ export type CachedAsyncDataOptions<ResT, DataT = ResT> = Omit<AsyncDataOptions<R
   ttl?: number
   /** As `useCachedFetch`'s `persist`: also written to the app's storage when it provides one. Default `true`. */
   persist?: boolean
-  /** As `useCachedFetch`'s `instant`: `await` resolves at once with something on screen. Default: the app's config. */
+  /** As `useCachedFetch`'s `instant`: `await` does not wait for the request. Default: the app's config. */
   instant?: boolean
 }
 

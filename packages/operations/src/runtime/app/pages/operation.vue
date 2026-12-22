@@ -5,7 +5,7 @@ import type { OperationDto, OperationPublicVenueLayoutDto } from '../../../types
 import { operationsApi } from '../../utils/api'
 import { OPERATION_STATUS_LABELS } from '../../utils/status'
 import { OPERATIONS_VENUE_SURFACE } from '../../utils/venue'
-import { computed, createError, resolveComponent, surfaceClass, useFetch, useFormat, useModuleT, useOperationsTranslate, useRoute, useSeoMeta } from '#imports'
+import { computed, createError, resolveComponent, showError, surfaceClass, useCachedFetch, useFormat, useModuleT, useOperationsTranslate, useRoute, useSeoMeta, watch } from '#imports'
 
 defineOptions({ name: 'OperationDetailPage' })
 
@@ -19,17 +19,23 @@ const tr = useOperationsTranslate()
 const format = useFormat()
 const slug = computed(() => String(route.params.slug))
 
-const { data: operation, error } = await useFetch<OperationDto>(() => operationsApi.operation(slug.value), { key: `operations:detail:${slug.value}` })
+// The venue layout goes over the site map, once staff placed it on the map (or drew it there). A layout that cannot be
+// read only leaves the map without it. Both are asked for together.
+const [{ data: operation, error, loading }, { data: venue }] = await Promise.all([
+  useCachedFetch<OperationDto>(() => operationsApi.operation(slug.value), { key: `operations:detail:${slug.value}`, ttl: 0 }),
+  useCachedFetch<OperationPublicVenueLayoutDto>(() => operationsApi.venueLayout(slug.value), { key: `operations:venue:${slug.value}`, ttl: 0 }),
+])
 // The API also answers participants and staff for a non-public operation, but the public page exists for public ones only.
-if (!operation.value || !operation.value.public) {
-  throw createError({ statusCode: operation.value ? 404 : error.value?.statusCode ?? 404, statusMessage: t('notFound', 'Operation not found'), fatal: true })
-}
+const missing = computed(() => !loading.value && !operation.value?.public)
+const notFound = () => createError({ statusCode: operation.value ? 404 : error.value?.statusCode ?? 404, statusMessage: t('notFound', 'Operation not found'), fatal: true })
+if (missing.value) throw notFound()
+// The mobile app opens the page before the answer is there.
+watch(missing, (value) => {
+  if (value) showError(notFound())
+})
 
 useSeoMeta({ title: () => (operation.value ? tr(operation.value.name) : 'Operation') })
 
-// The venue layout over the site map, once staff placed it on the map (or drew it there). A layout that cannot be read
-// only leaves the map without it.
-const { data: venue } = await useFetch<OperationPublicVenueLayoutDto>(() => operationsApi.venueLayout(slug.value), { key: `operations:venue:${slug.value}` })
 const overlays = computed<MapViewerOverlay[]>(() => {
   const value = venue.value
   if (!value || !value.features.length || !isPlacedLayout(value, value.placement) || !operation.value) return []
@@ -45,7 +51,7 @@ const siteLocations = computed(() => {
 
 <template>
   <UContainer>
-    <UPage v-if="operation">
+    <UPage v-if="operation?.public">
       <UPageHeader
         :title="tr(operation.name)"
         :description="operation.hostName ? t('hostedBy', 'Hosted by {host}', { host: operation.hostName }) : undefined"
@@ -140,5 +146,15 @@ const siteLocations = computed(() => {
         </div>
       </UPageBody>
     </UPage>
+    <div
+      v-else-if="loading"
+      class="flex flex-col gap-6 py-8"
+      aria-busy="true"
+    >
+      <USkeleton class="h-9 w-2/3" />
+      <USkeleton class="h-5 w-full" />
+      <USkeleton class="h-48 w-full" />
+      <USkeleton class="h-24 w-full" />
+    </div>
   </UContainer>
 </template>

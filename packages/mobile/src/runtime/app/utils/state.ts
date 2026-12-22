@@ -6,6 +6,8 @@ export const useOverlayCount = () => useState('mobile:overlays', () => 0)
 export const useSuppressCount = () => useState('mobile:suppressed', () => 0)
 /** Whether the splash screen is up (set by the splash plugin). */
 export const useSplashVisible = () => useState('mobile:splash', () => false)
+/** Whether the current route's page takes long to load: the `mobile` layout shows a skeleton (set by the mobile plugin). */
+export const usePageLoading = () => useState('mobile:page-loading', () => false)
 
 /** What one `useMobileNavbarActions()` call shows: its actions, on the path of the page that made it. */
 export interface NavbarActionsEntry {

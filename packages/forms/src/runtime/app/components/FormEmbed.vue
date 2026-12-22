@@ -60,16 +60,7 @@ async function unlock() {
     :class="['not-prose', props.class]"
     data-form-embed
   >
-    <div
-      v-if="loading"
-      class="space-y-4"
-      aria-busy="true"
-    >
-      <USkeleton class="h-10 w-full" />
-      <USkeleton class="h-10 w-full" />
-      <USkeleton class="h-24 w-full" />
-      <USkeleton class="h-10 w-32" />
-    </div>
+    <FormSkeleton v-if="loading" />
 
     <UAlert
       v-else-if="mode === 'not-found'"
@@ -121,12 +112,16 @@ async function unlock() {
         </form>
       </UCard>
 
-      <FormRenderer
-        v-else
-        :slug="props.slug"
-        :password="unlocked || undefined"
-        :locale="props.locale"
-      />
+      <Suspense v-else>
+        <FormRenderer
+          :slug="props.slug"
+          :password="unlocked || undefined"
+          :locale="props.locale"
+        />
+        <template #fallback>
+          <FormSkeleton />
+        </template>
+      </Suspense>
     </template>
   </div>
 </template>

@@ -279,8 +279,8 @@ export default defineNuxtModule<ModuleOptions>({
     }
     const publicConfig = nuxt.options.runtimeConfig.public as { mobile?: Partial<MobilePublicConfig> }
     publicConfig.mobile = defu(publicConfig.mobile, publicDefaults) as MobilePublicConfig
-    // `useCachedFetch` / `useCachedAsyncData` (`@frigear-nu/ui`): in the app, `await` resolves at once when there is
-    // something to show (a stale or restored response), so pages render without waiting for the network, also offline.
+    // `useCachedFetch` / `useCachedAsyncData` (`@frigear-nu/ui`): in the app, `await` never waits for the request,
+    // so every page opens at once, with what is remembered or its skeleton, also on a slow connection and offline.
     // The website keeps `useFetch`'s waiting. An app can set `runtimeConfig.public.cachedFetch.instant: false`.
     const cachedFetchConfig = nuxt.options.runtimeConfig.public as { cachedFetch?: { instant?: boolean } }
     cachedFetchConfig.cachedFetch = defu(cachedFetchConfig.cachedFetch, { instant: true })

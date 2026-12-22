@@ -2,7 +2,7 @@ import { emptyRepeatRow, repeatLimits } from '../../utils/repeat'
 import { mapFileAnswer } from '../../utils/file-answers'
 import type { FormAccessInfoDto, FormDefinition, FormField, PublicFormDto, SubmitResponse } from '../../../types'
 import { formsApi, resolveVisibility, translate } from '../../utils'
-import { $fetch, computed, toValue, useCopyToClipboard, useFetch, useLocaleLink, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig } from '#imports'
+import { $fetch, computed, toValue, useCachedFetch, useCopyToClipboard, useFetch, useLocaleLink, useModuleT, useNuxtApp, useRequestURL, useRuntimeConfig } from '#imports'
 import type { MaybeRefOrGetter } from '#imports'
 
 /** Locale for translated form content: `@nuxtjs/i18n`'s when installed, otherwise `en`. */
@@ -31,9 +31,12 @@ export function useForm(slug: MaybeRefOrGetter<string>, password?: MaybeRefOrGet
   })
 }
 
-/** Loads what the public page needs to choose between the form, a password/sign-in gate and "not found". */
+/**
+ * Loads what the public page needs to choose between the form, a password/sign-in gate and "not found". Awaiting it
+ * does not wait in the mobile app (`useCachedFetch`'s `instant`): show a skeleton while `loading`.
+ */
 export function useFormAccess(slug: MaybeRefOrGetter<string>) {
-  return useFetch<FormAccessInfoDto>(() => formsApi.access(toValue(slug)), { key: `forms:access:${toValue(slug)}` })
+  return useCachedFetch<FormAccessInfoDto>(() => formsApi.access(toValue(slug)), { key: `forms:access:${toValue(slug)}`, ttl: 0, persist: false })
 }
 
 /** Initial answers: empty arrays for files, `false` for checkboxes, everything else unset. */

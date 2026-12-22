@@ -51,3 +51,8 @@ html.mobile-chrome-native.mobile-has-tabbar {
 .mobile-slideover [data-slot='close'] {
   margin-top: env(safe-area-inset-top, 0px);
 }
+
+/* A slow page: the layout's skeleton instead of the page the user left, which stays mounted until the new one is ready. */
+[data-mobile-page-loading] > :not(.mobile-page-skeleton) {
+  display: none !important;
+}

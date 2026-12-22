@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { helpCenterApi } from '../../utils/api'
-import type { HelpArticleDetailDto, HelpArticleSummaryDto, HelpCategoryDto, HelpChecklistDto } from '../../../types'
-import { computed, toValue, useAuth, useCachedAsyncData, useId, useRequestFetch, useUserSession } from '#imports'
+import type { HelpArticleDetailDto, HelpArticleSummaryDto, HelpCategoryDto, HelpCenterOverviewDto, HelpChecklistDto } from '../../../types'
+import { computed, primeCachedFetch, toValue, useAuth, useCachedAsyncData, useId, useNuxtApp, useRequestFetch, useUserSession } from '#imports'
 
 /**
  * How long (ms) a remembered help-center response is reused when a page mounts again without asking the server. The
@@ -24,7 +24,7 @@ export type UseHelpCenterOptions = {
  * showed to one user is never reused for another after a sign-in or sign-out. A client that is signed in without a
  * session user (a bearer token, the mobile app) gets a key of its own per call and shares nothing.
  */
-function useHelpCenterOwner(options: UseHelpCenterOptions) {
+export function useHelpCenterOwner(options: UseHelpCenterOptions = {}) {
   const session = useUserSession()
   const auth = useAuth()
   const instance = useId()
@@ -34,6 +34,48 @@ function useHelpCenterOwner(options: UseHelpCenterOptions) {
     if (id !== undefined && id !== null && id !== '') return `user:${id}`
     return auth.status.value === 'signed-in' ? `unknown:${instance}` : 'anonymous'
   })
+}
+
+/** The fetch key of the overview, per owner (`useHelpCenterOwner`). */
+export const helpCenterOverviewKey = (who: string) => `help-center:overview:${who}`
+
+/**
+ * Everything the start page shows, in one request. The browser also remembers the categories and each category's
+ * articles from it, so the category opened next shows without a request of its own.
+ */
+export function useHelpCenterOverview(options: UseHelpCenterOptions = {}) {
+  const nuxtApp = useNuxtApp()
+  const requestFetch = useRequestFetch()
+  const who = useHelpCenterOwner(options)
+  const asyncData = useCachedAsyncData<HelpCenterOverviewDto>(
+    () => helpCenterOverviewKey(who.value),
+    async () => {
+      const owner = who.value
+      const overview = await requestFetch<HelpCenterOverviewDto>(helpCenterApi.overview, { query: { public: options.public ? 1 : undefined } })
+      if (import.meta.client) {
+        nuxtApp.runWithContext(() => {
+          primeCachedFetch(`help-center:categories:${owner}`, overview.categories)
+          for (const { slug } of overview.categories) {
+            primeCachedFetch(`help-center:articles:${owner}:${slug}`, overview.articles.filter(article => article.categorySlug === slug))
+          }
+        })
+      }
+      return overview
+    },
+    // The viewer's checklists change as they read; what visitors read is the same for everyone.
+    { lazy: options.lazy, ttl: options.public ? HELP_CENTER_TTL : CHECKLISTS_TTL, watch: [who] },
+  )
+  const result = {
+    categories: computed(() => asyncData.data.value?.categories ?? []),
+    articles: computed(() => asyncData.data.value?.articles ?? []),
+    faqs: computed(() => asyncData.data.value?.faqs ?? []),
+    checklists: computed(() => asyncData.data.value?.checklists ?? []),
+    status: asyncData.status,
+    error: asyncData.error,
+    refresh: asyncData.refresh,
+    loading: asyncData.loading,
+  }
+  return Object.assign(asyncData.then(() => result), result)
 }
 
 /**
