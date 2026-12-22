@@ -216,9 +216,9 @@ break `apps/website`.
 
 ### CI
 
-`.github/workflows/ci.yml` runs on pull requests and in the merge queue: one `Lint & build` job (lint, then a build
-of the packages Turbo considers affected, changed packages plus their dependents, and their dependencies, not the
-apps) and four `Test (n/4)` jobs, each with a 10 minute ceiling. Tests run in two tiers: a pull request tests only the
+`.github/workflows/ci.yml` runs on pull requests and in the merge queue: a `Lint` job, a `Build packages`
+job (the packages Turbo considers affected, changed packages plus their dependents, and their dependencies, not the
+apps) and four `Test (n/4)` jobs, each with a 10 minute ceiling (15 for the build). Tests run in two tiers: a pull request tests only the
 packages it changes (`--changed`), the merge queue tests the changed packages plus all their dependents (`--affected`)
 before anything reaches `main`. Merge through the queue; label a PR `full-ci` to get the queue's set on its next push. It does not run typecheck; the deploy preview
 builds the apps of collaborator PRs. Almost all test time is `@nuxt/test-utils/e2e` files,
