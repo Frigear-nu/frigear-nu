@@ -190,6 +190,8 @@ interface ModulePageDefinition {
   path: string | undefined
   /** The page component, relative to the module's `resolver`. */
   file: string
+  /** Route meta, for example `{ footer: false }` to hide the site footer. */
+  meta?: NuxtPage['meta']
 }
 ```
 

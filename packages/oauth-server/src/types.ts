@@ -93,6 +93,8 @@ export type OAuthScopeDefinition = {
   labelKey?: string
   /** One line explaining what the application can do with it. */
   description?: string
+  /** i18n key of the description. */
+  descriptionKey?: string
   /** Iconify name, e.g. `i-lucide-receipt`. */
   icon?: string
   /**

@@ -343,6 +343,13 @@ describe('oauth-server (authenticated, database-backed)', async () => {
       ])
     })
 
+    it('keeps the host\'s own label for a permission a module translates', async () => {
+      const app = await createApp()
+      const query = authorizeQuery(app.clientId, pkce().challenge, { scope: 'openid profile:read' })
+      const consent = await ok(await json(staff.cookie, 'GET', `${oauthServerApi.consent}?${query}`))
+      expect([...consent.scopes, ...consent.unavailable]).toEqual([{ name: 'openid' }, { name: 'profile:read', label: 'Read who you are' }])
+    })
+
     it('grants a staff scope to staff, and shows it as unavailable to everyone else', async () => {
       const app = await createApp({ allowedRoles: [] })
       const member = await user('Plain')

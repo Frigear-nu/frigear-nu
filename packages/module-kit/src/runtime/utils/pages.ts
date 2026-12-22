@@ -28,6 +28,8 @@ export interface ModulePageDefinition {
   path: string | undefined
   /** The page component, relative to the module's `resolver` (for example `./runtime/app/pages/events.vue`). */
   file: string
+  /** Route meta, for example `{ footer: false }` to hide the site footer of the base layer's layouts. */
+  meta?: NuxtPage['meta']
 }
 
 /**
@@ -42,7 +44,7 @@ export function addModulePages(moduleName: string, resolver: ReturnType<typeof c
     for (const page of pages) {
       if (!page.path || taken.has(page.path)) continue
       taken.add(page.path)
-      existing.push(defineModulePage(moduleName, { name: page.name, path: page.path, file: resolver.resolve(page.file) }))
+      existing.push(defineModulePage(moduleName, { name: page.name, path: page.path, file: resolver.resolve(page.file), ...(page.meta ? { meta: page.meta } : {}) }))
     }
   })
 }

@@ -300,5 +300,12 @@
         }
       }
     }
+  },
+  "oauthServer": {
+    "authorize": {
+      "areas": {
+        "frigear-id": "Frigear ID"
+      }
+    }
   }
 }

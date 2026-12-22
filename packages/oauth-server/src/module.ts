@@ -213,6 +213,7 @@ export default defineNuxtModule<ModuleOptions>({
         label: scope.label,
         labelKey: scope.labelKey,
         description: scope.description,
+        descriptionKey: scope.descriptionKey,
         icon: scope.icon,
         service: scope.service,
         permissions: scope.permissions ?? [],
@@ -421,7 +422,7 @@ export default defineNuxtModule<ModuleOptions>({
     ])
 
     addModulePages(MODULE_NAME, resolver, [
-      { name: 'oauth-authorize', path: settings.pages?.authorize !== false ? authorizePath : undefined, file: './runtime/app/pages/authorize.vue' },
+      { name: 'oauth-authorize', path: settings.pages?.authorize !== false ? authorizePath : undefined, file: './runtime/app/pages/authorize.vue', meta: { footer: false } },
       { name: 'oauth-admin', path: adminPath, file: './runtime/app/pages/admin.vue' },
       { name: 'oauth-admin-scopes', path: scopesPath, file: './runtime/app/pages/scopes.vue' },
       { name: 'oauth-applications', path: applicationsPath, file: './runtime/app/pages/applications.vue' },
