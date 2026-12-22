@@ -1,0 +1,36 @@
+{
+  "name": "@frigear-nu/showoff",
+  "private": true,
+  "type": "module",
+  "description": "The showoff video of the website: demo data, Playwright recordings, Remotion composition.",
+  "scripts": {
+    "seed": "tsx scripts/seed.ts",
+    "record": "tsx scripts/record.ts",
+    "music": "tsx scripts/music.ts",
+    "slots": "tsx scripts/slots.ts",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Showoff out/showoff-en.mp4 && remotion render src/index.ts ShowoffBoard out/showoff-board-en.mp4",
+    "render:board": "remotion render src/index.ts ShowoffBoard out/showoff-board-en.mp4",
+    "still": "remotion still src/index.ts Showoff",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.540",
+    "@remotion/google-fonts": "4.0.540",
+    "@remotion/transitions": "4.0.540",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.540"
+  },
+  "devDependencies": {
+    "@frigear-nu/eslint-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "^19.2.0",
+    "eslint": "catalog:",
+    "playwright": "1.65.2",
+    "tsx": "^4.23.16",
+    "typescript": "catalog:"
+  }
+}
