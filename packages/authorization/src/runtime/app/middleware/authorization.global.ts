@@ -11,8 +11,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!rule) return
 
   const authorization = useAuthorization()
-  const access = await authorization.ensure()
-  const response = evaluateRule(rule, !!access, permission => authorization.can(permission))
+  const evaluate = () => evaluateRule(rule, !!authorization.access.value, permission => authorization.can(permission))
+  // Client mode at start: the token's claim opens the page at once. What it does not open waits for the issuer, whose
+  // answer may be newer.
+  if (authorization.provisional.value && evaluate().authorized) return
+
+  await authorization.ensure()
+  const response = evaluate()
   if (response.authorized) return
 
   // Guests go to the sign-in page, which sends them back here (`?redirect=`) once signed in.

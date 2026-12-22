@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { defineSharedPolicy } from '@frigear-nu/auth/policies'
 import type { AccessDto } from '@frigear-nu/auth/policies'
-import { accessAllows, collectSharedPolicies } from '../../src/runtime/utils/access'
+import { accessAllows, collectSharedPolicies, samePermissions } from '../../src/runtime/utils/access'
 
 const access: AccessDto = { kind: 'session', scopes: [], permissions: ['posts:read', 'posts:update'], roles: ['editor'] }
 
@@ -39,5 +39,15 @@ describe('client can()', () => {
     const one = defineSharedPolicy('posts:read', () => undefined)
     const two = defineSharedPolicy('posts:update', () => undefined)
     expect(collectSharedPolicies({ one, list: [two], other: { permission: 'x:y' }, value: 1 })).toEqual([one, two])
+  })
+})
+
+describe('samePermissions', () => {
+  it('ignores the order and what is not a permission', () => {
+    expect(samePermissions(access, { kind: 'oauth', scopes: ['openid'], permissions: ['posts:update', 'posts:read'] })).toBe(true)
+    expect(samePermissions(access, { ...access, permissions: ['posts:read'] })).toBe(false)
+    expect(samePermissions(access, { ...access, permissions: ['posts:read', 'posts:delete'] })).toBe(false)
+    expect(samePermissions(access, null)).toBe(false)
+    expect(samePermissions(null, null)).toBe(true)
   })
 })
