@@ -15,6 +15,9 @@ interface EventSummary {
   requiresMembership: 'any' | string[] | null
 }
 
+// `hideEmpty`: no section at all when nothing is coming up (the start screen).
+const { hideEmpty = false } = defineProps<{ hideEmpty?: boolean }>()
+
 const { t, locale } = useI18n()
 const format = useFormat()
 const host = useMobileHost()
@@ -45,7 +48,10 @@ const open = (slug: string) => host.open(hostPath(`/events/${encodeURIComponent(
 </script>
 
 <template>
-  <section class="flex flex-col gap-3">
+  <section
+    v-if="!hideEmpty || loading || error || items.length"
+    class="flex flex-col gap-3"
+  >
     <h2 class="text-lg font-semibold text-highlighted">
       {{ t('app.home.events.title') }}
     </h2>
