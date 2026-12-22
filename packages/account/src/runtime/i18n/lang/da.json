@@ -98,7 +98,7 @@
       },
       "locale": {
         "label": "Sprog",
-        "description": "Det sprog, vi skriver til dig på: e-mails, sms'er og notifikationer.",
+        "description": "Det sprog, vi viser siden på og skriver til dig på: e-mails, sms'er og notifikationer.",
         "none": "Ikke valgt"
       },
       "nickname": {

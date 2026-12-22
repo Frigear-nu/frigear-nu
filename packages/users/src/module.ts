@@ -8,7 +8,7 @@ import {
   defineNuxtModule,
   hasNuxtModule,
 } from '@nuxt/kit'
-import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
+import { addModuleRoutes, extendDatabaseTable, registerDatabaseTable, registerSearchIndex, registerLocales, registerTailwindSource, resolvePagePath, addOptionalMenuSource, addModulePages, defineVirtualRegistry, inlineModuleRuntime, isClientOnlyApp, readLocaleRouting, serverModuleDependencies } from '@frigear-nu/module-kit/utils'
 import { AUTH_WIDGET_AREAS, registerAccess, setAuthUserStore } from '@frigear-nu/auth/utils'
 import { resolveAuthMode } from '@frigear-nu/auth/mode'
 import { setNotifyRecipientStore } from '@frigear-nu/notify/utils'
@@ -286,10 +286,11 @@ export default defineNuxtModule<ModuleOptions>({
       // it). Only with i18n, whose plugin it waits for (`dependsOn`); without it there is no language to save.
       if (hasNuxtModule('@nuxtjs/i18n', nuxt)) {
         addPlugin({ src: resolver.resolve('./runtime/app/plugins/remember-locale.client'), mode: 'client' })
-        // A signed-in user whose saved language is not the page's gets a toast offering to switch (once per session).
+        // Shows the site in a signed-in user's saved language, redirecting on the server before anything renders.
         // Not in client mode, where `@frigear-nu/auth` shows the app in the saved language itself.
-        if (hasNuxtModule('@nuxt/ui', nuxt) && resolveAuthMode(nuxt) !== 'client') {
-          addPlugin({ src: resolver.resolve('./runtime/app/plugins/offer-locale.client'), mode: 'client' })
+        if (resolveAuthMode(nuxt) !== 'client') {
+          nuxt.options.runtimeConfig.public.users!.localeRouting = readLocaleRouting(nuxt)
+          addPlugin(resolver.resolve('./runtime/app/plugins/apply-locale'))
         }
       }
       // Applications that sign in here get `users.locale` as the OIDC `locale` claim.
@@ -297,6 +298,21 @@ export default defineNuxtModule<ModuleOptions>({
         addNitroPlugin(resolver.resolve('./runtime/server/plugins/oauth-claims'))
       }
     })
+    addTypeTemplate({
+      filename: 'types/users-locale.d.ts',
+      getContents: () => `declare module '#app' {
+  interface RuntimeNuxtHooks {
+    /**
+     * The visitor picked a language in the site's language menu. Call it before navigating there: a signed-in user's
+     * choice is saved on their account and applies at once.
+     */
+    'users:locale:choose': (locale: string) => void | Promise<void>
+  }
+}
+
+export {}
+`,
+    }, { nuxt: true })
     // Signed in with frigear.nu: its `locale` claim becomes the user's language here.
     if (server) addNitroPlugin(resolver.resolve('./runtime/server/plugins/frigear-locale'))
 

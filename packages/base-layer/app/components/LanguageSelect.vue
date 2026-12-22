@@ -6,6 +6,12 @@ const multiLocale = useRuntimeConfig().public.multiLocale === true
 const route = useRoute()
 const { localizePath } = useContentLocale()
 
+// `@frigear-nu/users`, when installed, saves a signed-in user's choice, so the page is not switched back to the language
+// saved before. Nothing listens without it.
+const { hooks } = useNuxtApp()
+const announceChoice = (code: string) =>
+  (hooks as unknown as { callHook: (name: 'users:locale:choose', locale: string) => Promise<void> | void }).callHook('users:locale:choose', code)
+
 const languageToCountry: Record<string, string> = {
   ar: 'sa', bn: 'bd', ca: 'es', ckb: 'iq', cs: 'cz', da: 'dk',
   el: 'gr', en: 'gb', et: 'ee', he: 'il', hi: 'in', hy: 'am',
@@ -26,8 +32,10 @@ function getEmojiFlag(loc: string): string {
 const items = computed<DropdownMenuItem[]>(() =>
   (locales.value || []).map(l => ({
     label: l.name,
-    onClick: () => {
-      return navigateTo(localizePath(route.path, l.code))
+    onClick: async () => {
+      await announceChoice(l.code)
+      // The same page, so it replaces this one in the history: going back would redirect here again.
+      return navigateTo({ path: localizePath(route.path, l.code), query: route.query, hash: route.hash }, { replace: true })
     },
     active: l.code === locale.value,
     // stash the code so the trailing slot can look up the flag

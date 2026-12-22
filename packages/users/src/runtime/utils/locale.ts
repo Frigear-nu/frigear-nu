@@ -1,5 +1,7 @@
 // The language rule of `@frigear-nu/users`, framework free so the server schemas, the profile page and other modules
 // share it.
+import { localizePath } from '@frigear-nu/module-kit/locale-path'
+import type { LocaleRouting } from '@frigear-nu/module-kit/locale-path'
 
 /** The longest language tag stored on a user. */
 export const USER_LOCALE_MAX_LENGTH = 20
@@ -20,17 +22,27 @@ export function normalizeUserLocale(value: unknown, known: readonly string[] = [
   return USER_LOCALE_PATTERN.test(tag) ? tag : null
 }
 
-/**
- * The saved language (`users.locale`) to offer a signed-in user, as the app spells it: one of the app's locales
- * (`known`) other than the one the page is shown in (`current`). `null` when there is nothing to offer.
- */
-export function userLocaleToOffer(saved: unknown, current: string | null | undefined, known: readonly string[]): string | null {
-  if (!known.length || !current) return null
-  const code = normalizeUserLocale(saved, known)
-  return code && code.toLowerCase() !== current.toLowerCase() ? code : null
+/** `path` (query and hash included) as `locale` shows it: its locale prefix replaced by that of `locale`, if it has one. */
+export function pathInLocale(path: string, locale: string, routing: LocaleRouting): string {
+  const pathname = path.split(/[?#]/)[0]!
+  const rest = path.slice(pathname.length)
+  const [, first = '', ...segments] = pathname.split('/')
+  const unprefixed = routing.locales.includes(first) ? `/${segments.join('/')}` : pathname
+  const localized = localizePath(unprefixed || '/', locale, routing)
+  // The site's root in another locale is `/en`, not `/en/`.
+  return `${unprefixed === '/' && localized !== '/' ? localized.replace(/\/$/, '') : localized}${rest}`
 }
 
-/** The `sessionStorage` key that remembers an answered offer of `locale` to `userId`, so it is not made again. */
-export function userLocaleOfferKey(userId: unknown, locale: string): string {
-  return `users:locale-offer:${String(userId)}:${locale}`
+/**
+ * Where a signed-in user who asks for `path` goes instead to read it in their saved language (`users.locale`), or
+ * `null` to stay. Only a path without a locale prefix moves: it is in the default locale because nobody chose one, while
+ * `/en/...` was chosen by whoever wrote the link. So a user of the default locale never moves, nor does anyone under
+ * `prefix` (every path names its locale) or `no_prefix` (none does).
+ */
+export function userLocaleRedirect(path: string, saved: unknown, routing: LocaleRouting | null | undefined): string | null {
+  if (routing?.strategy !== 'prefix_except_default' && routing?.strategy !== 'prefix_and_default') return null
+  const locale = normalizeUserLocale(saved, routing.locales)
+  if (!locale || !routing.locales.length || locale === routing.defaultLocale) return null
+  if (routing.locales.includes(path.split(/[?#]/)[0]!.split('/')[1] ?? '')) return null
+  return pathInLocale(path, locale, routing)
 }

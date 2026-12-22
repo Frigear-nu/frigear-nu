@@ -25,7 +25,8 @@ const { $i18n } = useNuxtApp() as unknown as { $i18n?: { locales: { value: Array
 // The app's languages (`@nuxtjs/i18n`): the only ones the server accepts for `locale`. Without i18n the row is hidden.
 const localeItems = computed(() => {
   const locales = ($i18n?.locales.value ?? []).map(locale => typeof locale === 'string' ? { value: locale, label: locale } : { value: locale.code, label: locale.name || locale.code })
-  return locales.length ? [{ value: NO_LOCALE, label: t('locale.none', 'Not set') }, ...locales] : []
+  // "Not set" only while it is: an emptied language is filled in again with the page's right away.
+  return locales.length && !sessionText('locale') ? [{ value: NO_LOCALE, label: t('locale.none', 'Not set') }, ...locales] : locales
 })
 
 const baseSchema = z.object({
@@ -215,7 +216,7 @@ async function onChangeEmail() {
           v-if="localeItems.length"
           name="locale"
           :label="t('locale.label', 'Language')"
-          :description="t('locale.description', 'The language we write to you in: emails, texts and notifications.')"
+          :description="t('locale.description', 'The language we show you the site in and write to you in: emails, texts and notifications.')"
         >
           <USelect
             v-model="state.locale"

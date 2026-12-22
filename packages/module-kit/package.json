@@ -59,6 +59,11 @@
       "import": "./src/runtime/server/index.ts",
       "default": "./src/runtime/server/index.ts"
     },
+    "./locale-path": {
+      "types": "./src/runtime/server/locale-path.ts",
+      "import": "./src/runtime/server/locale-path.ts",
+      "default": "./src/runtime/server/locale-path.ts"
+    },
     "./secret": {
       "types": "./src/runtime/server/secret.ts",
       "import": "./src/runtime/server/secret.ts",
@@ -95,6 +100,9 @@
       ],
       "server": [
         "./src/runtime/server/index.ts"
+      ],
+      "locale-path": [
+        "./src/runtime/server/locale-path.ts"
       ],
       "secret": [
         "./src/runtime/server/secret.ts"
@@ -146,6 +154,11 @@
         "import": "./dist/runtime/server/index.js",
         "default": "./dist/runtime/server/index.js"
       },
+      "./locale-path": {
+        "types": "./dist/runtime/server/locale-path.d.ts",
+        "import": "./dist/runtime/server/locale-path.js",
+        "default": "./dist/runtime/server/locale-path.js"
+      },
       "./secret": {
         "types": "./dist/runtime/server/secret.d.ts",
         "import": "./dist/runtime/server/secret.js",
@@ -183,6 +196,9 @@
         ],
         "server": [
           "./dist/runtime/server/index.d.ts"
+        ],
+        "locale-path": [
+          "./dist/runtime/server/locale-path.d.ts"
         ],
         "secret": [
           "./dist/runtime/server/secret.d.ts"
