@@ -5,9 +5,10 @@
 definePageMeta({
   // No navbar or tab bar: the hero starts under the status bar (the layout pads the top inset), as an app's start screen.
   mobile: { navbar: false, tabBar: false },
-  // Already signed in when the app starts: straight to the Home tab, without rendering (and fetching for) this page.
+  // Already signed in when the app starts: straight to the Home tab, without rendering (and fetching for) this page. Only
+  // with `access`: without it the guard of the Home tab sends the visitor back here, and the two would redirect forever.
   middleware: (to) => {
-    if (useUserSession().loggedIn.value) return navigateTo(useSignedInTarget()(to), { replace: true })
+    if (useUserSession().loggedIn.value && useAuthorization().access.value) return navigateTo(useSignedInTarget()(to), { replace: true })
   },
 })
 

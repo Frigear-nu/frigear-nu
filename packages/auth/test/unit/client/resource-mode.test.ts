@@ -90,7 +90,7 @@ describe('loadIssuerAccess in resource mode', () => {
     const request = (async () => {
       throw Object.assign(new Error('503'), { statusCode: 503 })
     }) as IssuerAccessRequest
-    const client = { getAccessToken: async () => token }
+    const client = { getAccessToken: async () => token, getTokens: async () => null }
     await expect(loadIssuerAccess({ client, request, issuer: ORIGIN, claimFallback: false })).resolves.toBeNull()
     // Client mode keeps its fallback.
     await expect(loadIssuerAccess({ client, request, issuer: 'https://id.example.test' })).resolves.toMatchObject({ permissions: ['issuer:only'] })
