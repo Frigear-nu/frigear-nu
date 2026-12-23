@@ -78,7 +78,7 @@
     "@frigear-nu/notify": "workspace:^",
     "@nuxt/kit": "catalog:",
     "defu": "^6.1.7",
-    "nuxt-email-renderer": "^4.1.2"
+    "nuxt-email-renderer": "^4.2.2"
   },
   "devDependencies": {
     "@nuxt/devtools": "catalog:",

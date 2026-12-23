@@ -52,8 +52,8 @@
     "@frigear-nu/ui": "workspace:*",
     "@frigear-nu/users": "workspace:*",
     "@frigear-nu/widget": "workspace:*",
-    "@iconify-json/lucide": "^1.2.165",
-    "@iconify-json/simple-icons": "^1.2.106",
+    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/simple-icons": "^1.2.107",
     "@libsql/client": "^0.18.0",
     "@nuxt/content": "catalog:",
     "@nuxt/fonts": "^1.2.2",
@@ -64,9 +64,9 @@
     "@paralleldrive/cuid2": "^3.3.0",
     "@pinia/colada": "^1.4.9",
     "@pinia/colada-nuxt": "^1.2.1",
-    "@pinia/nuxt": "^1.0.3",
-    "@sentry/nuxt": "^11.27.0",
-    "@takumi-rs/wasm": "^2.23.1",
+    "@pinia/nuxt": "^1.0.4",
+    "@sentry/nuxt": "^11.29.0",
+    "@takumi-rs/wasm": "^2.23.2",
     "@vueuse/core": "^15.1.0",
     "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
@@ -85,7 +85,7 @@
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vue-tsc": "catalog:",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "packageManager": "pnpm@12.10.0"
 }

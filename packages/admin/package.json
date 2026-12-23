@@ -87,7 +87,7 @@
     "@frigear-nu/ui": "workspace:^",
     "@frigear-nu/widget": "workspace:^",
     "@nuxt/kit": "catalog:",
-    "nuxt-auth-utils": "^0.6.4"
+    "nuxt-auth-utils": "^0.6.5"
   },
   "devDependencies": {
     "@nuxt/devtools": "catalog:",
