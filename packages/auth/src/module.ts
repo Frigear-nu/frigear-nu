@@ -423,8 +423,8 @@ function setupServerMode(options: ModuleOptions, nuxt: Nuxt, resolver: ReturnTyp
     nuxt.options.auth.webAuthn = false
   }
   else {
-    // `@simplewebauthn/server` 13 loads `@peculiar/x509`, whose tsyringe throws at import without the
-    // `reflect-metadata` polyfill. x509 imports it for its side effect only, and Nitro tree-shakes side effects of
+    // `@simplewebauthn/server` 13 and 14 load `@peculiar/x509`, whose tsyringe throws at import without the
+    // `reflect-metadata` polyfill. It is imported for its side effect only, and Nitro tree-shakes side effects of
     // modules not listed in `moduleSideEffects`, so the server bundle would crash on startup (Cloudflare Workers).
     // Nitro v3 has no `moduleSideEffects` (Nuxt warns about it) and keeps the side effects of such imports.
     if (getNitroVersion(nuxt) !== 3) {
