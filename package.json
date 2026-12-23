@@ -50,8 +50,8 @@
   "devDependencies": {
     "h3": "catalog:",
     "oxc-parser": "catalog:",
-    "release-it": "^21.2.0",
-    "turbo": "^2.11.14",
-    "wrangler": "^4.173.1"
+    "release-it": "^21.3.0",
+    "turbo": "^2.11.17",
+    "wrangler": "^4.176.0"
   }
 }

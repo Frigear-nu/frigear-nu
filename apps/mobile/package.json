@@ -58,10 +58,10 @@
     "@frigear-nu/shifts": "workspace:*",
     "@frigear-nu/ui": "workspace:*",
     "@frigear-nu/widget": "workspace:*",
-    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/lucide": "^1.2.168",
     "@nuxt/ui": "catalog:",
     "@nuxtjs/i18n": "catalog:",
-    "@nuxtjs/mdc": "^0.23.5",
+    "@nuxtjs/mdc": "^0.23.7",
     "nuxt": "catalog:",
     "tailwindcss": "^4.3.5",
     "uqr": "^0.1.3"

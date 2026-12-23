@@ -30,7 +30,10 @@ overrides:
   '@nuxt/kit': 4.7.1
   '@nuxt/schema': 4.7.1
   confbox: ^0.3.2
-  vue: ^3.5.47
+  vue: ^3.5.48
+  # `nuxt db generate` of 0.10.17 looks for the schema in `node_modules/.cache/nuxt/.nuxt` with Nuxt 4.7 and fails
+  # ("Cannot resolve entry module"). Install-only as well. Remove once a later release generates migrations again.
+  '@nuxthub/core': 0.10.16
 
 # One Nuxt toolchain for the whole workspace: every app and package references these as `catalog:`, so pnpm
 # resolves a single copy of each (instead of one per package with its own peer set).
@@ -38,8 +41,8 @@ catalog:
   nuxt: ^4.6.4
   '@nuxt/kit': ^4.6.4
   '@nuxt/schema': ^4.6.4
-  '@nuxt/ui': ^4.13.2
-  '@nuxthub/core': ^0.10.15
+  '@nuxt/ui': ^4.13.3
+  '@nuxthub/core': ^0.10.16
   '@nuxt/module-builder': ^1.0.4
   '@nuxt/test-utils': ^4.5.0
   '@nuxt/devtools': ^4.3.0
@@ -48,7 +51,7 @@ catalog:
   '@nuxt/content': ^3.17.0
   '@nuxtjs/i18n': ^10.8.0
   vitest: ^5.1.2
-  vue-tsc: ^3.4.1
+  vue-tsc: ^3.4.4
   typescript: ^6.0.3
   eslint: ^10.17.0
   drizzle-orm: ^0.45.4
@@ -57,6 +60,4 @@ catalog:
   # Peers of @nuxt/test-utils (via nuxt): every package must resolve the same copies, or module-kit's test helpers
   # get a different test-utils instance than the test's setup() ("No context is available").
   h3: ^1.15.11
-  oxc-parser: ^0.162.0
-minimumReleaseAgeExclude:
-  - nuxt-email-renderer@4.1.1
+  oxc-parser: ^0.163.0
