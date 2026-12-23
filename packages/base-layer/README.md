@@ -103,3 +103,8 @@ the **Release** workflow with `base-layer`, or `pnpm exec release-it` from this 
 `pnpm pack --dry-run`. Only the paths in `files` are published; add new top-level folders there. Dependencies the layer
 needs at runtime belong in `dependencies`, not `devDependencies`. There is deliberately no `postinstall` script: it would
 run in every consumer's install.
+
+Public content pages and event detail pages generate a branded social card with the page title and the configured
+site logo. Content may set `seo.section` for the section label. Events show their localized date and place. Set
+`appConfig.seo.socialPreview.background`, `foreground` and `accent` to brand the card. An explicit page or site
+`seo.image` takes precedence.

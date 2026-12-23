@@ -11,6 +11,7 @@ declare module 'nuxt/schema' {
     seo?: {
       /** Emit hreflang alternates and `og:locale:alternate` on multi-locale sites (default `true`). */
       localeAlternates?: boolean
+      socialPreview?: { background?: string, foreground?: string, accent?: string }
     }
     socials?: Record<string, string>
     github?: {
@@ -30,6 +31,7 @@ declare module 'nuxt/schema' {
     seo?: {
       /** Emit hreflang alternates and `og:locale:alternate` on multi-locale sites (default `true`). */
       localeAlternates?: boolean
+      socialPreview?: { background?: string, foreground?: string, accent?: string }
     }
     socials?: Record<string, string>
     github?: {
