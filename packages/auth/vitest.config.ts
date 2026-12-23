@@ -9,6 +9,8 @@ export default defineConfig({
           name: 'unit',
           include: ['test/unit/**/*.{test,spec}.ts'],
           environment: 'node',
+          // Vitest only mocks `nuxt/server` in files it transforms (webauthn-ceremony.test.ts).
+          server: { deps: { inline: ['nuxt-auth-utils'] } },
         },
       },
       {

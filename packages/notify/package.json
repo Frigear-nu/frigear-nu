@@ -76,7 +76,7 @@
     "@nuxt/test-utils": "catalog:",
     "eslint": "catalog:",
     "nuxt": "catalog:",
-    "postal-mime": "^2.7.6",
+    "postal-mime": "^4.2.1",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vue-tsc": "catalog:"

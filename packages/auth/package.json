@@ -202,8 +202,8 @@
     "@frigear-nu/menu": "workspace:^",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:",
-    "@simplewebauthn/browser": "^13.0.0",
-    "@simplewebauthn/server": "^13.3.2"
+    "@simplewebauthn/browser": "^13.0.0 || ^14.0.0",
+    "@simplewebauthn/server": "^13.3.2 || ^14.0.2"
   },
   "devDependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
@@ -220,6 +220,8 @@
     "@nuxt/test-utils": "catalog:",
     "@nuxt/ui": "catalog:",
     "@nuxthub/core": "catalog:",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "iron-webcrypto": "^2.0.0",
