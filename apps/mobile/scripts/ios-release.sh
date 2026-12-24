@@ -55,6 +55,9 @@ pnpm exec frigear-mobile native --if-missing
 pnpm exec nuxt generate --dotenv "$ENV_FILE"
 pnpm exec cap sync ios
 
+# The archive is built without a certificate; only the export below signs for real, with Apple's cloud-managed
+# distribution certificate. With automatic signing here, every fresh CI machine creates another Apple Development
+# certificate, until the team reaches Apple's limit and the archive fails.
 echo "› Archiving build $BUILD_NUMBER"
 xcodebuild archive \
   -project ios/App/App.xcodeproj \
@@ -62,11 +65,23 @@ xcodebuild archive \
   -configuration Release \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
-  -allowProvisioningUpdates \
-  ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} \
+  CODE_SIGNING_ALLOWED=NO \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   ${TEAM_ARGS[@]+"${TEAM_ARGS[@]}"} \
   ${VERSION_ARGS[@]+"${VERSION_ARGS[@]}"}
+
+# The export takes the app's entitlements from its signature, so sign it ad hoc (no certificate) to carry them over.
+# Nested code goes first: codesign refuses an app with unsigned frameworks.
+APP="$ARCHIVE/Products/Applications/App.app"
+for item in "$APP"/Frameworks/*; do
+  [[ -e "$item" ]] && codesign --force --sign - "$item"
+done
+codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
+SIGNED_ENTITLEMENTS="$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)"
+if [[ "$SIGNED_ENTITLEMENTS" != *com.apple.developer.nfc.readersession.formats* ]]; then
+  echo "✗ The archived app lost its NFC entitlement; not exporting it." >&2
+  exit 1
+fi
 
 EXPORT_OPTIONS="$OUT/ExportOptions.plist"
 cp ios/ExportOptions.plist "$EXPORT_OPTIONS"
