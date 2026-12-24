@@ -2,7 +2,9 @@ name: Mobile TestFlight
 
 # Builds the Frigear app (apps/mobile) from main against production and uploads it to TestFlight, when the app or a
 # package it uses changed. Signing uses an App Store Connect API key and Apple's cloud-managed distribution
-# certificate: no certificates or profiles are stored here. The work is in apps/mobile/scripts/ios-release.sh.
+# certificate: no certificates or profiles are stored here. Only the export is signed: the archive must not be, or every
+# run creates a development certificate until the team is at Apple's limit. The work is in
+# apps/mobile/scripts/ios-release.sh.
 #
 # Setup (apps/mobile/AGENTS.md "TestFlight"):
 #   secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file's contents); variable: APPLE_TEAM_ID
