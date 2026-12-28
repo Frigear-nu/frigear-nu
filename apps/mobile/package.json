@@ -26,7 +26,7 @@
     "android:run": "frigear-mobile native --if-missing && nuxt generate && cap sync android && cap run android"
   },
   "dependencies": {
-    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@aparajita/capacitor-secure-storage": "^9.0.0",
     "@capacitor/action-sheet": "^8.1.1",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
