@@ -91,7 +91,7 @@
     "@nuxt/kit": "catalog:",
     "defu": "^6.1.4",
     "jiti": "^2.7.0",
-    "nuxt-capacitor": "^0.3.3",
+    "nuxt-capacitor": "^1.0.1",
     "unstorage": "^1.17.5"
   },
   "peerDependencies": {

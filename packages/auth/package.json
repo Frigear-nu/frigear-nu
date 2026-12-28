@@ -206,7 +206,7 @@
     "@simplewebauthn/server": "^13.3.2 || ^14.0.2"
   },
   "devDependencies": {
-    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@aparajita/capacitor-secure-storage": "^9.0.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.7.1",
