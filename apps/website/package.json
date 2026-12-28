@@ -62,8 +62,8 @@
     "@nuxtjs/device": "^4.0.0",
     "@nuxtjs/i18n": "catalog:",
     "@paralleldrive/cuid2": "^3.3.0",
-    "@pinia/colada": "^2.0.3",
-    "@pinia/colada-nuxt": "^1.2.1",
+    "@pinia/colada": "^2.0.4",
+    "@pinia/colada-nuxt": "^1.2.2",
     "@pinia/nuxt": "^1.0.4",
     "@sentry/nuxt": "^11.29.0",
     "@takumi-rs/wasm": "^2.23.2",
@@ -85,7 +85,7 @@
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vue-tsc": "catalog:",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "packageManager": "pnpm@12.10.0"
 }

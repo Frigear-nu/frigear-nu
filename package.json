@@ -52,6 +52,6 @@
     "oxc-parser": "catalog:",
     "release-it": "^21.3.0",
     "turbo": "^2.11.17",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
